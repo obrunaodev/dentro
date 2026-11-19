@@ -232,14 +232,27 @@ def ocr_page(raw_pdf, one_based_page, crop=None):
                         crop, tools, versions, deadline)
 
 
-def ocr_document_page(document, page, crop=None, *, focused=False):
+def ocr_document_page(document, page, crop=None, *, focused=False, raw_line=False):
     """OCR a page of an already staged and verified NativeDocument."""
     if type(page) is not int or not 1 <= page <= document.page_count:
         raise NativeExtractionError('Requested page exceeds document page count')
+    if raw_line and (not focused or crop is None):
+        raise NativeExtractionError('Raw line OCR requires a focused crop')
     deadline = time.monotonic() + SECONDS
     tools, versions = _tools(deadline)
     return _observe(document.path, document.document_sha256, document.page_count, page,
-                    crop, tools, versions, deadline, focused=focused)
+                    crop, tools, versions, deadline, focused=focused, raw_line=raw_line)
+
+
+def render_ocr_region(document, page, crop):
+    """Render a bounded region with the same grid as the page OCR checkpoint."""
+    deadline = time.monotonic() + SECONDS
+    dimensions = page_dimensions(document, page, deadline=deadline)
+    requested = _crop(crop, *dimensions)
+    tool = shutil.which('pdftoppm')
+    if tool is None:
+        raise NativeExtractionError('Installed pdftoppm required')
+    return _render(document.path, page, dimensions, requested, {'pdftoppm': tool}, deadline)[:2]
 
 
 def page_dimensions(document, page, *, deadline):
@@ -252,16 +265,17 @@ def page_dimensions(document, page, *, deadline):
     return _geometry(document.path, page, tool, deadline)
 
 
-def _observe(path, checksum, count, one_based_page, crop, tools, versions, deadline, *, focused=False):
+def _observe(path, checksum, count, one_based_page, crop, tools, versions, deadline, *, focused=False, raw_line=False):
     width, height = _geometry(path, one_based_page, tools['pdfinfo'], deadline)
     requested = _crop(crop, width, height)
     png, rendering, sx, sy = _render(path, one_based_page, (width, height), requested, tools, deadline)
+    psm = 13 if raw_line else 7 if focused else CONFIGURATION['psm']
     with tempfile.TemporaryDirectory(prefix='dentro-ocr-raster-') as folder:
         raster = Path(folder) / 'render.png'
         raster.write_bytes(png)
         if focused:
             raw, _ = _run([tools['tesseract'], str(raster), 'stdout', '-l', CONFIGURATION['languages'],
-                           '--psm', '7', 'tsv'], deadline, MAX_TSV_BYTES, serial_omp=True)
+                           '--psm', str(psm), 'tsv'], deadline, MAX_TSV_BYTES, serial_omp=True)
         else:
             raw = _recognize(tools['tesseract'], raster, deadline, MAX_TSV_BYTES)
         words, issues = _words(raw, rendering, sx, sy)
@@ -270,7 +284,7 @@ def _observe(path, checksum, count, one_based_page, crop, tools, versions, deadl
     candidate = {'format_version': 1, 'document_sha256': checksum,
             'page': one_based_page, 'page_count': count, 'width': width, 'height': height, 'units': 'pt',
             'render_sha256': hashlib.sha256(png).hexdigest(), 'rendering': rendering, 'requested_crop': requested,
-            'configuration': dict(CONFIGURATION, psm=7 if focused else CONFIGURATION['psm']), 'tool_versions': versions,
+            'configuration': dict(CONFIGURATION, psm=psm), 'tool_versions': versions,
             'method': {'name': 'tesseract-tsv', 'version': versions['tesseract']},
             'words': words, 'issues': issues, 'state': 'unresolved' if issues else 'ocr_candidate'}
     if len(json.dumps(candidate, ensure_ascii=False, allow_nan=False).encode()) > MAX_JSON_BYTES:

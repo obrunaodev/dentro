@@ -11,7 +11,7 @@ from rebuild.evidence.spool import MAX_REVIEWED_PDF_BYTES
 from rebuild.evidence.storage import StorageError
 from rebuild.institutions.source import canonical, digest
 from rebuild.listings import dossier_extraction_store as store
-from rebuild.listings.dossier_extraction_regions import complete_text, focused_literal, page_regions, validate_region
+from rebuild.listings.dossier_extraction_regions import complete_text, focused_literal, inspect_region, page_regions, validate_region
 from rebuild.native.adapter import NativeExtractionError
 from rebuild.native.pixel_vision import _pins
 from rebuild.repair.isolated_vision_gateway import qualification_claim, qualification_gateway
@@ -42,18 +42,20 @@ def _pixels(worker, task, evidence, provider, word, dimensions):
 
 
 def _progress(previous, evidence, regions):
-    anchor = {'policy_revision': 2, 'method': 'qwen-pixel', 'source_ocr_sha256': evidence[0]['ocr_candidate_sha256'],
+    anchor = {'policy_revision': 3, 'method': 'qwen-pixel', 'source_ocr_sha256': evidence[0]['ocr_candidate_sha256'],
               'region_count': len(regions['unread'])}
-    if previous and previous.get('policy_revision') == 2:
-        if any(previous.get(key) != value for key, value in anchor.items()):
+    if previous and previous.get('policy_revision') in (2, 3):
+        if any(previous.get(key) != anchor[key] for key in ('method', 'source_ocr_sha256', 'region_count')):
             raise NativeExtractionError('Saved region plan differs from the current CPU evidence')
         results = previous['regions']
         if [item['order'] for item in results] != [word['order'] for word in regions['unread'][:len(results)]]:
             raise NativeExtractionError('Saved regions are not a prefix of the exact region plan')
-        return previous
+        return previous | {'policy_revision': 3}
     progress = anchor | {'regions': [], 'literal_verified': False}
     if previous and 'legacy_sample' in previous:
         progress['legacy_sample'] = previous['legacy_sample']
+    if previous and 'prior_region_run' in previous:
+        progress['prior_region_run'] = previous['prior_region_run']
     return progress
 
 
@@ -144,9 +146,7 @@ def _next_region(worker, task, evidence, previous, region_cache):
     if len(progress['regions']) == progress['region_count']:
         return regions, progress, None, None
     word = regions['unread'][len(progress['regions'])]
-    focused = focused_literal(worker.document, task[1], regions, word)
-    receipt = {'order': word['order'], 'bbox': word['bbox'], 'engine_confidence': word['confidence'],
-               'focused_cpu': focused, 'validation': validate_region(word, focused)}
+    receipt = inspect_region(worker.document, task[1], regions, word, recognize=focused_literal)
     return regions, progress, word, receipt
 
 
@@ -160,7 +160,8 @@ def _work_region(worker, connection, task, preparation, upstream_context, pins, 
     except (OSError, StorageError, ValueError) as error:
         result = (previous or {}) | {'state': 'unavailable', 'issue': str(error)[:240], 'literal_verified': False}
         return store.save_vision(connection, task, result, attempted=False, evidence=evidence), False
-    if word is None or receipt['validation']['state'] == 'validated':
+    if (word is None or receipt['validation']['state'] == 'validated' or 'table_rows' in receipt
+            or 'prior_region_run' in progress):
         return _persist(connection, task, _checkpoint(progress, receipt), regions, evidence, attempted=False), False
     try:
         prepared = _pixels(worker, task, evidence, preparation, word, regions['dimensions'])

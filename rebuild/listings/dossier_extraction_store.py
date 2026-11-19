@@ -46,7 +46,7 @@ def expire(connection, *, vision, scope=None):
     clause, scoped = _scope(scope)
     connection.execute(f"""UPDATE {_UNIT} SET state='unresolved',issue=%s,lease=NULL,leased_until=NULL
         WHERE {state} AND leased_until<=clock_timestamp() {clause}
-          AND (%s=FALSE OR (vision_candidate->>'policy_revision') IS DISTINCT FROM '2')""",
+          AND (%s=FALSE OR coalesce(vision_candidate->>'policy_revision', '') NOT IN ('2','3'))""",
         ('vision_lease_exhausted' if vision else 'cpu_lease_exhausted', *scoped, vision))
 
     if vision:
@@ -54,7 +54,7 @@ def expire(connection, *, vision, scope=None):
         # saved placeholder advances the cursor without replaying that crop.
         connection.execute(f"""UPDATE {_UNIT} SET vision_attempts=0,lease=NULL,leased_until=NULL
             WHERE {state} AND leased_until<=clock_timestamp() {clause}
-              AND vision_candidate->>'policy_revision'='2'""", scoped)
+              AND vision_candidate->>'policy_revision' IN ('2','3')""", scoped)
 
 
 def claim_document(connection):
@@ -137,6 +137,23 @@ def resume_legacy_vision(connection, scope):
         WHERE state='unresolved' AND lease IS NULL {clause}
           AND decision ? 'ocr_candidate_sha256' AND vision_candidate->>'method'='qwen-pixel'
           AND NOT vision_candidate ? 'policy_revision'""", scoped).rowcount
+
+
+def resume_table_rows(connection, scope):
+    """Reopen explicit completed v2 pages for CPU row review and keep the complete prior receipt."""
+    if not scope or len(scope) > 100:
+        raise ValueError('Explicit table row page scope required')
+    clause, scoped = _scope(scope)
+    return connection.execute(f"""UPDATE {_UNIT} SET state='vision_pending',vision_attempts=0,
+        vision_candidate=jsonb_build_object('prior_region_run',vision_candidate)
+        WHERE state='unresolved' AND lease IS NULL {clause}
+          AND decision->>'ocr_candidate_sha256'=vision_candidate->>'source_ocr_sha256'
+          AND vision_candidate->>'policy_revision'='2'
+          AND vision_candidate->>'state'='unresolved'
+          AND vision_candidate->'all_unread_regions_validated'='false'::jsonb
+          AND CASE WHEN jsonb_typeof(vision_candidate->'regions')='array'
+              THEN jsonb_array_length(vision_candidate->'regions')::text=vision_candidate->>'region_count'
+              ELSE FALSE END""", scoped).rowcount
 
 
 def defer_vision(connection, task, receipt, seconds):

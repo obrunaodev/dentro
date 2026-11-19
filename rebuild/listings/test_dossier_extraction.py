@@ -14,14 +14,14 @@ from uuid import uuid4
 import psycopg
 from PIL import Image
 from pypdf import PdfReader, PdfWriter
-from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
+from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject, NumberObject
 
 from backend.runtime.gpu_lock import GPUBusy, gpu_lease
 from rebuild.institutions.source import digest
 from rebuild.listings import dossier_extraction_store as store
 from rebuild.listings.dossier_extraction import Worker
 from rebuild.listings.dossier_extraction_page import Evidence, extract_html, extract_pdf_page, image_inventory
-from rebuild.listings.dossier_extraction_regions import _same_word_area
+from rebuild.listings.dossier_extraction_regions import _same_word_area, inspect_region
 from rebuild.native.adapter import NativeExtractionError, open_document
 from rebuild.native.ocr import FIELDS
 from rebuild.native.test_pixel_vision import PINS, endpoint
@@ -46,6 +46,11 @@ def _pdf(*operations):
     out = io.BytesIO()
     writer.write(out)
     return out.getvalue()
+
+
+_TABLE = (b'BT /F1 14 Tf 42 707 Td (CONCURSO) Tj 0 -18 Td (EDITAL) Tj ET '
+          b'0.75 w 32 704 m 140 704 l S')
+_MERGED = {'order': 0, 'bbox': [42, 74, 125, 104], 'text': 'uncertain', 'confidence': 25}
 
 
 @contextmanager
@@ -110,6 +115,26 @@ class DossierExtractionTests(unittest.TestCase):
         self.assertFalse(_same_word_area((0, 0, 48, 24), (0, 0, 48, 12)))
         self.assertFalse(_same_word_area((0, 0, 48, 12), (0, 0, 72, 12)))
 
+    def test_ruled_rows_require_both_lines_and_cannot_interleave_existing_words(self):
+        regions = {'dimensions': (612, 792), 'words': [_MERGED], 'native': []}
+        with _open(_pdf(_TABLE)) as (document, _):
+            receipt = inspect_region(document, 1, regions, _MERGED)
+            self.assertEqual(receipt['validation'], {'state': 'validated', 'method': 'bounded-table-rows',
+                                                     'literal': 'CONCURSO\nEDITAL'}, receipt)
+            self.assertEqual(receipt['table_rows']['separators'][0][-1], 'ruling')
+            sibling = {'order': 1, 'bbox': [140, 75, 170, 85], 'text': 'OUTRO', 'confidence': 90}
+            receipt = inspect_region(document, 1, regions | {'words': [_MERGED, sibling]}, _MERGED)
+        self.assertEqual(receipt['validation'], {'state': 'unresolved',
+                                                 'issue': 'row_replacement_would_interleave_existing_words'})
+
+    def test_ruled_rows_reject_overlapping_native_words(self):
+        native = {'bbox': [42, 90, 91, 103]}
+        regions = {'dimensions': (612, 792), 'words': [_MERGED], 'native': [native]}
+        with _open(_pdf(_TABLE)) as (document, _):
+            receipt = inspect_region(document, 1, regions, _MERGED)
+        self.assertEqual(receipt['validation']['state'], 'unresolved')
+        self.assertEqual(receipt['table_rows']['lines'][1]['issue'], 'row_word_geometry_differs')
+
     def test_corrupt_source_and_inert_html(self):
         raw = b'%PDF-1.4\nmissing_xref\n%%EOF'
         with self.assertRaises(NativeExtractionError), _open(raw):
@@ -138,9 +163,11 @@ class _DossierDatabase(unittest.TestCase):
         self.connection = psycopg.connect(dsn, autocommit=True)
         self.addCleanup(self.connection.close)
 
-    def _worker(self, *operations):
+    def _worker(self, *operations, raw=None):
         # A unique PDF comment keeps parallel test runs from sharing cached evidence.
-        raw = _pdf(*operations) + b'\n%' + uuid4().hex.encode() + b'\n'
+        if raw is None:
+            raw = _pdf(*operations)
+        raw += b'\n%' + uuid4().hex.encode() + b'\n'
         checksum = digest(raw)
         self.connection.execute(f'INSERT INTO {store._BODY} VALUES (%s,%s)', (checksum,len(raw)))
         self.connection.execute(f'INSERT INTO {store._DOCUMENT} (content_digest,format) VALUES (%s,\'pdf\')',
@@ -192,6 +219,69 @@ class DossierQueueTests(_DossierDatabase):
         self.assertIsNone(store.claim_unit(self.connection, vision=False))
 
 class DossierVisionTests(_DossierDatabase):
+    def _table_worker(self):
+        with _open(_pdf(_TABLE)) as (document, _):
+            raster = subprocess.run(['pdftoppm', '-r', '200', '-png', '-singlefile', str(document.path)],
+                                    check=True, capture_output=True, timeout=10).stdout
+        writer = PdfWriter(clone_from=io.BytesIO(_pdf(b'q 612 0 0 792 0 0 cm /Table Do Q')))
+        image_stream = DecodedStreamObject()
+        with Image.open(io.BytesIO(raster)) as image:
+            image_stream.set_data(image.convert('L').point(lambda value: 0 if value < 128 else 255).tobytes())
+            image_stream.update({NameObject('/Width'): NumberObject(image.width),
+                                 NameObject('/Height'): NumberObject(image.height)})
+        image_stream.update({NameObject('/Type'): NameObject('/XObject'), NameObject('/Subtype'): NameObject('/Image'),
+                             NameObject('/ColorSpace'): NameObject('/DeviceGray'),
+                             NameObject('/BitsPerComponent'): NumberObject(8)})
+        writer.pages[0]['/Resources'][NameObject('/XObject')] = DictionaryObject(
+            {NameObject('/Table'): writer._add_object(image_stream.flate_encode())})
+        output = io.BytesIO()
+        writer.write(output)
+        worker, checksum = self._worker(raw=output.getvalue())
+        for relation in (store._BODY, store._DOCUMENT, store._UNIT):
+            self.addCleanup(self.connection.execute, f'DELETE FROM {relation} WHERE content_digest=%s', (checksum,))
+        return worker, checksum
+
+    def test_bounded_table_rows_publish_without_model_dispatch(self):
+        worker, checksum = self._table_worker()
+        scope = [(checksum, 1)]
+        tsv = '\t'.join(FIELDS).encode() + b'\n5\t1\t1\t1\t1\t1\t116\t206\t231\t83\t25\tuncertain\n'
+        with TemporaryDirectory() as directory, patch('rebuild.native.ocr._recognize', return_value=tsv):
+            self.assertEqual(worker.run(self.connection, limit=2), {'ready': 1, 'vision_pending': 1})
+            self.assertEqual(self._search(checksum, 'concurso'), [])
+            task = store.claim_unit(self.connection, vision=True, scope=scope)
+            evidence = store.vision_cpu_evidence(self.connection, task)
+            previous = {'policy_revision': 2, 'method': 'qwen-pixel', 'state': 'unresolved',
+                        'all_unread_regions_validated': False, 'region_count': 1,
+                        'source_ocr_sha256': evidence[0]['ocr_candidate_sha256'],
+                        'regions': [{'order': 0, 'validation': {'state': 'unresolved', 'issue': 'attempt_unknown'}}]}
+            self.assertEqual(store.save_vision(self.connection, task, previous, attempted=False,
+                                               evidence=evidence), 'unresolved')
+            self.assertEqual(store.resume_table_rows(self.connection, scope), 1)
+            self.assertEqual(store.resume_table_rows(self.connection, scope), 0)
+            result = worker.run_vision(self.connection, None, PINS, lock_root=directory, scope=scope)
+        row = self.connection.execute(f"""SELECT text_content,vision_candidate FROM {store._UNIT}
+            WHERE content_digest=%s AND unit=1""", (checksum,)).fetchone()
+        self.assertEqual(result, {'indexed': 1}, row[1])
+        self.assertEqual(self._search(checksum, 'concurso & edital'), [(1,)])
+        self.assertEqual(row[0], 'CONCURSO\nEDITAL')
+        self.assertEqual(row[1]['regions'][0]['validation']['method'], 'bounded-table-rows')
+        self.assertEqual(row[1]['prior_region_run'], previous)
+
+    def test_bounded_table_rows_with_interleaving_neighbor_stay_unresolved(self):
+        worker, checksum = self._table_worker()
+        tsv = '\t'.join(FIELDS).encode() + (
+            b'\n5\t1\t1\t1\t1\t1\t116\t206\t231\t83\t25\tuncertain'
+            b'\n5\t1\t1\t1\t1\t2\t389\t208\t80\t27\t95\tOUTRO\n')
+        with TemporaryDirectory() as directory, patch('rebuild.native.ocr._recognize', return_value=tsv):
+            self.assertEqual(worker.run(self.connection, limit=2), {'ready': 1, 'vision_pending': 1})
+            self.assertEqual(worker.run_vision(self.connection, None, PINS, lock_root=directory,
+                                               scope=[(checksum, 1)]), {'unresolved': 1})
+        row = self.connection.execute(f"""SELECT text_content,vision_candidate FROM {store._UNIT}
+            WHERE content_digest=%s AND unit=1""", (checksum,)).fetchone()
+        self.assertIsNone(row[0])
+        self.assertEqual(row[1]['regions'][0]['validation']['issue'], 'row_replacement_would_interleave_existing_words')
+        self.assertEqual(self._search(checksum, 'concurso'), [])
+
     def _vision_fixture(self, *, second_word=False):
         native = b'BT /F1 14 Tf 50 700 Td (Native accepted) Tj ET'
         graphic = b'0 0 0 rg 100 100 400 400 re f'

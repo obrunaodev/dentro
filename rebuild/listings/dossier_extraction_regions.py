@@ -3,6 +3,7 @@ import unicodedata
 
 from rebuild.institutions.source import canonical, digest
 from rebuild.listings.dossier_extraction_page import _context, _overlap, extract_pdf_page
+from rebuild.listings.dossier_table_rows import certify_table_rows
 from rebuild.native.adapter import NativeExtractionError
 from rebuild.native.ocr import ocr_document_page
 from rebuild.repair.scan_policy import decide as observe_ocr
@@ -85,6 +86,46 @@ def validate_region(word, focused, observation=None):
     if observation['state'] == 'transcribed' and text is not None and _literal(text) == literal:
         return {'state': 'validated', 'method': 'focused-ocr-and-qwen', 'literal': literal}
     return {'state': 'unresolved', 'issue': 'qwen_and_focused_cpu_literals_differ'}
+
+
+def repair_table_rows(document, page, regions, word):
+    """Collect raster and OCR evidence for printed rows in a possible merged box."""
+    try:
+        width, height = regions['dimensions']
+        result = certify_table_rows(document, page, regions, word, _crop(word, width, height))
+        if result is not None and result.get('issue') not in (
+                'row_ink_reaches_top_or_bottom', 'row_ink_reaches_left_or_right'):
+            return result
+        x0, y0, x1, y1 = word['bbox']
+        context = max(0., x0 - 4), max(0., y0 - 6), min(width, x1 + 4), min(height, y1 + 6)
+        expanded = certify_table_rows(document, page, regions, word, context)
+        if expanded is None or result is None:
+            return result if expanded is None else expanded
+        return expanded | {'original_crop_observation': result}
+    except (OSError, ValueError) as error:
+        return {'issue': 'table_row_observation_unavailable', 'detail': str(error)[:240]}
+
+
+def audit_table_rows(worker, task, evidence):
+    """Check every unread region on an exact page without model calls or writes."""
+    regions = page_regions(worker, task, evidence)
+    receipts = [inspect_region(worker.document, task[1], regions, word) for word in regions['unread']]
+    text = complete_text(regions, receipts, evidence[4])
+    return {'source_ocr_sha256': evidence[0]['ocr_candidate_sha256'], 'regions': receipts,
+            'state': 'validated' if text is not None else 'pending', 'text': text}
+
+
+def inspect_region(document, page, regions, word, *, recognize=focused_literal):
+    """Try independently bounded rows before checking the original box as a word."""
+    table = repair_table_rows(document, page, regions, word)
+    receipt = {'order': word['order'], 'bbox': word['bbox'], 'engine_confidence': word['confidence']}
+    if table is None:
+        focused = recognize(document, page, regions, word)
+        return receipt | {'focused_cpu': focused, 'validation': validate_region(word, focused)}
+    validation = {'state': 'unresolved', 'issue': table.get('issue')}
+    if 'literal' in table:
+        validation = {'state': 'validated', 'method': 'bounded-table-rows', 'literal': table['literal']}
+    return receipt | {'table_rows': table, 'focused_cpu': {'issue': 'merged_word_box'}, 'validation': validation}
 
 
 def complete_text(regions, receipts, native):
