@@ -1,4 +1,5 @@
 import React, {useEffect, useState} from 'react';
+import {CatalogFilters, readFilters, type Filters} from './CatalogFilters';
 import {formatDay} from './HistoricalReference';
 
 const stages = {
@@ -42,8 +43,7 @@ function ActLinks({acts}: {acts: Act[]}) {
 function ContestCard({contest}: {contest: Contest}) {
   return <article className="contest-row">
     <div className="row-meta">
-      <p>Última etapa documentada</p>
-      <p className="stage">{stages[contest.lifecycle]}</p>
+      <p className="stage" data-stage={contest.lifecycle}>{stages[contest.lifecycle]}</p>
       {contest.it_status && <p>{itLabels[contest.it_status]}</p>}
     </div>
     <div className="row-content">
@@ -70,11 +70,57 @@ function ContestCard({contest}: {contest: Contest}) {
   </article>;
 }
 
+async function loadCatalog(query: URLSearchParams, all: boolean, signal: AbortSignal): Promise<Page> {
+  const items: Contest[] = [];
+  const cursors = new Set<string>();
+  if (all) query.set('limit', '100');
+  for (let index = 0; index < 20; index++) {
+    const response = await fetch(`/api/catalog/concursos?${query}`, {signal, credentials: 'same-origin', cache: 'no-store'});
+    if (!response.ok) throw new Error('Catálogo indisponível');
+    const page: Page = await response.json();
+    if (!all) return page;
+    items.push(...page.items);
+    if (page.next_cursor === null) return {...page, items};
+    if (cursors.has(page.next_cursor)) break;
+    cursors.add(page.next_cursor);
+    query.set('after', page.next_cursor);
+  }
+  throw new Error('Limite da consulta');
+}
+
+const fold = (value: string) => value.normalize('NFD').replace(/\p{Mark}/gu, '').toLocaleLowerCase('pt-BR');
+const latest = (contest: Contest) => contest.acts.reduce((day, act) => act.published_on > day ? act.published_on : day, '');
+
+function matching(items: Contest[], filters: Filters) {
+  const terms = fold(filters.q.trim()).split(/\s+/).filter(Boolean);
+  const rows = items.filter(row => {
+    if (filters.etapa && row.lifecycle !== filters.etapa || filters.ti && row.it_status !== filters.ti) return false;
+    if (!terms.length) return true;
+    const text = fold([row.institution, ...row.acts.flatMap(act => [act.identifier, actKinds[act.kind] ?? act.kind]),
+      ...row.history_it?.map(role => role.role_title) ?? []].join(' '));
+    return terms.every(term => text.includes(term));
+  });
+  if (filters.ordem === 'recentes') rows.sort((a, b) => latest(b).localeCompare(latest(a)));
+  if (filters.ordem === 'orgao') rows.sort((a, b) => a.institution.localeCompare(b.institution, 'pt-BR'));
+  return rows;
+}
+
 export function CurrentContests({after, history, allAreas, pilotScope}: {
   after: string | null; history: boolean; allAreas: boolean; pilotScope?: ScopeEntry[];
 }) {
   const [page, setPage] = useState<Page | null>(null);
   const [status, setStatus] = useState('Consultando concursos oficiais…');
+
+  const [filters, setFilters] = useState(readFilters);
+  const filtering = Object.values(filters).some(Boolean);
+  const [complete, setComplete] = useState(false);
+
+  function updateFilters(value: Filters) {
+    const url = new URL(location.href);
+    Object.entries(value).forEach(([key, text]) => text ? url.searchParams.set(key, text) : url.searchParams.delete(key));
+    window.history.replaceState(null, '', url);
+    setFilters(value);
+  }
 
   useEffect(() => {
     let active: AbortController | null = null;
@@ -83,24 +129,18 @@ export function CurrentContests({after, history, allAreas, pilotScope}: {
       const controller = new AbortController();
       active = controller;
       const query = new URLSearchParams({history: history ? '1' : '0'});
-      if (after) query.set('after', after);
+      if (after && !filtering) query.set('after', after);
       if (allAreas) query.set('area', 'todas');
-      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]);
-      void fetch(`/api/catalog/concursos?${query}`, {signal, credentials: 'same-origin', cache: 'no-store'})
-        .then(async response => {
-          if (!response.ok) {
-            if (controller.signal.aborted) return;
-            setPage(null);
-            setStatus('Não foi possível consultar os concursos oficiais.');
-            return;
-          }
-          const next: Page = await response.json();
+      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(filtering ? 20_000 : 5000)]);
+      void loadCatalog(query, filtering, signal)
+        .then(next => {
           if (controller.signal.aborted) return;
           setPage(next);
+          setComplete(filtering);
           setStatus('');
         }).catch(() => {
           if (controller.signal.aborted) return;
-          setStatus('Não foi possível atualizar a consulta.');
+          setStatus('Não foi possível carregar a consulta completa.');
         }).finally(() => {
           active = null;
         });
@@ -120,36 +160,48 @@ export function CurrentContests({after, history, allAreas, pilotScope}: {
       window.removeEventListener('pageshow', refreshVisible);
       document.removeEventListener('visibilitychange', refreshVisible);
     };
-  }, [after, history, allAreas]);
+  }, [after, history, allAreas, filtering]);
 
   const pagePath = history ? '/?encerrados=1' : allAreas && page?.scope === 'pilot' ? '/?area=todas' : '/';
-  const confirmed = page?.items.filter(contest => contest.match === 'confirmed') ?? [];
-  const pending = page?.items.filter(contest => contest.match === 'unresolved') ?? [];
+  const ready = page && complete === filtering;
+  const rows = ready ? matching(page.items, filters) : [];
+  const confirmed = rows.filter(contest => contest.match === 'confirmed');
+  const pending = rows.filter(contest => contest.match === 'unresolved');
+  const availableStages = Object.fromEntries(Object.entries(stages)
+    .filter(([key]) => history ? ['cancelled', 'finalized'].includes(key) : !['cancelled', 'finalized'].includes(key)));
+  const areaPath = (all: boolean) => {
+    const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value));
+    if (all) query.set('area', 'todas');
+    return query.size ? `/?${query}` : '/';
+  };
   const showPilot = pilotScope && page?.scope !== 'personal';
   return <div className="catalog-layout">
     <aside className="catalog-scope">
-      <h2>Recorte da consulta</h2>
+      <CatalogFilters value={filters} stages={availableStages} itLabels={itLabels} onChange={updateFilters} />
+      <details className="scope-details"><summary>Recorte da consulta</summary>
       {showPilot ? <dl>{pilotScope.map(({label, value, powers}) =>
         <div key={label}><dt>{label}</dt><dd>{!powers && allAreas ? 'Todas as áreas' : value}</dd>
           {powers && <dd className="scope-powers">{powers.join(' · ')}</dd>}</div>)}</dl> :
-        <a href="/?conta=1">Preferências da conta</a>}
+        <a href="/?conta=1">Preferências da conta</a>}</details>
     </aside>
     <div className="catalog-main">
       {page?.scope === 'pilot' && !history && <nav className="area-switch" aria-label="Área dos concursos">
-        <a href="/" aria-current={allAreas ? undefined : 'page'}>Meu recorte de TI</a>
-        <a href="/?area=todas" aria-current={allAreas ? 'page' : undefined}>Todas as áreas</a>
+        <a href={areaPath(false)} aria-current={allAreas ? undefined : 'page'}>Meu recorte de TI</a>
+        <a href={areaPath(true)} aria-current={allAreas ? 'page' : undefined}>Todas as áreas</a>
       </nav>}
       {status && <p role="status" className="catalog-message">{status}</p>}
-      {page && <section aria-labelledby="catalog-matches">
+      {!ready && page && !status && <p className="catalog-message" role="status">Carregando resultados…</p>}
+      {ready && <p className="result-count" aria-live="polite">{rows.length} {rows.length === 1 ? 'concurso' : 'concursos'}{!filtering && page.next_cursor ? ' nesta página' : ''}</p>}
+      {ready && (confirmed.length > 0 || !pending.length) && <section aria-labelledby="catalog-matches">
         <h2 id="catalog-matches" className="section-title">{history ? 'Encerrados no recorte' : 'Compatíveis com o recorte'}</h2>
         {confirmed.length ? confirmed.map(contest => <ContestCard key={contest.contest_id} contest={contest} />)
-          : <p className="catalog-message">Nenhum concurso com todos os critérios confirmados nesta página.</p>}
+          : <p className="catalog-message">Nenhum concurso encontrado. Ajuste os filtros ou altere a área da consulta.</p>}
       </section>}
       {pending.length > 0 && <section aria-labelledby="contest-pending" className="pending-section">
         <h2 id="contest-pending" className="section-title">A confirmar</h2>
         {pending.map(contest => <ContestCard key={contest.contest_id} contest={contest} />)}
       </section>}
-      {(after || page?.next_cursor) && <nav className="pagination" aria-label="Páginas de concursos">
+      {(!filtering && (after || page?.next_cursor)) && <nav className="pagination" aria-label="Páginas de concursos">
         {after && <a href={pagePath}>Primeira página</a>}
         {page?.next_cursor && <a href={`${pagePath}${pagePath.includes('?') ? '&' : '?'}depois=${encodeURIComponent(page.next_cursor)}`}>Próxima página →</a>}
       </nav>}

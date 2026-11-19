@@ -139,3 +139,82 @@ code { overflow-wrap: anywhere; font-family: var(--mono); }
   .colophon { margin-top: 24px; min-height: 68px; }
   .colophon > span { font-size: 10px; }
 }
+
+/* Shared catalog palette and reading surfaces. */
+:root {
+  --paper: #f4f6f2;
+  --surface: #fff;
+  --ink: #192820;
+  --muted: #515f56;
+  --rule: #d5ded5;
+  --accent: #216143;
+  --control: #e8f2e9;
+  --serif: Georgia, "Times New Roman", serif;
+  font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+.publication { width: min(calc(100% - 72px), 1280px); }
+.masthead { min-height: 72px; border-bottom: 1px solid var(--rule); }
+.wordmark { font-size: 38px; }
+.page-heading {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  margin: 24px 0;
+  padding: clamp(24px, 4vw, 54px);
+  border: 0;
+  border-radius: 4px;
+  color: #fafdf9;
+  background: #18372a;
+}
+.page-heading::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -65% -10% -85% 69%;
+  transform: rotate(-21deg);
+  border-inline: 1px solid #638372;
+  background: repeating-linear-gradient(90deg, transparent 0 27px, #638372 27px 28px);
+  opacity: .35;
+}
+.page-section { margin-bottom: 12px; color: #c0dbc9; }
+.page-heading h1 { font-size: clamp(34px, 5.1vw, 70px); letter-spacing: -.052em; line-height: 1.04; }
+.deck { max-width: 53ch; margin-top: 12px; line-height: 1.5; font-family: inherit; font-size: 16px; color: #dbe8de; }
+.coverage-note { margin-top: 16px; border-color: #a3c5ac; color: #dbe8de; }
+.coverage-note strong { color: #fff; }
+.catalog-layout { grid-template-columns: minmax(220px, 250px) minmax(0, 1fr); gap: 24px; }
+.catalog-scope, .catalog-main { grid-column: auto; padding: 0; border: 0; }
+.catalog-scope { border: 1px solid var(--rule); border-radius: 4px; background: var(--surface); }
+.catalog-filters { display: grid; gap: 15px; padding: 18px; }
+.filter-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.catalog-filters label { display: grid; gap: 6px; min-width: 0; font-size: 13px; font-weight: 700; }
+.catalog-filters :is(input, select) { width: 100%; min-height: 40px; min-width: 0; padding: 8px; color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 4px; font: inherit; font-weight: 400; }
+.text-button, .text-button:not(:disabled):hover { padding: 4px; color: var(--accent); background: transparent; border: 0; text-decoration: underline; }
+.scope-details { border-top: 1px solid var(--rule); padding: 13px 18px; font-size: 13px; }
+.scope-details summary { font-weight: 700; }
+.scope-details dl { margin-top: 12px; display: block; }
+.area-switch { gap: 4px; width: fit-content; max-width: 100%; padding: 4px; margin-bottom: 12px; border: 1px solid var(--rule); border-radius: 4px; background: var(--surface); }
+.area-switch a { padding: 7px 10px; text-decoration: none; }
+.area-switch a[aria-current="page"] { background: var(--control); border-radius: 3px; }
+.result-count { margin: 0 0 12px; color: var(--muted); font: 12px/1.5 var(--mono); }
+.section-title { padding: 8px 0 10px; margin: 0 0 10px; border-color: var(--rule); font-size: 19px; letter-spacing: -.02em; }
+.pending-section { margin-top: 26px; }
+.contest-row { display: flex; flex-direction: column; gap: 12px; margin-bottom: 9px; padding: 16px 20px; border: 1px solid var(--rule); border-radius: 4px; background: var(--surface); }
+.row-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 7px 12px; font-size: 12px; color: var(--muted); }
+.row-meta .stage { padding: 3px 8px; margin: 0; border-radius: 3px; background: var(--control); color: var(--accent); letter-spacing: .03em; }
+.row-meta .stage:is([data-stage="suspended"], [data-stage="cancelled"], [data-stage="verification_pending"]) { background: #f1eee5; color: #604e2a; }
+.row-content h3 { font-size: clamp(19px, 2.2vw, 26px); line-height: 1.2; }
+.row-content p { font-size: 14px; }
+.catalog { gap: 12px; border: 0; }
+.catalog article, .catalog article:nth-child(n) { padding: 18px; border: 1px solid var(--rule); border-radius: 4px; background: var(--surface); }
+.catalog h2 { font-size: 22px; }
+.colophon { border-color: var(--rule); }
+@media (max-width: 720px) {
+  .publication { width: calc(100% - 28px); }
+  .catalog-layout { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  .catalog-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 14px; }
+  .catalog-filters > :nth-child(-n + 2) { grid-column: 1 / -1; }
+  .page-heading { margin-block: 14px; }
+  .catalog { grid-template-columns: 1fr; }
+}
