@@ -2,11 +2,12 @@
 import os
 import time
 import unittest
+from unittest.mock import patch
 
 from PIL import Image, ImageDraw
 
 from rebuild.listings.dossier_cell_independent import independent_agreement
-from rebuild.listings.dossier_cell_line_ocr import _covers_line
+from rebuild.listings.dossier_cell_line_ocr import CellLineOCR, _covers_line, _short_label_disputed
 from rebuild.listings.dossier_table_rows import _SCALE
 from rebuild.native.rapid_line import observe_line
 
@@ -17,6 +18,33 @@ def _observations(text, scores=None):
 
 
 class IndependentCellTests(unittest.TestCase):
+    def test_short_label_with_competing_focused_read_requires_another_engine(self):
+        variant = {'words': [{'text': 'AB', 'confidence': 70}], 'issues': [],
+                   'issue': 'cell_line_geometry_or_coverage_unresolved'}
+        self.assertTrue(_short_label_disputed('ABC', [variant]))
+        self.assertFalse(_short_label_disputed('AB', [variant]))
+        self.assertFalse(_short_label_disputed('ABCDEF', [variant]))
+        self.assertFalse(_short_label_disputed('123', [variant]))
+        self.assertFalse(_short_label_disputed('ABC', [variant | {'issues': ['clipped']}]))
+
+    def test_matching_single_engine_reads_cannot_publish_a_disputed_label(self):
+        source = Image.new('RGB', (24, 10), 'white')
+        ImageDraw.Draw(source).rectangle((2, 0, 8, 9), fill='black')
+        word = {'bbox': [edge * _SCALE for edge in (2, 0, 9, 10)],
+                'confidence': 90, 'text': 'ABC', 'order': 0}
+        preferred = {'words': [word], 'issues': []}
+        rival = {'words': [word | {'text': 'AB', 'bbox': [edge * _SCALE for edge in (2, 0, 8, 10)]}],
+                 'issues': []}
+        rows = [tuple(range(2, 9)) for _ in range(10)]
+        ocr = object.__new__(CellLineOCR)
+        ocr.independent, ocr.deadline = True, time.monotonic() + 10
+        with (patch.object(ocr, '_observe', side_effect=[rival, preferred.copy(), preferred.copy(), preferred.copy()]),
+              patch('rebuild.listings.dossier_cell_line_ocr.observe_line',
+                    return_value={'observations': _observations('AB(*)')})):
+            receipt = ocr._certify_band(source, source.convert('L'), rows, (0, 10), (0, 0), [word])
+        self.assertNotIn('literal', receipt)
+        self.assertEqual(receipt['issue'], 'short_cell_label_has_competing_readings')
+
     def test_rescaled_word_can_cover_attached_subpixel_ink(self):
         rows = [(), (3, 4, 5), (3, 4, 5), ()]
         word = {'bbox': [edge * _SCALE for edge in (3, 1, 5.25, 3)]}

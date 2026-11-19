@@ -80,7 +80,16 @@ class CellLineOCR:
         elif len(literals) < 2 or block is None:
             issue = 'cell_line_lacks_independent_coverage'
         else:
-            return receipt | {'literal': literals[0]}
+            literal = literals[0]
+            if self.independent and _short_label_disputed(literal, variants):
+                ink = [x for y in range(first, end) for x in rows[y]]
+                # Isolate the complete ink span so neighboring cell rules
+                # do not drive verification of a short, disputed label.
+                crop = (max(0, min(ink) - 4), first, min(gray.width, max(ink) + 5), end)
+                return self._independent_line(original.crop(crop),
+                                              receipt | {'issue': 'short_cell_label_has_competing_readings',
+                                                         'independent_crop_pixels': crop}, literals, block)
+            return receipt | {'literal': literal}
         receipt['issue'] = issue
         if self.independent and literals:
             return self._independent_line(original.crop((0, first, gray.width, end)), receipt, literals, block)
@@ -97,6 +106,13 @@ class CellLineOCR:
             receipt['initial_issue'] = receipt.pop('issue')
             receipt['literal'] = decision['literal']
         return receipt
+
+
+def _short_label_disputed(literal, variants):
+    if len(literal) > 4 or not literal.isalpha():
+        return False
+    return any(len(item['words']) == 1 and not item['issues'] and item['words'][0]['confidence'] >= 50
+               and item['words'][0]['text'] != literal for item in variants)
 
 
 def _block_lines(block, bands, origin, width):

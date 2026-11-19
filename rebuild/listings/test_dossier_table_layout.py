@@ -66,6 +66,14 @@ class TableLayoutTests(unittest.TestCase):
                          [(20, 22, 126, 59), (128, 22, 238, 59),
                           (20, 61, 126, 118), (128, 61, 238, 118)])
 
+    def test_local_row_rule_stops_at_an_adjacent_merged_cell(self):
+        self.ink.rectangle((18, 59, 127, 60), fill='black')
+        words = [_word(0, (37, 35, 174, 85))]
+        receipt = self._certify(words, ('FIRST',), ('RIGHT TOP', 'RIGHT BOTTOM'), ('SECOND',))
+        self.assertEqual(receipt['literal'], 'FIRST\nRIGHT TOP\nRIGHT BOTTOM\nSECOND')
+        self.assertEqual([cell['interior_pixels'] for cell in receipt['cells']],
+                         [(20, 22, 126, 59), (128, 22, 238, 118), (20, 61, 126, 118)])
+
     def test_interleaved_rows_expand_only_to_a_closed_enclosure(self):
         self.ink.rectangle((18, 59, 239, 60), fill='black')
         words = [_word(0, (37, 35, 51, 54)), _word(1, (148, 67, 173, 85)),

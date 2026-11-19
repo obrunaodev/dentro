@@ -86,7 +86,7 @@ def _split_columns(gray, frame):
     return cells
 
 
-def _layout_cells(gray, frame):
+def _row_cells(gray, frame):
     west, north, east, south = frame
     left, top, right, bottom = _interior(frame)
     pixels = gray.load()
@@ -108,6 +108,24 @@ def _layout_cells(gray, frame):
             return None
         cells.extend(row)
     return cells
+
+
+def _layout_cells(gray, frame):
+    rows = _row_cells(gray, frame)
+    if rows and (len(rows) == 1 or any(cell[1] != frame[1] for cell in rows)):
+        return rows
+    # A separator ending at a merged cell is not a whole-table row rule.
+    # Split the verified columns first so each can have its own row spans.
+    columns = rows if rows is not None else _split_columns(gray, frame)
+    if not columns or len(columns) == 1:
+        return None
+    cells = []
+    for column in columns:
+        subcells = _row_cells(gray, column)
+        if subcells is None or len(cells) + len(subcells) > _MAX_LAYOUT_CELLS:
+            return None
+        cells.extend(subcells)
+    return sorted(cells, key=lambda cell: (cell[1][0], cell[0][0]))
 
 
 def _horizontal_rule_shoulders(gray, inner):
