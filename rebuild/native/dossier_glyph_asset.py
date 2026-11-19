@@ -13,6 +13,9 @@ from PIL import Image
 
 _MAX_PIXELS = 1_000_000
 _MAX_PDF_BYTES = 8 * 1024 * 1024
+_PATH_CONSTRUCTION = {b'm', b'l', b'c', b'v', b'y', b'h', b're'}
+_PATH_END = {b'S', b's', b'f', b'F', b'f*', b'B', b'B*', b'b', b'b*', b'n'}
+_CLIPPING = {b'W', b'W*'}
 
 
 def read_glyph_asset(document, page, *, deadline):
@@ -31,6 +34,43 @@ def read_glyph_asset(document, page, *, deadline):
     return Image.frombytes('RGB', (width, height), pixels), result
 
 
+def _check_draw_prefix(operations):
+    depth = 0
+    path_open = clip_pending = text_open = False
+    for args, operator in operations:
+        if depth == 0 and (operator in (b'cm', b'gs') or operator in _CLIPPING):
+            raise ValueError('Image inherits an unresolved drawing state')
+        if clip_pending and operator not in _PATH_END:
+            raise ValueError('Unfinished clipping path before final image draw')
+        # The current path survives q/Q and can contribute subpaths to the final clip.
+        if operator in _PATH_CONSTRUCTION:
+            path_open = True
+        elif operator in _PATH_END:
+            path_open = clip_pending = False
+        elif operator in _CLIPPING:
+            if not path_open:
+                raise ValueError('Clipping path has no current path')
+            clip_pending = True
+        if operator == b'q':
+            depth += 1
+        elif operator == b'Q':
+            depth -= 1
+        if not 0 <= depth <= 128:
+            raise ValueError('Unbalanced graphics context')
+        if operator in (b'BT', b'ET'):
+            if text_open == (operator == b'BT'):
+                raise ValueError('Unbalanced text object before final image draw')
+            text_open = operator == b'BT'
+        if operator == b'Tr' and (len(args) != 1 or not isinstance(args[0], int) or not 0 <= args[0] <= 3):
+            raise ValueError('Unsupported text rendering mode before final image draw')
+    if depth:
+        raise ValueError('Image inherits a graphics context')
+    if path_open:
+        raise ValueError('Image inherits an unfinished path')
+    if text_open:
+        raise ValueError('Unbalanced text object before final image draw')
+
+
 def _final_draw(operations):
     tail = len(operations)
     while tail and operations[tail - 1][1] == b'EMC':
@@ -42,18 +82,7 @@ def _final_draw(operations):
     if operators not in ((b'q', b're', b'W', b'n', b'cm', b'Do', b'Q'),
                          (b'q', b're', b'W*', b'n', b'cm', b'Do', b'Q')):
         raise ValueError('Image must be the final draw inside its own rectangular clip')
-    depth = 0
-    for _, operator in operations[:opened]:
-        if depth == 0 and operator in (b'cm', b'gs', b'W', b'W*'):
-            raise ValueError('Image inherits an unresolved drawing state')
-        if operator == b'q':
-            depth += 1
-        elif operator == b'Q':
-            depth -= 1
-        if not 0 <= depth <= 128:
-            raise ValueError('Unbalanced graphics context')
-    if depth:
-        raise ValueError('Image inherits a graphics context')
+    _check_draw_prefix(operations[:opened])
     if any(operator == b'BDC' and args[0] == '/OC' for args, operator in operations):
         raise ValueError('Image is on a page with optional drawing layers')
     rectangle, matrix = tuple(map(float, args[1])), tuple(map(float, args[4]))

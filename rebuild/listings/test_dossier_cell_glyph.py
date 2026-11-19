@@ -51,6 +51,40 @@ class DossierCellGlyphTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     _read(path, 1, sha256(raw).hexdigest())
 
+    def test_final_even_odd_clip_rejects_a_path_left_by_restored_graphics_state(self):
+        raster = Image.new('RGB', (10, 10), '#112234')
+        draw = b'q 15 20 50 60 re W* n 50 0 0 60 15 20 cm /Asset Do Q'
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / 'source.pdf'
+            unfinished = _placed_pdf(raster, b'q 25 30 10 10 re Q ' + draw)
+            path.write_bytes(unfinished)
+            with self.assertRaisesRegex(ValueError, 'unfinished path'):
+                _read(path, 1, sha256(unfinished).hexdigest())
+            for end in (b'S', b's', b'f', b'F', b'f*', b'B', b'B*', b'b', b'b*', b'n'):
+                with self.subTest(end=end):
+                    complete = _placed_pdf(raster, b'q 25 30 10 10 re ' + end + b' Q ' + draw)
+                    path.write_bytes(complete)
+                    self.assertEqual(_read(path, 1, sha256(complete).hexdigest())['placement'],
+                                     [15., 20., 65., 80.])
+
+    def test_final_draw_rejects_pending_clip_and_unsupported_text_state(self):
+        raster = Image.new('RGB', (10, 10), '#112234')
+        draw = b'q 15 20 50 60 re W* n 50 0 0 60 15 20 cm /Asset Do Q'
+        cases = (
+            (b'q 25 30 10 10 re W* Q n ', 'clipping path'),
+            (b'BT 7 Tr (A) Tj ET ', 'text rendering mode'),
+            (b'BT 1.5 Tr ET ', 'text rendering mode'),
+            (b'BT ', 'Unbalanced text object'),
+        )
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / 'source.pdf'
+            for prefix, issue in cases:
+                with self.subTest(prefix=prefix):
+                    raw = _placed_pdf(raster, prefix + draw)
+                    path.write_bytes(raw)
+                    with self.assertRaisesRegex(ValueError, issue):
+                        _read(path, 1, sha256(raw).hexdigest())
+
     def test_guarded_glyph_matches_exactly_twice_and_rejects_clipping(self):
         raster = Image.new('RGB', (90, 50), 'white')
         draw = ImageDraw.Draw(raster)
