@@ -20,3 +20,15 @@ The iaia database `dentro_d04_layout_qa` replayed all six HOB pages. The exact-g
 The Portuguese index retained 1,203 of 1,208 units in 33 files and returned 1,146 matches for `concurso`. SQL confirmed zero v7 pages with unresolved evidence in the index. Prior receipts, layout receipts and test output are in `/home/iaia/dentro-root-audit.mEY79fIt/d04-layout-run/`. No production deployment or GPU calls occurred. BH Maps kept its original PID and start time.
 
 The pinned CPU and PostgreSQL regression suite returned `Ran 83 tests in 43.444s` and `OK`. It verified that a synthetic page becomes searchable after all remaining form marks validate and stays held when an extra unresolved region remains. The table tests exercise closed rules, clipped source ink, column ordering and faint nonblank content. The header tests hold visually repeated marks when a native literal is missing.
+
+## Remaining-region replay
+
+The next scoped CPU replay preserves the completed layout receipts. It uses repeated date-field geometry to distinguish a clipped form rule from a lexical dash, verifies the rules on both sides of a slash and guards against shared ink. The table path can also certify one entire isolated line inside a held cell when the line has its own complete source coverage and no words cross its boundary. Other lines remain held.
+
+On the same six HOB pages, the worker re-extracted Retificação 01 page 4 and reproduced its indexed text exactly. It certified eleven additional date-field marks on page 6, preserving eight rules as underscores and three slashes as slashes. All nineteen targeted form marks on that page now pass. Its one held region is the stylized logo. The PDF provides no alternate text for the logo, and focused OCR disagreed on the depicted letter. The native issuer title supplies spelling but lacks an exact graphic witness.
+
+The worker also certified the isolated `ULTRASSONOGRAFISTA` line on Retificação 02 page 2. The other four regions on that page stayed held. The other three held pages gained no new proofs. The index retained 1,203 of 1,208 units in 33 files and still returned 1,146 matches for `concurso`. All existing indexed rows remained byte-for-byte equivalent at the database row level.
+
+The latest replay database is `dentro_d04_remaining_checked_qa` and the execution receipt is `/home/iaia/dentro-root-audit.mEY79fIt/d04-remaining-run/checked.log`. There were no GPU calls or production changes. BH Maps retained the process recorded at the start of the run.
+
+The final pinned regression suite returned `Ran 87 tests in 46.436s` and `OK`. It covered contextual field punctuation, shared ink, exact line membership, and the publication gate for a page with an additional held region.

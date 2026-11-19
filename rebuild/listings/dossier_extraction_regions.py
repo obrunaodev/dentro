@@ -164,7 +164,7 @@ def audit_table_cells(worker, task, evidence, previous, *, deadline):
     targets = [word for word, receipt in zip(regions['unread'], receipts)
                if receipt['validation']['state'] == 'unresolved']
     cells = []
-    if revision == 7:
+    if revision in (7, 8):
         cells = _layout_repairs(worker.document, task[1], regions, evidence[0]['render_sha256'],
                                 original, deadline=deadline)
     elif targets:

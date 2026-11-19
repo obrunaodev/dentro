@@ -30,15 +30,16 @@ class TableLayoutTests(unittest.TestCase):
             self.ink.rectangle((left, 38, left + 20, 49), fill='black')
             self.ink.rectangle((left, 69, left + 20, 81), fill='black')
 
-    def _certify(self, words, *readings, native=()):
+    def _certify(self, words, *readings, native=(), target_index=0):
         png = _png(self.image)
         regions = {'words': words, 'native': native}
-        responses = [{'lines': [{'literal': text} for text in cell]} for cell in readings]
+        responses = [{'lines': [{'literal': line} if isinstance(line, str) else line for line in cell]}
+                     for cell in readings]
         with (patch('rebuild.listings.dossier_table_cells.render_ocr_region', return_value=(png, {})),
               patch('rebuild.listings.dossier_table_cells.CellLineOCR') as client):
             client.return_value.certify.side_effect = responses
             raster = TableCellRaster(None, 1, regions, digest(png))
-            return raster.certify_layout(words[0])
+            return raster.certify_layout(words[target_index])
 
     def test_crossing_ocr_box_and_interleaved_columns_are_rebuilt_atomically(self):
         words = [_word(0, (37, 35, 174, 54)), _word(1, (148, 67, 173, 85)),
@@ -86,3 +87,27 @@ class TableLayoutTests(unittest.TestCase):
         self.assertEqual(self._certify([word], native=[native])['issue'], 'layout_source_span_unresolved')
         receipt = self._certify([word], ('11', 'SECOND'), ('THIRD', 'FOURTH'))
         self.assertEqual(receipt['issue'], 'layout_numeric_tokens_changed')
+
+    def test_independent_line_replaces_only_its_original_span(self):
+        words = [_word(0, (37, 35, 64, 54)), _word(1, (40, 69, 61, 82))]
+        lines = ({'issue': 'cell_line_lacks_independent_coverage'},
+                 {'literal': 'SECOND', 'source_band_pixels': (20, 69, 126, 82)})
+        receipt = self._certify(words, lines, target_index=1)
+        self.assertEqual(receipt['method'], 'bounded-table-cell-line')
+        self.assertEqual(receipt['source_words'], words[1:])
+        self.assertEqual(receipt['literal'], 'SECOND')
+        self.assertEqual(receipt['cell_observation']['issue'], 'layout_cell_literal_unresolved')
+        self.assertEqual(self._certify(words, lines)['issue'], 'layout_cell_literal_unresolved')
+
+    def test_independent_line_holds_crossing_neighbors_changed_numbers_and_reordered_text(self):
+        lines = ({'issue': 'cell_line_lacks_independent_coverage'},
+                 {'literal': 'SECOND', 'source_band_pixels': (20, 69, 126, 82)})
+        first = _word(0, (37, 35, 64, 70))
+        second = _word(1, (40, 69, 61, 82))
+        self.assertEqual(self._certify([first, second], lines, target_index=1)['issue'],
+                         'layout_cell_literal_unresolved')
+        first = _word(0, (37, 35, 64, 54))
+        self.assertEqual(self._certify([first, second | {'text': '53'}], lines, target_index=1)['issue'],
+                         'layout_cell_literal_unresolved')
+        first, second = first | {'order': 1}, second | {'order': 0}
+        self.assertEqual(self._certify([second, first], lines)['issue'], 'layout_cell_literal_unresolved')

@@ -351,7 +351,7 @@ class DossierVisionTests(_DossierDatabase):
                                                text='unexpected', previous=previous), 'held')
         self.assertEqual(self._search(checksum, 'unexpected'), [])
 
-    def _hold_for_layout_review(self, worker, checksum):
+    def _hold_for_layout_review(self, worker, checksum, through=6):
         self.assertEqual(worker.run(self.connection, limit=2), {'ready': 1, 'vision_pending': 1})
         task = store.claim_unit(self.connection, vision=True, scope=[(checksum, 1)])
         evidence = store.vision_cpu_evidence(self.connection, task)
@@ -361,14 +361,14 @@ class DossierVisionTests(_DossierDatabase):
         receipt = {'policy_revision': 3, 'method': 'qwen-pixel', 'regions': regions,
                    'region_count': len(regions), 'state': 'unresolved', 'all_unread_regions_validated': False,
                    'source_ocr_sha256': evidence[0]['ocr_candidate_sha256']}
-        for revision in (4, 5, 6):
+        for revision in range(4, through + 1):
             receipt = receipt | {'policy_revision': revision, 'method': 'table-cell-replay',
                                  'prior_region_run': receipt, 'table_cells': []}
         self.assertEqual(store.save_vision(self.connection, task, receipt, attempted=False, evidence=evidence),
                          'unresolved')
         return receipt
 
-    def test_layout_replay_indexes_only_complete_source_replacement(self):
+    def test_remaining_replay_indexes_only_complete_source_replacement(self):
         lines = b'0.36 w 90 648 m 104.4 648 l 90 630 m 104.4 630 l 90 612 m 104.4 612 l S'
         pdf = b'BT /F1 14 Tf 40 710 Td (CONCURSO) Tj ET ' + lines
         complete = '\t'.join(FIELDS).encode() + (
@@ -382,14 +382,16 @@ class DossierVisionTests(_DossierDatabase):
                 worker, checksum = self._table_worker(pdf)
                 scope = [(checksum, 1)]
                 with TemporaryDirectory() as directory, patch('rebuild.native.ocr._recognize', return_value=tsv):
-                    prior = self._hold_for_layout_review(worker, checksum)
-                    self.assertEqual(store.resume_table_cells(self.connection, scope, layout=True), 1)
+                    prior = self._hold_for_layout_review(worker, checksum, through=7)
+                    self.assertEqual(store.resume_table_cells(self.connection, scope, remaining=True), 1)
+                    self.assertEqual(store.resume_table_cells(self.connection, scope, remaining=True), 0)
                     self.assertEqual(self._search(checksum, 'concurso'), [])
                     outcome = worker.run_vision(self.connection, None, PINS, lock_root=directory, scope=scope)
                 candidate = self.connection.execute(f'SELECT vision_candidate FROM {store._UNIT} WHERE content_digest=%s',
                                                     (checksum,)).fetchone()[0]
                 self.assertEqual(outcome, {expected: 1}, candidate)
                 self.assertEqual(candidate['prior_region_run'], prior)
+                self.assertEqual(candidate['policy_revision'], 8)
                 self.assertEqual(candidate['all_unread_regions_validated'], expected == 'indexed')
                 self.assertEqual(self._search(checksum, 'concurso'), [(1,)] if expected == 'indexed' else [])
 

@@ -81,12 +81,13 @@ def _mark(image, box, source_text):
         return None
     bounds, points = component
     left, top, right, bottom = bounds
-    if (set(source_text) == {'_'} and 24 <= right - left <= 72 and bottom - top <= 3
+    if ((set(source_text) == {'_'} or source_text == '—')
+            and 24 <= right - left <= 72 and bottom - top <= 3
             and x0 - left >= 6 and right - x1 >= 6
             and len({x for x, _ in points}) == right - left):
-        return 'horizontal_rule', bounds, source_text
+        return 'horizontal_rule', bounds, '_' if source_text == '—' else source_text
     if (x0 <= left and y0 <= top and right <= x1 and bottom <= y1
-            and source_text == '/' and _slash(points, bounds)):
+            and source_text.strip() == '/' and _slash(points, bounds)):
         return 'slash', bounds, '/'
     return None
 
@@ -96,7 +97,9 @@ def _peers(observation, observations):
     others, occupied = [], [y0]
     for peer in sorted(observations, key=lambda item: item['component_pixels'][1]):
         left, top, right, bottom = peer['component_pixels']
-        if (peer['shape'] == observation['shape'] and abs(left - x0) <= 2 and abs(right - x1) <= 2
+        if (peer['shape'] == observation['shape']
+                and ('field_slash_order' in peer) == ('field_slash_order' in observation)
+                and abs(left - x0) <= 2 and abs(right - x1) <= 2
                 and abs((bottom - top) - (y1 - y0)) <= 1 and all(abs(top - y) >= 24 for y in occupied)):
             others.append(peer['order'])
             occupied.append(top)
@@ -114,8 +117,8 @@ def _read_raster(png, source_render_sha256):
         return source.convert('RGB')
 
 
-def _observe_form_marks(image, words):
-    if not isinstance(words, (tuple, list)) or len(words) > _MAX_WORDS:
+def _observe_form_marks(image, words, *, limit=_MAX_WORDS, regions=None):
+    if not isinstance(words, (tuple, list)) or len(words) > limit:
         raise ValueError('Form-mark source word count exceeds the review bound')
     observations, orders = [], set()
     for word in words:
@@ -128,10 +131,36 @@ def _observe_form_marks(image, words):
         result = _mark(image, box, word['text'])
         if result is not None:
             shape, component, separator = result
+            if regions is not None and not _unshared(component, word['order'], regions):
+                continue
             observations.append({'order': word['order'], 'source_pixels': box, 'source_glyph': word['text'],
                                  'shape': shape, 'component_pixels': component, 'proposed_separator': separator})
+    observations = [proof for item in observations if (proof := _field_mark(image, item, observations, regions))]
     return [item | {'peer_orders': peers} for item in observations
             if len(peers := _peers(item, observations)) >= 2]
+
+
+def _field_mark(image, item, observations, regions):
+    if item['source_glyph'] != '—':
+        return item
+    _, top, right, end = item['component_pixels']
+    nearby = []
+    for other in observations:
+        left, _, slash_right, bottom = other['component_pixels']
+        if other['shape'] == 'slash' and -1 <= left - right <= 4 and 3 <= top - bottom <= 6:
+            # Require another field rule on the same baseline across the slash.
+            next_left = slash_right + 2
+            if next_left + 16 <= image.width:
+                for y in range(top, end):
+                    baseline = next_left, y, next_left + 16, y + 1
+                    if (image.crop(baseline).getextrema()[1] < _THRESHOLD
+                            and (regions is None or _unshared(baseline, item['order'], regions))):
+                        nearby.append((other['order'], baseline))
+                        break
+    if len(nearby) == 1:
+        slash, rule = nearby[0]
+        return item | {'field_slash_order': slash, 'field_rule_baseline_pixels': rule}
+    return None
 
 
 def observe_form_marks(png, source_render_sha256, words):
@@ -233,13 +262,18 @@ def certify_page_marks(document, page, regions, source_render_sha256, *, deadlin
     png, _ = render_ocr_region(document, page, None, deadline=deadline)
     image = _read_raster(png, source_render_sha256)
     unread = regions['unread']
-    observations = [item for item in _observe_form_marks(image.convert('L'), unread)
-                    if _unshared(item['component_pixels'], item['order'], regions)]
-    observed = {item['order'] for item in observations}
+    if len(unread) > _MAX_WORDS:
+        raise ValueError('Form-mark source word count exceeds the review bound')
+    unread_orders = {word['order'] for word in unread}
+    # Legible page OCR slashes can corroborate a held mark in the same form column.
+    witnesses = [word for word in regions['words']
+                 if word['order'] not in unread_orders and word['text'].strip() == '/']
+    selected = [*unread, *witnesses[:_MAX_WORDS]]
+    observations = _observe_form_marks(image.convert('L'), selected, limit=2 * _MAX_WORDS, regions=regions)
     proofs = {item['order']: item | {'method': 'repeated-form-mark',
                                     'raster_threshold': _THRESHOLD,
                                     'literal': item['proposed_separator']} for item in observations
-              if len(observed.intersection(item['peer_orders'])) >= 2}
+              if item['order'] in unread_orders}
     targets = [target for word in unread if word['order'] not in proofs
                if (target := _header_target(image, word)) is not None
                and _unshared(target['crop'], word['order'], regions)]

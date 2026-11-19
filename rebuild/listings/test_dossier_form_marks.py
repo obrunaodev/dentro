@@ -89,6 +89,45 @@ class DossierFormMarkTests(unittest.TestCase):
         png = _png(image)
         self.assertEqual(observe_form_marks(png, digest(png), words)['candidates'], [])
 
+    def test_clipped_dash_requires_repeated_date_field_geometry(self):
+        image = Image.new('L', (220, 250), 255)
+        draw = ImageDraw.Draw(image)
+        words = []
+        for order, y in enumerate((40, 90, 140, 190)):
+            draw.line((55, y + 20, 94, y + 20), fill=170)
+            draw.line((99, y, 94, y + 16), fill=185)
+            if order < 3:
+                draw.line((101, y + 20, 135, y + 20), fill=170)
+            words.extend((_word(order * 2, (65, y, 75, y + 23), '—'),
+                          _word(order * 2 + 1, (93, y, 101, y + 17), '/')))
+        png = _png(image)
+        candidates = observe_form_marks(png, digest(png), words)['candidates']
+        rules = {item['order']: item for item in candidates if item['shape'] == 'horizontal_rule'}
+        self.assertEqual(set(rules), {0, 2, 4})
+        self.assertEqual(rules[0]['proposed_separator'], '_')
+        self.assertEqual(rules[0]['field_slash_order'], 1)
+        self.assertEqual(rules[0]['field_rule_baseline_pixels'], (102, 60, 118, 61))
+        self.assertEqual(rules[0]['peer_orders'], [2, 4])
+
+    def test_source_page_words_can_witness_held_slash_and_normalize_whitespace(self):
+        image = Image.new('L', (200, 250), 255)
+        draw = ImageDraw.Draw(image)
+        words = []
+        for order, y in enumerate((40, 90, 140)):
+            draw.line((83, y, 78, y + 16), fill=185)
+            words.append(_word(order, (77, y, 85, y + 17), ' /' if not order else '/'))
+        png = _png(image)
+        document = Mock(page_count=1)
+        regions = {'words': words, 'unread': words[:1], 'native': []}
+        with patch('rebuild.listings.dossier_form_marks.render_ocr_region', return_value=(png, {})):
+            proofs = certify_page_marks(document, 1, regions, digest(png))
+            self.assertEqual(set(proofs), {0})
+            self.assertEqual(proofs[0]['literal'], '/')
+            self.assertEqual(proofs[0]['peer_orders'], [1, 2])
+            shared = _word(3, (77, 90, 85, 107), 'X')
+            held = regions | {'words': [*words, shared]}
+            self.assertEqual(certify_page_marks(document, 1, held, digest(png)), {})
+
     def test_header_retains_literal_only_with_exact_isolated_visible_native_peer(self):
         image = Image.new('RGB', (200, 300), 'white')
         draw = ImageDraw.Draw(image)

@@ -149,6 +149,41 @@ def _layout_frame(raster, bbox, target):
     return frame, affected, issue
 
 
+def _line_replacement(gray, whole, target):
+    if whole.get('issue') != 'layout_cell_literal_unresolved' or len(whole['cells']) != 1:
+        return whole
+    cell = whole['cells'][0]
+    target_box = _pixel_box(target['bbox'])
+    for line in cell['lines']:
+        if 'literal' not in line or not _contains(line['source_band_pixels'], target_box):
+            continue
+        bounds = line['source_band_pixels']
+        selected = []
+        for word in whole['source_words']:
+            box = _pixel_box(word['bbox'])
+            if _contains(bounds, box) and gray.crop(box).getextrema()[0] < _INK_THRESHOLD:
+                selected.append(word)
+            elif box[3] > bounds[1] and box[1] < bounds[3]:
+                return whole
+        if not selected:
+            return whole
+        first, last = selected[0]['order'], selected[-1]['order']
+        # The ruled cell already establishes external order. Keep each other
+        # line on its original side of the replaced segment inside the cell.
+        for word in whole['source_words']:
+            if word['order'] < first and _pixel_box(word['bbox'])[3] > bounds[1]:
+                return whole
+            if word['order'] > last and _pixel_box(word['bbox'])[1] < bounds[3]:
+                return whole
+        if (len(selected) != sum(first <= word['order'] <= last for word in whole['source_words'])
+                or _numeric_tokens(word['text'] for word in selected) != _numeric_tokens(line['literal'].split())):
+            return whole
+        return {'source_render_sha256': whole['source_render_sha256'], 'rules_pixels': whole['rules_pixels'],
+                'source_words': selected, 'method': 'bounded-table-cell-line', 'literal': line['literal'],
+                'source_band_pixels': bounds, 'cell_observation': whole}
+    return whole
+
+
 def certify_layout(raster, target):
     """Return the source-bound replacement for a row span or the reason it remains held."""
     frame, affected, issue = _layout_frame(raster, target['bbox'], target)
@@ -158,14 +193,17 @@ def certify_layout(raster, target):
     cells = _split_columns(raster.gray, frame)
     if cells is None:
         return receipt | {'issue': 'layout_column_rules_unresolved'}
-    if frame in raster.layouts:
-        return raster.layouts[frame]
-    if len(raster.layouts) >= _MAX_LAYOUT_CELLS:
-        return receipt | {'issue': 'layout_candidate_budget_reached'}
+    if frame not in raster.layouts:
+        if len(raster.layouts) >= _MAX_LAYOUT_CELLS:
+            return receipt | {'issue': 'layout_candidate_budget_reached'}
+        raster.layouts[frame] = _recognize_layout(raster, cells, affected, receipt)
+    return _line_replacement(raster.gray, raster.layouts[frame], target)
+
+
+def _recognize_layout(raster, cells, affected, receipt):
     receipt |= {'source_words': affected, 'cells': [], 'reading_order': 'left-to-right-cells',
                 'ink_threshold': _INK_THRESHOLD,
                 'method': 'bounded-table-layout'}
-    raster.layouts[frame] = receipt
     covered = set()
     for cell in cells:
         reading, orders = _recognize_cell(raster, cell, affected)
