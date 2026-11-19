@@ -156,6 +156,27 @@ def resume_table_rows(connection, scope):
               ELSE FALSE END""", scoped).rowcount
 
 
+def resume_table_cells(connection, scope, *, clipped_only=False):
+    """Queue a CPU-only cell replay for explicitly scoped, complete v3 reviews."""
+    if not scope or len(scope) > 100:
+        raise ValueError('Explicit table cell page scope required')
+    clause, scoped = _scope(scope)
+    return connection.execute(f"""UPDATE {_UNIT} SET state='vision_pending',vision_attempts=0,
+        vision_candidate=jsonb_build_object('policy_revision',4,'prior_region_run',vision_candidate,
+                                            'prior_vision_attempts',vision_attempts)
+        WHERE state='unresolved' AND lease IS NULL {clause}
+          AND decision->>'ocr_candidate_sha256'=vision_candidate->>'source_ocr_sha256'
+          AND vision_candidate->>'policy_revision'='3' AND vision_candidate->>'method'='qwen-pixel'
+          AND vision_candidate->>'state'='unresolved'
+          AND vision_candidate->'all_unread_regions_validated'='false'::jsonb
+          AND CASE WHEN jsonb_typeof(vision_candidate->'regions')='array'
+              THEN jsonb_array_length(vision_candidate->'regions')::text=vision_candidate->>'region_count'
+              ELSE FALSE END
+          AND (NOT %s OR vision_candidate @? '$.regions[*].table_rows.issue ? (
+              @ == "row_ink_reaches_top_or_bottom" || @ == "row_ink_reaches_left_or_right")')
+          """, (*scoped,clipped_only)).rowcount
+
+
 def defer_vision(connection, task, receipt, seconds):
     """Persist a preflight wait without starting or charging a model attempt."""
     checksum, unit, _, _, _, token = task
@@ -190,21 +211,24 @@ def save_cpu(connection, task, result):
     return row[0] if row else 'held'
 
 
-def save_vision(connection, task, candidate, *, attempted, evidence, complete=True, text=None):
+def save_vision(connection, task, candidate, *, attempted, evidence, complete=True, text=None, previous=None):
     """Fence the crop checkpoint and publish repaired page text with its readiness."""
     checksum, unit, _, _, _, token = task
     state = 'indexed' if text is not None else 'unresolved' if complete else 'vision_pending'
+    version = '4' if candidate.get('policy_revision') == 4 else '2'
     row = connection.execute(f"""UPDATE {_UNIT} SET vision_candidate=%s, state=%s,
         vision_attempts=CASE WHEN %s THEN vision_attempts ELSE 0 END,
         text_content=coalesce(%s,text_content),
         method=CASE WHEN %s THEN 'validated-dossier-regions' ELSE method END,
-        method_version=CASE WHEN %s THEN '2' ELSE method_version END,
+        method_version=CASE WHEN %s THEN %s ELSE method_version END,
         issue=CASE WHEN %s THEN NULL ELSE issue END,lease=NULL,leased_until=NULL
         WHERE content_digest=%s AND unit=%s AND {_LEASE}
           AND state='vision_pending' AND vision_attempts=%s AND decision IS NOT DISTINCT FROM %s
           AND method IS NOT DISTINCT FROM %s AND method_version IS NOT DISTINCT FROM %s
           AND issue IS NOT DISTINCT FROM %s AND text_content IS NOT DISTINCT FROM %s
+          AND (NOT %s OR vision_candidate IS NOT DISTINCT FROM %s)
         RETURNING state""",
-        (Jsonb(candidate),state,complete,text,text is not None,text is not None,text is not None,
-         checksum,unit,token,int(attempted),Jsonb(evidence[0]),*evidence[1:])).fetchone()
+        (Jsonb(candidate),state,complete,text,text is not None,text is not None,version,text is not None,
+         checksum,unit,token,int(attempted),Jsonb(evidence[0]),*evidence[1:],previous is not None,
+         Jsonb(previous))).fetchone()
     return row[0] if row else 'held'

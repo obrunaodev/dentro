@@ -12,7 +12,7 @@ from unittest.mock import patch
 from uuid import uuid4
 
 import psycopg
-from PIL import Image
+from PIL import Image, ImageDraw
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject, NumberObject
 
@@ -22,6 +22,7 @@ from rebuild.listings import dossier_extraction_store as store
 from rebuild.listings.dossier_extraction import Worker
 from rebuild.listings.dossier_extraction_page import Evidence, extract_html, extract_pdf_page, image_inventory
 from rebuild.listings.dossier_extraction_regions import _same_word_area, inspect_region
+from rebuild.listings.dossier_table_cells import _horizontal_crosses_rule, _line_raster, _order_evidence, _ruled_cell
 from rebuild.native.adapter import NativeExtractionError, open_document
 from rebuild.native.ocr import FIELDS
 from rebuild.native.test_pixel_vision import PINS, endpoint
@@ -50,6 +51,11 @@ def _pdf(*operations):
 
 _TABLE = (b'BT /F1 14 Tf 42 707 Td (CONCURSO) Tj 0 -18 Td (EDITAL) Tj ET '
           b'0.75 w 32 704 m 140 704 l S')
+_CELL = (b'BT /F1 14 Tf 42 707 Td (CONCURSO) Tj 0 -18 Td (EDITAL) Tj ET '
+         b'0.75 w 32 679 108 44 re S')
+_CELL_TSV = '\t'.join(FIELDS).encode() + (
+    b'\n5\t1\t1\t1\t1\t1\t153\t206\t83\t83\t25\tuncertain'
+    b'\n5\t1\t1\t1\t1\t2\t219\t210\t30\t27\t96\tprevious\n')
 _MERGED = {'order': 0, 'bbox': [42, 74, 125, 104], 'text': 'uncertain', 'confidence': 25}
 
 
@@ -135,6 +141,23 @@ class DossierExtractionTests(unittest.TestCase):
         self.assertEqual(receipt['validation']['state'], 'unresolved')
         self.assertEqual(receipt['table_rows']['lines'][1]['issue'], 'row_word_geometry_differs')
 
+    def test_closed_cell_rejects_ink_crossing_a_proven_rule(self):
+        image = Image.new('RGB', (150, 150), 'white')
+        ink = ImageDraw.Draw(image)
+        ink.rectangle((10, 10, 100, 100), outline='black', width=2)
+        ink.rectangle((30, 20, 50, 40), fill='black')
+        ink.rectangle((70, 90, 78, 105), fill='black')
+        frame = _ruled_cell(image.convert('L'), (9, 9, 19.8, 32.4))
+        self.assertEqual(frame, ((10, 12), (10, 12), (99, 101), (99, 101)))
+        _, (rows, _, _) = _line_raster(image, frame)
+        self.assertTrue(_horizontal_crosses_rule(image, frame, rows))
+
+    def test_closed_cell_rejects_same_column_neighbor_in_reverse_order(self):
+        frame = ((10, 12), (10, 12), (99, 101), (99, 101))
+        previous = {'order': 1, 'bbox': [12, 39, 18, 43], 'text': 'PREVIOUS'}
+        target = {'order': 2, 'bbox': [12, 15, 18, 19], 'text': 'TARGET'}
+        self.assertEqual(_order_evidence([previous, target], [target], frame)['conflicts'], [previous])
+
     def test_corrupt_source_and_inert_html(self):
         raw = b'%PDF-1.4\nmissing_xref\n%%EOF'
         with self.assertRaises(NativeExtractionError), _open(raw):
@@ -219,8 +242,8 @@ class DossierQueueTests(_DossierDatabase):
         self.assertIsNone(store.claim_unit(self.connection, vision=False))
 
 class DossierVisionTests(_DossierDatabase):
-    def _table_worker(self):
-        with _open(_pdf(_TABLE)) as (document, _):
+    def _table_worker(self, contents=_TABLE):
+        with _open(_pdf(contents)) as (document, _):
             raster = subprocess.run(['pdftoppm', '-r', '200', '-png', '-singlefile', str(document.path)],
                                     check=True, capture_output=True, timeout=10).stdout
         writer = PdfWriter(clone_from=io.BytesIO(_pdf(b'q 612 0 0 792 0 0 cm /Table Do Q')))
@@ -280,6 +303,66 @@ class DossierVisionTests(_DossierDatabase):
             WHERE content_digest=%s AND unit=1""", (checksum,)).fetchone()
         self.assertIsNone(row[0])
         self.assertEqual(row[1]['regions'][0]['validation']['issue'], 'row_replacement_would_interleave_existing_words')
+        self.assertEqual(self._search(checksum, 'concurso'), [])
+
+    def test_clipped_rows_automatically_rebuild_entire_cell_and_replace_known_neighbors(self):
+        worker, checksum = self._table_worker(_CELL)
+        scope = [(checksum, 1)]
+        with TemporaryDirectory() as directory, patch('rebuild.native.ocr._recognize', return_value=_CELL_TSV):
+            self.assertEqual(worker.run(self.connection, limit=2), {'ready': 1, 'vision_pending': 1})
+            self.assertEqual(self._search(checksum, 'concurso'), [])
+            self.assertEqual(worker.run_vision(self.connection, None, PINS, lock_root=directory, scope=scope, limit=1),
+                             {'vision_pending': 1})
+            pending = self.connection.execute(f"""SELECT vision_attempts,vision_candidate FROM {store._UNIT}
+                WHERE content_digest=%s AND unit=1""", (checksum,)).fetchone()
+            self.assertEqual(pending[0], 0)
+            prior = pending[1]['prior_region_run']
+            self.assertEqual(prior['policy_revision'], 3)
+            self.assertEqual(prior['regions'][0]['table_rows']['issue'], 'row_ink_reaches_left_or_right')
+            self.assertEqual(self._search(checksum, 'concurso'), [])
+            outcome = worker.run_vision(self.connection, None, PINS, lock_root=directory, scope=scope)
+        text, version, attempts, candidate = self.connection.execute(f"""SELECT text_content,method_version,
+            vision_attempts,vision_candidate FROM {store._UNIT} WHERE content_digest=%s AND unit=1""",
+            (checksum,)).fetchone()
+        self.assertEqual(outcome, {'indexed': 1}, candidate['table_cells'])
+        self.assertEqual((text, version, attempts), ('CONCURSO\nEDITAL', '4', 0))
+        self.assertEqual(candidate['prior_region_run'], prior)
+        self.assertEqual(candidate['regions'][0]['validation']['method'], 'bounded-table-cell')
+        cell = candidate['table_cells'][0]['evidence']
+        self.assertEqual([word['order'] for word in cell['source_words']], [0, 1])
+        self.assertEqual([line['literal'] for line in cell['lines']], ['CONCURSO', 'EDITAL'])
+        self.assertEqual(self._search(checksum, 'concurso & edital'), [(1,)])
+        self.assertEqual(self._search(checksum, 'previous'), [])
+
+    def test_v4_cannot_publish_after_its_saved_candidate_changes(self):
+        worker, checksum = self._table_worker(_CELL)
+        scope = [(checksum, 1)]
+        with TemporaryDirectory() as directory, patch('rebuild.native.ocr._recognize', return_value=_CELL_TSV):
+            self.assertEqual(worker.run(self.connection, limit=2), {'ready': 1, 'vision_pending': 1})
+            self.assertEqual(worker.run_vision(self.connection, None, PINS, lock_root=directory, scope=scope, limit=1),
+                             {'vision_pending': 1})
+            task = store.claim_unit(self.connection, vision=True, scope=scope)
+            evidence = store.vision_cpu_evidence(self.connection, task)
+            previous = store.vision_progress(self.connection, task)
+            self.connection.execute(f"""UPDATE {store._UNIT} SET vision_candidate=vision_candidate || '{{"new":true}}'
+                WHERE content_digest=%s AND unit=1""", (checksum,))
+            self.assertEqual(store.save_vision(self.connection, task, previous, attempted=False, evidence=evidence,
+                                               text='unexpected', previous=previous), 'held')
+        self.assertEqual(self._search(checksum, 'unexpected'), [])
+
+    def test_v4_preserves_numeric_ocr_disagreement_as_unresolved(self):
+        worker, checksum = self._table_worker(_CELL)
+        scope = [(checksum, 1)]
+        tsv = _CELL_TSV.replace(b'previous', b'20')
+        with TemporaryDirectory() as directory, patch('rebuild.native.ocr._recognize', return_value=tsv):
+            self.assertEqual(worker.run(self.connection, limit=2), {'ready': 1, 'vision_pending': 1})
+            self.assertEqual(worker.run_vision(self.connection, None, PINS, lock_root=directory, scope=scope),
+                             {'vision_pending': 1, 'unresolved': 1})
+        candidate = self.connection.execute(f"""SELECT vision_candidate FROM {store._UNIT}
+            WHERE content_digest=%s AND unit=1""", (checksum,)).fetchone()[0]
+        cell = candidate['table_cells'][0]['evidence']
+        self.assertEqual(cell['issue'], 'cell_numeric_tokens_changed')
+        self.assertEqual(cell['proposed_literal'], 'CONCURSO\nEDITAL')
         self.assertEqual(self._search(checksum, 'concurso'), [])
 
     def _vision_fixture(self, *, second_word=False):

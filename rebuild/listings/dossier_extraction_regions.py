@@ -3,12 +3,15 @@ import unicodedata
 
 from rebuild.institutions.source import canonical, digest
 from rebuild.listings.dossier_extraction_page import _context, _overlap, extract_pdf_page
+from rebuild.listings.dossier_table_cells import TableCellRaster
 from rebuild.listings.dossier_table_rows import certify_table_rows
 from rebuild.native.adapter import NativeExtractionError
 from rebuild.native.ocr import ocr_document_page
 from rebuild.repair.scan_policy import decide as observe_ocr
 
 MAX_REGIONS = 64
+_CLIPPED_ROWS = ('row_ink_reaches_top_or_bottom', 'row_ink_reaches_left_or_right')
+_MAX_CELL_PROOF_BYTES = 512 * 1024
 
 
 def page_regions(worker, task, evidence):
@@ -93,8 +96,7 @@ def repair_table_rows(document, page, regions, word):
     try:
         width, height = regions['dimensions']
         result = certify_table_rows(document, page, regions, word, _crop(word, width, height))
-        if result is not None and result.get('issue') not in (
-                'row_ink_reaches_top_or_bottom', 'row_ink_reaches_left_or_right'):
+        if result is not None and result.get('issue') not in _CLIPPED_ROWS:
             return result
         x0, y0, x1, y1 = word['bbox']
         context = max(0., x0 - 4), max(0., y0 - 6), min(width, x1 + 4), min(height, y1 + 6)
@@ -135,7 +137,94 @@ def complete_text(regions, receipts, native):
             or any(item['validation']['state'] != 'validated' for item in receipts)):
         return None
     replacements = {item['order']: item['validation']['literal'] for item in receipts}
-    text = ' '.join(replacements.get(word['order'], word['text']) for word in regions['words'])
+    return _assemble_text(regions, replacements, native)
+
+
+def _assemble_text(regions, replacements, native):
+    words = (replacements.get(word['order'], word['text']) for word in regions['words'])
+    text = ' '.join(word for word in words if word is not None)
     if native:
         text = native + '\n\n' + text
     return text if 0 < len(text.encode()) <= 1024 * 1024 else None
+
+
+def audit_table_cells(worker, task, evidence, previous, *, deadline):
+    """Replace full ruled cells atomically and retain the precise earlier review."""
+    regions = page_regions(worker, task, evidence)
+    original = previous.get('prior_region_run')
+    source_sha256 = evidence[0]['ocr_candidate_sha256']
+    receipts = _cell_source_receipts(original, source_sha256, regions['unread'])
+    targets = [word for word, receipt in zip(regions['unread'], receipts)
+               if receipt['validation']['state'] == 'unresolved']
+    cells = []
+    if targets:
+        raster = TableCellRaster(worker.document, task[1], regions, evidence[0]['render_sha256'], deadline=deadline)
+        for word in targets:
+            attempt = raster.certify(word)
+            cell = next((item for item in cells if item['evidence'] is attempt), None)
+            if cell is None:
+                cells.append({'target_orders': [word['order']], 'evidence': attempt})
+            else:
+                cell['target_orders'].append(word['order'])
+    if len(canonical(cells)) > _MAX_CELL_PROOF_BYTES:
+        results, replacements, issue = _cell_replacements(receipts, [])
+        cells, issue = [], 'cell_proof_byte_budget_reached'
+    else:
+        results, replacements, issue = _cell_replacements(receipts, cells)
+    text = _assemble_text(regions, replacements, evidence[4]) if issue is None else None
+    if issue is None and text is None:
+        issue = 'cell_replacement_text_outside_bounds'
+    result = {'policy_revision': 4, 'method': 'table-cell-replay', 'prior_region_run': original,
+              'prior_vision_attempts': previous['prior_vision_attempts'],
+              'source_ocr_sha256': source_sha256, 'region_count': len(results), 'regions': results,
+              'table_cells': cells, 'literal_verified': False,
+              'state': 'validated' if text else 'unresolved', 'all_unread_regions_validated': text is not None}
+    if issue:
+        result['issue'] = issue
+    return result, text
+
+
+def _cell_source_receipts(original, source_sha256, unread):
+    message = 'Saved cell replay differs from the exact unread region plan'
+    if not isinstance(original, dict) or original.get('source_ocr_sha256') != source_sha256:
+        raise NativeExtractionError(message)
+    receipts = original.get('regions')
+    if not isinstance(receipts, list) or len(receipts) != len(unread):
+        raise NativeExtractionError(message)
+    for receipt, word in zip(receipts, unread):
+        if (not isinstance(receipt, dict) or receipt.get('order') != word['order']
+                or receipt.get('bbox') != word['bbox'] or not isinstance(receipt.get('validation'), dict)):
+            raise NativeExtractionError(message)
+        validation = receipt['validation']
+        if (validation.get('state') not in ('validated', 'unresolved')
+                or validation['state'] == 'validated' and not isinstance(validation.get('literal'), str)):
+            raise NativeExtractionError(message)
+    return receipts
+
+
+def _cell_replacements(receipts, cells):
+    receipts = [{key: item[key] for key in ('order', 'bbox', 'validation')} for item in receipts]
+    replacements, repaired = {}, {}
+    for index, cell in enumerate(cells):
+        evidence = cell['evidence']
+        if 'literal' not in evidence:
+            continue
+        orders = [word['order'] for word in evidence['source_words']]
+        if any(order in replacements for order in orders):
+            return receipts, {}, 'cell_replacements_overlap'
+        replacements.update(dict.fromkeys(orders))
+        replacements[orders[0]] = evidence['literal']
+        repaired.update(dict.fromkeys(orders, index))
+    results, missing = [], False
+    for receipt in receipts:
+        order = receipt['order']
+        if order in repaired:
+            results.append(receipt | {'table_cell': repaired[order], 'validation': {
+                'state': 'validated', 'method': 'bounded-table-cell'}})
+        else:
+            results.append(receipt)
+            if receipt['validation']['state'] == 'validated':
+                replacements[order] = receipt['validation']['literal']
+            else:
+                missing = True
+    return results, replacements, 'unresolved_regions_remain' if missing else None

@@ -14,7 +14,7 @@ from rebuild.repair.scan_policy import decide as observe_ocr
 _SCALE = 72 / DPI
 
 
-def _ink_bands(image):
+def _ink_bands(image, *, max_bands=4):
     width, height = image.size
     pixels = image.load()
     rows = [tuple(x for x in range(width) if pixels[x, y] < 160) for y in range(height)]
@@ -35,7 +35,7 @@ def _ink_bands(image):
                 return None
             bands.append((offset, end))
         offset = end
-    return (rows, bands, separators) if 2 <= len(bands) <= 4 else None
+    return (rows, bands, separators) if 2 <= len(bands) <= max_bands else None
 
 
 def _recognize_line(document, page, crop, dimensions, *, raw_line):
@@ -46,14 +46,17 @@ def _recognize_line(document, page, crop, dimensions, *, raw_line):
                          'candidate_sha256': digest(canonical(candidate)), 'words': candidate['words']}
     if candidate['state'] != 'ocr_candidate' or qualification['geometry_word_orders']:
         return receipt, None
-    words = candidate['words']
+    return receipt, _line_tokens(candidate['words'])
+
+
+def _line_tokens(words):
     tokens = [unicodedata.normalize('NFC', word['text'].strip()) for word in words]
     if (not 1 <= len(tokens) <= 24 or not any(char.isalnum() for token in tokens for char in token)
             or any(word['confidence'] < 50 or len(token.split()) != 1 or len(token.encode()) > 512
                    or any(ord(char) < 32 or char == '\ufffd' for char in token)
                    for token, word in zip(tokens, words))):
-        return receipt, None
-    return receipt, tokens
+        return None
+    return tokens
 
 
 def _covers_ink(boxes, rows, band, origin):

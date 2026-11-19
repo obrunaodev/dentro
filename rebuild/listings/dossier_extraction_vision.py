@@ -11,7 +11,9 @@ from rebuild.evidence.spool import MAX_REVIEWED_PDF_BYTES
 from rebuild.evidence.storage import StorageError
 from rebuild.institutions.source import canonical, digest
 from rebuild.listings import dossier_extraction_store as store
-from rebuild.listings.dossier_extraction_regions import complete_text, focused_literal, inspect_region, page_regions, validate_region
+from rebuild.listings.dossier_extraction_regions import (
+    audit_table_cells, complete_text, focused_literal, inspect_region, page_regions, validate_region,
+)
 from rebuild.native.adapter import NativeExtractionError
 from rebuild.native.pixel_vision import _pins
 from rebuild.repair.isolated_vision_gateway import qualification_claim, qualification_gateway
@@ -155,6 +157,8 @@ def _work_region(worker, connection, task, preparation, upstream_context, pins, 
     if evidence is None:
         return 'held', False
     previous = store.vision_progress(connection, task)
+    if previous and previous.get('policy_revision') == 4:
+        return _work_cells(worker, connection, task, evidence, previous, deadline), False
     try:
         regions, progress, word, receipt = _next_region(worker, task, evidence, previous, region_cache)
     except (OSError, StorageError, ValueError) as error:
@@ -175,6 +179,15 @@ def _work_region(worker, connection, task, preparation, upstream_context, pins, 
         return store.defer_vision(connection, task, wait, 30), True
     return _review_region(connection, task, prepared, evidence, upstream, pins, deadline,
                           progress=progress, receipt=receipt, regions=regions, word=word)
+
+
+def _work_cells(worker, connection, task, evidence, previous, deadline):
+    try:
+        result, text = audit_table_cells(worker, task, evidence, previous, deadline=deadline)
+    except (OSError, StorageError, ValueError) as error:
+        result = previous | {'state': 'unavailable', 'issue': str(error)[:240], 'literal_verified': False}
+        text = None
+    return store.save_vision(connection, task, result, attempted=False, text=text, evidence=evidence, previous=previous)
 
 
 def run_vision(worker, connection, upstream_context, pins, *, lock_root, scope, limit, seconds, lock_seconds):
@@ -202,6 +215,10 @@ def run_vision(worker, connection, upstream_context, pins, *, lock_root, scope, 
                 break
             state, stop = _work_region(worker, connection, task, preparation, get_upstream, pins, deadline,
                                        region_cache)
+            if state == 'unresolved' and store.resume_table_cells(connection, [task[:2]], clipped_only=True):
+                state = 'vision_pending'
+                if upstream is not None:
+                    stop = True
             counts[state] = counts.get(state, 0) + 1
             if stop:
                 break
