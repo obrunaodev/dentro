@@ -7,6 +7,7 @@ from psycopg.types.json import Jsonb
 
 from rebuild.institutions.source import canonical, digest as provenance_digest
 from rebuild.listings import daily_edition_store as intake
+from rebuild.listings.dossier_queue import enroll_edition
 from .act_delivery import publish_act
 from .edition_authorization_link import authorization_issue, authorization_locked, link_opening, opening_evidence
 from .edition_opening_policy import _agency_key
@@ -122,8 +123,6 @@ def _finish(connection, identity, state, issue=None):
 
 def enqueue(connection, work, decision):
     """Fence the settled receipt, exact approval and canonical contest before allocating a sequence."""
-    from rebuild.listings.contest_dossier import enqueue as enqueue_dossier
-
     saved = work['approval']
     reviewed = saved['review']
     identity, serial, year = reviewed['issuer_id'],decision['number'],decision['edition_year']
@@ -146,14 +145,14 @@ def enqueue(connection, work, decision):
             _finish(connection,work['id'],state,'canonical_opening_requires_reconciliation' if state=='held'
                     else 'official_opening_already_published')
             if state == 'existing':
-                enqueue_dossier(connection,work['id'],contest,work['manifest'])
+                enroll_edition(connection,contest,work)
             return {'state':state,'sequence':sequence,'contest_id':str(contest)}
         state,contest,act = _legacy(connection,identity,serial,year,work,decision)
         if state:
             _finish(connection,work['id'],state,'legacy_opening_requires_reconciliation' if state=='held'
                     else 'official_opening_already_published')
             if state == 'existing':
-                enqueue_dossier(connection,work['id'],contest,work['manifest'])
+                enroll_edition(connection,contest,work)
             return {'state':state,'contest_id':str(contest)}
         if work['source'] == 'bh':
             _lane(connection)
@@ -179,7 +178,7 @@ def enqueue(connection, work, decision):
             (sequence,envelope['message_id'],work['id'],identity,serial,year,contest,Jsonb(envelope),digest(envelope)))
         connection.execute("UPDATE public.dentro_iaia_transfer_lane SET allocated=%s WHERE stream='iaia-events'",(sequence,))
         _finish(connection,work['id'],'queued')
-        enqueue_dossier(connection,work['id'],contest,work['manifest'])
+        enroll_edition(connection,contest,work,primary=True)
     return {'state':'queued','sequence':sequence,'contest_id':contest}
 
 
@@ -217,7 +216,7 @@ def reconcile_authorization(connection, authorization):
         decision = work['approval']['decision']
         review = work['approval']['review']
         issuer_name = work['approval']['authority'][0]
-        contest = _retained_contest(connection, work, decision)
+        contest = retained_contest(connection, work, decision)
         if contest is None:
             return {'status': 'pending', 'reason': 'authorization_existing_opening_unverified'}
         scope = _issuer_scope(connection, review['issuer_id'], issuer_name)
@@ -263,7 +262,8 @@ def _check_retained_opening(connection, work):
         raise ValueError('Reviewed authorization anchor no longer matches its issuer authority')
 
 
-def _retained_contest(connection, work, decision):
+def retained_contest(connection, work, decision):
+    """Revalidate the contest identity assigned to an already accepted full edition."""
     identity = work['approval']['review']['issuer_id']
     number, year = decision['number'], decision['edition_year']
     family = digest([identity, number])

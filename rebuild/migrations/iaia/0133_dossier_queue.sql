@@ -1,0 +1,23 @@
+CREATE TABLE public.dentro_iaia_dossier_queue (
+ contest_id uuid PRIMARY KEY,
+ generation bigint NOT NULL DEFAULT 1 CHECK (generation > 0),
+ act_revision bigint,
+ candidate_id char(64) REFERENCES public.dentro_iaia_daily_edition_intake(candidate_id),
+ edition_digest char(64) CHECK (edition_digest ~ '^[a-f0-9]{64}$'),
+ attempts smallint NOT NULL DEFAULT 0 CHECK (attempts BETWEEN 0 AND 3),
+ next_attempt timestamptz NOT NULL DEFAULT clock_timestamp(),
+ lease uuid,
+ leased_until timestamptz,
+ state text NOT NULL DEFAULT 'pending' CHECK (state IN ('pending','complete','partial')),
+ issue text,
+ attempt_report jsonb,
+ successful_report jsonb,
+ successful_attempt smallint CHECK (successful_attempt BETWEEN 1 AND 3),
+ successful_generation bigint CHECK (successful_generation BETWEEN 1 AND generation),
+ FOREIGN KEY (contest_id,act_revision) REFERENCES public.dentro_iaia_official_act_snapshot(contest_id,revision),
+ CHECK (act_revision IS NOT NULL OR candidate_id IS NOT NULL),
+ CHECK ((candidate_id IS NULL)=(edition_digest IS NULL)),
+ CHECK ((lease IS NULL)=(leased_until IS NULL)),
+ CHECK ((successful_report IS NULL)=(successful_generation IS NULL)),
+ CHECK ((successful_report IS NULL)=(successful_attempt IS NULL))
+)

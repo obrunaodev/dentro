@@ -16,6 +16,8 @@ from rebuild.catalog.edition_authorization_link import bind_citation, derive
 from rebuild.catalog.edition_catalog import enqueue
 from rebuild.institutions.source import canonical, digest
 from rebuild.listings.daily_dou_literal import literal_proof
+from rebuild.listings.dossier_queue import edition_digest
+from rebuild.listings.dossier_replay import replay
 from rebuild.listings.daily_dou_page_scope import tokens
 from rebuild.listings.daily_local_openings import authorization_proof
 
@@ -155,6 +157,9 @@ class OpeningAuthorizationRuntimeTests(TestCase):
         self.assertEqual((payload['lifecycle'], payload['it_status'], payload['workplace_ufs']),
                          ('edital_published', 'unresolved', None))
         self.assertEqual(payload['acts'][1]['references'], [self.link['identity']])
+        queued = self.connection.execute('''SELECT generation,act_revision,candidate_id,edition_digest
+            FROM public.dentro_iaia_dossier_queue WHERE contest_id=%s''', (first['contest_id'],)).fetchone()
+        self.assertEqual(queued,(3,2,work['id'],edition_digest(work)))
         other, other_decision = self.work(self.link, number=43)
         self.assertEqual(enqueue(self.connection, other, other_decision)['issue'],
                          'authorization_multiple_opening_allocations')
@@ -172,6 +177,21 @@ class OpeningAuthorizationRuntimeTests(TestCase):
         opened = enqueue(self.connection, work, decision)
         self.assertEqual(opened['state'], 'queued')
         self.assertNotEqual(opened['contest_id'], first['contest_id'])
+
+    def test_replays_committed_full_edition_using_its_signed_canonical_id(self):
+        work, decision = self.work(None)
+        opened = enqueue(self.connection,work,decision)
+        contest = opened['contest_id']
+        for table in ('evidence_generation','queue'):
+            self.connection.execute(f'DELETE FROM public.dentro_iaia_dossier_{table} WHERE contest_id=%s',(contest,))
+        self.connection.execute('''INSERT INTO public.dentro_iaia_dossier_replay_cursor (kind,after_key)
+            VALUES ('edition',%s) ON CONFLICT (kind) DO UPDATE SET after_key=excluded.after_key''',
+            (str(opened['sequence']-1),))
+        self.assertEqual(replay(self.connection,limit=1)['edition'],{'examined':1,'eligible':1})
+        self.assertEqual(replay(self.connection,limit=1)['edition'],{'examined':0,'eligible':0})
+        queued = self.connection.execute('''SELECT generation,act_revision,candidate_id,edition_digest
+            FROM public.dentro_iaia_dossier_queue WHERE contest_id=%s''', (contest,)).fetchone()
+        self.assertEqual(queued,(1,None,work['id'],edition_digest(work)))
 
     def test_resolves_external_authority_only_with_exact_beneficiary_and_unique_issuer(self):
         link = derive(OTHER, prove)

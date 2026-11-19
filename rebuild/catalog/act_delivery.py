@@ -4,6 +4,7 @@ from uuid import uuid4
 from psycopg.types.json import Jsonb
 
 from rebuild.events.act_snapshots import record_act
+from rebuild.listings.dossier_queue import enroll_act
 from . import lifecycle_wire, wire
 from .official_publisher import _lane
 
@@ -23,6 +24,7 @@ def publish_act(connection, evidence, *, contest_id=None):
         if saved is not None:
             if saved[1] != checksum:
                 raise ValueError('Committed contest revision differs from its public snapshot')
+            enroll_act(connection, *identity)
             return dict(status='replayed', contest_id=identity[0], revision=identity[1], sequence=saved[0])
         sequence = _lane(connection) + 1
         envelope = lifecycle_wire.validate_envelope(dict(schema_version=lifecycle_wire.VERSION,
@@ -32,4 +34,5 @@ def publish_act(connection, evidence, *, contest_id=None):
             (sequence,message_id,contest_id,revision,envelope,envelope_digest) VALUES (%s,%s,%s,%s,%s,%s)''',
             (sequence,envelope['message_id'],*identity,Jsonb(envelope),wire.digest(envelope)))
         connection.execute("UPDATE public.dentro_iaia_transfer_lane SET allocated=%s WHERE stream='iaia-events'", (sequence,))
+        enroll_act(connection, *identity)
         return dict(status='queued', contest_id=identity[0], revision=identity[1], sequence=sequence)

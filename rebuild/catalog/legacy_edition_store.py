@@ -6,6 +6,7 @@ from rebuild.blind.handoff_html import dates, normalized
 from rebuild.events.act_snapshots_evidence import act_key
 from rebuild.institutions.source import canonical, digest
 from rebuild.listings import daily_edition_store as intake
+from rebuild.listings.dossier_queue import enroll_edition
 from .edition_authorization_link import authorization_issue, authorization_scope_digest, cited_authorization
 from .edition_opening_policy import _NUMBER, _agency_key
 from .official_catalog_wire import validate_envelope
@@ -69,7 +70,22 @@ def retain_recovery(connection, work, sequence, proof):
         connection.execute("""UPDATE public.dentro_iaia_daily_edition_intake
             SET state='existing',issue='verified_legacy_edition_recovery',manifest=%s,approval=%s,
                 lease=NULL,leased_until=NULL WHERE candidate_id=%s""", (Jsonb(proof), Jsonb({'legacy_recovery': fingerprint}), work['id']))
+        contest = recovery_contest(connection, sequence, work['candidate'], proof)
+        if contest is not None:
+            enroll_edition(connection, contest, {**work, 'manifest': proof, 'approval': {'legacy_recovery': fingerprint}})
         return 'existing'
+
+
+def recovery_contest(connection, sequence, candidate, proof):
+    """Resolve an acquired recovery to its still-current signed original opening."""
+    row = connection.execute(_REFERENCE + ' AND o.ack IS NOT NULL AND o.sequence=%s', (sequence,)).fetchone()
+    bound = _reference(row, candidate) if row else None
+    if bound is None:
+        return None
+    payload = bound[1]
+    if proof['reference_sequence'] != sequence or proof['first_page_digest'] != payload['source']['document_digest']:
+        raise ValueError('Recovered proof differs from the exact native anchor')
+    return payload['contest_id']
 
 
 def ready_recovery(connection, authorization):

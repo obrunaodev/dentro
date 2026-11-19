@@ -1,35 +1,17 @@
 """Collect official attachments for an approved opening without changing catalog identity."""
 
 import time
-from uuid import uuid4
 from zoneinfo import ZoneInfo
 from datetime import datetime
 
+from psycopg.errors import LockNotAvailable
 from psycopg.types.json import Jsonb
 
 from rebuild.blind.handoff import discover
 from rebuild.blind.handoff_html import normalized
-from rebuild.institutions.source import canonical, digest
+from rebuild.institutions.source import digest
+from rebuild.listings import dossier_queue
 from rebuild.listings.range_content import _pdf_text
-
-
-def enqueue(connection, candidate, contest, manifest):
-    """Record an approved opening's evidence identity in its publication transaction."""
-    connection.execute('''INSERT INTO public.dentro_iaia_contest_dossier(candidate_id,contest_id,expected_digest)
-        VALUES (%s,%s,%s) ON CONFLICT DO NOTHING''', (candidate,contest,digest(canonical(manifest))))
-
-
-def claim(connection):
-    """Lease one ready dossier and release the database lock before HTTP and extraction."""
-    token = uuid4()
-    with connection.transaction():
-        row = connection.execute('''UPDATE public.dentro_iaia_contest_dossier d
-            SET lease=%s,next_attempt=clock_timestamp()+interval '5 minutes'
-            WHERE candidate_id=(SELECT candidate_id FROM public.dentro_iaia_contest_dossier
-              WHERE state='pending' AND next_attempt<=clock_timestamp()
-              ORDER BY next_attempt,candidate_id LIMIT 1 FOR UPDATE SKIP LOCKED)
-            RETURNING candidate_id,expected_digest,attempts''',(token,)).fetchone()
-    return (*row,token) if row else None
 
 
 def collect(notice, policy, first_day, storage, *, crawler=discover, extract=_pdf_text):
@@ -78,67 +60,123 @@ def excerpts(documents, origins):
     return result
 
 
-def finish(connection, claim_row, report, documents, origins, *, issue=None):
-    """Commit text and provenance only on the current lease and approved original."""
-    candidate, expected, attempts, token = claim_row
-    with connection.transaction():
-        row = connection.execute('''SELECT i.manifest FROM public.dentro_iaia_contest_dossier d
-            JOIN public.dentro_iaia_daily_edition_intake i USING(candidate_id)
-            WHERE candidate_id=%s AND d.lease=%s AND d.next_attempt>clock_timestamp()
-              AND i.state IN ('queued','existing') AND i.conflict_at IS NULL FOR UPDATE OF d,i''',
-            (candidate,token)).fetchone()
-        if row is None or digest(canonical(row[0])) != expected:
-            return 'held'
-        missing = any(not pages or any(not page.strip() for page in pages) for _,pages in documents.values())
-        state = 'complete' if report and report['status']=='complete_supported_graph' and documents and not missing else 'partial'
-        if state=='partial' and attempts<2:
-            state='pending'
-        for checksum,(size,pages) in documents.items():
-            connection.execute('INSERT INTO public.dentro_iaia_dossier_body VALUES (%s,%s) ON CONFLICT DO NOTHING',
-                               (checksum,size))
-            for number, page in enumerate(pages,1):
-                connection.execute('''INSERT INTO public.dentro_iaia_dossier_page VALUES (%s,%s,%s,%s)
-                    ON CONFLICT (content_digest,page) DO UPDATE SET text_content=excluded.text_content,issue=excluded.issue
-                    WHERE dentro_iaia_dossier_page.text_content IS NULL''',
-                    (checksum,number,page if page.strip() else None,None if page.strip() else 'native_text_missing'))
-        for url,checksum in sorted(origins):
-            connection.execute('INSERT INTO public.dentro_iaia_dossier_origin VALUES (%s,%s,%s) ON CONFLICT DO NOTHING',
-                               (candidate,url,checksum))
-        connection.execute('''UPDATE public.dentro_iaia_contest_dossier SET state=%s,lease=NULL,
-            attempts=attempts+1,issue=%s,report=%s,next_attempt=clock_timestamp()+interval '30 minutes'
-            WHERE candidate_id=%s''',(state,issue,Jsonb(report),candidate))
+class _LostLease(RuntimeError):
+    """Roll back any work staged before the lease expired."""
+
+
+def _store_inventory(connection, job, documents, origins):
+    for checksum,(size,pages) in sorted(documents.items()):
+        connection.execute('INSERT INTO public.dentro_iaia_dossier_body VALUES (%s,%s) ON CONFLICT DO NOTHING',
+                           (checksum,size))
+        for number, page in enumerate(pages,1):
+            connection.execute('''INSERT INTO public.dentro_iaia_dossier_page VALUES (%s,%s,%s,%s)
+                ON CONFLICT (content_digest,page) DO UPDATE SET text_content=excluded.text_content,issue=excluded.issue
+                WHERE dentro_iaia_dossier_page.text_content IS NULL''',
+                (checksum,number,page if page.strip() else None,None if page.strip() else 'native_text_missing'))
+    for url,checksum in sorted(origins):
+        connection.execute('''INSERT INTO public.dentro_iaia_dossier_inventory_origin VALUES (%s,%s,%s,%s,%s)
+            ON CONFLICT DO NOTHING''', (job.contest_id,job.generation,job.attempts,url,checksum))
+
+
+def _current_edition(connection, job):
+    if job.candidate_id is None:
+        return None
+    work = dossier_queue.active_edition(connection, job.candidate_id)
+    if (work is None or dossier_queue.edition_digest(work) != job.edition_digest
+            or not dossier_queue.edition_matches_act(connection, job, work)):
+        return None
+    if 'legacy_recovery' in work['approval']:
+        from rebuild.catalog.legacy_edition_store import recovery_contest
+
+        proof = work['manifest']
+        if recovery_contest(connection,proof['reference_sequence'],work['candidate'],proof) != str(job.contest_id):
+            return None
+    return work
+
+
+def finish(connection, job, report, documents, origins, *, issue=None):
+    """Commit a bounded attempt on the current lease and keep any earlier successful inventory."""
+    try:
+        with connection.transaction():
+            # Publishers acquire the source/checkpoint locks before touching the dossier queue.
+            return _finish_locked(connection, job, report, documents, origins, issue)
+    except (_LostLease, LockNotAvailable):
+        return 'held'
+
+
+def _finish_locked(connection, job, report, documents, origins, issue):
+    work = _current_edition(connection, job)
+    lease = (job.contest_id,job.generation,job.token)
+    condition = 'contest_id=%s AND generation=%s AND lease=%s AND leased_until>clock_timestamp()'
+    if connection.execute(f'SELECT 1 FROM public.dentro_iaia_dossier_queue WHERE {condition}',lease).fetchone() is None:
+        return 'held'
+    if work is None:
+        report, documents, origins = None, {}, set()
+        issue = 'verified_act_event_resolution_pending' if job.act_revision else 'edition_approval_inactive'
+    missing = any(not pages or any(not page.strip() for page in pages) for _,pages in documents.values())
+    complete = bool(report and report['status']=='complete_supported_graph' and documents and not missing)
+    state = 'complete' if complete else 'pending' if work is not None and job.attempts<3 else 'partial'
+    _store_inventory(connection,job,documents,origins)
+    if work is not None and 'legacy_recovery' in work['approval']:
+        from rebuild.catalog.official_publisher import _lane
+
+        # Withdrawals serialize on the transfer lane. Acquire it only for the final receipt.
+        _lane(connection)
+        if _current_edition(connection,job) is None:
+            raise _LostLease()
+    stored = Jsonb(report) if report is not None else None
+    result = connection.execute(f'''UPDATE public.dentro_iaia_dossier_queue SET state=%s,lease=NULL,leased_until=NULL,
+        issue=%s,attempt_report=%s,next_attempt=clock_timestamp()+interval '30 minutes',
+        successful_report=CASE WHEN %s THEN %s ELSE successful_report END,
+        successful_generation=CASE WHEN %s THEN generation ELSE successful_generation END,
+        successful_attempt=CASE WHEN %s THEN attempts ELSE successful_attempt END
+        WHERE {condition}''', (state,issue,stored,complete,stored,complete,complete,*lease))
+    if result.rowcount != 1:
+        raise _LostLease()
     return state
 
 
+def _article(work, artifacts, storage):
+    from rebuild.listings import daily_edition, daily_dou_article, daily_dou_continuation, daily_local_openings
+
+    manifest = work['manifest']
+    raw = daily_edition._restore_artifacts(storage,artifacts,manifest)
+    if 'evidence' in manifest:
+        publication = work['candidate']['publication']
+        receipt = manifest['evidence']['receipts'][0]
+        return daily_dou_article.read_article_evidence(
+            publication, work['day'], {**receipt,'raw':raw[receipt['sha256']]})['text']
+    reader = daily_dou_continuation if work['source']=='dou' else daily_local_openings
+    return reader.replay(manifest['capture'],raw)['article_text']
+
+
 def run_one(connection, artifacts, storage, policy):
-    """Replay an admitted opening, then collect attachments from its approved source graph."""
+    """Process a verified full edition or record the act-only event-resolution boundary."""
     from pypdf.errors import PdfReadError
     from rebuild.evidence.storage import StorageError
-    from rebuild.listings import daily_edition, daily_edition_store, daily_dou_continuation, daily_local_openings
 
-    job = claim(connection)
+    job = dossier_queue.claim(connection)
     if job is None:
         return {'state':'idle'}
-    candidate = job[0]
+    summary = {'contest_id':str(job.contest_id),'generation':job.generation}
     try:
-        work = daily_edition_store.read(connection,candidate)
-        manifest = work['manifest']
-        if digest(canonical(manifest)) != job[1]:
-            raise ValueError('Dossier opening manifest changed')
-        reader = daily_dou_continuation if work['source']=='dou' else daily_local_openings
-        result = reader.replay(manifest['capture'],daily_edition._restore_artifacts(storage,artifacts,manifest))
-        article = result['article_text']
+        with connection.transaction():
+            work = _current_edition(connection, job)
+        if work is None:
+            return {**summary,'state':finish(connection,job,None,{},set())}
+        article = _article(work,artifacts,storage)
         notice = {'url':work['candidate']['source_url'],'sha256':digest(article.encode()),
-                  'text':article[:100000],'locator':{'candidate_id':candidate}}
+                  'text':article[:100000],'locator':{'candidate_id':job.candidate_id}}
         report, documents, origins = collect(notice,policy,work['day'],storage)
         if len(article)>len(notice['text']):
             report['status'] = 'incomplete'
             report['gaps'].append({'url':notice['url'],'reason':'Opening link scan exceeded text budget'})
+    except LockNotAvailable:
+        return {**summary,'state':'held'}
     except (OSError,ValueError,StorageError,PdfReadError) as error:
-        return {'state':finish(connection,job,None,{},set(),issue=str(error)[:240]),'candidate_id':candidate}
+        return {**summary,'state':finish(connection,job,None,{},set(),issue=str(error)[:240])}
     report['opening_text'] = article
-    return {'state':finish(connection,job,report,documents,origins),
-            'candidate_id':candidate,'documents':len(documents)}
+    return {**summary,'state':finish(connection,job,report,documents,origins),'documents':len(documents)}
 
 
 def main():
@@ -150,10 +188,21 @@ def main():
     from rebuild.listings import runner
 
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--artifacts',required=True,type=Path)
-    parser.add_argument('--policy',required=True,type=Path)
+    parser.add_argument('--artifacts',type=Path)
+    parser.add_argument('--policy',type=Path)
+    parser.add_argument('--enroll-history',type=int,metavar='LIMIT')
     parser.add_argument('--interval',type=int)
     args = parser.parse_args()
+    if args.enroll_history is not None:
+        from rebuild.listings.dossier_replay import replay
+
+        if not 1 <= args.enroll_history <= 100 or args.interval is not None:
+            parser.error('Historical enrollment requires a limit of 1–100 and runs once')
+        with runner.connect() as connection:
+            print(json.dumps(replay(connection,limit=args.enroll_history)),flush=True)
+        return
+    if args.artifacts is None or args.policy is None:
+        parser.error('Dossier collection requires artifacts and a policy')
     if not 0 < args.policy.stat().st_size <= 65536 or args.interval is not None and not 5 <= args.interval <= 300:
         parser.error('Bounded policy and polling interval required')
     policy = json.loads(args.policy.read_bytes())
