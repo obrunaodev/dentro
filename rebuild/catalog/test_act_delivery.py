@@ -46,6 +46,27 @@ class ActDeliveryTests(unittest.TestCase):
         self.assertEqual(envelope['payload']['acts'][-1]['facts']['organizer'],
                          {'name': 'Instituto Azul', 'stage': 'organizer_selected'})
 
+    def test_organizer_contract_carries_only_the_proven_roles(self):
+        from rebuild.catalog.organizer_update import publish_organizer
+
+        authorization = evidence(uuid4().hex)
+        authorization['source']['url'] = 'https://www.in.gov.br/web/dou/-/act-' + uuid4().hex
+        first = publish_act(self.connection, authorization)
+        role = {'title': 'Analista', 'vacancies': 30}
+        item = {'authorization_urls': [authorization['source']['url']], 'organizer': 'Instituto Azul',
+                'published_on': '2026-11-16', 'signed_on': '2026-11-15', 'sha256': '4' * 64,
+                'stage': 'contract_signed', 'scope_sha256': '5' * 64,
+                'scope_source_url': 'https://www.gov.br/example/concursos', 'roles': [role],
+                'url': 'https://pncp.gov.br/api/pncp/v1/orgaos/12345678000100/contratos/2026/2'}
+        updated = publish_organizer(self.connection, item)
+        self.assertEqual((updated['contest_id'], updated['revision']), (first['contest_id'], 2))
+        snapshot = _entry(self.connection, updated['sequence']).message['payload']
+        self.assertEqual(snapshot['acts'][-1]['facts']['organizer']['roles'], [role])
+        self.assertEqual(snapshot['acts'][0]['lifecycle'], 'authorized')
+        self.assertEqual(snapshot['it_status'], 'unresolved')
+        self.assertEqual(publish_organizer(self.connection, item | {'scope_sha256': '6' * 64}),
+                         updated | {'status': 'replayed'})
+
     def test_replay_and_cited_change_share_one_id_and_two_sequences(self):
         first = evidence(uuid4().hex)
         first['facts'] = {'private_extraction_detail':'local'}

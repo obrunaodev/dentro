@@ -28,15 +28,21 @@ def publish_organizer(connection, item):
     if authorization is None or (authorization['source']['url'] != cited['source']['url']
                                  and not supersedes(authorization, cited)):
         return {'status': 'pending', 'reason': 'organizer_authorization_changed'}
-    if authorization['published_on'] > item['published_on']:
+    signed = item.get('signed_on', item['published_on'])
+    if authorization['published_on'] > signed:
         return {'status': 'pending', 'reason': 'organizer_predates_authorization'}
     if head['lifecycle'] not in ('authorized', 'committee_formed', 'banca_selected'):
         return {'status': 'pending', 'reason': 'organizer_contest_already_progressed'}
     beneficiary = authorization['beneficiary']
-    stable = {key: value for key, value in item.items() if key != 'sha256'}
+    stable = {key: value for key, value in item.items() if key not in ('sha256', 'scope_sha256')}
+    organizer = {'name': item['organizer'], 'stage': item['stage']}
+    proof = item['sha256']
+    if item['stage'] == 'contract_signed':
+        organizer |= {'roles': item['roles'], 'scope_source_url': item['scope_source_url']}
+        proof = digest(canonical([proof, item['scope_sha256']]))
     identity = {'issuer_id': beneficiary['institution_id'], 'kind': 'organizer_selection',
-                'identifier': digest(canonical(item['url'])), 'signed_on': item['published_on']}
+                'identifier': digest(canonical(item['url'])), 'signed_on': signed}
     return publish_act(connection, {'identity': identity, 'references': [authorization['identity']],
         'beneficiary': beneficiary, 'lifecycle': 'banca_selected', 'published_on': item['published_on'],
-        'source': {'url': item['url'], 'document_digest': digest(canonical(stable)), 'proof_id': item['sha256']},
-        'facts': {'organizer': {'name': item['organizer'], 'stage': item['stage']}}})
+        'source': {'url': item['url'], 'document_digest': digest(canonical(stable)), 'proof_id': proof},
+        'facts': {'organizer': organizer}})

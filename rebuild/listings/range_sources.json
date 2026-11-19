@@ -1,6 +1,12 @@
 {
   "version": 1,
   "profiles": {
+    "federal-central-bank-contests": {
+      "adapter": "portal",
+      "protocol": "official-organizer-contract-tail",
+      "hosts": ["www.bcb.gov.br", "pncp.gov.br"],
+      "issuer_cnpj": "00038166000105"
+    },
     "federal-data-protection-news": {
       "adapter": "portal",
       "protocol": "official-organizer-news",

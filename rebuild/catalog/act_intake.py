@@ -63,11 +63,15 @@ def _item(payload, checksum, ordinal, directory):
             if not 0 <= index-joint < len(candidates):
                 raise ValueError('Official reference missing from the checkpoint')
             (root, url, profile), = roots_and_profiles(ROOTS, PROFILES, [payload['root']['id']])
-            if (profile.get('protocol') != 'official-organizer-news'
-                    or payload['root_url'] != url or payload['root'] != root):
+            if payload['root_url'] != url or payload['root'] != root:
                 raise ValueError('No reviewed organizer reader for this checkpoint')
             item = candidates[index-joint]
-            return 'organizer', replay(payload, item, directory, profile['news_scope'])
+            if profile.get('protocol') == 'official-organizer-news':
+                return 'organizer', replay(payload, item, directory, profile['news_scope'])
+            if profile.get('protocol') == 'official-organizer-contract-tail':
+                from rebuild.listings.range_organizer_contract import replay as replay_contract
+                return 'organizer', replay_contract(payload, item, directory, profile)
+            raise ValueError('No reviewed organizer reader for this checkpoint')
         from rebuild.listings.range_active_index import verify_joint_openings
         return 'joint_reference', verify_joint_openings(payload, directory)[index]
     from rebuild.listings.pilot_schedule import PROFILES

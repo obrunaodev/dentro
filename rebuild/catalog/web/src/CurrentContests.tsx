@@ -28,7 +28,10 @@ type Contest = {
   contest_id: string; institution: string; lifecycle: keyof typeof stages; acts: Act[];
   history_it?: {role_title: string; exam_year: number; source_url: string}[];
   it_status?: 'eligible' | 'ineligible' | 'unresolved';
-  organizer?: {name: string; stage: 'organizer_selected' | 'contract_signed'; source_url: string} | null;
+  organizer?: {
+    name: string; stage: 'organizer_selected' | 'contract_signed'; source_url: string;
+    roles?: {title: string; vacancies: number}[]; scope_source_url?: string;
+  } | null;
   availability: {observed_on: string; source_url: string} | null;
   selection_eligible: false; match: 'confirmed' | 'unresolved'; pending: (keyof typeof pendingLabels)[]; offering_id: string | null;
 };
@@ -53,7 +56,9 @@ function ContestCard({contest}: {contest: Contest}) {
     </div>
     <div className="row-content">
       <h4>{lead ? `${actKinds[lead.kind.toLowerCase()] ?? "Ato oficial"} ${lead.identifier}` : "Publicação oficial"}</h4>
-      {contest.organizer && <p>Banca <a href={contest.organizer.source_url}>{contest.organizer.name}</a></p>}
+      {contest.organizer && <p>Banca <a href={contest.organizer.source_url}>{contest.organizer.name}</a>
+        {contest.organizer.roles?.length ? <> · {contest.organizer.roles.map(role =>
+          `${role.title} (${role.vacancies})`).join(', ')}</> : null}</p>}
       {lastPublished && <p className="publication-date">
         Última publicação <time dateTime={lastPublished}>{formatDay(lastPublished)}</time>
       </p>}

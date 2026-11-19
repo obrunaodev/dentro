@@ -72,16 +72,33 @@ def _facts(value):
     if value.get('it_status', 'unresolved') not in IT_STATUSES:
         raise ValueError('Unknown IT status')
     if 'organizer' in value:
-        organizer = value['organizer']
-        _fields(organizer, 'name stage')
-        _text(organizer['name'], 200)
-        if organizer['stage'] not in ('organizer_selected', 'contract_signed'):
-            raise ValueError('Unknown organizer evidence stage')
+        _organizer(value['organizer'])
     ufs = value.get('workplace_ufs')
     if ufs is not None and (not isinstance(ufs, list) or not 1 <= len(ufs) <= len(UFS)
                             or any(not isinstance(uf, str) or uf not in UFS for uf in ufs)
                             or len(set(ufs)) != len(ufs)):
         raise ValueError('Expected distinct official workplace UFs')
+
+
+def _organizer(value):
+    stage = value.get('stage') if isinstance(value, dict) else None
+    if stage not in ('organizer_selected', 'contract_signed'):
+        raise ValueError('Unknown organizer evidence stage')
+    _fields(value, 'name stage' if stage == 'organizer_selected' else 'name stage roles scope_source_url')
+    _text(value['name'], 200)
+    if stage == 'organizer_selected':
+        return
+    source_url(value['scope_source_url'])
+    roles = value['roles']
+    if not isinstance(roles, list) or not 1 <= len(roles) <= 8:
+        raise ValueError('Signed organizer contract requires scoped roles')
+    for role in roles:
+        _fields(role, 'title vacancies')
+        _text(role['title'], 100)
+        if type(role['vacancies']) is not int or not 1 <= role['vacancies'] <= 99999:
+            raise ValueError('Invalid organizer role vacancy count')
+    if len({role['title'].casefold() for role in roles}) != len(roles):
+        raise ValueError('Repeated organizer contract role')
 
 
 def validate_evidence(evidence):

@@ -1,6 +1,13 @@
 {
   "roots": [
     {
+      "id": "federal-central-bank-contests",
+      "url": "https://www.bcb.gov.br/api/paginasite/sitebcb/acessoinformacao/concursospublicos",
+      "kind": "institution_portal",
+      "scope": "federal",
+      "branch": "executive"
+    },
+    {
       "id": "federal-data-protection-news",
       "url": "https://www.gov.br/anpd/pt-br/search?SearchableText=concurso",
       "kind": "institution_portal",
