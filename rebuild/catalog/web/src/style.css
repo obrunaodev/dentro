@@ -218,3 +218,11 @@ code { overflow-wrap: anywhere; font-family: var(--mono); }
   .page-heading { margin-block: 14px; }
   .catalog { grid-template-columns: 1fr; }
 }
+
+.institution-group { margin-bottom: 20px; border: 1px solid var(--rule); border-radius: 4px; background: var(--surface); }
+.institution-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px 15px; padding: 15px 20px; border-bottom: 1px solid var(--rule); background: var(--control); }
+.institution-heading h2 { font-size: clamp(18px, 2vw, 24px); letter-spacing: -.025em; overflow-wrap: anywhere; }
+.institution-heading span { color: var(--muted); font: 12px/1.5 var(--mono); }
+.institution-group .contest-row { border: 0; border-radius: 0; margin: 0; }
+.institution-group .contest-row + .contest-row { border-top: 1px solid var(--rule); }
+.institution-group h4 { margin: 0; font-size: 19px; overflow-wrap: anywhere; }

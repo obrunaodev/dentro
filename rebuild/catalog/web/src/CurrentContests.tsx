@@ -41,13 +41,14 @@ function ActLinks({acts}: {acts: Act[]}) {
 }
 
 function ContestCard({contest}: {contest: Contest}) {
+  const lead = contest.acts.find(act => act.stage === 'edital_published') ?? contest.acts[0];
   return <article className="contest-row">
     <div className="row-meta">
       <p className="stage" data-stage={contest.lifecycle}>{stages[contest.lifecycle]}</p>
       {contest.it_status && <p>{itLabels[contest.it_status]}</p>}
     </div>
     <div className="row-content">
-      <h3>{contest.institution}</h3>
+      <h4>{lead ? `${actKinds[lead.kind.toLowerCase()] ?? "Ato oficial"} ${lead.identifier}` : "Publicação oficial"}</h4>
       {contest.availability && <p className="availability-note">
         Em andamento · verificado em <time dateTime={contest.availability.observed_on}>{formatDay(contest.availability.observed_on)}</time>
         {' · '}<a href={contest.availability.source_url}>Fonte do status</a>
@@ -70,15 +71,14 @@ function ContestCard({contest}: {contest: Contest}) {
   </article>;
 }
 
-async function loadCatalog(query: URLSearchParams, all: boolean, signal: AbortSignal): Promise<Page> {
+async function loadCatalog(query: URLSearchParams, signal: AbortSignal): Promise<Page> {
   const items: Contest[] = [];
   const cursors = new Set<string>();
-  if (all) query.set('limit', '100');
+  query.set('limit', '100');
   for (let index = 0; index < 20; index++) {
     const response = await fetch(`/api/catalog/concursos?${query}`, {signal, credentials: 'same-origin', cache: 'no-store'});
     if (!response.ok) throw new Error('Catálogo indisponível');
     const page: Page = await response.json();
-    if (!all) return page;
     items.push(...page.items);
     if (page.next_cursor === null) return {...page, items};
     if (cursors.has(page.next_cursor)) break;
@@ -105,15 +105,27 @@ function matching(items: Contest[], filters: Filters) {
   return rows;
 }
 
-export function CurrentContests({after, history, allAreas, pilotScope}: {
-  after: string | null; history: boolean; allAreas: boolean; pilotScope?: ScopeEntry[];
+function byInstitution(rows: Contest[]) {
+  const groups = new Map<string, Contest[]>();
+  for (const row of rows) {
+    const name = row.institution.normalize('NFC').trim();
+    const group = groups.get(name);
+    if (group) group.push(row);
+    else groups.set(name, [row]);
+  }
+  for (const entries of groups.values()) entries.sort((a, b) =>
+    latest(b).localeCompare(latest(a)) ||
+    (a.acts[0]?.identifier ?? '').localeCompare(b.acts[0]?.identifier ?? '', 'pt-BR', {numeric: true}));
+  return [...groups.entries()];
+}
+
+export function CurrentContests({history, allAreas, pilotScope}: {
+  history: boolean; allAreas: boolean; pilotScope?: ScopeEntry[];
 }) {
   const [page, setPage] = useState<Page | null>(null);
   const [status, setStatus] = useState('Consultando concursos oficiais…');
 
   const [filters, setFilters] = useState(readFilters);
-  const filtering = Object.values(filters).some(Boolean);
-  const [complete, setComplete] = useState(false);
 
   function updateFilters(value: Filters) {
     const url = new URL(location.href);
@@ -129,14 +141,12 @@ export function CurrentContests({after, history, allAreas, pilotScope}: {
       const controller = new AbortController();
       active = controller;
       const query = new URLSearchParams({history: history ? '1' : '0'});
-      if (after && !filtering) query.set('after', after);
       if (allAreas) query.set('area', 'todas');
-      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(filtering ? 20_000 : 5000)]);
-      void loadCatalog(query, filtering, signal)
+      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(20_000)]);
+      void loadCatalog(query, signal)
         .then(next => {
           if (controller.signal.aborted) return;
           setPage(next);
-          setComplete(filtering);
           setStatus('');
         }).catch(() => {
           if (controller.signal.aborted) return;
@@ -160,13 +170,10 @@ export function CurrentContests({after, history, allAreas, pilotScope}: {
       window.removeEventListener('pageshow', refreshVisible);
       document.removeEventListener('visibilitychange', refreshVisible);
     };
-  }, [after, history, allAreas, filtering]);
+  }, [history, allAreas]);
 
-  const pagePath = history ? '/?encerrados=1' : allAreas && page?.scope === 'pilot' ? '/?area=todas' : '/';
-  const ready = page && complete === filtering;
-  const rows = ready ? matching(page.items, filters) : [];
-  const confirmed = rows.filter(contest => contest.match === 'confirmed');
-  const pending = rows.filter(contest => contest.match === 'unresolved');
+  const rows = page ? matching(page.items, filters) : [];
+  const groups = byInstitution(rows);
   const availableStages = Object.fromEntries(Object.entries(stages)
     .filter(([key]) => history ? ['cancelled', 'finalized'].includes(key) : !['cancelled', 'finalized'].includes(key)));
   const areaPath = (all: boolean) => {
@@ -190,21 +197,18 @@ export function CurrentContests({after, history, allAreas, pilotScope}: {
         <a href={areaPath(true)} aria-current={allAreas ? 'page' : undefined}>Todas as áreas</a>
       </nav>}
       {status && <p role="status" className="catalog-message">{status}</p>}
-      {!ready && page && !status && <p className="catalog-message" role="status">Carregando resultados…</p>}
-      {ready && <p className="result-count" aria-live="polite">{rows.length} {rows.length === 1 ? 'concurso' : 'concursos'}{!filtering && page.next_cursor ? ' nesta página' : ''}</p>}
-      {ready && (confirmed.length > 0 || !pending.length) && <section aria-labelledby="catalog-matches">
-        <h2 id="catalog-matches" className="section-title">{history ? 'Encerrados no recorte' : 'Compatíveis com o recorte'}</h2>
-        {confirmed.length ? confirmed.map(contest => <ContestCard key={contest.contest_id} contest={contest} />)
-          : <p className="catalog-message">Nenhum concurso encontrado. Ajuste os filtros ou altere a área da consulta.</p>}
-      </section>}
-      {pending.length > 0 && <section aria-labelledby="contest-pending" className="pending-section">
-        <h2 id="contest-pending" className="section-title">A confirmar</h2>
-        {pending.map(contest => <ContestCard key={contest.contest_id} contest={contest} />)}
-      </section>}
-      {(!filtering && (after || page?.next_cursor)) && <nav className="pagination" aria-label="Páginas de concursos">
-        {after && <a href={pagePath}>Primeira página</a>}
-        {page?.next_cursor && <a href={`${pagePath}${pagePath.includes('?') ? '&' : '?'}depois=${encodeURIComponent(page.next_cursor)}`}>Próxima página →</a>}
-      </nav>}
+      {page && <p className="result-count" aria-live="polite">
+        {rows.length} {rows.length === 1 ? 'concurso' : 'concursos'} · {groups.length} {groups.length === 1 ? 'órgão' : 'órgãos'}
+      </p>}
+      {page && !rows.length && <p className="catalog-message">Nenhum concurso encontrado. Ajuste os filtros ou altere a área da consulta.</p>}
+      {groups.map(([name, entries], index) => <section className="institution-group" key={name}
+        aria-labelledby={`institution-${index}`}>
+        <header className="institution-heading">
+          <h2 id={`institution-${index}`}>{name}</h2>
+          <span>{entries.length} {entries.length === 1 ? 'concurso' : 'concursos'}</span>
+        </header>
+        {entries.map(contest => <ContestCard key={contest.contest_id} contest={contest} />)}
+      </section>)}
     </div>
   </div>;
 }
