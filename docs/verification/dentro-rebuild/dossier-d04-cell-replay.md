@@ -24,3 +24,11 @@ Commit `cf037f1` adds an explicit isolated replay with the recognizer already pr
 The six-page replay corroborated all four disputed lines on page 4. The Mestrado cell fully validated, resolving two regions on that page. The Doutorado cell remained held because the original OCR used `0` where the new reading used `o`. Page 3 has one line where engines agree on the text but cannot independently separate all glyph pixels from the physical table rule. Page 5 has OCR boxes that span a visible border and an interleaved sequence of two columns. Those failures require different source evidence and cannot safely be fixed by widening the crop. The other held pages also include graphics and form marks beyond the cell-reconstruction path. All six pages remained outside search at this checkpoint.
 
 Isolated evidence is in `dentro_d04_independent_qa` and `/home/iaia/dentro-root-audit.mEY79fIt/d04-cells-run/independent-worker.log`.
+
+## Original image glyph evidence
+
+Commit `28c8dcf` adds an explicit exact-glyph replay for a specific class of zero/lowercase-o confusion. It requires an original opaque PDF image with a verified placement, complete source glyph isolation, two byte-identical lowercase-o witness glyphs in distinct cells, and an independently recognized genuine zero whose shape differs. It also verifies that the old and replacement OCR locations identify the same glyph. Earlier evidence remains intact. A bare confidence adjustment would not establish those conditions.
+
+The final isolated six-page run admitted only page 4 of the first HOB retificação (`4cc9a4e60f40…`). Both complete cells validated, resolving orders 99, 104, 126 and 131. The new row is searchable using the reconstructed phrase and the indexed corpus grew from 1,202 to 1,203 units. Portuguese GIN search for `concurso` increased from 1,145 to 1,146 matches. All 1,202 pre-existing indexed rows matched verbatim, and the other five HOB pages stayed out of search. Coverage is 1,208 units across 33 files.
+
+The pinned suite returned `Ran 66 tests in 45.334s` and `OK`. The exact row is in `dentro_d04_glyph_final_qa`. The execution receipt is `/home/iaia/dentro-root-audit.mEY79fIt/d04-cells-run/glyph-final.log`. No new Qwen calls, service changes or production deployment occurred.
