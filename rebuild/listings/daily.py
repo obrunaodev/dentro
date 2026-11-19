@@ -81,24 +81,26 @@ def _mg_edition_dispatch(connection, job, root, window, work, observation, tls_i
 
 
 def _range_dispatch(connection, job, work, observer, tls_issuers):
-    root, url, profile, lookback = (job.target[key] for key in ('root', 'url', 'profile', 'lookback'))
-    first_day = date.fromordinal(max(date.min.toordinal(), job.day.toordinal() - lookback))
-    window = (first_day, job.day - timedelta(days=1))
+    root, url, profile = (job.target[key] for key in ('root', 'url', 'profile'))
+    window, starting = date_range.scheduled_window(job.target, job.day)
     roots = [(root, url, profile)]
     retry = job.previous is not None and job.previous['phase'] == 'retry'
     observation = 'daily-' + job.day.isoformat()
     if root['id'] == 'mg-active-recruitment' and profile.get('active_index_family') == 'mg':
-        return _mg_dispatch(connection, job, roots[0], window, work, observation, tls_issuers)
+        state, receipt, retry_at = _mg_dispatch(connection, job, roots[0], window, work, observation, tls_issuers)
+        return state, dict(receipt, scope_bootstrap=starting), retry_at
     if observer is None:
         observer = partial(date_range.observe, contexts=_range_contexts(connection, tls_issuers))
     # Late workers cannot replace another claim's exported checkpoint file.
     export = f'checkpoints-{job.token.hex}.jsonl'
     result = date_range.run(connection, roots, window, observation, work,
-                            max_tasks=10, seconds=120, retry_gaps=retry, observer=observer, export_name=export)
+                            max_tasks=10, seconds=120, retry_gaps=retry, observer=observer, export_name=export,
+                            blind=starting)
     states = result['states']
     receipt = {'root_id': root['id'], 'run_id': result['run_id'], 'checkpoint_file': export,
                'states': states, 'task_count': result['task_count'], 'retries_pending': result['retries_pending'],
-               'failed_retries': len(result['failed_retries_with_preserved_evidence']), 'phase': 'observe'}
+               'failed_retries': len(result['failed_retries_with_preserved_evidence']), 'phase': 'observe',
+               'scope_bootstrap': starting}
     if states.get('pending'):
         return 'pending', receipt, _retry_in(1)
     if result['retries_pending']:
@@ -156,7 +158,12 @@ def _range_contexts(connection, path):
         return None
     hosts = connection.execute('''SELECT DISTINCT jsonb_array_elements_text(target->'profile'->'hosts')
         FROM public.dentro_iaia_source_recheck_schedule WHERE kind='range' ''').fetchall()
-    return issuer_contexts(path, {host for host, in hosts})
+    from rebuild.listings.pilot_schedule import PROFILES, ROOTS
+    from rebuild.listings.date_range import roots_and_profiles
+
+    reviewed = {host for _, _, profile in roots_and_profiles(ROOTS, PROFILES, [])
+                for host in profile['hosts']}
+    return issuer_contexts(path, reviewed | {host for host, in hosts})
 
 
 def run_one(connection, work, *, tls_issuers=None, public_storage=None,

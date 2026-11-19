@@ -1,13 +1,12 @@
 """Keep daily complete-edital leads and their bounded evidence decisions in PostgreSQL."""
 
-from datetime import timedelta
 from uuid import uuid4
 
 from psycopg.types.json import Jsonb
 
 from rebuild.institutions.source import canonical, digest
 from rebuild.listings.daily_dou_store import selected_checkpoint
-from rebuild.listings.date_range import run_identity
+from rebuild.listings.date_range import run_identity, scheduled_window
 from rebuild.listings.range_store import _current_locked
 from rebuild.listings.store import boundary
 
@@ -19,7 +18,10 @@ def unread(connection):
         FROM public.dentro_iaia_source_recheck_observation o
         JOIN public.dentro_iaia_source_recheck_schedule s USING (schedule_key)
         CROSS JOIN LATERAL (SELECT coalesce(o.target,s.target) AS target) reader
-        CROSS JOIN LATERAL generate_series(o.observation_day-(reader.target->>'lookback')::int,
+        CROSS JOIN LATERAL generate_series(o.observation_day-(
+            CASE WHEN reader.target#>>'{scope_bootstrap,day}'=to_char(o.observation_day,'YYYY-MM-DD')
+              THEN (reader.target#>>'{scope_bootstrap,days}')::int
+              ELSE (reader.target->>'lookback')::int END),
                                            o.observation_day-1,interval '1 day') d(day)
         WHERE s.kind='range' AND o.state IN ('complete','incomplete')
           AND reader.target#>>'{profile,adapter}' IN ('dou','mg-jornal','dom')
@@ -31,9 +33,9 @@ def unread(connection):
     if row is None:
         return None
     schedule, observed, day, target, result = row
-    root, url, profile, lookback = (target[key] for key in ('root','url','profile','lookback'))
-    window = observed-timedelta(days=lookback), observed-timedelta(days=1)
-    run = run_identity([(root,url,profile)], window, 'daily-'+observed.isoformat())
+    root, url, profile = (target[key] for key in ('root','url','profile'))
+    window, starting = scheduled_window(target, observed)
+    run = run_identity([(root,url,profile)], window, 'daily-'+observed.isoformat(), blind=starting)
     if (result['run_id'], result['root_id'], result['retries_pending']) != (run,root['id'],0):
         raise ValueError('Settled edition does not belong to its scheduled official root')
     attempt, input_digest, receipt, payload = selected_checkpoint(connection,run,root['id'],day)

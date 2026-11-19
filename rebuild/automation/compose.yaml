@@ -80,6 +80,16 @@ services:
     volumes: ["${DENTRO_RELEASE_ROOT:?set the clean release checkout}:/opt/dentro:ro"]
     secrets: [database_password, transfer_token]
     networks: [iaia_database, catalog_transfer]
+  source-scope-onboarding:
+    <<: *worker
+    profiles: [scope-onboarding]
+    command: [rebuild.catalog.daily_updates, onboard, --interval, "60", --endpoint, "${DENTRO_CATALOG_ENDPOINT:?set the approved transfer endpoint}"]
+    environment:
+      <<: *iaia-env
+      TRANSFER_TOKEN_FILE: /run/secrets/transfer_token
+    volumes: ["${DENTRO_RELEASE_ROOT:?set the clean release checkout}:/opt/dentro:ro"]
+    secrets: [database_password, transfer_token]
+    networks: [iaia_database, catalog_transfer]
 
 secrets:
   database_password:

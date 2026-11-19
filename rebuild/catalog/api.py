@@ -22,7 +22,8 @@ from reference_preview import router as reference_router
 from replacement_preview import router as replacement_router
 from wire import MAX_WIRE_BYTES, ContractError, canonical, load_wire, validate_envelope
 from rebuild.accounts.router import router as account_router, verify_startup
-from rebuild.accounts import private_browser, private_delivery, private_maintenance
+from rebuild.accounts import private_browser, private_delivery, private_maintenance, scope_feed
+from rebuild.accounts.scope_demand import remember
 from rebuild.accounts.store import Denied
 
 
@@ -47,7 +48,11 @@ async def lifespan(application):
             connection.execute('SELECT contest_id FROM dentro_app_official_availability LIMIT 0')
     verify_startup()
     if pilot_enabled():
-        pilot_settings()
+        settings, territories, _ = pilot_settings()
+        if _official_catalog_enabled() and os.getenv('ENABLE_SCOPE_ONBOARDING') == '1':
+            with connect('vps') as connection, connection.transaction():
+                for scope in settings['scopes']:
+                    remember(connection, {'scopes': [scope], 'states': territories[scope['level']]})
     if os.environ.get('ENABLE_PRIVATE_UPLOADS') == '1':
         application.state.private_uploads = runtime = private_browser.PrivateVps()
         send_command = partial(private_delivery.deliver_command, partial(connect, 'vps'), runtime.transport)
@@ -64,6 +69,7 @@ app.include_router(reference_router)
 app.include_router(lifecycle_router)
 app.include_router(replacement_router)
 app.include_router(private_browser.router)
+app.include_router(scope_feed.router)
 
 
 @app.exception_handler(Denied)

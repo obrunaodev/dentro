@@ -1,13 +1,13 @@
 """Carry settled iaia DOU discovery into an independently leased intake ledger."""
 from collections import Counter
-from datetime import date, timedelta
+from datetime import timedelta
 from uuid import uuid4
 
 from psycopg.types.json import Jsonb
 
 from rebuild.blind.handoff_html import normalized
 from rebuild.institutions.source import canonical, digest
-from rebuild.listings.date_range import _export_attempt, run_identity
+from rebuild.listings.date_range import _export_attempt, run_identity, scheduled_window
 from rebuild.listings.range_dou_pages import PUBLICATION_ID, _locator
 from rebuild.listings.range_store import previous
 from rebuild.listings.store import boundary
@@ -40,10 +40,10 @@ def selected_checkpoint(connection, run, root, day):
 
 
 def _settled_candidates(connection, observation_day, target, result, outcome):
-    root, url, profile, lookback = (target[key] for key in ('root', 'url', 'profile', 'lookback'))
-    first = date.fromordinal(max(date.min.toordinal(), observation_day.toordinal() - lookback))
-    window = first, observation_day - timedelta(days=1)
-    run = run_identity([(root, url, profile)], window, 'daily-' + observation_day.isoformat())
+    root, url, profile = (target[key] for key in ('root', 'url', 'profile'))
+    window, starting = scheduled_window(target, observation_day)
+    first = window[0]
+    run = run_identity([(root, url, profile)], window, 'daily-' + observation_day.isoformat(), blind=starting)
     if result['run_id'] != run or result['root_id'] != root['id'] or result['retries_pending'] != 0:
         raise ValueError('Settled DOU observation differs from its scheduled plan')
     dates = [day.isoformat() for day in window]

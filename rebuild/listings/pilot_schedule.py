@@ -61,6 +61,8 @@ def enroll_pilot(connection, registry, profiles, due, overlap, *, refresh=False)
         old = connection.execute('''SELECT target,enabled FROM public.dentro_iaia_source_recheck_schedule
             WHERE schedule_key=%s''',(key,)).fetchone()
         target = dict(root=root,url=url,profile=profile,lookback=overlap)
+        if old is not None and 'scope_bootstrap' in old[0]:
+            target['scope_bootstrap'] = old[0]['scope_bootstrap']
         if old is None:
             daily_store.enroll(connection,'range',root['id'],target,due)
             status = 'enrolled'

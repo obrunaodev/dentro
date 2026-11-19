@@ -9,6 +9,7 @@ import uuid
 from psycopg.types.json import Jsonb
 
 from .security import hash_password, token_digest, verify_password
+from .scope_demand import remember
 from .validation import command, login_name, text
 
 
@@ -144,6 +145,7 @@ def save_profile(connection, token, csrf, value):
         revision=revision+1 WHERE owner_id=%s RETURNING owner_id,login,display_name,profile_text,preferences,revision''',
         (value['display_name'], value['profile_text'], Jsonb(value['preferences']), row[0])).fetchone()
     result = profile(updated)
+    remember(connection, value['preferences'])
     connection.execute('INSERT INTO dentro_app_preference_command(owner_id,request_id,request_digest,response) VALUES (%s,%s,%s,%s)',
                        (row[0], value['request_id'], digest, Jsonb(result)))
     return result

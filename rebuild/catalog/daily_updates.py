@@ -139,18 +139,33 @@ def deliver_once(connection, endpoint, *, limit=8):
     return {'status':results[-1]['status'],'delivery':results}
 
 
+def onboard_once(connection, endpoint):
+    """Activate one signed scope batch before the daily reader claims its roots."""
+    from auth import credential
+    from rebuild.accounts.scope_feed import poll
+    from rebuild.listings.pilot_schedule import ROOTS, PROFILES
+    from rebuild.listings.scope_onboarding import activate, cursor
+
+    position = cursor(connection)
+    rows = poll(endpoint, position, credential)
+    today = connection.execute("SELECT (clock_timestamp() AT TIME ZONE 'America/Sao_Paulo')::date").fetchone()[0]
+    return {'status': 'checked', 'scopes': activate(connection, rows, ROOTS, PROFILES, today)}
+
+
 def main():
     """Run one isolated worker slice, or poll automatically until stopped."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action',choices=('reconcile','deliver','references'))
+    parser.add_argument('action',choices=('reconcile','deliver','references','onboard'))
     parser.add_argument('--interval',type=int,choices=range(15,601),metavar='15–600')
     parser.add_argument('--endpoint',choices=('http://api:8000','https://api:8000'))
     args = parser.parse_args()
-    if (args.action == 'deliver') != bool(args.endpoint):
-        parser.error('Only delivery requires an approved endpoint')
+    if (args.action in ('deliver','onboard')) != bool(args.endpoint):
+        parser.error('Delivery and onboarding require an approved endpoint')
     operation = reconcile_once
     if args.action=='deliver':
         operation = partial(deliver_once,endpoint=args.endpoint)
+    if args.action=='onboard':
+        operation = partial(onboard_once,endpoint=args.endpoint)
     if args.action=='references':
         from .reviewed_reference_updates import publish_once
 

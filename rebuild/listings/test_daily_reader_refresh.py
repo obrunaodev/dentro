@@ -9,7 +9,7 @@ from psycopg.types.json import Jsonb
 
 from rebuild.institutions.source import canonical, digest
 from rebuild.listings import daily_dou_store, daily_edition_store, daily_store, range_store
-from rebuild.listings.date_range import run_identity
+from rebuild.listings.date_range import run_identity, scheduled_window
 from rebuild.listings.pilot_schedule import _refresh_reader
 
 
@@ -60,11 +60,26 @@ class ReaderRefreshTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'scheduled plan'):
                 daily_dou_store.discover(connection)
 
+    def test_both_consumers_read_the_full_blind_bootstrap_window(self):
+        with psycopg.connect(os.environ['DENTRO_TEST_OFFICIAL_ACT_DSN'], autocommit=True) as connection:
+            day = date(2040, 1, 10)
+            root = {'id': uuid4().hex}
+            target = {'root':root, 'url':'https://www.in.gov.br/', 'profile':{'adapter':'dou'}, 'lookback':2,
+                      'scope_bootstrap': {'day': day.isoformat(), 'days': 5}}
+            key = daily_store.enroll(connection,'range',root['id'],target,day)
+            self.addCleanup(self._cleanup, key, root['id'])
+            run, result, days = self._checkpoints(connection, target, day)
+            self.assertEqual(days[0], day - timedelta(days=5))
+            connection.execute('''INSERT INTO public.dentro_iaia_source_recheck_observation
+                (schedule_key,observation_day,state,result,target)
+                VALUES (%s,%s,'complete',%s,%s)''', (key,day,Jsonb(result),Jsonb(target)))
+            self._assert_readers(connection, key, day, run, days)
+
     def _checkpoints(self, connection, target, observation_day):
         root, url, profile = (target[key] for key in ('root','url','profile'))
-        days = [observation_day-timedelta(days=n) for n in range(target['lookback'],0,-1)]
-        window = days[0], days[-1]
-        run = run_identity([(root,url,profile)],window,'daily-'+observation_day.isoformat())
+        window, starting = scheduled_window(target, observation_day)
+        days = [window[0]+timedelta(days=n) for n in range((window[1]-window[0]).days+1)]
+        run = run_identity([(root,url,profile)],window,'daily-'+observation_day.isoformat(),blind=starting)
         for day in days:
             payload = dict(root=root,root_url=url,adapter=profile['adapter'],day=day.isoformat(),
                            window=[point.isoformat() for point in window],state='empty',gaps=[],publications=[])

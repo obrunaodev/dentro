@@ -74,3 +74,9 @@ The source worker and DOU intake receive the public object storage credential. T
 [`preview.compose.yaml`](preview.compose.yaml) binds the web port to loopback. Set `DENTRO_PREVIEW_ORIGIN` to the browser's stable origin, which can use a different port from the SSH destination. The sibling API can use the existing preview-only application database after verifying schema compatibility. This preserves account sessions and profile changes while the browser route moves.
 
 Before starting the catalog sender, compare the acknowledged message IDs, envelope digests and saved acknowledgments with the receiver's history. Check that the transfer network is internal and has only the intended API alias. If the browser switch fails, restore the previous SSH destination while keeping the new receiver and sender on their current ordered cursor. [Preview release verification](../../docs/verification/dentro-rebuild/preview-automation-release-20261118.md)
+
+## Scope onboarding
+
+Apply both database migrations before enabling `DENTRO_ENABLE_SCOPE_ONBOARDING=1` on the preview API and starting the `scope-onboarding` profile on iaia. Saved preferences and the enabled public pilot contribute anonymous government-scope keys. The onboarding worker reads only those keys through the signed catalog connection and schedules each reviewed root once. Its first observation checks the active indexes and older official publications before switching to the daily overlap. A partial or blocked first observation keeps its coverage gaps in the source receipt.
+
+Scope resolution uses the reviewed territory and power bindings in `rebuild/listings/pilot_sources.json`. A location without qualified roots is recorded as `official_roots_unqualified` in the iaia scope activation table.

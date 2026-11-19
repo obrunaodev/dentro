@@ -1,4 +1,18 @@
 {
+  "scope_bindings": {
+    "federal": [{"level": "federal"}],
+    "federal_and_mg": [{"level": "federal"}, {"level": "state", "uf": "31"}],
+    "federal_and_mg_oversight": [{"level": "federal"}, {"level": "state", "uf": "31"}],
+    "mg_state": [{"level": "state", "uf": "31"}],
+    "bh_municipal": [{"level": "municipal", "uf": "31", "city": "3106200"}]
+  },
+  "branch_bindings": {
+    "executive": ["executive"],
+    "legislative": ["legislative"],
+    "judiciary": ["judiciary"],
+    "independent_oversight": ["independent"],
+    "publisher": ["executive", "legislative", "judiciary", "independent"]
+  },
   "roots": [
     {
       "id": "federal-central-bank-contests",

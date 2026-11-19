@@ -256,9 +256,19 @@ def _export_attempt(connection, run_id, root_id, day, latest):
     return original, retry
 
 
-def run_identity(roots, window, observation):
+def scheduled_window(target, day):
+    """Return the source-day window and whether it is the initial blind backfill."""
+    bootstrap = target.get('scope_bootstrap')
+    starting = bootstrap is not None and bootstrap['day'] == day.isoformat()
+    lookback = bootstrap['days'] if starting else target['lookback']
+    first = date.fromordinal(max(date.min.toordinal(), day.toordinal() - lookback))
+    return (first, day - timedelta(days=1)), starting
+
+
+def run_identity(roots, window, observation, *, blind=False):
     """Bind an observation to its exact source plan and inclusive dates."""
-    return digest(canonical([1, roots, [day.isoformat() for day in window], observation]))
+    identity = digest(canonical([1, roots, [day.isoformat() for day in window], observation]))
+    return digest(canonical(['official-roots-only', identity])) if blind else identity
 
 
 def run(connection, roots, window, observation, work, *, max_tasks, seconds, retry_gaps=False,
@@ -268,9 +278,7 @@ def run(connection, roots, window, observation, work, *, max_tasks, seconds, ret
         raise ValueError('Invalid checkpoint export name')
     directory = work / 'bodies'
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-    identity = run_identity(roots, window, observation)
-    if blind:
-        identity = digest(canonical(['official-roots-only', identity]))
+    identity = run_identity(roots, window, observation, blind=blind)
     deadline = time.monotonic() + seconds
     cache, states = {}, Counter()
     new, total, retry_pending, retries = 0, 0, 0, []
