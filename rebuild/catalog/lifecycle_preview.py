@@ -101,6 +101,9 @@ def _present(row, preferences, territories, *, all_areas):
             matches_opening(act, observation) for act in payload['acts']):
         availability = {'observed_on': observation['observed_on'],
                         'source_url': observation['observation_source']['url']}
+    findings = {act_key(item['authorization']):item for act in payload['acts']
+                for item in act['facts'].get('collective_authorization_evidence', ())}
+    members = [member | {'evidence':findings.get(act_key(member['authorization']))} for member in members]
     return {'contest_id': str(contest), 'revision': revision, 'institution': payload['beneficiary']['name'],
             'lifecycle': payload['lifecycle'], 'authorization_members': members, 'acts': history, 'pending': pending, 'match': match,
             'selection_eligible': False, 'availability': availability,

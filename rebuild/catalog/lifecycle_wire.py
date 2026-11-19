@@ -11,7 +11,8 @@ else:
 
 
 VERSION = '2.5.0'
-_PUBLIC_FACTS = frozenset({'it_status', 'workplace_ufs', 'history_it', 'organizer', 'collective_authorizations'})
+_PUBLIC_FACTS = frozenset({'it_status', 'workplace_ufs', 'history_it', 'organizer', 'collective_authorizations',
+                           'collective_authorization_evidence'})
 _UF = ('enum', *sorted(UFS))
 _BENEFICIARY = {
     'institution_id': ID,

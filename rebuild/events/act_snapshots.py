@@ -121,6 +121,16 @@ def _write(connection, contest_id, evidence, key, bound):
                  if name in current and name not in evidence['facts']}
         if prior:
             evidence = {**evidence, 'facts': {**evidence['facts'], **prior}}
+        saved = current.get('collective_authorization_evidence', ())
+        if saved:
+            findings = {act_key(item['authorization']):item for item in saved}
+            for item in evidence['facts'].get('collective_authorization_evidence', ()):
+                key = act_key(item['authorization'])
+                if key in findings and findings[key] != item:
+                    return _pending('conflicting_collective_authorization_evidence')
+                findings[key] = item
+            evidence = {**evidence, 'facts': {**evidence['facts'],
+                        'collective_authorization_evidence': [findings[key] for key in sorted(findings)]}}
     value = material(evidence)
     checksum = digest(canonical(value))
     previous = _previous_material(connection, contest_id, checksum)

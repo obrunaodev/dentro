@@ -27,7 +27,8 @@ type Act = {act_id: string; kind: string; identifier: string; stage: keyof typeo
 type Contest = {
   contest_id: string; institution: string; lifecycle: keyof typeof stages; acts: Act[];
   authorization_members?: {authorization: {issuer_id: string; identifier: string; signed_on: string};
-    beneficiary: {name: string} | null; lifecycle: keyof typeof stages | null}[];
+    beneficiary: {name: string} | null; lifecycle: keyof typeof stages | null;
+    evidence?: {scope: 'employer' | 'multiple' | 'responsible'; organs: string[]; url: string} | null}[];
   history_it?: {role_title: string; exam_year: number; source_url: string}[];
   it_status?: 'eligible' | 'ineligible' | 'unresolved';
   organizer?: {
@@ -82,8 +83,12 @@ function ContestCard({contest}: {contest: Contest}) {
         <summary>Autorizações vinculadas</summary>
         <ul className="act-links">{contest.authorization_members.map(member => <li
           key={[member.authorization.issuer_id, member.authorization.identifier, member.authorization.signed_on].join('/')}>
-          <span>Portaria {member.authorization.identifier} · {member.beneficiary?.name ?? 'Órgão a confirmar'}</span>
-          <span>{member.lifecycle ? stages[member.lifecycle] : 'Situação a confirmar'}</span>
+          <span>{member.evidence ? <a href={member.evidence.url}>Portaria {member.authorization.identifier}</a>
+            : `Portaria ${member.authorization.identifier}`}
+            {' · '}{member.evidence?.scope === 'responsible' ? 'Órgão responsável · ' : ''}
+            {member.evidence?.organs.join('; ') ?? member.beneficiary?.name ?? 'Órgão a confirmar'}</span>
+          <span>{member.lifecycle && member.lifecycle !== 'authorized' ? stages[member.lifecycle]
+            : member.evidence ? 'Incorporada ao edital' : member.lifecycle ? stages[member.lifecycle] : 'Situação a confirmar'}</span>
         </li>)}</ul>
       </details>}
       {contest.acts.length === 1 ? <ActLinks acts={contest.acts} /> : <details>

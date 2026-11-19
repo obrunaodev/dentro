@@ -118,12 +118,23 @@ def scan(root, window, fetch, profile, deadline):
     opening, results = _documents(read_archive_html(page),event,through-timedelta(days=365),through)
     acts = [_opening(fetch,event,opening,profile,deadline)]
     gaps = []
+    authority_root = profile.get('authority_root')
+    if authority_root:
+        from rebuild.listings.collective_authority import resolve
+
+        try:
+            found, gaps = resolve(fetch,authority_root,root,acts[0])
+            if found:
+                acts[0]['facts']['collective_authorization_evidence'] = found
+        except (ValueError,OSError) as error:
+            gaps.append({'reason':str(error)[:240], 'url':authority_root})
     for doc in results:
         try:
             acts.append(_result(fetch,event,doc,profile,deadline,acts[0]))
         except (ValueError,OSError) as error:
             gaps.append({'reason':str(error)[:240], 'url':doc[1]})
     return {'editions':[],'publications':[],'official_acts':acts,'gaps':gaps,
+            'collective_authority_version': int(bool(authority_root)),
             'archive_coverage':[{'url':event,'sha256':digest(page.raw),'scope':'collective opening and scoped results'}]}
 
 
@@ -132,6 +143,8 @@ def replay(payload, directory, root, profile):
     if payload['root_url'] != root:
         raise SourceFailure('collective_replay_root_unverified')
     window = tuple(date.fromisoformat(day) for day in payload['window'])
+    if not payload.get('collective_authority_version'):
+        profile = {key:value for key,value in profile.items() if key != 'authority_root'}
     with TemporaryDirectory(prefix='dentro-collective-') as scratch:
         fetch = _RetainedCourtFetch(payload['requests'],directory.resolve(),Path(scratch),profile['hosts'],
                                     selected_edges_only=True)

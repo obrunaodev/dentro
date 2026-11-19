@@ -16,7 +16,8 @@
     "federal-unified-competition-dossier": {
       "adapter": "portal",
       "protocol": "collective-official-dossier",
-      "hosts": ["www.gov.br", "conhecimento.fgv.br"],
+      "hosts": ["www.gov.br", "conhecimento.fgv.br", "www.in.gov.br"],
+      "authority_root": "https://www.gov.br/gestao/pt-br/acesso-a-informacao/institucional/atos-normativos",
       "organizer_host": "conhecimento.fgv.br",
       "issuer_label": "enap",
       "institution_name": "Fundação Escola Nacional de Administração Pública",

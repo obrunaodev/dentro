@@ -102,6 +102,36 @@ def _organizer(value):
         raise ValueError('Repeated organizer contract role')
 
 
+def _collective_findings(evidence):
+    facts = evidence['facts']
+    findings = facts['collective_authorization_evidence']
+    members = {act_key(item) for item in facts.get('collective_authorizations', ())}
+    if not isinstance(findings, list) or not 1 <= len(findings) <= len(members):
+        raise ValueError('Invalid collective authorization findings')
+    seen = set()
+    for item in findings:
+        _fields(item, 'authorization scope organs status url published_on document_digest')
+        key = act_key(item['authorization'])
+        if key not in members or key in seen or item['status'] != 'incorporated_in_opening':
+            raise ValueError('Collective finding must belong to an exact cited authorization')
+        seen.add(key)
+        organs = item['organs']
+        scope = item['scope']
+        if (scope not in ('employer','multiple','responsible') or not isinstance(organs,list)
+                or not (2 <= len(organs) <= 32 if scope == 'multiple' else len(organs) == 1)):
+            raise ValueError('Invalid collective authorization beneficiaries')
+        for name in organs:
+            _text(name,160)
+        if len(set(organs)) != len(organs):
+            raise ValueError('Repeated collective authorization beneficiary')
+        source_url(item['url'])
+        if not re.fullmatch(r'https://www\.in\.gov\.br/web/dou/-/[^?#]+', item['url']):
+            raise ValueError('Collective authorization finding requires an original DOU article')
+        _pattern(item['document_digest'],HEX)
+        if not _date(item['authorization']['signed_on']) <= _date(item['published_on']) <= _date(evidence['published_on']):
+            raise ValueError('Collective authority publication date does not support the opening')
+
+
 def validate_evidence(evidence):
     """Validate evidence shape, returning its exact key and sorted explicit reference keys."""
     _fields(evidence, 'identity references beneficiary lifecycle published_on source facts')
@@ -135,6 +165,8 @@ def validate_evidence(evidence):
                 or any(member['kind'] != 'portaria' or member['signed_on'] > evidence['identity']['signed_on']
                        for member in members)):
             raise ValueError('Invalid collective opening authorization evidence')
+    if 'collective_authorization_evidence' in facts:
+        _collective_findings(evidence)
     if 'organizer' in facts and (evidence['lifecycle'] != 'banca_selected' or not refs):
         raise ValueError('Organizer evidence requires an anchored banca selection')
     if 'history_it' in facts:

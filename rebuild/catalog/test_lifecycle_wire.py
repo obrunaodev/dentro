@@ -46,6 +46,25 @@ class LifecycleWireTests(unittest.TestCase):
         with self.assertRaises(wire.ContractError):
             official_catalog_wire.validate_envelope({**message, 'payload_digest': '0' * 64})
 
+    def test_collective_findings_require_exact_citation_and_do_not_finalize(self):
+        data = snapshot()
+        data['lifecycle'] = 'edital_published'
+        act = data['acts'][0]
+        act['lifecycle'] = 'edital_published'
+        act['identity']['kind'] = 'edital'
+        members = [dict(issuer_id=act['identity']['issuer_id'],kind='portaria',identifier=str(i),
+                        signed_on='2026-10-12') for i in (21, 22)]
+        finding = {'authorization':members[0],'scope':'responsible','organs':['Ministério da Pesquisa'],
+                   'url':'https://www.in.gov.br/web/dou/-/portaria-21','document_digest':'8'*64,
+                   'published_on':'2026-10-13','status':'incorporated_in_opening'}
+        act['facts'] = {'collective_authorizations':members,'collective_authorization_evidence':[finding]}
+        self.assertEqual(lifecycle_wire.public_snapshot(data)['lifecycle'], 'edital_published')
+        for changes in ({'status':'finalized'}, {'url':'https://unrelated.example/portaria-21'},
+                        {'authorization':{**members[0], 'signed_on':'2026-10-11'}}):
+            with self.subTest(changes=changes), self.assertRaises(wire.ContractError):
+                act['facts']['collective_authorization_evidence'] = [finding | changes]
+                lifecycle_wire.public_snapshot(data)
+
     def test_keeps_typed_history_without_promoting_current_role(self):
         data = snapshot()
         row = historical_it_fixture()

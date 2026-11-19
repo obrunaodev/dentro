@@ -52,6 +52,10 @@ def _extends_history(previous, current, previous_digest, correction):
     for act in previous:
         key = act_key(act['identity'])
         successor = by_key.get(key)
+        if successor is not None:
+            findings = successor['facts'].get('collective_authorization_evidence', ())
+            if any(item not in findings for item in act['facts'].get('collective_authorization_evidence', ())):
+                return False
         if (successor is None or successor['lifecycle'] != act['lifecycle']
                 or not {act_key(ref) for ref in act['references']} <= {act_key(ref) for ref in successor['references']}
                 or not set(map(act_key, act['facts'].get('collective_authorizations', ())))
