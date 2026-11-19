@@ -33,6 +33,15 @@ def apply_lifecycle(connection, message, *, correction=None):
     connection.execute('''INSERT INTO public.dentro_app_official_lifecycle_revision
         (contest_id,revision,payload_digest,payload,message_id) VALUES (%s,%s,%s,%s,%s)''',
         (contest, revision, fingerprint, Jsonb(payload), message['message_id']))
+    for act in payload['acts']:
+        for member in act['facts'].get('collective_authorizations', ()):
+            row = connection.execute('''INSERT INTO public.dentro_app_collective_authorization AS previous
+                (act_key,identity,parent_id) VALUES (%s,%s,%s)
+                ON CONFLICT (act_key) DO UPDATE SET parent_id=previous.parent_id
+                  WHERE previous.parent_id=excluded.parent_id AND previous.identity=excluded.identity
+                RETURNING parent_id''', (act_key(member),Jsonb(member),contest)).fetchone()
+            if row is None:
+                raise ContractError('Collective authorization has a conflicting opening')
     return 'applied'
 
 
@@ -44,7 +53,9 @@ def _extends_history(previous, current, previous_digest, correction):
         key = act_key(act['identity'])
         successor = by_key.get(key)
         if (successor is None or successor['lifecycle'] != act['lifecycle']
-                or not {act_key(ref) for ref in act['references']} <= {act_key(ref) for ref in successor['references']}):
+                or not {act_key(ref) for ref in act['references']} <= {act_key(ref) for ref in successor['references']}
+                or not set(map(act_key, act['facts'].get('collective_authorizations', ())))
+                       <= set(map(act_key, successor['facts'].get('collective_authorizations', ())))):
             return False
         if (successor['source']['document_digest'] != act['source']['document_digest']
                 or successor['published_on'] != act['published_on']):

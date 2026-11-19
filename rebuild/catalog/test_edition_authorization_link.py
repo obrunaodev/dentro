@@ -177,6 +177,31 @@ class OpeningAuthorizationRuntimeTests(TestCase):
         self.assertEqual(enqueue(self.connection, other, other_decision)['issue'],
                          'authorization_multiple_opening_allocations')
 
+    def test_collective_opening_has_one_parent_and_rejects_competing_opening(self):
+        members = [self.link['identity'], {**self.link['identity'], 'identifier': '987'}]
+        link = {'status': 'held', 'reason': 'collective_authorization_requires_reconciliation',
+                'proof': self.link['proof'], 'literal': self.link['literal'], 'identities': members}
+
+        def approved(number):
+            work, decision = self.work(link, number=number)
+            work['approval']['decision'] = decision
+            self.connection.execute('''UPDATE dentro_iaia_daily_edition_intake SET approval=%s
+                WHERE candidate_id=%s''', (Jsonb(work['approval']), work['id']))
+            return work, decision
+
+        unsigned, unapproved_decision = self.work(link)
+        with self.assertRaisesRegex(ValueError, 'retained original proof'):
+            enqueue(self.connection, unsigned, unapproved_decision)
+        work, decision = approved(42)
+        outcome = enqueue(self.connection, work, decision)
+        self.assertEqual(outcome['state'], 'queued')
+        payload, = self.connection.execute('''SELECT envelope->'payload' FROM dentro_iaia_official_act_outbox
+            WHERE contest_id=%s''', (outcome['contest_id'],)).fetchone()
+        self.assertEqual(payload['acts'][0]['facts']['collective_authorizations'], members)
+        self.assertEqual(enqueue(self.connection, *approved(42))['contest_id'], outcome['contest_id'])
+        self.assertEqual(enqueue(self.connection, *approved(43))['issue'],
+                         'collective_authorization_conflicting_opening')
+
     def test_absent_authorization_defers_while_mismatched_beneficiary_stays_held(self):
         work, decision = self.work(self.link)
         self.assertEqual(enqueue(self.connection, work, decision)['state'], 'deferred')

@@ -110,7 +110,7 @@ def derive(article_text, prove, *, reviewed_role=None, citation_page=1):
             proof = prove(literal, citation_page, role=False)
         except ValueError:
             return {'status': 'held', 'reason': 'authorization_reference_unverified'}
-        # The current writer owns one authorization and beneficiary per opening.
+        # Carry the complete proof to the writer that owns collective reconciliation.
         return {'status': 'held', 'reason': 'collective_authorization_requires_reconciliation',
                 'identities': identities, 'literal': literal, 'proof': proof}
     indications = list(_LINK.finditer(text))
@@ -250,12 +250,47 @@ def authorization_issue(work, decision, issuer_name, authority):
     return None
 
 
+def _link_collective(connection, work, decision, issuer_name, existing_contest):
+    link = decision['authorization_link']
+    review = work['approval']['review']
+    identity = review['issuer_id']
+    signed = decision['signed_on']
+    if work['source'] != 'dou' or signed is None:
+        return 'collective_opening_identity_unverified', existing_contest
+    binding = {'issuer_id': identity, 'kind': 'edital', 'identifier': str(decision['number']), 'signed_on': signed}
+    opening = act_key(binding)
+    members = sorted(map(act_key, link['identities']))
+    # Lock in act order before publishing so conflicting openings cannot both allocate outbox events.
+    for member in members:
+        connection.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s,1313121))', (member,))
+        ownership = connection.execute('''SELECT opening_key FROM public.dentro_iaia_collective_authorization
+            WHERE act_key=%s''', (member,)).fetchone()
+        if ownership is not None and ownership[0] != opening:
+            return 'collective_authorization_conflicting_opening', existing_contest
+    evidence = dict(identity=binding, references=[], lifecycle='edital_published',
+                    published_on=work['candidate']['date'],
+                    beneficiary={'institution_id': identity, 'name': issuer_name, 'level': 'federal',
+                                 'power': 'executive', 'jurisdiction_uf': None, 'jurisdiction_city': None},
+                    source={'url': work['candidate']['gazette_url'],
+                            'document_digest': work['manifest']['document_digest'],
+                            'proof_id': digest(canonical([decision['review_digest'], link]))},
+                    facts={'collective_authorizations': link['identities']})
+    result = publish_act(connection, evidence, contest_id=existing_contest)
+    if result['status'] == 'pending':
+        return result['reason'], existing_contest
+    connection.execute('''INSERT INTO public.dentro_iaia_collective_authorization (act_key,opening_key)
+        SELECT unnest(%s::text[]),%s ON CONFLICT DO NOTHING''', (members, opening))
+    return None, result['contest_id']
+
+
 def link_opening(connection, work, decision, issuer_name, existing_contest):
     """Queue verified fulfillment only when scope and beneficiary match the exact authorization."""
     link = decision.get('authorization_link')
     if link is None:
         return None, existing_contest
     if link['status'] == 'held':
+        if link['reason'] == 'collective_authorization_requires_reconciliation':
+            return _link_collective(connection, work, decision, issuer_name, existing_contest)
         return link['reason'], existing_contest
     if link['status'] == 'unbound':
         link, issue = bind_citation(connection, link, work['approval']['review']['issuer_id'])

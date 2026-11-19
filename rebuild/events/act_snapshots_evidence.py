@@ -127,6 +127,14 @@ def validate_evidence(evidence):
     if (evidence['lifecycle'] == 'finalized' and isinstance(clause, str)
             and homologation_scope(clause) == 'partial'):
         raise ValueError('A scoped homologation cannot close the entire concurso')
+    if 'collective_authorizations' in facts:
+        members = facts['collective_authorizations']
+        if (evidence['identity']['kind'] != 'edital' or evidence['lifecycle'] != 'edital_published'
+                or not isinstance(members, list) or not 2 <= len(members) <= 16
+                or len({act_key(member) for member in members}) != len(members)
+                or any(member['kind'] != 'portaria' or member['signed_on'] > evidence['identity']['signed_on']
+                       for member in members)):
+            raise ValueError('Invalid collective opening authorization evidence')
     if 'organizer' in facts and (evidence['lifecycle'] != 'banca_selected' or not refs):
         raise ValueError('Organizer evidence requires an anchored banca selection')
     if 'history_it' in facts:

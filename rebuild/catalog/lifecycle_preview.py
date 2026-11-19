@@ -25,13 +25,22 @@ _PAGE = '''WITH latest AS (
     FROM latest LEFT JOIN public.dentro_app_official_availability availability USING (contest_id)
     WHERE (payload->>'lifecycle' IN ('cancelled','finalized'))=%s
       AND (payload->>'lifecycle' IN ('cancelled','finalized') OR availability.state IS DISTINCT FROM 'withheld')
+      AND NOT (
+        NOT (latest.payload->'acts' @> '[{"lifecycle":"edital_published"}]'::jsonb)
+        AND EXISTS (
+          SELECT 1 FROM jsonb_array_elements(latest.payload->'acts') act
+          JOIN public.dentro_app_collective_authorization member ON member.identity=act->'identity'
+          WHERE member.parent_id<>latest.contest_id AND act->>'lifecycle'='authorized'
+        )
+      )
     ORDER BY contest_id LIMIT %s
 )
 SELECT CASE WHEN lane.blocked_through > lane.cursor THEN FALSE
             WHEN p.contest_id IS NULL THEN TRUE
             ELSE COALESCE(inbox.sequence <= lane.cursor,FALSE) END,
     p.contest_id,p.revision,p.payload_digest,p.payload,p.synchronized_at,
-    inbox.ack->>'schema_version',opening.offering_id,p.availability_observation
+    inbox.ack->>'schema_version',opening.offering_id,p.availability_observation,
+    COALESCE(members.statuses,'[]'::jsonb)
 FROM (VALUES (1)) AS singleton
 LEFT JOIN public.dentro_app_transfer_lane lane ON lane.stream='iaia-events'
 LEFT JOIN page p ON TRUE
@@ -45,6 +54,23 @@ LEFT JOIN LATERAL (
       AND rev.payload->>'variant'='reference'
     ORDER BY candidate.offering_id LIMIT 1
 ) opening ON TRUE
+LEFT JOIN LATERAL (
+    SELECT jsonb_agg(jsonb_build_object('authorization', member.identity,
+              'beneficiary', current.payload->'beneficiary', 'lifecycle', current.payload->'lifecycle')
+              ORDER BY member.act_key) AS statuses
+    FROM public.dentro_app_collective_authorization member
+    LEFT JOIN LATERAL (
+        SELECT latest.payload FROM public.dentro_app_official_lifecycle_revision latest
+        WHERE latest.contest_id=(
+            SELECT candidate.contest_id FROM public.dentro_app_official_lifecycle_revision candidate
+            WHERE candidate.payload->'acts' @> jsonb_build_array(
+                jsonb_build_object('identity', member.identity, 'lifecycle', 'authorized'))
+            ORDER BY candidate.contest_id,candidate.revision DESC LIMIT 1
+        )
+        ORDER BY latest.revision DESC LIMIT 1
+    ) current ON TRUE
+    WHERE member.parent_id=p.contest_id
+) members ON TRUE
 ORDER BY p.contest_id'''
 
 
@@ -56,7 +82,7 @@ def _historical_it(acts):
 
 
 def _present(row, preferences, territories, *, all_areas):
-    _, contest, revision, fingerprint, payload, synchronized, version, offering, observation = row
+    _, contest, revision, fingerprint, payload, synchronized, version, offering, observation, members = row
     validate_payload(payload)
     if (payload['contest_id'] != str(contest) or payload['revision'] != revision
             or digest(payload) != fingerprint or version != VERSION):
@@ -76,7 +102,7 @@ def _present(row, preferences, territories, *, all_areas):
         availability = {'observed_on': observation['observed_on'],
                         'source_url': observation['observation_source']['url']}
     return {'contest_id': str(contest), 'revision': revision, 'institution': payload['beneficiary']['name'],
-            'lifecycle': payload['lifecycle'], 'acts': history, 'pending': pending, 'match': match,
+            'lifecycle': payload['lifecycle'], 'authorization_members': members, 'acts': history, 'pending': pending, 'match': match,
             'selection_eligible': False, 'availability': availability,
             'history_it': _historical_it(payload['acts']), 'it_status': payload['it_status'], 'organizer': organizer,
             'synchronized_at': synchronized.isoformat(), 'offering_id': str(offering) if offering else None}

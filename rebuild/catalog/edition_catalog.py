@@ -129,6 +129,10 @@ def enqueue(connection, work, decision):
     with connection.transaction():
         authority = issuer(connection,identity,reviewed['issuer_scope'],work['source'])
         saved_decision = saved['decision']
+        link = decision.get('authorization_link') or {}
+        if (link.get('reason') == 'collective_authorization_requires_reconciliation'
+                and saved_decision.get('authorization_link') != link):
+            raise ValueError('Collective authorization requires retained original proof')
         comparable = {key:value for key,value in decision.items()
                       if key != 'authorization_link' or key in saved_decision}
         if list(authority)!=saved['authority'] or comparable!=saved_decision:

@@ -1,0 +1,59 @@
+"""Verify collective projection and retained member status in isolated PostgreSQL."""
+import os
+from unittest import TestCase, skipUnless
+
+from database import connect
+from lifecycle_preview import _PAGE
+from official_receiver import receive_official
+
+from .test_lifecycle_wire import snapshot
+from .test_official_receiver import _envelope, _id, _lane
+from .lifecycle_wire import VERSION
+
+
+@skipUnless(os.environ.get('DENTRO_TEST_COLLECTIVE_VPS') == '1', 'Dedicated collective VPS candidate required')
+class CollectiveCatalogTests(TestCase):
+    def test_collective_replay_projects_one_parent_with_distinct_member_statuses(self):
+        children = [snapshot(contest_id=_id()) for _ in range(2)]
+        for number, child in enumerate(children, 1):
+            child['acts'][0]['identity'].update(kind='portaria', identifier=child['contest_id'])
+            child['beneficiary']['name'] = f'Órgão {number}'
+        members = [child['acts'][0]['identity'] for child in children]
+        parent = snapshot(contest_id=_id())
+        parent['lifecycle'] = 'edital_published'
+        parent['acts'][0].update(lifecycle='edital_published', facts={'collective_authorizations': members})
+        parent['acts'][0]['identity'].update(kind='edital', identifier=parent['contest_id'])
+
+        advanced = {**children[1], 'revision': 2, 'lifecycle': 'committee_formed'}
+        original = children[1]['acts'][0]
+        advanced['acts'] = [original, {**original, 'lifecycle': 'committee_formed',
+                            'identity': {**original['identity'], 'identifier': _id()}}]
+        partial = {**parent, 'revision': 2}
+        opening = parent['acts'][0]
+        partial['acts'] = [opening, {**opening, 'lifecycle': None, 'facts': {},
+                           'identity': {**opening['identity'], 'identifier': _id()},
+                           'references': [opening['identity']], 'published_on': '2026-11-06'}]
+        sequence = _lane()[0] + 1
+        with connect('vps') as db:
+            for offset, payload in enumerate([children[0], parent, children[1], advanced, partial]):
+                envelope = _envelope(payload, sequence + offset, VERSION)
+                first = receive_official(db, envelope)
+                self.assertEqual(first, receive_official(db, envelope))
+            rows = db.execute(_PAGE, ('00000000-0000-0000-0000-000000000000', False, 100)).fetchall()
+            relevant = {parent['contest_id'], *(child['contest_id'] for child in children)}
+            row, = [row for row in rows if str(row[1]) in relevant]
+            self.assertEqual(str(row[1]), parent['contest_id'])
+            self.assertEqual(row[4]['lifecycle'], 'edital_published')
+            self.assertEqual({(member['beneficiary']['name'], member['lifecycle']) for member in row[-1]},
+                             {('Órgão 1', 'authorized'), ('Órgão 2', 'committee_formed')})
+
+            db.commit()
+            original = children[0]['acts'][0]
+            separate = {**original, 'identity': {**original['identity'], 'kind': 'edital', 'identifier': _id()},
+                        'lifecycle': 'edital_published', 'published_on': '2026-11-07'}
+            own_opening = {**children[0], 'revision': 2, 'lifecycle': 'edital_published',
+                           'acts': [original, separate]}
+            receive_official(db, _envelope(own_opening, sequence + 5, VERSION))
+            rows = db.execute(_PAGE, ('00000000-0000-0000-0000-000000000000', False, 100)).fetchall()
+            self.assertEqual({str(row[1]) for row in rows if str(row[1]) in relevant},
+                             {parent['contest_id'], children[0]['contest_id']})

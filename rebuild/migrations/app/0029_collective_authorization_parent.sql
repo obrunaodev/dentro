@@ -1,0 +1,2 @@
+CREATE INDEX dentro_app_collective_authorization_parent
+ ON public.dentro_app_collective_authorization(parent_id)
