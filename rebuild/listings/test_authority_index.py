@@ -19,7 +19,7 @@ class IndexTests(TestCase):
                            '<p><a href="https://other.example/1">Nomeação</a></p>'
                            '<p>Autoriza o provimento de candidatos já aprovados.</p></div>')
 
-    def scan(self, index=None, original=None, *, additional=None):
+    def scan(self, index=None, original=None, *, additional=None, start=date(2026,11,8)):
         def link(caption,url):
             return f'<div id="content-core"><a href="{url}">{caption}</a></div>'.encode()
         pages = {self.root:link('2026', self.year), self.year:link('Portarias', self.index),
@@ -31,7 +31,7 @@ class IndexTests(TestCase):
             if isinstance(pages[url], Response):
                 return pages[url]
             return Response(url,pages[url],200,{'content-type':'text/html'})
-        return scan_index(self.root,(date(2026,11,8),date(2026,11,9)),network,{'index_caption':'Portarias'})
+        return scan_index(self.root,(start,date(2026,11,9)),network,{'index_caption':'Portarias'})
 
     def test_old_original_found_from_current_index_and_appointment_ignored(self):
         result = self.scan()
@@ -39,6 +39,25 @@ class IndexTests(TestCase):
         row, = result['gazette_rechecks']
         self.assertEqual((row['date'],row['edition'],row['section'],row['url']),('2026-07-03','123-F','1 - Extra F',ARTICLE))
         self.assertEqual(len(row['document_digest']),64)
+
+    def test_missing_archive_year_preserves_healthy_year_evidence(self):
+        result = self.scan(start=date(2025,11,9))
+        self.assertEqual([row['url'] for row in result['gazette_rechecks']], [ARTICLE])
+        self.assertEqual([gap['year'] for gap in result['gaps']], [2025])
+
+    def test_original_repeated_across_yearly_indexes_is_checked_once(self):
+        older = self.root + '/2025'
+        archive = older + '/regulations'
+        additional = {
+            self.root: (f'<div id="content-core"><a href="{older}">2025</a>'
+                        f'<a href="{self.year}">2026</a></div>').encode(),
+            older: f'<div id="content-core"><a href="{archive}">Portarias</a></div>'.encode(),
+            archive: self.index_html.encode(),
+        }
+        result = self.scan(additional=additional, start=date(2025,11,9))
+        self.assertEqual(result['gaps'], [])
+        self.assertEqual([row['url'] for row in result['gazette_rechecks']], [ARTICLE])
+        self.assertEqual(sum(url == ARTICLE for url, _ in self.requests), 1)
 
     def test_listing_alone_cannot_prove_an_authorization(self):
         result = self.scan(original=article('Autoriza a nomeação de candidatos aprovados.'))

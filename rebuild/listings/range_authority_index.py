@@ -89,15 +89,16 @@ def _original(response, label, kind):
             'document_digest':digest(' '.join(body.split()).encode())}
 
 
-def _indexed_original(versions, parent, fetch):
+def _indexed_original(versions, parents, fetch):
     identities = {(url, label, kind) for url, label, kind, _ in versions}
     if len(identities) != 1:
         raise ValueError('Conflicting originals in the annual official index')
     canonical, label, kind = identities.pop()
     aliases = sorted({linked for _, _, _, linked in versions if linked != canonical})
     captures = []
+    parent = None
     for url in [*aliases, canonical]:
-        article = fetch(url, parent=parent, limit=MAX_ARTICLE, headers={'Accept':HTML_ACCEPT})
+        article = fetch(url, parent=parents.get(url, parent), limit=MAX_ARTICLE, headers={'Accept':HTML_ACCEPT})
         if article.url != url or article.status != 200:
             raise ValueError('Official index article did not resolve directly')
         captures.append(_original(article, label, kind))
@@ -116,19 +117,33 @@ def scan_index(root, window, fetch, profile):
     first = fetch(root)
     result = {'publications':[], 'editions':[], 'gaps':[], 'archive_coverage':[], 'gazette_rechecks':[]}
     years = {day.year for day in window}
+    candidates = {}
     for year in sorted(years):
-        annual = fetch(_child(first,str(year)),parent=first.url)
-        index = fetch(_child(annual,profile['index_caption']),parent=annual.url)
-        candidates, gaps = _candidates(index)
+        try:
+            annual = fetch(_child(first,str(year)),parent=first.url)
+            index = fetch(_child(annual,profile['index_caption']),parent=annual.url)
+            indexed, gaps = _candidates(index)
+        except (OSError, ValueError) as error:
+            result['gaps'].append({'reason': str(error)[:240], 'url': root, 'year': year,
+                                   'stage': 'authorization_index'})
+            continue
         result['gaps'].extend(gaps)
-        for versions in candidates.values():
-            try:
-                entry = _indexed_original(versions, index.url, fetch)
-                if entry['date'] <= window[1].isoformat():
-                    result['gazette_rechecks'].append(entry)
-            except (OSError,ValueError) as error:
-                result['gaps'].append({'reason':str(error)[:240],'url':min(row[3] for row in versions),
-                                       'stage':'authorization_index'})
+        for identity, versions in indexed.items():
+            candidates.setdefault(identity, []).append((index.url, versions))
         result['archive_coverage'].append({'scope':'published authorization headings in the annual official index',
-            'url':index.url,'sha256':digest(index.raw),'linked_candidates':len(candidates),'year':year})
+            'url':index.url,'sha256':digest(index.raw),'linked_candidates':len(indexed),'year':year})
+    for occurrences in candidates.values():
+        parents = {}
+        versions = set()
+        for index_url, indexed_versions in occurrences:
+            versions.update(indexed_versions)
+            for _, _, _, url in indexed_versions:
+                parents.setdefault(url, index_url)
+        try:
+            entry = _indexed_original(versions, parents, fetch)
+            if entry['date'] <= window[1].isoformat():
+                result['gazette_rechecks'].append(entry)
+        except (OSError, ValueError) as error:
+            result['gaps'].append({'reason':str(error)[:240],'url':min(row[3] for row in versions),
+                                   'stage':'authorization_index'})
     return result
