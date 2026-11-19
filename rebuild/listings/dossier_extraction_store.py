@@ -45,8 +45,16 @@ def expire(connection, *, vision, scope=None):
         "state IN ('pending','cpu_failed') AND cpu_attempts=3")
     clause, scoped = _scope(scope)
     connection.execute(f"""UPDATE {_UNIT} SET state='unresolved',issue=%s,lease=NULL,leased_until=NULL
-        WHERE {state} AND leased_until<=clock_timestamp() {clause}""",
-        ('vision_lease_exhausted' if vision else 'cpu_lease_exhausted', *scoped))
+        WHERE {state} AND leased_until<=clock_timestamp() {clause}
+          AND (%s=FALSE OR (vision_candidate->>'policy_revision') IS DISTINCT FROM '2')""",
+        ('vision_lease_exhausted' if vision else 'cpu_lease_exhausted', *scoped, vision))
+
+    if vision:
+        # A charged crop may have reached the model before interruption. Its
+        # saved placeholder advances the cursor without replaying that crop.
+        connection.execute(f"""UPDATE {_UNIT} SET vision_attempts=0,lease=NULL,leased_until=NULL
+            WHERE {state} AND leased_until<=clock_timestamp() {clause}
+              AND vision_candidate->>'policy_revision'='2'""", scoped)
 
 
 def claim_document(connection):
@@ -110,6 +118,27 @@ def vision_cpu_evidence(connection, task):
         (checksum,unit,token)).fetchone()
 
 
+def vision_progress(connection, task):
+    """Read the crop checkpoints fenced by this exact page lease."""
+    checksum, unit, _, _, _, token = task
+    row = connection.execute(f"""SELECT vision_candidate FROM {_UNIT}
+        WHERE content_digest=%s AND unit=%s AND state='vision_pending' AND {_LEASE}""",
+        (checksum,unit,token)).fetchone()
+    return row[0] if row else None
+
+
+def resume_legacy_vision(connection, scope):
+    """Reopen scoped version-one samples while retaining the original review evidence."""
+    clause, scoped = _scope(scope)
+    if not scoped:
+        raise ValueError('Explicit legacy page scope required')
+    return connection.execute(f"""UPDATE {_UNIT} SET state='vision_pending',vision_attempts=0,
+        vision_candidate=jsonb_build_object('legacy_sample',vision_candidate)
+        WHERE state='unresolved' AND lease IS NULL {clause}
+          AND decision ? 'ocr_candidate_sha256' AND vision_candidate->>'method'='qwen-pixel'
+          AND NOT vision_candidate ? 'policy_revision'""", scoped).rowcount
+
+
 def defer_vision(connection, task, receipt, seconds):
     """Persist a preflight wait without starting or charging a model attempt."""
     checksum, unit, _, _, _, token = task
@@ -144,12 +173,21 @@ def save_cpu(connection, task, result):
     return row[0] if row else 'held'
 
 
-def save_vision(connection, task, candidate, *, attempted):
-    """Retain Qwen's observation for review while preserving the prior CPU decision and text."""
+def save_vision(connection, task, candidate, *, attempted, evidence, complete=True, text=None):
+    """Fence the crop checkpoint and publish repaired page text with its readiness."""
     checksum, unit, _, _, _, token = task
-    row = connection.execute(f"""UPDATE {_UNIT} SET vision_candidate=%s,
-        lease=NULL,leased_until=NULL,state='unresolved'
+    state = 'indexed' if text is not None else 'unresolved' if complete else 'vision_pending'
+    row = connection.execute(f"""UPDATE {_UNIT} SET vision_candidate=%s, state=%s,
+        vision_attempts=CASE WHEN %s THEN vision_attempts ELSE 0 END,
+        text_content=coalesce(%s,text_content),
+        method=CASE WHEN %s THEN 'validated-dossier-regions' ELSE method END,
+        method_version=CASE WHEN %s THEN '2' ELSE method_version END,
+        issue=CASE WHEN %s THEN NULL ELSE issue END,lease=NULL,leased_until=NULL
         WHERE content_digest=%s AND unit=%s AND {_LEASE}
-          AND state='vision_pending' AND vision_attempts=%s RETURNING state""",
-        (Jsonb(candidate),checksum,unit,token,int(attempted))).fetchone()
+          AND state='vision_pending' AND vision_attempts=%s AND decision IS NOT DISTINCT FROM %s
+          AND method IS NOT DISTINCT FROM %s AND method_version IS NOT DISTINCT FROM %s
+          AND issue IS NOT DISTINCT FROM %s AND text_content IS NOT DISTINCT FROM %s
+        RETURNING state""",
+        (Jsonb(candidate),state,complete,text,text is not None,text is not None,text is not None,
+         checksum,unit,token,int(attempted),Jsonb(evidence[0]),*evidence[1:])).fetchone()
     return row[0] if row else 'held'

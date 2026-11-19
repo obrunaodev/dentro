@@ -21,6 +21,7 @@ from rebuild.institutions.source import digest
 from rebuild.listings import dossier_extraction_store as store
 from rebuild.listings.dossier_extraction import Worker
 from rebuild.listings.dossier_extraction_page import Evidence, extract_html, extract_pdf_page, image_inventory
+from rebuild.listings.dossier_extraction_regions import _same_word_area
 from rebuild.native.adapter import NativeExtractionError, open_document
 from rebuild.native.ocr import FIELDS
 from rebuild.native.test_pixel_vision import PINS, endpoint
@@ -104,6 +105,11 @@ class DossierExtractionTests(unittest.TestCase):
         self.assertGreater(mixed.decision['ocr_words'], mixed.decision['native_words'])
         self.assertFalse(mixed.decision['literal_verified'])
 
+    def test_focused_geometry_rejects_a_single_line_within_a_merged_box(self):
+        self.assertTrue(_same_word_area((0, 0, 48, 12), (1, 1, 49, 12)))
+        self.assertFalse(_same_word_area((0, 0, 48, 24), (0, 0, 48, 12)))
+        self.assertFalse(_same_word_area((0, 0, 48, 12), (0, 0, 72, 12)))
+
     def test_corrupt_source_and_inert_html(self):
         raw = b'%PDF-1.4\nmissing_xref\n%%EOF'
         with self.assertRaises(NativeExtractionError), _open(raw):
@@ -186,13 +192,15 @@ class DossierQueueTests(_DossierDatabase):
         self.assertIsNone(store.claim_unit(self.connection, vision=False))
 
 class DossierVisionTests(_DossierDatabase):
-    def _vision_fixture(self):
+    def _vision_fixture(self, *, second_word=False):
         native = b'BT /F1 14 Tf 50 700 Td (Native accepted) Tj ET'
         graphic = b'0 0 0 rg 100 100 400 400 re f'
         worker, checksum = self._worker(native, graphic, graphic)
         for relation in (store._BODY, store._DOCUMENT, store._UNIT):
             self.addCleanup(self.connection.execute, f'DELETE FROM {relation} WHERE content_digest=%s', (checksum,))
         tsv = '\t'.join(FIELDS).encode() + b'\n5\t1\t1\t1\t1\t1\t300\t800\t40\t25\t25\tuncertain\n'
+        if second_word:
+            tsv += b'5\t1\t1\t1\t1\t2\t500\t800\t40\t25\t20\tmisread\n'
         ocr = patch('rebuild.native.ocr._recognize', return_value=tsv)
         ocr.start()
         self.addCleanup(ocr.stop)
@@ -234,10 +242,12 @@ class DossierVisionTests(_DossierDatabase):
         self.assertEqual(rows[2], (3,'vision_pending',1,0,None))
         self.assertEqual(rows[1][:4], (2,'unresolved',1,1))
         result = rows[1][4]
-        self.assertEqual(result['observation']['transcript'], '18ª Turma')
-        self.assertEqual(result['observation']['page'], 2)
-        self.assertEqual(result['observation']['document_sha256'], checksum)
-        self.assertEqual(result['selection']['eligible_words'], 1)
+        observation = result['regions'][0]['observation']
+        self.assertEqual(observation['transcript'], '18ª Turma')
+        self.assertEqual(observation['page'], 2)
+        self.assertEqual(observation['document_sha256'], checksum)
+        self.assertEqual(result['region_count'], 1)
+        self.assertFalse(result['all_unread_regions_validated'])
         self.assertFalse(result['literal_verified'])
 
     def test_stale_cpu_evidence_cannot_dispatch(self):
@@ -260,6 +270,81 @@ class DossierVisionTests(_DossierDatabase):
         attempted, waiting = self.connection.execute(f'''SELECT state,vision_attempts,vision_candidate
             FROM {store._UNIT} WHERE content_digest=%s AND unit IN (2,3) ORDER BY unit''', (checksum,)).fetchall()
         self.assertEqual(attempted[:2], ('unresolved', 1))
-        self.assertTrue(attempted[2]['gateway']['unknown'])
+        self.assertTrue(attempted[2]['regions'][0]['gateway']['unknown'])
         self.assertFalse(attempted[2]['literal_verified'])
         self.assertEqual(waiting, ('vision_pending', 0, None))
+
+    def _search(self, checksum, query):
+        return self.connection.execute(f"""SELECT unit FROM {store._UNIT} WHERE content_digest=%s
+            AND state='indexed' AND to_tsvector('portuguese',text_content) @@ plainto_tsquery('portuguese',%s)
+            ORDER BY unit""", (checksum, query)).fetchall()
+
+    def test_cpu_then_qwen_checkpoint_all_regions_before_indexing(self):
+        worker, checksum = self._vision_fixture(second_word=True)
+        scope = [(checksum, 2)]
+        self.connection.execute(f"""UPDATE {store._UNIT} SET state='unresolved',vision_attempts=1,
+            vision_candidate='{{"method":"qwen-pixel","state":"transcribed"}}'::jsonb
+            WHERE content_digest=%s AND unit=2""", (checksum,))
+        self.assertEqual(store.resume_legacy_vision(self.connection, scope), 1)
+        self.assertEqual(store.resume_legacy_vision(self.connection, scope), 0)
+        focus = [
+            {'literal': 'uncertain', 'engine_confidence': 90},
+            {'literal': 'consulta', 'engine_confidence': 90},
+        ]
+        with endpoint(transcript='consulta') as (url, server), TemporaryDirectory() as directory, patch(
+                'rebuild.listings.dossier_extraction_vision.focused_literal', side_effect=focus):
+            options = {'lock_root': directory, 'scope': scope, 'limit': 1}
+            self.assertEqual(worker.run_vision(self.connection, None, PINS, **options), {'vision_pending': 1})
+            self.assertEqual(server.calls, [])
+            self.assertEqual(self._search(checksum, 'uncertain'), [])
+            self.assertEqual(worker.run_vision(self.connection, nullcontext(url), PINS, **options), {'indexed': 1})
+            self.assertEqual(server.calls.count('/api/chat'), 1)
+            self.assertEqual(self._search(checksum, 'consulta'), [(2,)])
+            self.assertEqual(worker.run_vision(self.connection, None, PINS, **options), {})
+        row = self.connection.execute(f"""SELECT state,method,text_content,decision,vision_candidate
+            FROM {store._UNIT} WHERE content_digest=%s AND unit=2""", (checksum,)).fetchone()
+        self.assertEqual(row[:3], ('indexed', 'validated-dossier-regions', 'uncertain consulta'))
+        self.assertFalse(row[3]['literal_verified'])
+        self.assertTrue(row[4]['all_unread_regions_validated'])
+        self.assertEqual(row[4]['legacy_sample'], {'method': 'qwen-pixel', 'state': 'transcribed'})
+        self.assertEqual([item['validation']['method'] for item in row[4]['regions']],
+                         ['page-and-focused-ocr', 'focused-ocr-and-qwen'])
+
+    def test_model_agreement_without_usable_cpu_evidence_cannot_publish(self):
+        worker, checksum = self._vision_fixture(second_word=True)
+        focus = [{'literal': 'uncertain', 'engine_confidence': 90}, {'issue': 'focused_ocr_did_not_read_one_word'}]
+        with endpoint(transcript='misread') as (url, server), TemporaryDirectory() as directory, patch(
+                'rebuild.listings.dossier_extraction_vision.focused_literal', side_effect=focus):
+            self.assertEqual(worker.run_vision(self.connection, nullcontext(url), PINS, lock_root=directory,
+                scope=[(checksum, 2)]), {'vision_pending': 1, 'unresolved': 1})
+            self.assertEqual(server.calls.count('/api/chat'), 1)
+        self.assertEqual(self._search(checksum, 'misread'), [])
+        candidate = self.connection.execute(f"""SELECT vision_candidate FROM {store._UNIT}
+            WHERE content_digest=%s AND unit=2""", (checksum,)).fetchone()[0]
+        self.assertEqual(candidate['regions'][1]['observation']['transcript'], 'misread')
+        self.assertEqual(candidate['regions'][1]['validation']['issue'], 'usable_focused_cpu_literal_absent')
+
+    def test_interrupted_charged_crop_is_not_repeated_or_promoted(self):
+        worker, checksum = self._vision_fixture(second_word=True)
+        scope = [(checksum, 2)]
+        task = store.claim_unit(self.connection, vision=True, scope=scope)
+        evidence = store.vision_cpu_evidence(self.connection, task)
+        checkpoint = {
+            'policy_revision': 2, 'method': 'qwen-pixel', 'source_ocr_sha256': evidence[0]['ocr_candidate_sha256'],
+            'region_count': 2, 'regions': [{'order': 0, 'validation': {'state': 'unresolved', 'issue': 'attempt_unknown'}}],
+        }
+        self.assertTrue(store.charge_vision(self.connection, task, evidence, checkpoint))
+        self.connection.execute(f"""UPDATE {store._UNIT} SET leased_until=clock_timestamp()
+            WHERE content_digest=%s AND unit=2""", (checksum,))
+        focus = {'literal': 'misread', 'engine_confidence': 90}
+        with TemporaryDirectory() as directory, patch(
+                'rebuild.listings.dossier_extraction_vision.focused_literal', return_value=focus) as focused:
+            self.assertEqual(worker.run_vision(self.connection, None, PINS, lock_root=directory, scope=scope),
+                             {'unresolved': 1})
+            self.assertEqual(focused.call_count, 1)
+            self.assertEqual(focused.call_args.args[-1]['order'], 1)
+        self.assertEqual(self._search(checksum, 'misread'), [])
+        candidate = self.connection.execute(f"""SELECT vision_candidate FROM {store._UNIT}
+            WHERE content_digest=%s AND unit=2""", (checksum,)).fetchone()[0]
+        self.assertEqual(candidate['regions'][0], checkpoint['regions'][0])
+        self.assertEqual(candidate['regions'][1]['validation']['state'], 'validated')

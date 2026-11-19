@@ -73,7 +73,7 @@ class Handler(BaseHTTPRequestHandler):
             time.sleep(.8)
             return
         self.server.requests.append(json.loads(self.rfile.read(int(self.headers['Content-Length']))))
-        literal = json.dumps({'transcript': '18ª Turma'}, ensure_ascii=False)
+        literal = json.dumps({'transcript': self.server.transcript}, ensure_ascii=False)
         result = {'model': PINS['model']['name'], 'done': True, 'done_reason': 'stop', 'eval_count': 8,
                   'message': {'role': 'assistant', 'content': literal}}
         mode = self.server.mode
@@ -116,9 +116,10 @@ class Handler(BaseHTTPRequestHandler):
 
 
 @contextmanager
-def endpoint(mode='valid'):
+def endpoint(mode='valid', *, transcript='18ª Turma'):
     server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
     server.daemon_threads = True
+    server.transcript = transcript
     server.mode, server.calls, server.requests, server.responses = mode, [], [], []
     thread = threading.Thread(target=lambda: server.serve_forever(poll_interval=.01), daemon=True)
     thread.start()

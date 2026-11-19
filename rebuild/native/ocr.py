@@ -232,14 +232,14 @@ def ocr_page(raw_pdf, one_based_page, crop=None):
                         crop, tools, versions, deadline)
 
 
-def ocr_document_page(document, page, crop=None):
+def ocr_document_page(document, page, crop=None, *, focused=False):
     """OCR a page of an already staged and verified NativeDocument."""
     if type(page) is not int or not 1 <= page <= document.page_count:
         raise NativeExtractionError('Requested page exceeds document page count')
     deadline = time.monotonic() + SECONDS
     tools, versions = _tools(deadline)
     return _observe(document.path, document.document_sha256, document.page_count, page,
-                    crop, tools, versions, deadline)
+                    crop, tools, versions, deadline, focused=focused)
 
 
 def page_dimensions(document, page, *, deadline):
@@ -252,21 +252,25 @@ def page_dimensions(document, page, *, deadline):
     return _geometry(document.path, page, tool, deadline)
 
 
-def _observe(path, checksum, count, one_based_page, crop, tools, versions, deadline):
+def _observe(path, checksum, count, one_based_page, crop, tools, versions, deadline, *, focused=False):
     width, height = _geometry(path, one_based_page, tools['pdfinfo'], deadline)
     requested = _crop(crop, width, height)
     png, rendering, sx, sy = _render(path, one_based_page, (width, height), requested, tools, deadline)
     with tempfile.TemporaryDirectory(prefix='dentro-ocr-raster-') as folder:
         raster = Path(folder) / 'render.png'
         raster.write_bytes(png)
-        raw = _recognize(tools['tesseract'], raster, deadline, MAX_TSV_BYTES)
+        if focused:
+            raw, _ = _run([tools['tesseract'], str(raster), 'stdout', '-l', CONFIGURATION['languages'],
+                           '--psm', '7', 'tsv'], deadline, MAX_TSV_BYTES, serial_omp=True)
+        else:
+            raw = _recognize(tools['tesseract'], raster, deadline, MAX_TSV_BYTES)
         words, issues = _words(raw, rendering, sx, sy)
     if any(word['bbox'][0] < 0 or word['bbox'][1] < 0 or word['bbox'][2] > width or word['bbox'][3] > height for word in words):
         issues.append({'code': 'ocr_word_bbox_outside_page'})
     candidate = {'format_version': 1, 'document_sha256': checksum,
             'page': one_based_page, 'page_count': count, 'width': width, 'height': height, 'units': 'pt',
             'render_sha256': hashlib.sha256(png).hexdigest(), 'rendering': rendering, 'requested_crop': requested,
-            'configuration': dict(CONFIGURATION), 'tool_versions': versions,
+            'configuration': dict(CONFIGURATION, psm=7 if focused else CONFIGURATION['psm']), 'tool_versions': versions,
             'method': {'name': 'tesseract-tsv', 'version': versions['tesseract']},
             'words': words, 'issues': issues, 'state': 'unresolved' if issues else 'ocr_candidate'}
     if len(json.dumps(candidate, ensure_ascii=False, allow_nan=False).encode()) > MAX_JSON_BYTES:

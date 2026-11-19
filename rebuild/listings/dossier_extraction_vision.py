@@ -1,4 +1,4 @@
-"""Sample unresolved OCR pixels under the host-wide GPU reservation."""
+"""Validate unread OCR regions, reserving the shared GPU only for remaining gaps."""
 from contextlib import ExitStack
 import math
 import re
@@ -11,9 +11,8 @@ from rebuild.evidence.spool import MAX_REVIEWED_PDF_BYTES
 from rebuild.evidence.storage import StorageError
 from rebuild.institutions.source import canonical, digest
 from rebuild.listings import dossier_extraction_store as store
-from rebuild.listings.dossier_extraction_page import extract_pdf_page
-from rebuild.native.adapter import NativeExtractionError, SECONDS
-from rebuild.native.ocr import page_dimensions
+from rebuild.listings.dossier_extraction_regions import complete_text, focused_literal, page_regions, validate_region
+from rebuild.native.adapter import NativeExtractionError
 from rebuild.native.pixel_vision import _pins
 from rebuild.repair.isolated_vision_gateway import qualification_claim, qualification_gateway
 from rebuild.repair.vision_gateway import AdmissionPermit, GuardedPixelVisionProvider
@@ -30,40 +29,68 @@ def _expand(box, width, height, x, y):
     return (max(0., box[0] - x), max(0., box[1] - y), min(width, box[2] + x), min(height, box[3] + y))
 
 
-def _prepare(worker, task, evidence, provider):
-    checksum, unit, form, size, count, _ = task
-    worker.open(checksum, form, size)
-    document = worker.document
-    if form != 'pdf' or document.page_count != count:
-        raise NativeExtractionError('Vision source is not the recorded physical PDF')
-    words = []
-    current = extract_pdf_page(document, unit, worker.page_images(unit), target_words=words)
-    fingerprint = (current.decision, current.method, current.version, current.issue, current.text)
-    if current.state != 'vision_pending' or fingerprint != evidence:
-        raise NativeExtractionError('Current CPU evidence does not match the unresolved checkpoint')
-    if not words:
-        raise NativeExtractionError('No eligible low-confidence OCR word on the exact page')
-    word = min(words, key=lambda item: (item['confidence'], item['order']))
-    width, height = page_dimensions(document, unit, deadline=time.monotonic() + SECONDS)
+def _pixels(worker, task, evidence, provider, word, dimensions):
+    checksum, unit = task[:2]
     target = tuple(word['bbox'])
-    context = _expand(target, width, height, 40, 10)
-    pixels = provider.prepare(document.path.read_bytes(), unit, target, context)
+    context = _expand(target, *dimensions, 40, 10)
+    pixels = provider.prepare(worker.document.path.read_bytes(), unit, target, context)
     if pixels.binding['document_sha256'] != checksum or pixels.binding['page'] != unit:
         raise NativeExtractionError('Rendered pixels do not match the leased page')
     physical = digest(canonical([checksum, unit, pixels.binding['profile_digest'], target, context]))
-    intent = {'physical_key': physical, 'intent_id': digest(canonical([physical, current.decision['ocr_candidate_sha256']]))}
-    selection = {'scope': 'one_low_confidence_ocr_word', 'eligible_words': len(words),
-                 'word_order': word['order'], 'engine_confidence': word['confidence']}
-    return intent, pixels, selection
+    intent = {'physical_key': physical, 'intent_id': digest(canonical([physical, evidence[0]['ocr_candidate_sha256']]))}
+    return intent, pixels
 
 
-def _review_page(connection, task, prepared, evidence, upstream, pins, deadline):
-    intent, pixels, selection = prepared
-    candidate = {'method': 'qwen-pixel', 'literal_verified': False, 'selection': selection}
+def _progress(previous, evidence, regions):
+    anchor = {'policy_revision': 2, 'method': 'qwen-pixel', 'source_ocr_sha256': evidence[0]['ocr_candidate_sha256'],
+              'region_count': len(regions['unread'])}
+    if previous and previous.get('policy_revision') == 2:
+        if any(previous.get(key) != value for key, value in anchor.items()):
+            raise NativeExtractionError('Saved region plan differs from the current CPU evidence')
+        results = previous['regions']
+        if [item['order'] for item in results] != [word['order'] for word in regions['unread'][:len(results)]]:
+            raise NativeExtractionError('Saved regions are not a prefix of the exact region plan')
+        return previous
+    progress = anchor | {'regions': [], 'literal_verified': False}
+    if previous and 'legacy_sample' in previous:
+        progress['legacy_sample'] = previous['legacy_sample']
+    return progress
+
+
+def _checkpoint(progress, receipt=None):
+    if receipt is None:
+        return progress
+    return {key: value for key, value in progress.items() if key not in ('issue', 'admission', 'trusted_no_start')} | {
+        'regions': [*progress['regions'], receipt]}
+
+
+def _persist(connection, task, progress, regions, evidence, *, attempted):
+    complete = len(progress['regions']) == progress['region_count']
+    text = complete_text(regions, progress['regions'], evidence[4]) if complete else None
+    result = progress | {'state': 'validated' if text else 'unresolved' if complete else 'pending',
+                         'all_unread_regions_validated': text is not None}
+    state = store.save_vision(connection, task, result, attempted=attempted, complete=complete, text=text,
+                              evidence=evidence)
+    return state
+
+
+def _observation(raw, binding):
+    fields = ('request_id', 'raw_response_sha256', 'transcript', 'state')
+    observation = {key: raw[key] for key in fields}
+    observation['issues'] = [item['code'] for item in raw['issues']]
+    if any(raw.get(key) != value for key, value in binding.items()):
+        raise NativeExtractionError('Qwen observation differs from the exact rendered crop')
+    return binding | observation
+
+
+def _review_region(connection, task, prepared, evidence, upstream, pins, deadline, *, progress, receipt, regions, word):
+    intent, pixels = prepared
     remaining = min(90., deadline - time.monotonic(), pixels.deadline - time.monotonic())
     if remaining <= 5:
-        return store.defer_vision(connection, task, candidate | {'state': 'waiting', 'issue': 'batch_deadline'}, 5), False
+        wait = progress | {'state': 'waiting', 'issue': 'batch_deadline'}
+        return store.defer_vision(connection, task, wait, 5), False
     claim = qualification_claim(intent, pixels)
+    charged = False
     try:
         with qualification_gateway(('127.0.0.1', 0), upstream, pins, [claim], wall_seconds=remaining,
                                    chat_seconds=remaining, permit_seconds=5,
@@ -71,20 +98,27 @@ def _review_page(connection, task, prepared, evidence, upstream, pins, deadline)
             provider = _DossierProvider(gateway.url, pins, admitted=True, keep_alive_seconds=_KEEP_ALIVE_SECONDS)
             permit = provider.admit(intent, task[-1], pixels)
             if not isinstance(permit, AdmissionPermit):
-                waiting = candidate | {'state': permit.outcome, 'admission': permit.receipt}
-                return store.defer_vision(connection, task, waiting, permit.seconds), False
-            charged = candidate | {'state': 'attempt_unknown', 'admission': permit.receipt}
-            if not store.charge_vision(connection, task, evidence, charged):
+                wait = progress | {'state': permit.outcome, 'admission': permit.receipt}
+                return store.defer_vision(connection, task, wait, permit.seconds), False
+            receipt |= {'request': pixels.binding, 'admission': permit.receipt,
+                        'validation': {'state': 'unresolved', 'issue': 'attempt_unknown'}}
+            charged = store.charge_vision(connection, task, evidence, _checkpoint(progress, receipt))
+            if not charged:
                 return 'held', False
-            observation = provider.dispatch(pixels, permit)
+            observation = _observation(provider.dispatch(pixels, permit), pixels.binding)
             snapshot = gateway.snapshot()
-            result = charged | {'state': observation['state'], 'observation': observation, 'gateway': snapshot}
-            state = store.save_vision(connection, task, result, attempted=True)
-            # On disconnect, the upstream may still be processing. The outer
-            # context must tear down the runtime before returning shared ownership.
-            return state, snapshot['unknown'] or snapshot['active']
+            ambiguous = snapshot['unknown'] or snapshot['active']
+            validation = {'state': 'unresolved', 'issue': 'gateway_dispatch_not_confirmed'}
+            if not ambiguous and snapshot['started'] == snapshot['completed'] == 1:
+                validation = validate_region(word, receipt['focused_cpu'], observation)
+            receipt |= {'observation': observation, 'gateway': snapshot, 'validation': validation}
+            return _persist(connection, task, _checkpoint(progress, receipt), regions, evidence, attempted=True), ambiguous
     except NativeExtractionError as error:
-        failed = candidate | {'state': 'unavailable', 'issue': str(error)[:240]}
+        if charged:
+            receipt['validation']['issue'] = str(error)[:240]
+            state = _persist(connection, task, _checkpoint(progress, receipt), regions, evidence, attempted=True)
+            return state, True
+        failed = progress | {'state': 'unavailable', 'issue': str(error)[:240]}
         return store.defer_vision(connection, task, failed, 30), True
 
 
@@ -101,42 +135,72 @@ def _bounded_scope(scope, limit, seconds, lock_root, lock_seconds):
         raise ValueError('Bounded exact source/page scope and shared GPU reservation required')
 
 
+def _next_region(worker, task, evidence, previous, region_cache):
+    key = task[:2], evidence
+    if region_cache[0] != key:
+        region_cache[:] = key, page_regions(worker, task, evidence)
+    regions = region_cache[1]
+    progress = _progress(previous, evidence, regions)
+    if len(progress['regions']) == progress['region_count']:
+        return regions, progress, None, None
+    word = regions['unread'][len(progress['regions'])]
+    focused = focused_literal(worker.document, task[1], regions, word)
+    receipt = {'order': word['order'], 'bbox': word['bbox'], 'engine_confidence': word['confidence'],
+               'focused_cpu': focused, 'validation': validate_region(word, focused)}
+    return regions, progress, word, receipt
+
+
+def _work_region(worker, connection, task, preparation, upstream_context, pins, deadline, region_cache):
+    evidence = store.vision_cpu_evidence(connection, task)
+    if evidence is None:
+        return 'held', False
+    previous = store.vision_progress(connection, task)
+    try:
+        regions, progress, word, receipt = _next_region(worker, task, evidence, previous, region_cache)
+    except (OSError, StorageError, ValueError) as error:
+        result = (previous or {}) | {'state': 'unavailable', 'issue': str(error)[:240], 'literal_verified': False}
+        return store.save_vision(connection, task, result, attempted=False, evidence=evidence), False
+    if word is None or receipt['validation']['state'] == 'validated':
+        return _persist(connection, task, _checkpoint(progress, receipt), regions, evidence, attempted=False), False
+    try:
+        prepared = _pixels(worker, task, evidence, preparation, word, regions['dimensions'])
+    except (OSError, ValueError) as error:
+        receipt['validation']['issue'] = str(error)[:240]
+        return _persist(connection, task, _checkpoint(progress, receipt), regions, evidence, attempted=False), False
+    try:
+        upstream = upstream_context()
+    except GPUBusy:
+        wait = progress | {'state': 'waiting', 'issue': 'shared_gpu_busy', 'trusted_no_start': True}
+        return store.defer_vision(connection, task, wait, 30), True
+    return _review_region(connection, task, prepared, evidence, upstream, pins, deadline,
+                          progress=progress, receipt=receipt, regions=regions, word=word)
+
+
 def run_vision(worker, connection, upstream_context, pins, *, lock_root, scope, limit, seconds, lock_seconds):
-    """Keep the shared host lease until the supplied isolated runtime has stopped."""
+    """Process bounded regions and keep any acquired GPU lease through runtime teardown."""
     _bounded_scope(scope, limit, seconds, lock_root, lock_seconds)
     if not connection.autocommit or connection.info.transaction_status != TransactionStatus.IDLE:
         raise ValueError('Vision dispatch requires a separate autocommit database connection')
     preparation = _DossierProvider('http://127.0.0.1:1', _pins(pins), keep_alive_seconds=_KEEP_ALIVE_SECONDS)
-    deadline, counts, upstream = time.monotonic() + seconds, {}, None
+    deadline, counts, upstream, region_cache = time.monotonic() + seconds, {}, None, [None, None]
     with store.slot(connection, vision=True) as acquired, ExitStack() as runtime:
         if not acquired:
             return {'held': 1}
         store.expire(connection, vision=True, scope=scope)
+
+        def get_upstream():
+            nonlocal upstream
+            if upstream is None:
+                runtime.enter_context(gpu_lease(lock_root, timeout=lock_seconds))
+                upstream = runtime.enter_context(upstream_context)
+            return upstream
+
         for _ in range(limit):
             if time.monotonic() >= deadline or not (task := store.claim_unit(
                     connection, vision=True, preferred=worker.checksum, scope=scope)):
                 break
-            evidence = store.vision_cpu_evidence(connection, task)
-            if evidence is None:
-                state, stop = 'held', False
-            else:
-                try:
-                    prepared = _prepare(worker, task, evidence, preparation)
-                except (OSError, StorageError, ValueError) as error:
-                    state = store.save_vision(connection, task, {'state': 'unavailable', 'issue': str(error)[:240],
-                                                               'literal_verified': False}, attempted=False)
-                    stop = False
-                else:
-                    if upstream is None:
-                        try:
-                            runtime.enter_context(gpu_lease(lock_root, timeout=lock_seconds))
-                        except GPUBusy:
-                            state = store.defer_vision(connection, task, {'state': 'waiting',
-                                                       'issue': 'shared_gpu_busy', 'trusted_no_start': True}, 30)
-                            counts[state] = counts.get(state, 0) + 1
-                            break
-                        upstream = runtime.enter_context(upstream_context)
-                    state, stop = _review_page(connection, task, prepared, evidence, upstream, pins, deadline)
+            state, stop = _work_region(worker, connection, task, preparation, get_upstream, pins, deadline,
+                                       region_cache)
             counts[state] = counts.get(state, 0) + 1
             if stop:
                 break
