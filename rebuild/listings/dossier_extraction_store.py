@@ -156,12 +156,13 @@ def resume_table_rows(connection, scope):
               ELSE FALSE END""", scoped).rowcount
 
 
-def resume_table_cells(connection, scope, *, clipped_only=False, independent=False):
-    """Queue a scoped CPU cell replay, with explicit opt-in to the pinned second engine."""
-    if not scope or len(scope) > 100 or independent and clipped_only:
+def resume_table_cells(connection, scope, *, clipped_only=False, independent=False, exact_glyphs=False):
+    """Queue a scoped CPU cell replay, optionally applying one additional proof stage."""
+    if not scope or len(scope) > 100 or sum((clipped_only, independent, exact_glyphs)) > 1:
         raise ValueError('Explicit table cell page scope required')
     clause, scoped = _scope(scope)
-    prior_version, next_version, prior_method = (4, 5, 'table-cell-replay') if independent else (3, 4, 'qwen-pixel')
+    prior_version = 5 if exact_glyphs else 4 if independent else 3
+    prior_method = 'qwen-pixel' if prior_version == 3 else 'table-cell-replay'
     return connection.execute(f"""UPDATE {_UNIT} SET state='vision_pending',vision_attempts=0,
         vision_candidate=jsonb_build_object('policy_revision',%s::integer,'prior_region_run',vision_candidate,
                                             'prior_vision_attempts',vision_attempts)
@@ -175,7 +176,7 @@ def resume_table_cells(connection, scope, *, clipped_only=False, independent=Fal
               ELSE FALSE END
           AND (NOT %s OR vision_candidate @? '$.regions[*].table_rows.issue ? (
               @ == "row_ink_reaches_top_or_bottom" || @ == "row_ink_reaches_left_or_right")')
-          """, (next_version,*scoped,str(prior_version),prior_method,clipped_only)).rowcount
+          """, (prior_version+1,*scoped,str(prior_version),prior_method,clipped_only)).rowcount
 
 
 def defer_vision(connection, task, receipt, seconds):
@@ -217,7 +218,7 @@ def save_vision(connection, task, candidate, *, attempted, evidence, complete=Tr
     checksum, unit, _, _, _, token = task
     state = 'indexed' if text is not None else 'unresolved' if complete else 'vision_pending'
     revision = candidate.get('policy_revision')
-    version = str(revision) if revision in (4, 5) else '2'
+    version = str(revision) if revision in (4, 5, 6) else '2'
     row = connection.execute(f"""UPDATE {_UNIT} SET vision_candidate=%s, state=%s,
         vision_attempts=CASE WHEN %s THEN vision_attempts ELSE 0 END,
         text_content=coalesce(%s,text_content),

@@ -174,7 +174,8 @@ def _word_ink(rows, origin, words):
 class TableCellRaster:
     """Prepare one raster and reuse its candidate cells across one page replay."""
 
-    def __init__(self, document, page, regions, source_render_sha256, *, deadline=None, independent=False):
+    def __init__(self, document, page, regions, source_render_sha256, *,
+                 deadline=None, independent=False, exact_glyphs=False):
         self.regions = regions
         self.deadline = min(time.monotonic() + 75, deadline) if deadline is not None else time.monotonic() + 75
         png, _ = render_ocr_region(document, page, None)
@@ -187,6 +188,8 @@ class TableCellRaster:
         self.cells = {}
         self.ocr = None
         self.independent = independent
+        self.glyph_source = (document, page) if exact_glyphs else None
+        self.glyph_probe = None
 
     def certify(self, word):
         """Return a source-bound cell observation containing the original word."""
@@ -232,8 +235,23 @@ class TableCellRaster:
             return receipt | {'issue': 'one_or_more_cell_lines_unresolved'}
         literal = '\n'.join(line['literal'] for line in lines)
         if _numeric_tokens(word['text'] for word in affected) != _numeric_tokens(literal.split()):
-            return receipt | {'issue': 'cell_numeric_tokens_changed', 'proposed_literal': literal}
+            return self._numeric_difference(receipt, frame, affected, literal)
         return receipt | {'literal': literal}
+
+    def _numeric_difference(self, receipt, frame, affected, literal):
+        if self.glyph_source is not None:
+            from rebuild.listings.dossier_cell_glyph import CellGlyphProbe
+
+            try:
+                if self.glyph_probe is None:
+                    self.glyph_probe = CellGlyphProbe(*self.glyph_source, self.image, self.ocr)
+                proof = self.glyph_probe.certify(frame, affected, literal, receipt['lines'])
+            except (OSError, ValueError) as error:
+                proof = {'issue': 'raw_glyph_proof_unavailable', 'detail': str(error)[:240]}
+            receipt['glyph_proof'] = proof
+            if proof.get('literal') == 'o':
+                return receipt | {'literal': literal}
+        return receipt | {'issue': 'cell_numeric_tokens_changed', 'proposed_literal': literal}
 
 
 def _numeric_tokens(tokens):

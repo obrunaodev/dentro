@@ -155,18 +155,18 @@ def audit_table_cells(worker, task, evidence, previous, *, deadline):
     revision = previous['policy_revision']
     source_sha256 = evidence[0]['ocr_candidate_sha256']
     baseline = original
-    if revision == 5:
-        if (not isinstance(original, dict) or original.get('policy_revision') != 4
-                or original.get('source_ocr_sha256') != source_sha256):
+    for prior_revision in range(revision - 1, 3, -1):
+        if (not isinstance(baseline, dict) or baseline.get('policy_revision') != prior_revision
+                or baseline.get('source_ocr_sha256') != source_sha256):
             raise NativeExtractionError('Saved independent replay differs from the exact cell checkpoint')
-        baseline = original.get('prior_region_run')
+        baseline = baseline.get('prior_region_run')
     receipts = _cell_source_receipts(baseline, source_sha256, regions['unread'])
     targets = [word for word, receipt in zip(regions['unread'], receipts)
                if receipt['validation']['state'] == 'unresolved']
     cells = []
     if targets:
         raster = TableCellRaster(worker.document, task[1], regions, evidence[0]['render_sha256'],
-                                 deadline=deadline, independent=revision == 5)
+                                 deadline=deadline, independent=revision >= 5, exact_glyphs=revision == 6)
         for word in targets:
             attempt = raster.certify(word)
             cell = next((item for item in cells if item['evidence'] is attempt), None)
