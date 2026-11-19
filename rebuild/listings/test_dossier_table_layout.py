@@ -57,6 +57,36 @@ class TableLayoutTests(unittest.TestCase):
         self.assertEqual(receipt['source_words'], words)
         self.assertEqual(receipt['literal'], 'FIRST\nSECOND\nTHIRD\nFOURTH')
 
+    def test_word_crossing_a_shared_rule_recovers_rows_in_reading_order(self):
+        self.ink.rectangle((18, 59, 239, 60), fill='black')
+        words = [_word(0, (37, 35, 174, 85))]
+        receipt = self._certify(words, ('FIRST',), ('SECOND',), ('THIRD',), ('FOURTH',))
+        self.assertEqual(receipt['literal'], 'FIRST\nSECOND\nTHIRD\nFOURTH')
+        self.assertEqual([cell['interior_pixels'] for cell in receipt['cells']],
+                         [(20, 22, 126, 59), (128, 22, 238, 59),
+                          (20, 61, 126, 118), (128, 61, 238, 118)])
+
+    def test_interleaved_rows_expand_only_to_a_closed_enclosure(self):
+        self.ink.rectangle((18, 59, 239, 60), fill='black')
+        words = [_word(0, (37, 35, 51, 54)), _word(1, (148, 67, 173, 85)),
+                 _word(2, (52, 35, 64, 54)), _word(3, (148, 35, 173, 54)),
+                 _word(4, (37, 67, 64, 85))]
+        receipt = self._certify(words, ('FIRST',), ('SECOND',), ('THIRD',), ('FOURTH',))
+        self.assertEqual(receipt['source_words'], words)
+        self.assertEqual(receipt['literal'], 'FIRST\nSECOND\nTHIRD\nFOURTH')
+        self.ink.point((18, 95), fill='white')
+        self.ink.point((19, 95), fill='white')
+        self.assertIn('issue', self._certify(words))
+
+    def test_tall_merged_cell_uses_the_layout_budget(self):
+        self.image = Image.new('RGB', (280, 500), 'white')
+        self.ink = ImageDraw.Draw(self.image)
+        self.ink.rectangle((18, 20, 239, 470), outline='black', width=2)
+        self.ink.rectangle((45, 220, 65, 231), fill='black')
+        receipt = self._certify([_word(0, (43, 218, 68, 235))], ('MERGED',))
+        self.assertEqual(receipt['literal'], 'MERGED')
+        self.assertEqual(receipt['cells'][0]['interior_pixels'], (20, 22, 238, 469))
+
     def test_small_empty_ocr_overhang_does_not_clip_the_full_cell(self):
         words = [_word(0, (37, 17, 64, 54)), _word(1, (37, 67, 64, 85))]
         receipt = self._certify(words, ('FIRST', 'SECOND'))

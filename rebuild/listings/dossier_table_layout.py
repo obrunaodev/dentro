@@ -12,20 +12,23 @@ from rebuild.listings.dossier_table_rows import _SCALE, _ink_bands
 from rebuild.native.adapter import NativeExtractionError
 
 _MAX_LAYOUT_WIDTH = 1440
+_MAX_LAYOUT_HEIGHT = 512
 _MAX_LAYOUT_CELLS = 6
+_MAX_LAYOUT_EXPANSIONS = 3
 _MAX_OCR_OVERHANG = 4
 _INK_THRESHOLD = 220
 
 
 def _covering_frame(gray, bbox):
-    frame = _ruled_cell(gray, bbox, max_width=_MAX_LAYOUT_WIDTH)
+    frame = _ruled_cell(gray, bbox, max_width=_MAX_LAYOUT_WIDTH, max_height=_MAX_LAYOUT_HEIGHT)
     if frame is not None:
         return frame
     x0, y0, x1, y1 = _pixel_box(bbox)
     pad = _MAX_OCR_OVERHANG
     inset = (x0 + pad, y0 + pad, x1 - pad, y1 - pad)
     if inset[0] < inset[2] and inset[1] < inset[3]:
-        return _ruled_cell(gray, tuple(edge * _SCALE for edge in inset), max_width=_MAX_LAYOUT_WIDTH)
+        return _ruled_cell(gray, tuple(edge * _SCALE for edge in inset),
+                           max_width=_MAX_LAYOUT_WIDTH, max_height=_MAX_LAYOUT_HEIGHT)
     return None
 
 
@@ -80,6 +83,30 @@ def _split_columns(gray, frame):
     if any(right[0] - left[1] < 12 for left, right in pairs) or any(
             not _closed_frame(pixels, cell) for cell in cells):
         return None
+    return cells
+
+
+def _layout_cells(gray, frame):
+    west, north, east, south = frame
+    left, top, right, bottom = _interior(frame)
+    pixels = gray.load()
+    # A recovered span can cover adjacent rows when OCR detects a word
+    # across the shared rule. Split only on a full observed separator.
+    rules = [north]
+    for dark, group in groupby(range(top, bottom), key=lambda y: all(
+            pixels[x, y] < _RULE_DARK for x in range(left, right))):
+        if dark:
+            run = list(group)
+            if len(run) > _MAX_RULE_WIDTH or len(rules) >= _MAX_LAYOUT_CELLS:
+                return None
+            rules.append((run[0], run[-1] + 1))
+    rules.append(south)
+    cells = []
+    for above, below in zip(rules, rules[1:]):
+        row = _split_columns(gray, (west, above, east, below))
+        if not row or below[0] - above[1] < 12 or len(cells) + len(row) > _MAX_LAYOUT_CELLS:
+            return None
+        cells.extend(row)
     return cells
 
 
@@ -138,13 +165,11 @@ def _recognize_cell(raster, frame, affected):
 
 def _neighbor_frame(raster, frame, affected, conflicts):
     inner = _interior(frame)
-    boxes = [_pixel_box(word['bbox']) for word in affected + conflicts]
-    if any(box[1] < inner[1] or box[3] > inner[3] for box in boxes):
-        return None
+    boxes = [inner, *(_pixel_box(word['bbox']) for word in affected + conflicts)]
     bounds = (min(box[0] for box in boxes), min(box[1] for box in boxes),
               max(box[2] for box in boxes), max(box[3] for box in boxes))
     expanded = _covering_frame(raster.gray, tuple(edge * _SCALE for edge in bounds))
-    if expanded and expanded != frame and expanded[1::2] == frame[1::2]:
+    if expanded and expanded != frame and _contains(_outer_frame(expanded), _outer_frame(frame)):
         return expanded
     return None
 
@@ -154,24 +179,24 @@ def _layout_frame(raster, bbox, target):
     if frame is None:
         return None, None, 'layout_enclosing_table_rules_unresolved'
     words = raster.regions['words']
-    affected = _source_span(raster.regions, raster.gray, frame, target)
-    conflicts = _order_evidence(words, affected, frame)['conflicts'] if affected else []
-    if affected and not conflicts:
-        return frame, affected, None
-    if not affected:
-        # Replacing noncontiguous orders requires recovering every intervening
-        # word in the same ruled row. Words in another row cannot be moved.
-        bounds = _interior(frame)
-        indices = [i for i, word in enumerate(words) if _overlap(bounds, _pixel_box(word['bbox']))]
-        if not indices:
-            return frame, None, 'layout_source_span_unresolved'
-        affected = words[indices[0]:indices[-1] + 1]
-    expanded = _neighbor_frame(raster, frame, affected, conflicts)
-    if expanded is not None:
-        included = _source_span(raster.regions, raster.gray, expanded, target)
-        if included and not _order_evidence(raster.regions['words'], included, expanded)['conflicts']:
-            return expanded, included, None
-    issue = 'layout_external_order_unresolved' if conflicts else 'layout_source_span_unresolved'
+    for expansion in range(_MAX_LAYOUT_EXPANSIONS + 1):
+        affected = _source_span(raster.regions, raster.gray, frame, target)
+        conflicts = _order_evidence(words, affected, frame)['conflicts'] if affected else []
+        if affected and not conflicts:
+            return frame, affected, None
+        issue = 'layout_external_order_unresolved' if conflicts else 'layout_source_span_unresolved'
+        if affected is None:
+            inner = _interior(frame)
+            indices = [i for i, word in enumerate(words) if _overlap(inner, _pixel_box(word['bbox']))]
+            affected = words[indices[0]:indices[-1] + 1] if indices else []
+        # Expanding is legal only into a larger closed frame. The next
+        # iteration verifies every intervening OCR word against that frame.
+        if expansion == _MAX_LAYOUT_EXPANSIONS or not 0 < len(affected) <= _MAX_CELL_WORDS:
+            break
+        expanded = _neighbor_frame(raster, frame, affected, conflicts)
+        if expanded is None:
+            break
+        frame = expanded
     return frame, affected, issue
 
 
@@ -237,7 +262,7 @@ def certify_layout(raster, target):
     receipt = {'source_render_sha256': raster.render_sha256, 'rules_pixels': frame}
     if issue:
         return receipt | {'issue': issue}
-    cells = _split_columns(raster.gray, frame)
+    cells = _layout_cells(raster.gray, frame)
     if cells is None:
         return receipt | {'issue': 'layout_column_rules_unresolved'}
     if frame not in raster.layouts:
@@ -249,7 +274,7 @@ def certify_layout(raster, target):
 
 
 def _recognize_layout(raster, cells, affected, receipt):
-    receipt |= {'source_words': affected, 'cells': [], 'reading_order': 'left-to-right-cells',
+    receipt |= {'source_words': affected, 'cells': [], 'reading_order': 'row-major-cells',
                 'ink_threshold': _INK_THRESHOLD,
                 'method': 'bounded-table-layout'}
     covered = set()

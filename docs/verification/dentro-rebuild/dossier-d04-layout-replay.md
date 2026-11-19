@@ -57,3 +57,11 @@ Rescaling can make an OCR word boundary cross a source pixel without enclosing i
 The six-page replay on `dentro_d04_edges_qa` verified one more region on Retificação 02 page 1, reducing its held regions from three to two. Those remaining regions include a quota heading with ink touching a rule and a cell whose OCR order conflicts with its neighbors. Retificação 01 page 3 still has three held regions and page 5 has seven. All three pages stayed outside search. Retificação 01 page 4 remained byte-identical and pages 6 and Retificação 02 page 2 qualified on the fresh copy. Totals remained 1,205 indexed units of 1,208, with 1,148 search matches for `concurso`. The CPU replay receipt is `d04-logo-run/edges.log` under the same iaia scratch directory.
 
 The pinned regression suite returned `Ran 96 tests in 46.907s` and `OK`. There were no deployments or GPU calls.
+
+## Closed spans across table rows
+
+Table layout can now locate tall merged cells and expand a conflicting OCR span into a larger closed frame. Expansion must preserve the original frame and account for every intervening word. The worker splits the resulting span at complete observed rules, then reads physical rows from top to bottom and their cells from left to right. It keeps the existing ink coverage, numeric agreement and full-page publication requirements.
+
+The isolated replay on `dentro_d04_closedrows_qa` verified all six HOB pages. Retificação 01 page 3 now has a verified boundary around the tall cell containing `defesa/dissertação/tese`, but the line segmentation inside it still fails. Page 5 still has seven regions whose OCR spans cannot be assigned to closed cells. Retificação 02 page 1 now has a closed outer frame around the ordering conflict, but its internal column rules still fail and the quota heading still touches a rule. All three pages remained outside search. The replay reproduced the previously indexed page 4 text exactly and indexed the other two fully validated pages on the fresh copy.
+
+The pinned suite returned `Ran 99 tests in 49.913s` and `OK`. The replay retained 1,205 indexed units of 1,208 and 1,148 search matches for `concurso`. Receipts are `d04-logo-run/closedrows.log` and `d04-logo-run/closedrows-suite.log` in the iaia scratch directory. The work used CPU containers and an isolated database, with no live deployment or service restart.

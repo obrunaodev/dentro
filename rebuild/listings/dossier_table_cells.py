@@ -48,11 +48,11 @@ def _rule_candidates(pixels, length, box, radius, *, vertical):
     return before[-6:], after[:6]
 
 
-def _ruled_cell(image, bbox, *, max_width=_MAX_CELL_WIDTH):
+def _ruled_cell(image, bbox, *, max_width=_MAX_CELL_WIDTH, max_height=_MAX_CELL_HEIGHT):
     pixels = image.load()
     x0, y0, x1, y1 = _pixel_box(bbox)
     left, right = _rule_candidates(pixels, image.width, (x0, y0, x1, y1), max_width, vertical=True)
-    top, bottom = _rule_candidates(pixels, image.height, (y0, x0, y1, x1), _MAX_CELL_HEIGHT, vertical=False)
+    top, bottom = _rule_candidates(pixels, image.height, (y0, x0, y1, x1), max_height, vertical=False)
     frames = []
     for west in left:
         for east in right:
@@ -60,7 +60,7 @@ def _ruled_cell(image, bbox, *, max_width=_MAX_CELL_WIDTH):
                 continue
             for north in top:
                 for south in bottom:
-                    if not 18 <= south[0] - north[1] <= _MAX_CELL_HEIGHT:
+                    if not 18 <= south[0] - north[1] <= max_height:
                         continue
                     frame = west, north, east, south
                     if _closed_frame(pixels, frame):
