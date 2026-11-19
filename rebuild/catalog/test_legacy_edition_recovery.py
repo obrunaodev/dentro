@@ -23,6 +23,14 @@ _OPENING = '\n'.join(('Edital nº 3, de 2 de outubro de 2026',
 
 
 class LegacyEditionTests(unittest.TestCase):
+    def test_city_names_come_from_the_exact_vacancy_rows(self):
+        opening = _OPENING.replace('Unidade Regional - AC', 'Unidade Regional - Rio Branco/AC')
+        opening = opening.replace('Órgão Central - DF', 'Órgão Central - Brasília/DF')
+        result = derive_allocation(opening, _ROLE)
+        self.assertEqual(result['workplace_names'], [{'uf':'53', 'name':'brasilia'}])
+        self.assertEqual(result['workplace_ufs'], ['53'])
+        self.assertNotIn('workplace_names', derive_allocation(_OPENING, _ROLE))
+
     def test_counts_whole_scope_and_keeps_selected_it_offering_in_its_own_territory(self):
         result = derive_allocation(_OPENING, _ROLE)
         self.assertEqual((result['title'], result['vacancies']), ('auditor de servicos', 5))

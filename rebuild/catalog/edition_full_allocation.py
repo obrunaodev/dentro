@@ -15,7 +15,7 @@ _TABLE = re.compile(r'\b(?:[0-9]+\.){1,3}[0-9]+ as vagas estao distribuidas conf
                     r'.{1,220}? ac pcd pp pi pq total ac pcd pp pi pq total (?P<rows>.*?)\s+legendas:')
 _ROW = re.compile(r'(?P<label>.*?)\s*((?:[0-9]{1,5}|\*)(?:\s+(?:[0-9]{1,5}|\*)){11})(?:\s+|$)')
 _ROLE = re.compile(r'^cargo ([1-9][0-9]{0,3}): (.*?)\s+-\s+especialidade:\s*(.+)$')
-_LOCATION = re.compile(r'\b(?:orgao central|unidade regional) - ([a-z]{2})$')
+_LOCATION = re.compile(r'\b(?:orgao central|unidade regional) - (?:(?P<city>[a-z][a-z .\x27-]{0,79})\s*/\s*)?(?P<uf>[a-z]{2})$')
 _UF_CODES = dict(zip('ro ac am rr pa ap to ma pi ce rn pb pe al se ba mg es rj sp pr sc rs ms mt go df'.split(),
                      '11 12 13 14 15 16 17 21 22 23 24 25 26 27 28 29 31 32 33 35 41 42 43 50 51 52 53'.split(),
                      strict=True))
@@ -57,13 +57,14 @@ def _scope_rows(rows, captions):
         elif not location or literal != location[0]:
             return None
         counts = [0 if token == '*' else int(token) for token in match[2].split()]
-        uf = _UF_CODES.get(location[1]) if location else None
+        uf = _UF_CODES.get(location['uf']) if location else None
+        city = location['city'].strip() if location and location['city'] else None
         if (current is None or location is not None and uf is None or set(counts) == {0}
                 or sum(counts[:5]) != counts[5] or sum(counts[6:11]) != counts[11]
-                or counts[5] > counts[11] or (current, uf) in totals):
+                or counts[5] > counts[11] or (current, uf, city) in totals):
             return None
-        totals.add((current, uf))
-        parsed.append((current, uf, counts[5], literal))
+        totals.add((current, uf, city))
+        parsed.append((current, uf, counts[5], city))
     return parsed if offset == len(rows) and covered == captions.keys() else None
 
 
@@ -82,8 +83,30 @@ def derive_allocation(article_text, reviewed_role):
     if role is None or role[0] != career_label(reviewed_role['title']):
         return None
     positive = _TI.fullmatch(role[1]) is not None
-    places = {uf for row_code, uf, vacancies, _ in rows if row_code == code and vacancies > 0}
-    territories = sorted(places) if places and None not in places else None
-    return {'title': next(iter(roles)), 'vacancies': sum(row[2] for row in rows),
+    places = {(uf, city) for row_code, uf, vacancies, city in rows if row_code == code and vacancies > 0}
+    ufs = {uf for uf, _ in places}
+    territories = sorted(ufs) if ufs and None not in ufs else None
+    result = {'title': next(iter(roles)), 'vacancies': sum(row[2] for row in rows),
             'it_status': 'eligible' if positive else 'unresolved', 'workplace_ufs': territories,
             'table_digest': digest(tables[0].encode())}
+    if territories and all(city for _, city in places):
+        result['workplace_names'] = [{'uf': uf, 'name': city} for uf, city in sorted(places)]
+    return result
+
+
+def workplace_city_facts(connection, allocation):
+    """Resolve a complete reviewed location set through the official IBGE registry."""
+    names = allocation.get('workplace_names')
+    if not names:
+        return {}
+    localities = connection.execute("""SELECT parent_id,ibge_code,name FROM public.dentro_iaia_geography
+        WHERE level='locality' AND parent_id=ANY(%s)""",
+        (sorted({'ibge:uf:' + place['uf'] for place in names}),)).fetchall()
+    cities = set()
+    for place in names:
+        matches = {code for parent, code, name in localities
+                   if parent == 'ibge:uf:' + place['uf'] and normalized(name) == place['name']}
+        if len(matches) != 1:
+            return {}
+        cities.update(matches)
+    return {'workplace_cities': sorted(cities)} if len(cities) <= 100 else {}

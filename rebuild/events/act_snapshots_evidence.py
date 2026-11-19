@@ -79,6 +79,13 @@ def _facts(value):
                             or any(not isinstance(uf, str) or uf not in UFS for uf in ufs)
                             or len(set(ufs)) != len(ufs)):
         raise ValueError('Expected distinct official workplace UFs')
+    cities = value.get('workplace_cities')
+    if cities is not None and (not isinstance(cities, list) or not 1 <= len(cities) <= 100
+                               or any(not isinstance(city, str) or not re.fullmatch(r'[0-9]{7}', city)
+                                      or city[:2] not in UFS or ufs is not None and city[:2] not in ufs
+                                      for city in cities)
+                               or len(set(cities)) != len(cities)):
+        raise ValueError('Expected distinct official workplace municipalities')
 
 
 def _organizer(value):

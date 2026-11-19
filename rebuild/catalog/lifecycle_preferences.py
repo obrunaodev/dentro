@@ -11,6 +11,24 @@ def _scope(beneficiary, scopes):
     return 'confirmed' if selected is not None and power in selected['powers'] else 'excluded'
 
 
+def lotation_match(payload, cities, *, career_filtered):
+    """Match exact published workplaces and keep missing city evidence unresolved."""
+    workplaces = None
+    it_scope = False
+    for act in payload['acts']:
+        facts = act['facts']
+        if 'workplace_cities' in facts or 'workplace_ufs' in facts:
+            workplaces = facts.get('workplace_cities')
+            it_scope = facts.get('it_status') == 'eligible'
+    if workplaces:
+        announced, selected = set(workplaces), set(cities)
+        if not announced & selected:
+            return 'excluded'
+        return 'unresolved' if career_filtered and not it_scope and not announced <= selected else 'confirmed'
+    ufs = payload['workplace_ufs']
+    return 'excluded' if ufs and not {city[:2] for city in cities}.intersection(ufs) else 'unresolved'
+
+
 def _territory(beneficiary, workplace_ufs, states, *, career_filtered):
     by_uf = {state['uf']: state['cities'] for state in states}
     level, uf, city = (beneficiary[key] for key in ('level', 'jurisdiction_uf', 'jurisdiction_city'))

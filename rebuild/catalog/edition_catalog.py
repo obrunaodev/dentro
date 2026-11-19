@@ -10,6 +10,7 @@ from rebuild.listings import daily_edition_store as intake
 from rebuild.listings.dossier_queue import enroll_edition
 from .act_delivery import publish_act
 from .edition_authorization_link import authorization_issue, authorization_locked, link_opening, opening_evidence
+from .edition_full_allocation import workplace_city_facts
 from .edition_opening_policy import _agency_key
 from .legacy_edition_store import opening_from_recovery, pending_legacy_reference, ready_recovery
 from .official_catalog_wire import validate_envelope
@@ -228,7 +229,8 @@ def reconcile_authorization(connection, authorization):
             issue = authorization_issue(work, decision, issuer_name, authority)
             if issue is not None:
                 return issue, None
-            return None, opening_evidence(work, decision, authority, institution_scope=scope)
+            cities = workplace_city_facts(connection, decision['authorization_link'].get('allocation', {}))
+            return None, opening_evidence(work, decision, authority, institution_scope=scope, city_facts=cities)
 
         return _publish_link(connection, authorization, contest, prepare)
 

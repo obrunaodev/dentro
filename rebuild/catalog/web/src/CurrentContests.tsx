@@ -15,7 +15,8 @@ const stages = {
   finalized: 'Homologado',
   verification_pending: 'Etapa a confirmar',
 };
-const pendingLabels = {career: 'cargo ou especialidade', territory: 'localidade', scope: 'esfera ou poder'};
+const pendingLabels = {career: 'cargo ou especialidade', territory: 'localidade', scope: 'esfera ou poder',
+  lotation: 'cidade de lotação'};
 const itLabels = {eligible: 'Cargo de TI confirmado', ineligible: 'Sem cargo de TI no edital', unresolved: 'Cargo de TI a confirmar'};
 const actKinds: Record<string, string> = {
   portaria: 'Portaria', resolucao: 'Resolução', resolucao_administrativa: 'Resolução administrativa',
@@ -186,12 +187,15 @@ export function CurrentContests({history, allAreas, pilotScope}: {
   }
 
   useEffect(() => {
+    setPage(null);
+    setStatus('Consultando concursos oficiais…');
     let active: AbortController | null = null;
     function refresh() {
       if (active) return;
       const controller = new AbortController();
       active = controller;
       const query = new URLSearchParams({history: history ? '1' : '0'});
+      if (filters.lotacao) query.set('lotacao', filters.lotacao);
       if (allAreas) query.set('area', 'todas');
       const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(20_000)]);
       void loadCatalog(query, signal)
@@ -221,7 +225,7 @@ export function CurrentContests({history, allAreas, pilotScope}: {
       window.removeEventListener('pageshow', refreshVisible);
       document.removeEventListener('visibilitychange', refreshVisible);
     };
-  }, [history, allAreas]);
+  }, [history, allAreas, filters.lotacao]);
 
   const rows = page ? matching(page.items, filters) : [];
   const groups = byInstitution(rows);

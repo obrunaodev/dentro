@@ -4,7 +4,7 @@ from copy import deepcopy
 import unittest
 
 from . import lifecycle_wire, official_catalog_wire, wire
-from .lifecycle_preferences import preference_match
+from .lifecycle_preferences import lotation_match, preference_match
 
 
 def snapshot(*, contest_id='de27e7ac-be3c-41b3-8e85-a2c8b23f55bb'):
@@ -115,6 +115,24 @@ class LifecyclePreferencesTests(unittest.TestCase):
     def setUp(self):
         self.preferences = {'scopes': [{'level': 'federal', 'powers': ['executive']}],
                             'states': [{'uf': '31', 'cities': []}], 'careers': ['ti']}
+
+    def test_lotation_requires_city_evidence_and_respects_role_scope(self):
+        data = snapshot()
+        data['workplace_ufs'] = ['31']
+        data['acts'][0]['facts'] = {'workplace_ufs': ['31']}
+        self.assertEqual(lotation_match(data, ['3106200'], career_filtered=True), 'unresolved')
+        self.assertEqual(lotation_match(data, ['3550308'], career_filtered=True), 'excluded')
+        data['acts'][0]['facts']['workplace_cities'] = ['3106200']
+        self.assertEqual(lotation_match(data, ['3106200'], career_filtered=True), 'confirmed')
+        self.assertEqual(lotation_match(data, ['3106705'], career_filtered=True), 'excluded')
+        data['acts'][0]['facts']['workplace_cities'].append('3106705')
+        self.assertEqual(lotation_match(data, ['3106200'], career_filtered=True), 'unresolved')
+        self.assertEqual(lotation_match(data, ['3106200'], career_filtered=False), 'confirmed')
+        lifecycle_wire.validate_payload(data)
+        for invalid in (['3550308'], ['3106200', '3106200'], ['Belo Horizonte']):
+            data['acts'][0]['facts']['workplace_cities'] = invalid
+            with self.assertRaises(wire.ContractError):
+                lifecycle_wire.validate_payload(data)
 
     def test_unresolved_workplace_and_specialty_do_not_match_confirmed_view(self):
         data = snapshot()

@@ -1,11 +1,13 @@
 """Expose one authenticated current lifecycle card per synchronized contest."""
 
+import re
+
 from fastapi import APIRouter, Request
 
 from availability_wire import matches_opening, validate_evidence as validate_availability
-from catalog_browse import catalog_preferences, preview_enabled
+from catalog_browse import catalog_preferences, preview_enabled, require_reference_reader
 from database import connect
-from lifecycle_preferences import preference_match
+from lifecycle_preferences import lotation_match, preference_match
 from lifecycle_wire import VERSION, validate_payload
 from rebuild.accounts.router import response
 from rebuild.events.act_snapshots_evidence import act_key
@@ -81,7 +83,7 @@ def _historical_it(acts):
             for year, title, source in sorted(citations, key=lambda row: (-row[0], row[1].casefold(), row[2]))]
 
 
-def _present(row, preferences, territories, *, all_areas):
+def _present(row, preferences, territories, *, all_areas, cities=()):
     _, contest, revision, fingerprint, payload, synchronized, version, offering, observation, members = row
     validate_payload(payload)
     if (payload['contest_id'] != str(contest) or payload['revision'] != revision
@@ -90,6 +92,13 @@ def _present(row, preferences, territories, *, all_areas):
     match, pending = preference_match(payload, preferences, territories=territories, all_areas=all_areas)
     if match == 'excluded':
         return None
+    if cities:
+        location = lotation_match(payload, cities, career_filtered=not all_areas and bool(preferences['careers']))
+        if location == 'excluded':
+            return None
+        if location == 'unresolved':
+            match = 'unresolved'
+            pending = [*pending, 'lotation']
     history = [{'act_id': act_key(act['identity']), 'kind': act['identity']['kind'],
                 'identifier': act['identity']['identifier'],
                 'stage': act['lifecycle'], 'published_on': act['published_on'], 'source_url': act['source']['url']}
@@ -113,6 +122,26 @@ def _present(row, preferences, territories, *, all_areas):
             'synchronized_at': synchronized.isoformat(), 'offering_id': str(offering) if offering else None}
 
 
+@router.get('/api/catalog/lotacoes')
+def workplace_options(request: Request):
+    """List IBGE locations for the catalog's lotação selector."""
+    if not preview_enabled():
+        return response({'error': 'lifecycle_unavailable'}, 404)
+    pairs = request.query_params.multi_items()
+    if pairs and (len(pairs) != 1 or pairs[0][0] != 'uf' or not re.fullmatch(r'[0-9]{2}', pairs[0][1])):
+        return response({'error': 'invalid_workplace_uf'}, 400)
+    with connect('vps') as connection:
+        require_reference_reader(connection, request)
+        if pairs:
+            rows = connection.execute("""SELECT ibge_code,name FROM dentro_app_preference_geography
+                WHERE level='locality' AND parent_id=%s ORDER BY name,ibge_code LIMIT 1000""",
+                ('ibge:uf:' + pairs[0][1],)).fetchall()
+        else:
+            rows = connection.execute("""SELECT ibge_code,name FROM dentro_app_preference_geography
+                WHERE level='uf' ORDER BY name LIMIT 27""").fetchall()
+    return response({'items': [{'id': code, 'name': name} for code, name in rows]})
+
+
 @router.get('/api/catalog/concursos')
 def current_contests(request: Request):
     """Read bounded current or terminal snapshots using the requesting account's saved filters."""
@@ -125,8 +154,14 @@ def current_contests(request: Request):
             for key, values in (('history', ('0', '1')), ('area', ('ti', 'todas'))):
                 if len(query.getlist(key)) > 1 or query.get(key, values[0]) not in values:
                     raise ContractError('Invalid lifecycle page mode')
+            cities = query['lotacao'].split(',') if 'lotacao' in query else []
+            if (len(query.getlist('lotacao')) > 1 or len(cities) > 3 or len(cities) != len(set(cities))
+                    or any(not re.fullmatch(r'[0-9]{7}', city) for city in cities)
+                    or cities and connection.execute("""SELECT count(*) FROM dentro_app_preference_geography
+                        WHERE level='locality' AND ibge_code=ANY(%s)""", (cities,)).fetchone()[0] != len(cities)):
+                raise ContractError('Invalid workplace municipality')
             page_query = type(query)([(key, value) for key, value in query.multi_items()
-                                      if key not in ('history', 'area')])
+                                      if key not in ('history', 'area', 'lotacao')])
             after, limit = _page_parameters(page_query)
         except ContractError:
             return response({'error': 'invalid_page'}, 400)
@@ -136,7 +171,7 @@ def current_contests(request: Request):
     if not all(row[0] for row in rows):
         return response({'error': 'catalog_sync_pending'}, 503)
     try:
-        items = [_present(row, preferences, territories, all_areas=all_areas)
+        items = [_present(row, preferences, territories, all_areas=all_areas, cities=cities)
                  for row in rows[:limit] if row[1] is not None]
     except ContractError:
         return response({'error': 'lifecycle_invalid'}, 503)

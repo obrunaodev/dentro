@@ -8,6 +8,7 @@ from rebuild.institutions.source import canonical, digest
 from rebuild.listings import daily_edition_store as intake
 from rebuild.listings.dossier_queue import enroll_edition
 from .edition_authorization_link import authorization_issue, authorization_scope_digest, cited_authorization
+from .edition_full_allocation import workplace_city_facts
 from .edition_opening_policy import _NUMBER, _agency_key
 from .official_catalog_wire import validate_envelope
 from .reviewed_reference_scope import lock_reference_scope
@@ -115,7 +116,9 @@ def ready_recovery(connection, authorization):
         raise ValueError('Recovered proof differs from the exact native anchor')
     contest = bound[1]['contest_id']
     lock_reference_scope(connection, contest)
-    return {'contest_id': contest, 'proof': proof, 'bound': bound, 'candidate': candidate}
+    allocation = proof['evidence']['authorization_link']['allocation']
+    return {'contest_id': contest, 'proof': proof, 'bound': bound, 'candidate': candidate,
+            'city_facts': workplace_city_facts(connection, allocation)}
 
 
 def opening_from_recovery(prepared, authorization):
@@ -140,7 +143,8 @@ def opening_from_recovery(prepared, authorization):
                    'proof_id': digest(canonical(proof))},
         'facts': {'it_status': scope['it_status'], 'workplace_ufs': scope['workplace_ufs'],
                   'registration_source': evidence['registration_source'],
-                  'authorized_scope_digest': authorization_scope_digest(authorization)},
+                  'authorized_scope_digest': authorization_scope_digest(authorization),
+                  **prepared.get('city_facts', {})},
     }
     return None, act
 
