@@ -304,6 +304,8 @@ class _PreparedPixels:
 
 class PixelVisionProvider:
     """Use an operator-qualified private Ollama endpoint for pixel-only transcript candidates."""
+    _max_pdf_bytes = MAX_PDF_BYTES
+
     def __init__(self, endpoint, pins, *, admitted=False, keep_alive_seconds=60, deadline_seconds=90):
         self._endpoint, self._pins = _endpoint(endpoint), _pins(pins)
         if (type(admitted) is not bool or type(keep_alive_seconds) is not int or not 0 <= keep_alive_seconds <= 300
@@ -335,7 +337,7 @@ class PixelVisionProvider:
         return self._page_cache[1]
 
     def _prepare(self, raw_pdf, page, target_crop, context_crop):
-        if (not isinstance(raw_pdf, bytes) or not 0 < len(raw_pdf) <= MAX_PDF_BYTES
+        if (not isinstance(raw_pdf, bytes) or not 0 < len(raw_pdf) <= self._max_pdf_bytes
                 or not raw_pdf.startswith(b'%PDF-') or b'%%EOF' not in raw_pdf[-1024:]
                 or type(page) is not int or not 1 <= page <= MAX_PAGES):
             raise NativeExtractionError('Bounded complete PDF and one-based page required')

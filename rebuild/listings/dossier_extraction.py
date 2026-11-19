@@ -3,7 +3,6 @@
 import argparse
 from contextlib import ExitStack
 import json
-import math
 import time
 
 from rebuild.evidence.spool import MAX_REVIEWED_PDF_BYTES
@@ -12,8 +11,6 @@ from rebuild.institutions.source import digest
 from rebuild.listings import dossier_extraction_store as store
 from rebuild.listings.dossier_extraction_page import Evidence, extract_html, extract_pdf_page, image_inventory
 from rebuild.native.adapter import NativeExtractionError, SECONDS, open_document
-from rebuild.native.ocr import DPI, page_dimensions
-from rebuild.native.pixel_vision import MAX_CROP_PIXELS
 
 
 class Worker:
@@ -56,26 +53,23 @@ class Worker:
             return store.save_document(connection, task, issue=str(error)[:240])
         return store.save_document(connection, task, units=1 if form == 'html' else self.document.page_count)
 
-    def page(self, connection, task, provider):
-        """Run exactly one CPU or Qwen page attempt and checkpoint its outcome."""
+    def page(self, connection, task):
+        """Run exactly one CPU page attempt and checkpoint its outcome."""
         checksum, unit, form, size, count, _ = task
         try:
             self.open(checksum, form, size)
-            if provider is not None:
-                return store.save_vision(connection, task, _vision_candidate(self.document, unit, provider))
             if form == 'html':
                 result = extract_html(self.html)
             else:
                 if self.document.page_count != count:
                     raise ValueError('dossier_page_count_mismatch')
-                result = extract_pdf_page(self.document, unit, self._page_images(unit))
+                result = extract_pdf_page(self.document, unit, self.page_images(unit))
         except (OSError, StorageError, ValueError) as error:
-            if provider is not None:
-                return store.save_vision(connection, task, {'state': 'unavailable', 'issue': str(error)[:240]})
             result = Evidence('cpu_failed', 'cpu-extraction', '1', issue=str(error)[:240])
         return store.save_cpu(connection, task, result)
 
-    def _page_images(self, unit):
+    def page_images(self, unit):
+        """Reuse the attachment image inventory, isolating warnings to affected pages."""
         if self.images is None:
             try:
                 self.images = image_inventory(self.document)
@@ -89,57 +83,40 @@ class Worker:
         except NativeExtractionError:
             return None
 
-    def run(self, connection, *, limit=50, seconds=60, provider=None):
-        """Advance at most the requested number of leased attempts under finite tool budgets."""
+    def run(self, connection, *, limit=50, seconds=60):
+        """Advance a bounded batch of CPU work under finite tool budgets."""
         if type(limit) is not int or not 1 <= limit <= 100 or type(seconds) is not int or not 1 <= seconds <= 150:
             raise ValueError('Bounded batch length and deadline required')
-        vision = provider is not None
         deadline = time.monotonic() + seconds
         counts = {}
-        with store.slot(connection, vision=vision) as acquired:
+        with store.slot(connection, vision=False) as acquired:
             if not acquired:
                 return {'held': 1}
-            store.expire(connection, vision=vision)
-            if not vision:
-                store.seed(connection)
+            store.expire(connection, vision=False)
+            store.seed(connection)
             for _ in range(limit):
                 if time.monotonic() >= deadline:
                     break
-                task = store.claim_unit(connection, vision=vision, preferred=self.checksum)
+                task = store.claim_unit(connection, vision=False, preferred=self.checksum)
                 if task:
-                    state = self.page(connection, task, provider)
-                elif not vision and (task := store.claim_document(connection)):
+                    state = self.page(connection, task)
+                elif task := store.claim_document(connection):
                     state = self.prepare(connection, task)
                 else:
                     break
                 counts[state] = counts.get(state, 0) + 1
         return counts
 
-
-def _vision_candidate(document, unit, provider):
-    # The pinned provider independently enforces page/crop, model, PNG and generation bounds.
-    # Its output is a review candidate. It cannot upgrade a retrieval or fact decision.
-    width, height = page_dimensions(document, unit, deadline=time.monotonic() + SECONDS)
-    scale = 72 / DPI
-    row_pixels = math.ceil(width / scale)
-    strip_pixels = MAX_CROP_PIXELS // row_pixels - 2
-    if strip_pixels < 1 or height > 4 * strip_pixels * scale:
-        raise NativeExtractionError('Vision page exceeds the four-strip pixel budget')
-    raw = document.path.read_bytes()
-    strips = []
-    for index in range(math.ceil(height / (strip_pixels * scale))):
-        top, bottom = index * strip_pixels * scale, min(height, (index + 1) * strip_pixels * scale)
-        crop = (0.0, top, width, bottom)
-        observation = provider.transcribe(raw, unit, crop, crop)
-        if observation['document_sha256'] != document.document_sha256 or observation['page'] != unit:
-            raise NativeExtractionError('Vision returned a different source unit')
-        strips.append({key: observation[key] for key in (
-            'profile_digest', 'request_id', 'target', 'state', 'transcript', 'issues')})
-    return {'method': 'qwen-pixel', 'strips': strips, 'literal_verified': False}
+    def run_vision(self, connection, upstream_context, pins, *, lock_root, scope, limit=6, seconds=150,
+                   lock_seconds=.1):
+        """Run scoped Qwen review under the shared reservation through runtime teardown."""
+        from rebuild.listings.dossier_extraction_vision import run_vision
+        return run_vision(self, connection, upstream_context, pins, lock_root=lock_root, scope=scope,
+                          limit=limit, seconds=seconds, lock_seconds=lock_seconds)
 
 
 def main():
-    """Run one bounded CPU batch. Vision requests stay queued for shared admission."""
+    """Run one bounded CPU batch."""
     from rebuild.listings.runner import configured_public_storage, connect
 
     parser = argparse.ArgumentParser(description=__doc__)

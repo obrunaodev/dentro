@@ -36,16 +36,17 @@ def seed(connection, *, limit=50):
         ORDER BY a.content_digest LIMIT %s ON CONFLICT DO NOTHING""", (limit,))
 
 
-def expire(connection, *, vision):
+def expire(connection, *, vision, scope=None):
     """Make the last interrupted lease visible without reclaiming exhausted work."""
     if not vision:
         connection.execute(f"""UPDATE {_DOCUMENT} SET state='unresolved',issue='document_lease_exhausted',
             lease=NULL,leased_until=NULL WHERE state='pending' AND attempts=3 AND leased_until<=clock_timestamp()""")
     state = "state='vision_pending' AND vision_attempts=1" if vision else (
         "state IN ('pending','cpu_failed') AND cpu_attempts=3")
+    clause, scoped = _scope(scope)
     connection.execute(f"""UPDATE {_UNIT} SET state='unresolved',issue=%s,lease=NULL,leased_until=NULL
-        WHERE {state} AND leased_until<=clock_timestamp()""",
-        ('vision_lease_exhausted' if vision else 'cpu_lease_exhausted',))
+        WHERE {state} AND leased_until<=clock_timestamp() {clause}""",
+        ('vision_lease_exhausted' if vision else 'cpu_lease_exhausted', *scoped))
 
 
 def claim_document(connection):
@@ -76,21 +77,58 @@ def save_document(connection, task, *, units=None, issue=None):
         return updated[0]
 
 
-def claim_unit(connection, *, vision, preferred=None):
+def _scope(scope):
+    if scope is None:
+        return '', ()
+    return ('AND (content_digest,unit) IN (SELECT * FROM unnest(%s::char(64)[],%s::smallint[]))',
+            tuple(list(column) for column in zip(*scope)))
+
+
+def claim_unit(connection, *, vision, preferred=None, scope=None):
     """Lease one pending page in its lane without revisiting completed pages."""
-    attempts = 'vision_attempts' if vision else 'cpu_attempts'
+    charge = '' if vision else 'cpu_attempts=u.cpu_attempts+1,'
+    clause, scoped = _scope(scope)
     state = "state='vision_pending' AND vision_attempts<1" if vision else (
         "state IN ('pending','cpu_failed') AND cpu_attempts<3")
     return connection.execute(f"""WITH due AS (
         SELECT content_digest,unit FROM {_UNIT}
-        WHERE {state} AND (lease IS NULL OR leased_until<=clock_timestamp())
+        WHERE {state} AND (lease IS NULL OR leased_until<=clock_timestamp()) {clause}
         ORDER BY (content_digest=%s) DESC NULLS LAST, cpu_attempts,content_digest,unit
         LIMIT 1 FOR UPDATE SKIP LOCKED)
-        UPDATE {_UNIT} u SET {attempts}=u.{attempts}+1,lease=%s,leased_until=clock_timestamp()+interval '3 minutes'
+        UPDATE {_UNIT} u SET {charge}lease=%s,leased_until=clock_timestamp()+interval '3 minutes'
         FROM due,{_DOCUMENT} d,{_BODY} b WHERE (u.content_digest,u.unit)=(due.content_digest,due.unit)
           AND u.content_digest=d.content_digest AND u.content_digest=b.content_digest
         RETURNING u.content_digest,u.unit,d.format,b.byte_count,d.unit_count,u.lease""",
-        (preferred,uuid4())).fetchone()
+        (*scoped,preferred,uuid4())).fetchone()
+
+
+def vision_cpu_evidence(connection, task):
+    """Read the unresolved CPU evidence fenced by this exact page lease."""
+    checksum, unit, _, _, _, token = task
+    return connection.execute(f"""SELECT decision,method,method_version,issue,text_content FROM {_UNIT}
+        WHERE content_digest=%s AND unit=%s AND state='vision_pending' AND {_LEASE}""",
+        (checksum,unit,token)).fetchone()
+
+
+def defer_vision(connection, task, receipt, seconds):
+    """Persist a preflight wait without starting or charging a model attempt."""
+    checksum, unit, _, _, _, token = task
+    row = connection.execute(f"""UPDATE {_UNIT} SET vision_candidate=%s,
+        leased_until=clock_timestamp()+%s*interval '1 second'
+        WHERE content_digest=%s AND unit=%s AND state='vision_pending' AND vision_attempts=0
+          AND {_LEASE} RETURNING state""", (Jsonb(receipt),seconds,checksum,unit,token)).fetchone()
+    return 'waiting' if row else 'held'
+
+
+def charge_vision(connection, task, evidence, receipt):
+    """Commit the exact possible model attempt before sending any request pixels."""
+    checksum, unit, _, _, _, token = task
+    return connection.execute(f"""UPDATE {_UNIT} SET vision_attempts=1,vision_candidate=%s
+        WHERE content_digest=%s AND unit=%s AND state='vision_pending' AND vision_attempts=0
+          AND {_LEASE} AND decision IS NOT DISTINCT FROM %s
+          AND method IS NOT DISTINCT FROM %s AND method_version IS NOT DISTINCT FROM %s
+          AND issue IS NOT DISTINCT FROM %s AND text_content IS NOT DISTINCT FROM %s
+        RETURNING state""", (Jsonb(receipt),checksum,unit,token,Jsonb(evidence[0]),*evidence[1:])).fetchone() is not None
 
 
 def save_cpu(connection, task, result):
@@ -106,11 +144,12 @@ def save_cpu(connection, task, result):
     return row[0] if row else 'held'
 
 
-def save_vision(connection, task, candidate):
+def save_vision(connection, task, candidate, *, attempted):
     """Retain Qwen's observation for review while preserving the prior CPU decision and text."""
     checksum, unit, _, _, _, token = task
     row = connection.execute(f"""UPDATE {_UNIT} SET vision_candidate=%s,
         lease=NULL,leased_until=NULL,state='unresolved'
-        WHERE content_digest=%s AND unit=%s AND {_LEASE} RETURNING state""",
-        (Jsonb(candidate),checksum,unit,token)).fetchone()
+        WHERE content_digest=%s AND unit=%s AND {_LEASE}
+          AND state='vision_pending' AND vision_attempts=%s RETURNING state""",
+        (Jsonb(candidate),checksum,unit,token,int(attempted))).fetchone()
     return row[0] if row else 'held'

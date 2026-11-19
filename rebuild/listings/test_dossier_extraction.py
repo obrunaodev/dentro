@@ -1,12 +1,14 @@
 """Exercise real PDF/HTML extraction and isolated PostgreSQL page recovery."""
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from dataclasses import replace
 import io
 import os
 from pathlib import Path
 import subprocess
+from tempfile import TemporaryDirectory
 import time
 import unittest
+from unittest.mock import patch
 from uuid import uuid4
 
 import psycopg
@@ -14,12 +16,13 @@ from PIL import Image
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
+from backend.runtime.gpu_lock import GPUBusy, gpu_lease
 from rebuild.institutions.source import digest
 from rebuild.listings import dossier_extraction_store as store
 from rebuild.listings.dossier_extraction import Worker
 from rebuild.listings.dossier_extraction_page import Evidence, extract_html, extract_pdf_page, image_inventory
 from rebuild.native.adapter import NativeExtractionError, open_document
-from rebuild.native.pixel_vision import PixelVisionProvider
+from rebuild.native.ocr import FIELDS
 from rebuild.native.test_pixel_vision import PINS, endpoint
 
 _FIXTURES = Path(__file__).resolve().parents[2] / 'tests/fixtures/collectors'
@@ -121,16 +124,13 @@ class _Storage:
         return self.raw
 
 
-class DossierQueueTests(unittest.TestCase):
+class _DossierDatabase(unittest.TestCase):
     def setUp(self):
         dsn = os.environ.get('DENTRO_TEST_OFFICIAL_ACT_DSN')
         if dsn is None:
             self.skipTest('isolated PostgreSQL test DSN is required')
         self.connection = psycopg.connect(dsn, autocommit=True)
         self.addCleanup(self.connection.close)
-        transaction = self.connection.transaction(force_rollback=True)
-        transaction.__enter__()
-        self.addCleanup(transaction.__exit__, None, None, None)
 
     def _worker(self, *operations):
         # A unique PDF comment keeps parallel test runs from sharing cached evidence.
@@ -144,6 +144,13 @@ class DossierQueueTests(unittest.TestCase):
         self.addCleanup(worker.close)
         return worker, checksum
 
+
+class DossierQueueTests(_DossierDatabase):
+    def setUp(self):
+        super().setUp()
+        transaction = self.connection.transaction(force_rollback=True)
+        transaction.__enter__()
+        self.addCleanup(transaction.__exit__, None, None, None)
     def test_one_failed_page_can_recover_without_repeating_committed_page(self):
         line = b'BT /F1 14 Tf 50 700 Td (Pagamento 12345) Tj ET'
         worker, checksum = self._worker(line, line)
@@ -178,18 +185,81 @@ class DossierQueueTests(unittest.TestCase):
         self.assertEqual(row, ('unresolved','cpu_lease_exhausted',3))
         self.assertIsNone(store.claim_unit(self.connection, vision=False))
 
-    def test_qwen_http_fixture_only_receives_unresolved_page(self):
+class DossierVisionTests(_DossierDatabase):
+    def _vision_fixture(self):
         native = b'BT /F1 14 Tf 50 700 Td (Native accepted) Tj ET'
         graphic = b'0 0 0 rg 100 100 400 400 re f'
-        worker, checksum = self._worker(native, graphic)
-        self.assertEqual(worker.run(self.connection, limit=3), {'ready': 1, 'indexed': 1, 'vision_pending': 1})
-        with endpoint() as (url, server):
-            provider = PixelVisionProvider(url, PINS, admitted=True, deadline_seconds=20)
-            self.assertEqual(worker.run(self.connection, limit=2, provider=provider), {'unresolved': 1})
-            self.assertEqual(server.calls.count('/api/chat'), 2)
+        worker, checksum = self._worker(native, graphic, graphic)
+        for relation in (store._BODY, store._DOCUMENT, store._UNIT):
+            self.addCleanup(self.connection.execute, f'DELETE FROM {relation} WHERE content_digest=%s', (checksum,))
+        tsv = '\t'.join(FIELDS).encode() + b'\n5\t1\t1\t1\t1\t1\t300\t800\t40\t25\t25\tuncertain\n'
+        ocr = patch('rebuild.native.ocr._recognize', return_value=tsv)
+        ocr.start()
+        self.addCleanup(ocr.stop)
+        self.assertEqual(worker.run(self.connection, limit=4), {'ready': 1, 'indexed': 1, 'vision_pending': 2})
+        return worker, checksum
+
+    def test_qwen_only_receives_scoped_unresolved_page_under_shared_reservation(self):
+        worker, checksum = self._vision_fixture()
+
+        @contextmanager
+        def upstream(url, directory):
+            with self.assertRaises(GPUBusy), gpu_lease(directory, timeout=.01, device=0):
+                pass
+            try:
+                yield url
+            finally:
+                with self.assertRaises(GPUBusy), gpu_lease(directory, timeout=.01, device=1):
+                    pass
+
+        with endpoint() as (url, server), TemporaryDirectory() as directory:
+            options = {'lock_root': directory, 'scope': [(checksum, 1), (checksum, 2)], 'seconds': 25}
+            with gpu_lease(directory, device=0):
+                context = upstream(url, directory)
+                self.assertEqual(worker.run_vision(self.connection, context, PINS, **options), {'waiting': 1})
+                self.assertEqual(worker.run_vision(self.connection, context, PINS, **options), {})
+            before = self.connection.execute(f'SELECT vision_attempts,vision_candidate FROM {store._UNIT} '
+                'WHERE content_digest=%s AND unit=2', (checksum,)).fetchone()
+            self.assertEqual(before[0], 0)
+            self.assertEqual(before[1]['issue'], 'shared_gpu_busy')
+            self.assertEqual(server.calls.count('/api/chat'), 0)
+            self.connection.execute(f'UPDATE {store._UNIT} SET leased_until=clock_timestamp() '
+                                    'WHERE content_digest=%s AND unit=2', (checksum,))
+            self.assertEqual(worker.run_vision(self.connection, context, PINS, **options), {'unresolved': 1})
+            self.assertEqual(worker.run_vision(self.connection, upstream(url, directory), PINS, **options), {})
+            self.assertEqual(server.calls.count('/api/chat'), 1)
         rows = self.connection.execute(f'''SELECT unit,state,cpu_attempts,vision_attempts,vision_candidate
             FROM {store._UNIT} WHERE content_digest=%s ORDER BY unit''', (checksum,)).fetchall()
         self.assertEqual(rows[0], (1,'indexed',1,0,None))
+        self.assertEqual(rows[2], (3,'vision_pending',1,0,None))
         self.assertEqual(rows[1][:4], (2,'unresolved',1,1))
-        self.assertEqual([strip['transcript'] for strip in rows[1][4]['strips']], ['18ª Turma'] * 2)
-        self.assertFalse(rows[1][4]['literal_verified'])
+        result = rows[1][4]
+        self.assertEqual(result['observation']['transcript'], '18ª Turma')
+        self.assertEqual(result['observation']['page'], 2)
+        self.assertEqual(result['observation']['document_sha256'], checksum)
+        self.assertEqual(result['selection']['eligible_words'], 1)
+        self.assertFalse(result['literal_verified'])
+
+    def test_stale_cpu_evidence_cannot_dispatch(self):
+        worker, checksum = self._vision_fixture()
+        self.connection.execute(f'UPDATE {store._UNIT} SET issue=%s WHERE content_digest=%s AND unit=2',
+                                ('stale',checksum))
+        with endpoint() as (_, server), TemporaryDirectory() as directory:
+            self.assertEqual(worker.run_vision(self.connection, None, PINS, lock_root=directory,
+                                               scope=[(checksum, 2)]), {'unresolved': 1})
+            self.assertEqual(server.calls, [])
+        self.assertEqual(self.connection.execute(f'SELECT vision_attempts FROM {store._UNIT} '
+            'WHERE content_digest=%s AND unit=2', (checksum,)).fetchone(), (0,))
+
+    def test_ambiguous_response_keeps_charge_and_fences_remaining_page(self):
+        worker, checksum = self._vision_fixture()
+        with endpoint(mode='busy') as (url, server), TemporaryDirectory() as directory:
+            options = {'lock_root': directory, 'scope': [(checksum, 2), (checksum, 3)]}
+            self.assertEqual(worker.run_vision(self.connection, nullcontext(url), PINS, **options), {'unresolved': 1})
+            self.assertEqual(server.calls.count('/api/chat'), 1)
+        attempted, waiting = self.connection.execute(f'''SELECT state,vision_attempts,vision_candidate
+            FROM {store._UNIT} WHERE content_digest=%s AND unit IN (2,3) ORDER BY unit''', (checksum,)).fetchall()
+        self.assertEqual(attempted[:2], ('unresolved', 1))
+        self.assertTrue(attempted[2]['gateway']['unknown'])
+        self.assertFalse(attempted[2]['literal_verified'])
+        self.assertEqual(waiting, ('vision_pending', 0, None))

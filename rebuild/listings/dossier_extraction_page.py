@@ -98,7 +98,7 @@ def _overlap(first, second):
     return x > 0 and y > 0
 
 
-def _ocr(document, page, native, literal, *, observe):
+def _ocr(document, page, native, literal, *, observe, target_words):
     candidate = observe(document, page)
     runtime = {key: candidate[key] for key in ('tool_versions', 'configuration')}
     native_dimensions = (native['width'], native['height'])
@@ -129,12 +129,14 @@ def _ocr(document, page, native, literal, *, observe):
                         decision=levels)
     if text and len(text.encode()) <= 1024 * 1024:
         levels['unverified_candidate_text'] = text
+    if target_words is not None and candidate['state'] == 'ocr_candidate':
+        target_words.extend(word for word in words if word['confidence'] < 50)
     issue = ('ocr_no_nonoverlapping_text' if not words else 'ocr_engine_or_geometry_unresolved'
              if candidate['issues'] else 'ocr_low_confidence_or_encoding')
     return Evidence('vision_pending', 'tesseract-tsv', version, literal, issue, levels)
 
 
-def extract_pdf_page(document, page, images, *, observe=ocr_document_page):
+def extract_pdf_page(document, page, images, *, observe=ocr_document_page, target_words=None):
     """Inspect native geometry first, preserve layout, and request OCR only for gaps."""
     deadline = time.monotonic() + SECONDS
     literal, native, failures = None, None, []
@@ -159,7 +161,7 @@ def extract_pdf_page(document, page, images, *, observe=ocr_document_page):
         if native is None:
             width, height = page_dimensions(document, page, deadline=time.monotonic() + SECONDS)
             native = {'width': width, 'height': height, 'words': []}
-        result = _ocr(document, page, native, literal, observe=observe)
+        result = _ocr(document, page, native, literal, observe=observe, target_words=target_words)
         if failures:
             result.decision['native_or_blank_issues'] = failures
         return result
