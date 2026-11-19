@@ -23,7 +23,7 @@ from rebuild.listings.dossier_extraction import Worker
 from rebuild.listings.dossier_extraction_page import Evidence, extract_html, extract_pdf_page, image_inventory
 from rebuild.listings.dossier_extraction_regions import _same_word_area, inspect_region
 from rebuild.listings.dossier_table_cells import _horizontal_crosses_rule, _line_raster, _order_evidence, _ruled_cell
-from rebuild.native.adapter import NativeExtractionError, open_document
+from rebuild.native.adapter import NativeExtractionError, _run, open_document
 from rebuild.native.ocr import FIELDS
 from rebuild.native.test_pixel_vision import PINS, endpoint
 
@@ -364,6 +364,43 @@ class DossierVisionTests(_DossierDatabase):
         self.assertEqual(cell['issue'], 'cell_numeric_tokens_changed')
         self.assertEqual(cell['proposed_literal'], 'CONCURSO\nEDITAL')
         self.assertEqual(self._search(checksum, 'concurso'), [])
+
+    @unittest.skipUnless(os.environ.get('DENTRO_TEST_PACKAGED_RAPIDOCR') == '1', 'pinned document image required')
+    def test_v5_replays_both_cells_and_preserves_partially_validated_v4(self):
+        second = _CELL.replace(b'CONCURSO', b'RESULTADO').replace(b'EDITAL', b'PORTARIA')
+        worker, checksum = self._table_worker(_CELL + b' q 1 0 0 1 0 -60 cm ' + second + b' Q')
+        scope = [(checksum, 1)]
+        tsv = _CELL_TSV + (b'5\t1\t1\t1\t1\t3\t153\t372\t83\t83\t25\tuncertain\n'
+                           b'5\t1\t1\t1\t1\t4\t219\t375\t30\t27\t96\tprevious\n')
+
+        def competing_profile(args, *rest, **kwargs):
+            raw, errors = _run(args, *rest, **kwargs)
+            if args[args.index('--dpi') + 1] == '800':
+                raw = raw.replace(b'\tPORTARIA\n', b'\tPORTARLA\n')
+            return raw, errors
+
+        with TemporaryDirectory() as directory, patch('rebuild.native.ocr._recognize', return_value=tsv), patch(
+                'rebuild.listings.dossier_cell_line_ocr._run', side_effect=competing_profile):
+            self.assertEqual(worker.run(self.connection, limit=2), {'ready': 1, 'vision_pending': 1})
+            self.assertEqual(worker.run_vision(self.connection, None, PINS, lock_root=directory, scope=scope),
+                             {'vision_pending': 2, 'unresolved': 1})
+            prior = self.connection.execute(f'SELECT vision_candidate FROM {store._UNIT} WHERE content_digest=%s',
+                                            (checksum,)).fetchone()[0]
+            self.assertEqual(prior['policy_revision'], 4)
+            self.assertEqual([item['validation']['state'] for item in prior['regions']], ['validated', 'unresolved'])
+            self.assertEqual(store.resume_table_cells(self.connection, scope, independent=True), 1)
+            self.assertEqual(store.resume_table_cells(self.connection, scope, independent=True), 0)
+            self.assertEqual(self._search(checksum, 'concurso'), [])
+            outcome = worker.run_vision(self.connection, None, PINS, lock_root=directory, scope=scope)
+        text, version, attempts, candidate = self.connection.execute(f"""SELECT text_content,method_version,
+            vision_attempts,vision_candidate FROM {store._UNIT} WHERE content_digest=%s AND unit=1""",
+            (checksum,)).fetchone()
+        self.assertEqual(outcome, {'indexed': 1}, candidate['table_cells'])
+        self.assertEqual((text, version, attempts), ('CONCURSO\nEDITAL RESULTADO\nPORTARIA', '5', 0))
+        self.assertEqual(candidate['prior_region_run'], prior)
+        line = candidate['table_cells'][1]['evidence']['lines'][1]
+        self.assertEqual(line['independent']['qualification']['literal'], 'PORTARIA')
+        self.assertEqual(self._search(checksum, 'concurso portaria'), [(1,)])
 
     def _vision_fixture(self, *, second_word=False):
         native = b'BT /F1 14 Tf 50 700 Td (Native accepted) Tj ET'

@@ -156,17 +156,18 @@ def resume_table_rows(connection, scope):
               ELSE FALSE END""", scoped).rowcount
 
 
-def resume_table_cells(connection, scope, *, clipped_only=False):
-    """Queue a CPU-only cell replay for explicitly scoped, complete v3 reviews."""
-    if not scope or len(scope) > 100:
+def resume_table_cells(connection, scope, *, clipped_only=False, independent=False):
+    """Queue a scoped CPU cell replay, with explicit opt-in to the pinned second engine."""
+    if not scope or len(scope) > 100 or independent and clipped_only:
         raise ValueError('Explicit table cell page scope required')
     clause, scoped = _scope(scope)
+    prior_version, next_version, prior_method = (4, 5, 'table-cell-replay') if independent else (3, 4, 'qwen-pixel')
     return connection.execute(f"""UPDATE {_UNIT} SET state='vision_pending',vision_attempts=0,
-        vision_candidate=jsonb_build_object('policy_revision',4,'prior_region_run',vision_candidate,
+        vision_candidate=jsonb_build_object('policy_revision',%s::integer,'prior_region_run',vision_candidate,
                                             'prior_vision_attempts',vision_attempts)
         WHERE state='unresolved' AND lease IS NULL {clause}
           AND decision->>'ocr_candidate_sha256'=vision_candidate->>'source_ocr_sha256'
-          AND vision_candidate->>'policy_revision'='3' AND vision_candidate->>'method'='qwen-pixel'
+          AND vision_candidate->>'policy_revision'=%s AND vision_candidate->>'method'=%s
           AND vision_candidate->>'state'='unresolved'
           AND vision_candidate->'all_unread_regions_validated'='false'::jsonb
           AND CASE WHEN jsonb_typeof(vision_candidate->'regions')='array'
@@ -174,7 +175,7 @@ def resume_table_cells(connection, scope, *, clipped_only=False):
               ELSE FALSE END
           AND (NOT %s OR vision_candidate @? '$.regions[*].table_rows.issue ? (
               @ == "row_ink_reaches_top_or_bottom" || @ == "row_ink_reaches_left_or_right")')
-          """, (*scoped,clipped_only)).rowcount
+          """, (next_version,*scoped,str(prior_version),prior_method,clipped_only)).rowcount
 
 
 def defer_vision(connection, task, receipt, seconds):
@@ -215,7 +216,8 @@ def save_vision(connection, task, candidate, *, attempted, evidence, complete=Tr
     """Fence the crop checkpoint and publish repaired page text with its readiness."""
     checksum, unit, _, _, _, token = task
     state = 'indexed' if text is not None else 'unresolved' if complete else 'vision_pending'
-    version = '4' if candidate.get('policy_revision') == 4 else '2'
+    revision = candidate.get('policy_revision')
+    version = str(revision) if revision in (4, 5) else '2'
     row = connection.execute(f"""UPDATE {_UNIT} SET vision_candidate=%s, state=%s,
         vision_attempts=CASE WHEN %s THEN vision_attempts ELSE 0 END,
         text_content=coalesce(%s,text_content),

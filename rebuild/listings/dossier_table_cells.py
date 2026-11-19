@@ -174,7 +174,7 @@ def _word_ink(rows, origin, words):
 class TableCellRaster:
     """Prepare one raster and reuse its candidate cells across one page replay."""
 
-    def __init__(self, document, page, regions, source_render_sha256, *, deadline=None):
+    def __init__(self, document, page, regions, source_render_sha256, *, deadline=None, independent=False):
         self.regions = regions
         self.deadline = min(time.monotonic() + 75, deadline) if deadline is not None else time.monotonic() + 75
         png, _ = render_ocr_region(document, page, None)
@@ -186,6 +186,7 @@ class TableCellRaster:
         self.gray = self.image.convert('L')
         self.cells = {}
         self.ocr = None
+        self.independent = independent
 
     def certify(self, word):
         """Return a source-bound cell observation containing the original word."""
@@ -222,7 +223,7 @@ class TableCellRaster:
             return receipt | {'issue': 'cell_neighbors_require_reading_order_revalidation'}
         try:
             if self.ocr is None:
-                self.ocr = CellLineOCR(self.deadline)
+                self.ocr = CellLineOCR(self.deadline, independent=self.independent)
             receipt |= self.ocr.certify(rgb, rows, bands, origin=inner[:2])
         except (NativeExtractionError, OSError) as error:
             return receipt | {'issue': 'cell_ocr_observation_unavailable', 'detail': str(error)[:240]}

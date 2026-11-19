@@ -6,8 +6,10 @@ from tempfile import TemporaryDirectory
 from PIL import Image, ImageOps
 
 from rebuild.institutions.source import digest
+from rebuild.listings.dossier_cell_independent import independent_agreement
 from rebuild.listings.dossier_table_rows import _SCALE, _line_tokens
 from rebuild.native.ocr import CONFIGURATION, DPI, MAX_TSV_BYTES, _run, _tools, _words
+from rebuild.native.rapid_line import observe_line
 
 _LINE_PROFILES = ((7, 1, 12, 2), (7, 2, 10, 0), (7, 3, 10, 0), (7, 4, 12, 0))
 _BLOCK_PROFILE = (6, 1, 14, 2)
@@ -16,9 +18,10 @@ _BLOCK_PROFILE = (6, 1, 14, 2)
 class CellLineOCR:
     """Read exact line and block crops with recorded preprocessing and geometry."""
 
-    def __init__(self, deadline):
+    def __init__(self, deadline, *, independent=False):
         tools, self.versions = _tools(deadline)
         self.tesseract, self.deadline = tools['tesseract'], deadline
+        self.independent = independent
 
     def _observe(self, image, origin, profile):
         mode, scale, padding, threshold = profile
@@ -48,12 +51,12 @@ class CellLineOCR:
         gray = image.convert('L')
         block = self._observe(image, origin, _BLOCK_PROFILE)
         block_lines = _block_lines(block, bands, origin, gray.width)
-        lines = [self._certify_band(gray, rows, band, origin, anchor)
+        lines = [self._certify_band(image, gray, rows, band, origin, anchor)
                  for band, anchor in zip(bands, block_lines)]
         return {'tool_versions': self.versions, 'languages': CONFIGURATION['languages'],
                 'block': block, 'lines': lines}
 
-    def _certify_band(self, gray, rows, band, origin, block_words):
+    def _certify_band(self, original, gray, rows, band, origin, block_words):
         left, top = origin
         first, end = band
         source = gray.crop((0, first, gray.width, end))
@@ -71,11 +74,29 @@ class CellLineOCR:
         receipt = {'source_band_pixels': bounds, 'observations': variants,
                    'block_word_orders': [word['order'] for word in block_words]}
         literals = [item['literal'] for item in variants if 'literal' in item]
-        if len(set(literals)) > 1 or (block_tokens and literals and ' '.join(block_tokens) != literals[0]):
-            return receipt | {'issue': 'cell_line_readings_conflict'}
-        if len(literals) < 2 or block_tokens is None:
-            return receipt | {'issue': 'cell_line_lacks_independent_coverage'}
-        return receipt | {'literal': literals[0]}
+        block = ' '.join(block_tokens) if block_tokens else None
+        if len(set(literals)) > 1 or (block and literals and block != literals[0]):
+            issue = 'cell_line_readings_conflict'
+        elif len(literals) < 2 or block is None:
+            issue = 'cell_line_lacks_independent_coverage'
+        else:
+            return receipt | {'literal': literals[0]}
+        receipt['issue'] = issue
+        if self.independent and literals:
+            return self._independent_line(original.crop((0, first, gray.width, end)), receipt, literals, block)
+        return receipt
+
+    def _independent_line(self, source, receipt, literals, block):
+        try:
+            candidate = observe_line(source, self.deadline)
+        except (OSError, ValueError) as error:
+            return receipt | {'independent': {'issue': 'independent_cell_ocr_unavailable', 'detail': str(error)[:240]}}
+        decision = independent_agreement(candidate['observations'], literals, block)
+        receipt['independent'] = candidate | {'qualification': decision}
+        if 'literal' in decision:
+            receipt['initial_issue'] = receipt.pop('issue')
+            receipt['literal'] = decision['literal']
+        return receipt
 
 
 def _block_lines(block, bands, origin, width):

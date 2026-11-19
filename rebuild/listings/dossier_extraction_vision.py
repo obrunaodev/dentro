@@ -157,7 +157,7 @@ def _work_region(worker, connection, task, preparation, upstream_context, pins, 
     if evidence is None:
         return 'held', False
     previous = store.vision_progress(connection, task)
-    if previous and previous.get('policy_revision') == 4:
+    if previous and previous.get('policy_revision') in (4, 5):
         return _work_cells(worker, connection, task, evidence, previous, deadline), False
     try:
         regions, progress, word, receipt = _next_region(worker, task, evidence, previous, region_cache)

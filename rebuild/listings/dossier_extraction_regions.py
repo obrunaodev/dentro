@@ -152,13 +152,21 @@ def audit_table_cells(worker, task, evidence, previous, *, deadline):
     """Replace full ruled cells atomically and retain the precise earlier review."""
     regions = page_regions(worker, task, evidence)
     original = previous.get('prior_region_run')
+    revision = previous['policy_revision']
     source_sha256 = evidence[0]['ocr_candidate_sha256']
-    receipts = _cell_source_receipts(original, source_sha256, regions['unread'])
+    baseline = original
+    if revision == 5:
+        if (not isinstance(original, dict) or original.get('policy_revision') != 4
+                or original.get('source_ocr_sha256') != source_sha256):
+            raise NativeExtractionError('Saved independent replay differs from the exact cell checkpoint')
+        baseline = original.get('prior_region_run')
+    receipts = _cell_source_receipts(baseline, source_sha256, regions['unread'])
     targets = [word for word, receipt in zip(regions['unread'], receipts)
                if receipt['validation']['state'] == 'unresolved']
     cells = []
     if targets:
-        raster = TableCellRaster(worker.document, task[1], regions, evidence[0]['render_sha256'], deadline=deadline)
+        raster = TableCellRaster(worker.document, task[1], regions, evidence[0]['render_sha256'],
+                                 deadline=deadline, independent=revision == 5)
         for word in targets:
             attempt = raster.certify(word)
             cell = next((item for item in cells if item['evidence'] is attempt), None)
@@ -174,7 +182,7 @@ def audit_table_cells(worker, task, evidence, previous, *, deadline):
     text = _assemble_text(regions, replacements, evidence[4]) if issue is None else None
     if issue is None and text is None:
         issue = 'cell_replacement_text_outside_bounds'
-    result = {'policy_revision': 4, 'method': 'table-cell-replay', 'prior_region_run': original,
+    result = {'policy_revision': revision, 'method': 'table-cell-replay', 'prior_region_run': original,
               'prior_vision_attempts': previous['prior_vision_attempts'],
               'source_ocr_sha256': source_sha256, 'region_count': len(results), 'regions': results,
               'table_cells': cells, 'literal_verified': False,
