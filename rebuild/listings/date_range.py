@@ -90,8 +90,13 @@ def _scan_day(adapter, root, day, window, fetch, profile, deadline, anchors=()):
         from rebuild.listings.range_dou import scan_day
         from rebuild.listings.range_dou_authorizations import capture_authorizations
 
-        return capture_authorizations(scan_day(root, day, fetch, profile=profile), day, fetch,
-                                      history_profiles=profile.get('historical_role_archives'))
+        result = capture_authorizations(scan_day(root, day, fetch, profile=profile), day, fetch,
+                                        history_profiles=profile.get('historical_role_archives'))
+        if profile.get('trf6_recruitment_progress'):
+            from rebuild.listings.range_trf6_dou_progress import capture_trf6_progress
+
+            return capture_trf6_progress(result, day, fetch)
+        return result
     from rebuild.listings.range_gazettes import pdf_from_edition, scan_bh, scan_mg
     reader = scan_bh if adapter == 'dom' else scan_mg
     result = reader(root, day, fetch, profile=profile)

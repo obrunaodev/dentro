@@ -20,6 +20,10 @@ def _evidence(payload, checksum, ordinal, directory):
         raise ValueError('Official act missing from the checkpoint')
     act = acts[ordinal]
     if payload['adapter'] == 'dou':
+        from rebuild.listings.range_trf6_dou_progress import PROOF_TYPE, replay_trf6_progress
+
+        if act.get('facts', {}).get('official_evidence_type') == PROOF_TYPE:
+            return replay_trf6_progress(payload, act, directory)
         # DOU HTML wrappers change between GETs. The replay verifies both the transport
         # digest and the stable document digest computed from the complete owned article.
         from rebuild.listings.range_dou_authorizations import replay_catalog_authorization

@@ -307,7 +307,9 @@
     },
     "federal-publication-discovery": {
       "adapter": "dou",
-      "hosts": ["www.gov.br", "www.in.gov.br", "www.bcb.gov.br", "www2.camara.leg.br"],
+      "hosts": ["www.gov.br", "www.in.gov.br", "www.bcb.gov.br", "www2.camara.leg.br",
+                "portal.trf6.jus.br", "pesquisa.in.gov.br"],
+      "trf6_recruitment_progress": true,
       "historical_role_archives": {
         "institution:322abdf5fac35d2de2e541279e998892bc7b4961338a17fae225a815b6cc1b89": "bcb-chronological",
         "institution:2013322b5040aaa6a9cf1b0381abdbb32f57e0fe742c2a7ce025fde02bd54dde": "rfb-staff-archive"
