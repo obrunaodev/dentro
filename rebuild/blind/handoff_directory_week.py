@@ -14,15 +14,10 @@ import time
 import re
 
 
-def run_directories(configuration, output, window, *, fetcher=None):
-    """Discover official institution/event rows without supplying any known event path."""
+def validate_configuration(configuration):
+    """Require reviewed, scope-bound directory roots with traceable provenance."""
     if not isinstance(configuration, dict) or set(configuration) != {'policy', 'roots'}:
         raise ValueError('Directory policy and independently justified roots required')
-    if (not isinstance(window, tuple) or len(window) != 2 or any(type(value) is not str for value in window)
-            or tuple(date.fromisoformat(value).isoformat() for value in window) != window or window[0] > window[1]):
-        raise ValueError('Inclusive canonical date window required')
-    if fetcher is not None and not callable(fetcher):
-        raise ValueError('HTTP boundary callable required')
     policy, roots = configuration['policy'], configuration['roots']
     validate_policy(policy)
     if not isinstance(roots, list) or not 1 <= len(roots) <= 4:
@@ -35,15 +30,33 @@ def run_directories(configuration, output, window, *, fetcher=None):
                 or not isinstance(root['provenance_sha256'], str) or not re.fullmatch('[a-f0-9]{64}', root['provenance_sha256'])
                 or not isinstance(root['reason'], str) or not 1 <= len(root['reason']) <= 1000):
             raise ValueError('Reviewed institution root provenance required')
+
+
+def run_directories(configuration, output, window, *, fetcher=None, seconds=None):
+    """Discover official institution/event rows without supplying any known event path."""
+    validate_configuration(configuration)
+    if (not isinstance(window, tuple) or len(window) != 2 or any(type(value) is not str for value in window)
+            or tuple(date.fromisoformat(value).isoformat() for value in window) != window or window[0] > window[1]):
+        raise ValueError('Inclusive canonical date window required')
+    if fetcher is not None and not callable(fetcher):
+        raise ValueError('HTTP boundary callable required')
+    if seconds is not None and (type(seconds) is not int or not 1 <= seconds <= DEFAULT_LIMITS['seconds']):
+        raise ValueError('A bounded shared directory budget is required')
     if not isinstance(output, Path) or output.exists():
         raise ValueError('Use a new output directory')
+    policy, roots = configuration['policy'], configuration['roots']
     boundary = scoped_fetcher(policy) if fetcher is None else fetcher
     output.mkdir(parents=True)
     (output / 'blobs').mkdir()
     reports, documents, gaps = [], {}, []
+    deadline = None if seconds is None else time.monotonic() + seconds
     for root in roots:
+        limit = time.monotonic() + DEFAULT_LIMITS['seconds'] if deadline is None else deadline
+        if limit - time.monotonic() < 1:
+            gaps.append({'url': root['url'], 'kind': 'bounded', 'reason': 'Shared directory deadline exhausted'})
+            continue
         try:
-            receipt = boundary(root['url'], [root['url']], time.monotonic() + DEFAULT_LIMITS['seconds'],
+            receipt = boundary(root['url'], [root['url']], limit,
                                max_bytes=DEFAULT_LIMITS['response_bytes'])
             _accepted_receipt(receipt, root['url'], DEFAULT_LIMITS['response_bytes'], policy)
         except (OSError, ValueError) as error:
@@ -54,13 +67,19 @@ def run_directories(configuration, output, window, *, fetcher=None):
         notice = {'url': root['url'], 'sha256': receipt['sha256'], 'text': root['url'],
                   'locator': {'source_kind': 'institution_directory', 'lane': root['lane'],
                               'source_id': scope_for(policy, root['url'])['id'], **root}}
-        report, receipts = discover(notice, policy, window, fetcher=seeded_fetch, directory=True)
+        remaining = DEFAULT_LIMITS['seconds'] if deadline is None else int(deadline - time.monotonic())
+        if remaining < 1:
+            gaps.append({'url': root['url'], 'kind': 'bounded', 'reason': 'Shared directory deadline exhausted'})
+            continue
+        limits = {**DEFAULT_LIMITS, 'seconds': remaining}
+        report, receipts = discover(notice, policy, window, fetcher=seeded_fetch, limits=limits, directory=True)
         reports.append(report)
         for acquired in receipts.values():
             (output / 'blobs' / acquired['sha256']).write_bytes(acquired['raw'])
         for document in report['documents']:
             _merge_candidate(documents, document, notice)
-    status = 'bounded' if any(report['status'] == 'bounded' for report in reports) else 'incomplete'
+    status = 'bounded' if (any(report['status'] == 'bounded' for report in reports)
+                           or any(gap['kind'] == 'bounded' for gap in gaps)) else 'incomplete'
     (output / 'handoff.json').write_bytes(canonical({'regression_only': True, 'reports': reports,
         'input_gaps': gaps, 'status': status, 'roots': roots, 'per_root_limits': DEFAULT_LIMITS,
         'input_support': 'Independent scoped institution-directory fanout; no claim that the sealed notice input identifies these departments/events'}))

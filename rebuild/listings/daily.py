@@ -81,7 +81,28 @@ def _mg_edition_dispatch(connection, job, root, window, work, observation, tls_i
     return 'incomplete', receipt, None
 
 
-def _range_dispatch(connection, job, work, observer, tls_issuers, notice_policy=None):
+def _acquire_handoffs(root, profile, window, work, receipt, notice_policy, federal_directories):
+    from rebuild.listings import daily_notice_handoff
+
+    if notice_policy is not None and profile['adapter'] == 'mg-jornal':
+        try:
+            handoff = daily_notice_handoff.advance(work, receipt, notice_policy)
+        except (KeyError, OSError, ValueError) as error:
+            handoff = {'status': 'blocked', 'reason': str(error)[:240]}
+        receipt['notice_acquisition'] = handoff
+        return handoff['status'] not in ('complete_supported_graph', 'no_scoped_notice')
+    if (federal_directories is not None and profile['adapter'] == 'dou'
+            and root['id'] == 'federal-publication-discovery'):
+        try:
+            handoff = federal_directories(work, receipt, window=window)
+        except (KeyError, OSError, ValueError) as error:
+            handoff = {'status': 'blocked', 'reason': str(error)[:240]}
+        # Directory fanout is separate evidence and cannot certify the DOU observation.
+        receipt['institution_acquisition'] = handoff
+    return False
+
+
+def _range_dispatch(connection, job, work, observer, tls_issuers, notice_policy=None, federal_directories=None):
     root, url, profile = (job.target[key] for key in ('root', 'url', 'profile'))
     window, starting = date_range.scheduled_window(job.target, job.day)
     roots = [(root, url, profile)]
@@ -136,16 +157,8 @@ def _range_dispatch(connection, job, work, observer, tls_issuers, notice_policy=
             receipt['mg_member_routes'] = scheduled_mg_routes(connection, job.day, work)
         if related['state'] != 'complete':
             return 'incomplete', receipt, None
-    incomplete = states.get('partial') or states.get('blocked')
-    if notice_policy is not None and profile['adapter'] == 'mg-jornal':
-        from rebuild.listings import daily_notice_handoff
-
-        try:
-            handoff = daily_notice_handoff.advance(work, receipt, notice_policy)
-        except (KeyError, OSError, ValueError) as error:
-            handoff = {'status': 'blocked', 'reason': str(error)[:240]}
-        receipt['notice_acquisition'] = handoff
-        incomplete = incomplete or handoff['status'] not in ('complete_supported_graph', 'no_scoped_notice')
+    acquisition_incomplete = _acquire_handoffs(root, profile, window, work, receipt, notice_policy, federal_directories)
+    incomplete = states.get('partial') or states.get('blocked') or acquisition_incomplete
     return ('incomplete' if incomplete else 'complete'), receipt, None
 
 
@@ -187,7 +200,7 @@ def _range_contexts(connection, path):
 
 
 def run_one(connection, work, *, tls_issuers=None, public_storage=None,
-            range_observer=None, handoff_fetcher=fetch_page, notice_policy=None):
+            range_observer=None, handoff_fetcher=fetch_page, notice_policy=None, federal_directories=None):
     """Run one bounded slice and return the evidence identifiers only if the lease settles."""
     boundary(connection)
     if not isinstance(work, Path):
@@ -196,7 +209,8 @@ def run_one(connection, work, *, tls_issuers=None, public_storage=None,
     if job is None:
         return {'state': 'idle'}
     if job.kind == 'range':
-        state, result, retry_at = _range_dispatch(connection, job, work, range_observer, tls_issuers, notice_policy)
+        state, result, retry_at = _range_dispatch(connection, job, work, range_observer, tls_issuers, notice_policy,
+                                                  federal_directories)
     else:
         state, result, retry_at = _handoff_dispatch(connection, job, handoff_fetcher, public_storage)
     identity = {'schedule_key': job.key, 'observation_day': job.day.isoformat()}
@@ -229,17 +243,26 @@ def _parser():
 
 
 def _run_command(args):
-    from rebuild.listings.daily_notice_handoff import load_policy
+    from rebuild.listings.daily_notice_handoff import (
+        advance_federal_directories, federal_transport, load_federal_directories, load_policy,
+    )
 
     storage = runner.configured_public_storage() if args.public_pdf_storage else None
     policy_path = os.getenv('DENTRO_DAILY_NOTICE_HANDOFF_POLICY')
     notice_policy = load_policy(Path(policy_path)) if policy_path else None
+    federal_path = os.getenv('DENTRO_DAILY_FEDERAL_DIRECTORY_POLICY')
+    federal_directories = None
+    if federal_path:
+        configuration = load_federal_directories(Path(federal_path))
+        issuer_path = os.getenv('DENTRO_DAILY_FEDERAL_DIRECTORY_ISSUERS')
+        boundary = federal_transport(configuration, Path(issuer_path)) if issuer_path else None
+        federal_directories = partial(advance_federal_directories, configuration=configuration, fetcher=boundary)
     delay = args.interval
     while True:
         try:
             with runner.connect() as connection:
                 result = run_one(connection, args.work, tls_issuers=args.tls_issuers, public_storage=storage,
-                                 notice_policy=notice_policy)
+                                 notice_policy=notice_policy, federal_directories=federal_directories)
         except (OperationalError, OSError) as error:
             if args.interval is None:
                 raise

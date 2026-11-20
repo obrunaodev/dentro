@@ -52,8 +52,8 @@ class DailyTests(unittest.TestCase):
             for table in ('source_recheck_observation', 'source_recheck_schedule'):
                 self.connection.execute(f'DELETE FROM public.dentro_iaia_{table} WHERE schedule_key=ANY(%s)', (self.keys,))
 
-    def _enroll_range(self, name, day=None, *, adapter='geography'):
-        root = 'daily-fixture-' + uuid4().hex
+    def _enroll_range(self, name, day=None, *, adapter='geography', root=None):
+        root = root or 'daily-fixture-' + uuid4().hex
         url = 'https://' + name + '.example.org/'
         registry = self.work / (root + '.json')
         profiles = self.work / (root + '-profiles.json')
@@ -464,6 +464,39 @@ class DailyTests(unittest.TestCase):
                                notice_policy=POLICY)
         self.assertEqual((result['schedule_key'], result['state']), (key, 'complete'))
         self.assertNotIn('notice_acquisition', result['result'])
+
+    def test_federal_directory_receipt_is_persisted_after_gazette_settlement(self):
+        from rebuild.blind.test_handoff_directory import POLICY as directory_policy, ROOT as directory_root
+        from rebuild.listings.daily_notice_handoff import advance_federal_directories
+        from rebuild.blind.test_handoff import receipt
+
+        key, _ = self._enroll_range('federal-directory', adapter='dou', root='federal-publication-discovery')
+        config = {'policy': directory_policy, 'roots': [{
+            'url': directory_root, 'lane': 'federal', 'provenance_url': directory_root,
+            'provenance_sha256': '0' * 64, 'reason': 'Reviewed directory fixture',
+        }]}
+        requests = []
+
+        def fetcher(url, *_args, **_options):
+            self.assertEqual(url, directory_root)
+            requests.append(url)
+            return receipt(url, '<p>Official institution directory</p>')
+
+        def observer(task, window, _bodies, _cache, _deadline):
+            root, url, profile, day = task
+            return {'root': root, 'root_url': url, 'adapter': profile['adapter'], 'state': 'checked',
+                    'day': day.isoformat(), 'window': [stamp.isoformat() for stamp in window]}
+
+        acquirer = partial(advance_federal_directories, configuration=config, fetcher=fetcher)
+        result = daily.run_one(self.connection, self.work, range_observer=observer, federal_directories=acquirer)
+        self.assertEqual((result['schedule_key'], result['state']), (key, 'complete'))
+        acquisition = result['result']['institution_acquisition']
+        self.assertEqual(acquisition['additional_candidates'], 0)
+        self.assertEqual(acquisition['run_id'], result['result']['run_id'])
+        self.assertEqual(requests, [directory_root])
+        self.assertEqual(self.connection.execute('''SELECT result->'institution_acquisition'
+            FROM public.dentro_iaia_source_recheck_observation WHERE schedule_key=%s''', (key,)).fetchone(),
+                         (acquisition,))
 
     def test_revoked_and_expired_authority_cause_no_handoff_network(self):
         revoked, source = self._enroll_handoff()

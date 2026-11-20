@@ -1,4 +1,5 @@
 """Verify date-range provenance before following scoped publication links."""
+from datetime import date
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -6,7 +7,7 @@ import unittest
 
 from rebuild.blind.test_handoff import EVENT, POLICY, ROOT, receipt
 from rebuild.institutions.source import canonical, digest
-from rebuild.listings.daily_notice_handoff import advance
+from rebuild.listings.daily_notice_handoff import advance, advance_federal_directories
 from rebuild.listings.range_handoff import run
 
 
@@ -120,6 +121,25 @@ class RangeHandoffTests(unittest.TestCase):
         selection = {'checkpoint_file': 'checkpoints.jsonl', 'run_id': 'a' * 64}
         result = advance(self.work, selection, POLICY, fetcher=self.read)
         self.assertEqual(result['status'], 'no_scoped_notice')
+        self.assertEqual(self.calls, [])
+
+    def test_federal_claim_requires_exact_and_complete_gazette_export_before_fetch(self):
+        self.seed('No dated PDF lead for institutional directory acquisition')
+        path = self.work / 'checkpoints.jsonl'
+        source = json.loads(path.read_bytes())
+        source['result']['adapter'] = 'dou'
+        selection = {'checkpoint_file': path.name, 'run_id': source['run_id'], 'root_id': 'test-gazette'}
+        window = tuple(date.fromisoformat(day) for day in WINDOW)
+
+        def write(record):
+            path.write_bytes(canonical({**record, 'receipt_digest': digest(canonical(record['result']))}) + b'\n')
+
+        write(source)
+        with self.assertRaisesRegex(ValueError, 'missing gazette checkpoint days'):
+            advance_federal_directories(self.work, selection, {}, window, fetcher=self.read)
+        for overrides in ({'run_id': 'c' * 64}, {'root_id': 'another-gazette'}):
+            with self.assertRaisesRegex(ValueError, 'does not match the settled gazette schedule'):
+                advance_federal_directories(self.work, {**selection, **overrides}, {}, window, fetcher=self.read)
         self.assertEqual(self.calls, [])
 
     def test_changed_checkpoint_never_reaches_handoff(self):

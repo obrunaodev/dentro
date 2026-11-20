@@ -5,6 +5,7 @@ from pathlib import Path
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 from rebuild.blind.handoff import _organizer_card, _StaticHandoffHTML, discover
 from rebuild.blind.handoff_capture import retained_fetcher
 from rebuild.blind.handoff_directory_week import run_directories
@@ -40,6 +41,27 @@ def graph_run(pages, policy=POLICY):
 
 
 class DirectoryTests(unittest.TestCase):
+    def test_directory_deadline_is_shared_across_reviewed_roots(self):
+        config = {'policy': POLICY, 'roots': [
+            {'url': root, 'lane': 'federal', 'provenance_url': ROOT, 'provenance_sha256': '0' * 64,
+             'reason': 'Reviewed directory fixture'} for root in (ROOT, SCHOOL)
+        ]}
+        clock, calls = [100], []
+
+        def boundary(url, _allowed, deadline, *, max_bytes):
+            self.assertEqual(deadline, 110)
+            calls.append(url)
+            clock[0] = 110
+            return receipt(url, '<p>Official directory</p>')
+
+        with tempfile.TemporaryDirectory() as scratch, patch('time.monotonic', side_effect=lambda: clock[0]):
+            output = Path(scratch) / 'bounded'
+            result = run_directories(config, output, WINDOW, fetcher=boundary, seconds=10)
+            gaps = json.loads((output / 'handoff.json').read_bytes())['input_gaps']
+        self.assertEqual(calls, [ROOT])
+        self.assertEqual(result['status'], 'bounded')
+        self.assertEqual([item['url'] for item in gaps], [ROOT, SCHOOL])
+
     def _card(self, html):
         task = {'url': BANK, 'event': False}
         state = {'durable': True, 'policy': POLICY, 'terms': {'editions': {'7/2032'}, 'issuers': {'university'}}}
