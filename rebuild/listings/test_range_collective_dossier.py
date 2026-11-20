@@ -16,6 +16,15 @@ ROOT = 'https://example.gov.br/concursos'
 EVENT = 'https://banca.example.org/evento-piloto'
 OPENING = EVENT + '/abertura.pdf'
 PARTIAL = EVENT + '/resultado.pdf'
+PROGRESS = EVENT + '/atualizacao.pdf'
+PROGRESS_CAPTION = 'Edital Instituto nº 117, de 13 de junho de 2025: atualização da divulgação sub judice'
+PROGRESS_TEXT = '''DIÁRIO OFICIAL DA UNIÃO
+Publicado em: 15/06/2025 | Edição: 42 | Seção: 3 | Página: 15
+Órgão: Instituto Federal de Teste
+EDITAL INSTITUTO Nº 117, DE 13 DE JUNHO DE 2025
+Bem como no Edital Instituto nº 83/2025 - Concurso Público, de 2 de março de 2025,
+torna pública a atualização da relação de pessoas candidatas na condição de sub judice.
+1. Este anexo contém dados de candidaturas.'''
 OPENING_TEXT = '''EDITAL INSTITUTO Nº 83, DE 2 DE MARÇO DE 2025
 Tendo em vista as autorizações concedidas por meio da Portaria MGI nº 279,
  de 2 de fevereiro de 2025, e Portaria MGI nº 380, de 3 de fevereiro de 2025,
@@ -47,6 +56,76 @@ def observe_pages(folder, pages, profile, through):
 
 
 class CollectiveDossierTests(TestCase):
+    def observe_progress(self, folder, *, text=PROGRESS_TEXT, enabled=True, day='2025-06-15', caption=PROGRESS_CAPTION):
+        pages = {
+            ROOT: f'<div><a href="{EVENT}">Área oficial da banca</a></div>'.encode(),
+            EVENT: (listing('2025-03-02', OPENING, 'Edital de abertura')
+                    + listing(day, PROGRESS, caption)).encode(),
+            OPENING: pdf(2, OPENING_TEXT.splitlines()),
+            PROGRESS: pdf(3, text.splitlines()),
+        }
+        profile = {**PROFILE, 'collective_progress': enabled}
+        return observe_pages(folder, pages, profile, date(2025, 6, 15))
+
+    def test_exact_progress_is_linked_without_changing_lifecycle_or_disclosing_annex_text(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder)
+            result = self.observe_progress(path)
+            self.assertEqual(result['gaps'], [])
+            opening, update = replay(result, path, ROOT, {**PROFILE, 'collective_progress': True})
+            self.assertEqual(update['identity']['identifier'], '117')
+            self.assertEqual(update['references'], [opening['identity']])
+            self.assertEqual(update['facts'], {'official_progress': 'atualizacao da divulgacao sub judice'})
+            self.assertIsNone(update['lifecycle'])
+            self.assertEqual(result['collective_progress_version'], 1)
+
+    def test_unretained_progress_does_not_change_legacy_replay(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder)
+            result = self.observe_progress(path, enabled=False)
+            del result['collective_progress_version']
+            opening, = replay(result, path, ROOT, {**PROFILE, 'collective_progress': True})
+            self.assertEqual(opening['identity']['identifier'], '83')
+            self.assertNotIn(PROGRESS, {row['url'] for row in result['requests']})
+
+    def test_progress_rejects_conflicting_printed_identity_or_parent(self):
+        cases = (
+            ('117, DE 13', '119, DE 13', 'collective_progress_printed_identity_unverified'),
+            ('15/06/2025', '16/06/2025', 'collective_progress_printed_identity_unverified'),
+            ('83/2025', '99/2025', 'collective_progress_opening_or_clause_unverified'),
+            ('2 de março de 2025', '3 de março de 2025', 'collective_progress_opening_or_clause_unverified'),
+            ('Bem como no', 'Segundo Edital Instituto nº 99/2025 e bem como no',
+             'collective_progress_opening_or_clause_unverified'),
+            ('torna pública a atualização', 'menciona a atualização', 'collective_progress_opening_or_clause_unverified'),
+        )
+        with tempfile.TemporaryDirectory() as folder:
+            for old, new, reason in cases:
+                with self.subTest(new=new):
+                    result = self.observe_progress(Path(folder), text=PROGRESS_TEXT.replace(old, new))
+                    self.assertEqual(len(result['official_acts']), 1)
+                    self.assertEqual(result['gaps'][0]['reason'], reason)
+
+    def test_remaining_vacancies_progress_is_not_a_homologation(self):
+        caption = PROGRESS_CAPTION.replace('atualização da divulgação sub judice', 'recomposição de vagas remanescentes')
+        text = PROGRESS_TEXT.replace(
+            'torna pública a atualização da relação de pessoas candidatas na condição de sub judice',
+            'torna pública a classificação de pessoas candidatas em razão da necessidade '
+            'de recomposição das vagas remanescentes')
+        with tempfile.TemporaryDirectory() as folder:
+            result = self.observe_progress(Path(folder), text=text, caption=caption)
+        opening, update = result['official_acts']
+        self.assertEqual(update['references'], [opening['identity']])
+        self.assertEqual(update['facts'], {'official_progress': 'recomposicao de vagas remanescentes'})
+        self.assertIsNone(update['lifecycle'])
+        self.assertIsNone(result['role_homologation_report'])
+
+    def test_same_event_progress_outside_requested_day_is_not_fetched(self):
+        with tempfile.TemporaryDirectory() as folder:
+            result = self.observe_progress(Path(folder), day='2025-06-14')
+            self.assertEqual(len(result['official_acts']), 1)
+            self.assertEqual(result['gaps'], [])
+            self.assertNotIn(PROGRESS, {row['url'] for row in result['requests']})
+
     def observe(self, folder, *, other_opening='83/2025', partial_caption='Homologação parcial'):
         pages = {
             ROOT: f'<div><a href="{EVENT}">Área oficial da banca</a></div>'.encode(),

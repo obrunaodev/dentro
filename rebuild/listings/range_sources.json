@@ -17,6 +17,7 @@
       "adapter": "portal",
       "protocol": "collective-official-dossier",
       "role_homologation": true,
+      "collective_progress": true,
       "hosts": ["www.gov.br", "conhecimento.fgv.br", "www.in.gov.br"],
       "authority_root": "https://www.gov.br/gestao/pt-br/acesso-a-informacao/institucional/atos-normativos",
       "organizer_host": "conhecimento.fgv.br",
