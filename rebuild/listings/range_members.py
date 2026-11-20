@@ -141,6 +141,16 @@ def main():
         result = run(connection, tasks, window, args.observation, args.work,
                      max_tasks=args.max_tasks, seconds=args.seconds, retry_gaps=bool(retry), retry_roots=retry,
                      observer=partial(observe, contexts=contexts))
+        from rebuild.listings.range_member_channels import refresh_trf6_routes
+
+        for root_task in roots:
+            try:
+                route = refresh_trf6_routes(connection, args.roster_run, root_task, window, result['run_id'],
+                                            tasks, args.work / 'bodies', roster_bodies=args.roster_work / 'bodies')
+            except (ValueError, OSError) as error:
+                route = {'state': 'unavailable', 'evidence': {'reason': str(error)[:240]}}
+            if route is not None:
+                result['trf6_route'] = {'state': route['state'], 'evidence': route['evidence']}
     print(json.dumps(result, sort_keys=True))
 
 

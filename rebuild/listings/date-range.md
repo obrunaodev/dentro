@@ -38,6 +38,35 @@ python -B -m rebuild.listings.range_members --roots /inputs/roots.json \
 
 Each member gets a separate PostgreSQL checkpoint. The worker re-reads the directory rows from the official body before building its plan. It follows an official site link from the directory's designated field and keeps shared portal paths scoped to that member. An archive heading qualifies a candidate route. The member still has a date-window gap until its publication inventory can be proved. `--retry-transient` retries one blocked attempt for a temporary failure and preserves the original receipt. The offline `range_member_receipt.py` evaluator reconstructs the configured rosters and verifies that every member has an outcome.
 
+### Publisher routes from current checkpoints
+
+Nightly MG observations pair the `mg-executive` directory and `mg-publication` gazette checkpoints for the previous civil day. The Diário do Executivo route applies only to members whose names uniquely match an issuer in a verified complete opening. The observation records the exact edition and PDF digest. It leaves other issuers and other dates outside that route.
+
+For a historical day, run `date_range --blind` once for each root, using `--start "$DAY" --end "$DAY"` and the same work directory. Pass the two returned run IDs to the checkpoint replay. The example uses the approved pilot registry and the retained bodies at `/evidence/bodies`.
+
+```sh
+python -B - "$DAY" "$ROSTER_RUN" "$PUBLICATION_RUN" <<'PY'
+from datetime import date
+from pathlib import Path
+import sys
+
+from rebuild.listings.date_range import roots_and_profiles
+from rebuild.listings.pilot_schedule import PROFILES, ROOTS
+from rebuild.listings.range_member_channels import refresh_mg_routes
+from rebuild.listings.runner import connect
+
+day = date.fromisoformat(sys.argv[1])
+roster, = roots_and_profiles(ROOTS, PROFILES, ['mg-executive'])
+publication, = roots_and_profiles(ROOTS, PROFILES, ['mg-publication'])
+with connect() as connection:
+    snapshot = refresh_mg_routes(connection, sys.argv[2], roster, (day, day),
+                                 sys.argv[3], publication, (day, day), day, Path('/evidence/bodies'))
+    print(snapshot)
+PY
+```
+
+The `judiciary-directory` member run replays the CNJ profile and TRF6's official navigation to the administrative Editais index. The registry can record a verified TRF6 route while its date coverage remains partial. Dated rows are publication leads. Opening and contest linkage still require separate source evidence.
+
 ### SEPLAG contest galleries
 
 The scheduled MG active recruitment check sweeps the verified numbered edital gallery links on SEPLAG's `Concursos Públicos` page in slices of up to eight galleries. It resumes the same PostgreSQL observation across daily claims, reuses the evidence directory and gives each claim separate roster and gallery exports. It retries an incomplete roster or gallery once. The daily observation remains `incomplete` after every listed gallery is checked because other authorities and unlisted contests remain outside this scope.

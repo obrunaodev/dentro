@@ -115,6 +115,13 @@ def _range_dispatch(connection, job, work, observer, tls_issuers):
             return 'pending', dict(receipt,phase='authority'), _retry_in(3)
         if related['state'] == 'incomplete':
             return 'incomplete', receipt, None
+    if root['id'] in ('mg-executive', 'mg-publication'):
+        from rebuild.listings.range_member_channels import scheduled_mg_routes
+
+        if root['id'] == 'mg-publication' or job.previous is None or 'mg_member_routes' not in job.previous:
+            receipt['mg_member_routes'] = scheduled_mg_routes(connection, job.day, work)
+        else:
+            receipt['mg_member_routes'] = job.previous['mg_member_routes']
     if 'directory' in profile and 'member_discovery' in profile:
         from rebuild.listings import nightly_roster
 
@@ -124,6 +131,8 @@ def _range_dispatch(connection, job, work, observer, tls_issuers):
         receipt['member_archives'] = related
         if related['state'] == 'pending':
             return 'pending', dict(receipt,phase='members'), _retry_in(5)
+        if root['id'] == 'mg-executive' and receipt['mg_member_routes']['state'] == 'awaiting_counterpart':
+            receipt['mg_member_routes'] = scheduled_mg_routes(connection, job.day, work)
         if related['state'] != 'complete':
             return 'incomplete', receipt, None
     return ('incomplete' if states.get('partial') or states.get('blocked') else 'complete'), receipt, None

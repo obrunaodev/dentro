@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 
 from rebuild.listings.date_range import observe, run
+from rebuild.listings.range_member_channels import refresh_trf6_routes
 from rebuild.listings.range_members import member_tasks, transient_members
 
 
@@ -34,5 +35,13 @@ def advance(connection, root_task, window, roster_run, work, *, observation, exp
         state = 'pending'
     else:
         state = 'partial' if states.get('partial') or states.get('blocked') else 'complete'
-    return {**key, **receipt, 'state': state, 'checkpoint_file': export_name,
-            'retries_pending': remaining}
+    report = {**key, **receipt, 'state': state, 'checkpoint_file': export_name, 'retries_pending': remaining}
+    if profile['member_discovery'].get('trf6_administrative_notices'):
+        try:
+            route = refresh_trf6_routes(connection, roster_run, root_task, window, receipt['run_id'], tasks,
+                                        work / 'bodies')
+        except (ValueError, OSError) as error:
+            route = {'state': 'unavailable', 'evidence': {'reason': str(error)[:240]}}
+        if route is not None:
+            report['trf6_route'] = {'state': route['state'], 'evidence': route['evidence']}
+    return report

@@ -57,13 +57,17 @@ def _match_members(members, options):
     return {url: match for url, match in matches.items() if matches_per_option[match['value']] == 1}
 
 
-def record_route_observation(connection, run_id, root_id, day, saved, source_key, snapshot):
-    """Persist one publisher observation only while its exact checkpoint is current."""
+def record_route_observation(connection, run_id, root_id, day, saved, source_key, snapshot, *, publisher=None):
+    """Persist one publisher observation only while its evidence checkpoints are current."""
     boundary(connection)
     with connection.transaction():
         current = _current_locked(connection, run_id, root_id, day)
         if current is None or current != saved:
             raise ValueError('Member route checkpoint is no longer current')
+        if publisher is not None:
+            publisher_run, publisher_root, publisher_day, publisher_saved = publisher
+            if _current_locked(connection, publisher_run, publisher_root, publisher_day) != publisher_saved:
+                raise ValueError('Member route publisher checkpoint is no longer current')
         attempt, _, receipt, _ = current
         identity = root_id, day, run_id, attempt, source_key
         connection.execute('''INSERT INTO public.dentro_iaia_member_route_observation
