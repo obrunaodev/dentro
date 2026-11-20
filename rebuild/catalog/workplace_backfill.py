@@ -12,7 +12,7 @@ from rebuild.blind.handoff_html import normalized
 from rebuild.catalog.act_delivery import publish_act
 from rebuild.catalog.edition_full_allocation import workplace_city_facts
 from rebuild.catalog.workplace_amendments import amended_names, linked_documents
-from rebuild.catalog.workplace_original import original_cities, summary_cities
+from rebuild.catalog.workplace_original import summary_cities, vacancy_rows
 from rebuild.events.act_snapshots import _head, _lock
 from rebuild.events.act_snapshots_evidence import act_key
 from rebuild.institutions.source import canonical, digest
@@ -97,15 +97,16 @@ def _evidence(connection, snapshot, bodies, deadline, contexts=None, *, recheck=
         WHERE level='uf' AND ibge_code=%s""", (uf,)).fetchone()
     if not abbreviation or not abbreviation[0]:
         return None, 'official_uf_unverified'
+    original_rows = vacancy_rows(pages, abbreviation[0])
     if not names:
-        names = (annex_cities(pages, abbreviation[0]) or original_cities(pages, abbreviation[0])
+        names = (sorted({city for city,_ in original_rows.values()}) or annex_cities(pages, abbreviation[0])
                  or summary_cities(pages, abbreviation[0]))
         method = 'vacancy-annex'
     supporting = []
     audit = []
     if facts.get('department_index_url') or facts.get('retification_digest') or facts.get('specialty_table_digest'):
         documents, index_digest = linked_documents(opening, bodies, deadline, contexts=contexts)
-        names = amended_names(names, documents, abbreviation[0], audit=audit)
+        names = amended_names(names, documents, abbreviation[0], audit=audit, original_rows=original_rows)
         if not names and documents and any(term in documents[-1][1] for term in ('anulacao', 'revogacao')):
             return None, 'official_allocation_annulled'
         supporting = [index_digest, *[checksum for _, _, checksum, _ in documents]]
@@ -123,7 +124,8 @@ def _evidence(connection, snapshot, bodies, deadline, contexts=None, *, recheck=
     if not resolved:
         return None, 'ibge_city_name_unverified'
     provenance = digest(canonical([method, source['document_digest'], names, resolved, supporting]))
-    return {**opening, 'facts': {**facts, 'workplace_ufs':[uf], **resolved},
+    return {**opening, 'facts': {**facts, 'workplace_ufs':[uf], **resolved,
+                                 'workplace_city_evidence':digest(canonical([method, names, supporting[1:]]))},
             'source': {**source, 'proof_id':provenance}}, None
 
 

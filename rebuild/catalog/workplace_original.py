@@ -9,6 +9,7 @@ _ANNEX = re.compile(r'anexo [ivxlcdm]+ [–—-] quadro geral de vagas')
 _REPLACEMENT_ANNEX = re.compile(
     r'(?:substituicao integral|republicacao integral|nova redacao integral) do anexo [ivxlcdm]+ [–—-] quadro geral de vagas'
 )
+_PARTIAL_ANNEX = re.compile(r'(?:substituicao|republicacao) parcial do anexo i [–—-] quadro geral de vagas')
 _ROW = re.compile(r'^ {0,12}(\d{1,3}) {2,}\S')
 _HOURS = re.compile(r'\b\d{1,3} +(?:horas|h)\b', re.I)
 _TOTAL = re.compile(r'^\s*total\b(?: +-)* +(\d+)(?: +\d+){0,3}\s*$', re.I)
@@ -17,7 +18,7 @@ _SUMMARY_ROW = re.compile(r"(\d{1,3}) (?:(?:[ivx]+)[ –-]+)?(?:mestre|doutor|es
                           r"([a-z][a-z '-]{1,79}?)(?:\s*/\s*([a-z]{2}))? (\d+)")
 
 
-def _row_location(lines, index, abbreviation):
+def _row_location(lines, index, abbreviation, *, floor=0):
     line = lines[index]
     hours = list(_HOURS.finditer(line))
     if len(hours) != 1:
@@ -27,7 +28,7 @@ def _row_location(lines, index, abbreviation):
     if total is None or total.start(1) < 4 or int(total[1]) == 0:
         return None
     end = start + total.start(1) - 1
-    cells = [row[start:end].strip() for row in lines[index-1:index+2]]
+    cells = [row[start:end].strip() for row in lines[max(floor,index-1):index+2]]
     value = normalized(' '.join(cells))
     city = re.fullmatch(r"([a-z][a-z '-]{1,79}?)\s*/\s*([a-z])\s*([a-z])", value)
     if city is None or city[2]+city[3] != abbreviation.casefold() or ' ou ' in city[1]:
@@ -35,28 +36,35 @@ def _row_location(lines, index, abbreviation):
     return city[1].strip(), int(total[1])
 
 
-def original_cities(pages, abbreviation, *, replacement=False):
-    """Require one city per printed vacancy code and reconcile the opening's grand total."""
+def vacancy_rows(pages, abbreviation, *, replacement=False, partial=False):
+    """Read code, city and quantity from a complete or explicitly partial vacancy annex."""
     lines = [line for page in pages for line in page.splitlines()]
-    title = _REPLACEMENT_ANNEX if replacement else _ANNEX
+    title = _PARTIAL_ANNEX if partial else _REPLACEMENT_ANNEX if replacement else _ANNEX
     marks = [i for i, line in enumerate(lines) if title.fullmatch(normalized(line))]
     if len(marks) != 1:
-        return []
+        return {}
     body = lines[marks[0]+1:marks[0]+401]
     header = next((i for i, line in enumerate(body[:60]) if re.search(r'\blocal de\b', normalized(line))
                    and 'carga' in normalized(' '.join(body[max(0,i-2):i+3]))
                    and re.search(r'\b(?:codi|codig|codigo|cod\.)\b', normalized(' '.join(body[max(0,i-2):i+3])))), None)
     if header is None:
-        return []
+        return {}
     total = next(((i,m) for i,line in enumerate(body[header+1:],header+1) if (m:=_TOTAL.match(line))), None)
     if total is None:
-        return []
+        return {}
     end, footer = total
-    rows = [(int(match[1]), _row_location(body,i,abbreviation)) for i in range(header+1,end)
+    rows = [(int(match[1]), _row_location(body,i,abbreviation,floor=header+1)) for i in range(header+1,end)
             if (match:=_ROW.match(body[i]))]
-    if not rows or [code for code,_ in rows] != list(range(1,len(rows)+1)) or any(not row for _,row in rows):
-        return []
-    return sorted({name for _,(name,_) in rows}) if sum(row[1] for _,row in rows) == int(footer[1]) else []
+    codes = [code for code,_ in rows]
+    if (not rows or len(set(codes)) != len(codes) or not partial and codes != list(range(1,len(rows)+1))
+            or any(not row for _,row in rows) or sum(row[1] for _,row in rows) != int(footer[1])):
+        return {}
+    return dict(rows)
+
+
+def original_cities(pages, abbreviation, *, replacement=False):
+    """Return distinct cities only after the complete original vacancy table checks out."""
+    return sorted({name for name,_ in vacancy_rows(pages,abbreviation,replacement=replacement).values()})
 
 
 def summary_cities(pages, abbreviation):

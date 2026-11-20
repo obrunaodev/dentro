@@ -6,7 +6,7 @@ import re
 from urllib.parse import urlsplit
 
 from rebuild.blind.handoff_html import dates, normalized
-from rebuild.catalog.workplace_original import original_cities
+from rebuild.catalog.workplace_original import _row_location, vacancy_rows
 from rebuild.institutions.source import digest
 from rebuild.listings.range_department_roster import _member_notice, roster_members
 from rebuild.listings.pilot_schedule import PROFILES
@@ -42,6 +42,13 @@ _QUALIFICATION_ONLY = re.compile(
     r'coluna [“"]formacao academica e habilitacao minima[^”"]*[”"].{0,55}fica alterad[oa])\b')
 _VOIDED_ANNEX = re.compile(r'\b(?:fica[m]? tornad[oa]s? sem efeito|fica[m]? sem efeito|fica[m]? revogad[oa]s?)\b'
                             r'.{0,250}\banexo [a-z]\b.{0,90}\bretificacao\b')
+_RESTORE_ANNEX = re.compile(r'\banexo [a-z] da (\d+)[ªa] retificacao\b.{0,170}'
+                             r'\brestabelecendo-se\b.{0,120}\banteriormente vigentes?\b')
+_PARTIAL_CODES = re.compile(
+    r'\b(?:fica[m]? substituid[oa]s?|fica[m]? republicad[oa]s?)\s+'
+    r'(?:parcialmente\s+)?(?:os? )?codigos? ((?:\d{1,3})(?:\s*(?:,|e)\s*\d{1,3})*)'
+    r'\s+d[eo] anexo i\b')
+_AREA_ONLY = re.compile(r'^no anexo i\b.{0,190}\bexclusivamente na coluna [“"]grande area/area de conhecimento[”"]')
 
 
 def _replacement_clause(text):
@@ -77,36 +84,50 @@ def preserves_location(text):
         if (_QUALIFICATION_ONLY.match(clause) and not re.search(
                 r'\b(?:lotaca\w*|locais? de (?:atuacao|trabalho)|campus|substituicao integral)\b', clause)):
             continue
+        if (_AREA_ONLY.match(clause) and re.search(
+                r'\bpermanecem inalterados\b[^.]{0,310}\bo local de atuacao\b', clause)
+                and not _LOCATION_ACTION.search(clause) and not _LOCATION_SUBJECT.search(clause)):
+            continue
         return False
     return len(clauses) > 1 and not _WORKPLACE.search(clauses[0])
 
 
 def consolidated_cities(pages, abbreviation):
     """Accept a complete consolidated table with checked codes, quota sums and city cells."""
+    return _consolidated_workplaces(pages, abbreviation)[0]
+
+
+def _consolidated_workplaces(pages, abbreviation):
     lines = [line for page in pages for line in page.splitlines()]
     starts = [index for index, line in enumerate(lines) if normalized(line) == _CONSOLIDATED]
     if len(starts) != 1:
-        return []
+        return [], {}
     table = lines[starts[0]+1:]
     footer = [(index, match) for index, line in enumerate(table)
               if (match := re.fullmatch(r'\s*Total(?: +-)* +([0-9]+) +([0-9]+) +([0-9]+) +([0-9]+)\s*', line))]
     if len(footer) != 1:
-        return []
+        return [], {}
     end, total = footer[0]
     rows = [line for line in table[:end] if re.match(r'^\s*\d{2,3} {2,}\S',line)]
     counts = [re.search(r' +([0-9]+) +([0-9]+) +([0-9]+) +([0-9]+)\s*$', line) for line in rows]
     if not counts or any(row is None for row in counts):
-        return []
+        return [], {}
     counts = [tuple(map(int,row.groups())) for row in counts]
     if ([int(line.split()[0]) for line in rows] != list(range(1,len(rows)+1))
             or any(n==0 or n!=a+b+c for n,a,b,c in counts)
             or tuple(map(int,total.groups())) != tuple(map(sum,zip(*counts)))):
-        return []
+        return [], {}
+    positions = [index for index,line in enumerate(table[:end]) if line in rows]
+    anchored = [_row_location(table,index,abbreviation) for index in positions]
+    if all(anchored) and [cell[1] for cell in anchored] == [row[0] for row in counts]:
+        return sorted({city for city, _ in anchored}), dict(enumerate(anchored,1))
     matches = [_ROW_CITY.fullmatch(_strip_accents(line)) for line in rows]
     if all(matches):
-        return (sorted({normalized(row[2]) for row in matches})
-                if all(row[3].casefold()==abbreviation.casefold() for row in matches) else [])
-    return _wrapped_cities(table[:end], abbreviation, len(rows))
+        if any(row[3].casefold()!=abbreviation.casefold() for row in matches):
+            return [], {}
+        locations = [(normalized(row[2]),counts[i][0]) for i,row in enumerate(matches)]
+        return sorted({city for city,_ in locations}), dict(enumerate(locations,1))
+    return _wrapped_cities(table[:end], abbreviation, len(rows)), {}
 
 
 def _wrapped_cities(lines, abbreviation, expected):
@@ -140,35 +161,64 @@ def _strip_accents(value):
     return ''.join(c for c in normalize('NFD',value) if category(c)!='Mn')
 
 
-def amended_names(original, documents, abbreviation, *, audit=None):
-    """Apply only whole replacements and verify every later associated publication."""
+def merge_vacancy_rows(current, patch, expected):
+    """Replace exact existing vacancy codes when every changed row retains its quantity."""
+    if (not current or not patch or patch.keys()!=expected or not expected<=current.keys()
+            or any(current[code][1]!=patch[code][1] for code in expected)):
+        return {}
+    return current | patch
+
+
+def amended_names(original, documents, abbreviation, *, audit=None, original_rows=None):
+    """Resolve the current vacancy evidence through replacements, partial changes and explicit restorations."""
     current = original
+    rows = original_rows or {}
     original_changed = False
+    revisions = {}
+    last_number = None
     for _, label, _, pages in documents:
         text = ' '.join(normalized(page) for page in pages)
         voided = bool(_VOIDED_ANNEX.search(text))
+        number = int(match[1]) if (match := _AMENDMENT.match(label)) else None
+        before = current, rows
         if voided:
             current = []
+            rows = {}
+            restore = _RESTORE_ANNEX.search(text)
+            if restore and int(restore[1]) == last_number and last_number in revisions:
+                current, rows = revisions[last_number]
             original_changed = True
         elif 'anulacao' in label or 'revogacao' in label:
             explicitly_preserved = _DRAW_ONLY.search(text) and _PRESERVED_ORIGINAL.search(text)
             current = original if explicitly_preserved and not original_changed else []
+            rows = (original_rows or {}) if current else {}
+        elif partial := _PARTIAL_CODES.search(text):
+            codes = {int(code) for code in re.findall(r'\d+',partial[1])}
+            rows = merge_vacancy_rows(rows,vacancy_rows(pages,abbreviation,partial=True),codes)
+            current = sorted({city for city,_ in rows.values()})
+            original_changed = True
         elif city := replacement_city(text, abbreviation):
             current = [city]
+            rows = {}
             original_changed |= current != original
         elif _replacement_clause(text):
-            current = original_cities(pages, abbreviation, replacement=True)
+            rows = vacancy_rows(pages, abbreviation, replacement=True)
+            current = sorted({city for city,_ in rows.values()})
             original_changed |= current != original
         elif 'quadro geral de vagas consolidado' in label:
-            current = consolidated_cities(pages, abbreviation)
+            current, rows = _consolidated_workplaces(pages, abbreviation)
             original_changed |= bool(current and current != original)
         elif not preserves_location(text):
             current = []
+            rows = {}
             original_changed |= bool(_LOCATION_ACTION.search(text) or _LOCATION_SUBJECT.search(text)
                                      or _replacement_clause(text))
-        else:
-            continue
-        if audit is not None:
+        if number is not None:
+            revisions[number] = before
+            last_number = number
+        elif (current, rows) != before:
+            last_number = None
+        if audit is not None and (current != before[0] or voided or not current):
             audit.append({'publication':label, 'city_count':len(current), 'voided':voided})
     return current
 

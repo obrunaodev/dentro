@@ -5,7 +5,9 @@ from unittest.mock import Mock, patch
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from rebuild.catalog.workplace_amendments import amended_names, consolidated_cities, preserves_location, replacement_city
+from rebuild.catalog.workplace_amendments import (
+    amended_names, consolidated_cities, merge_vacancy_rows, preserves_location, replacement_city,
+)
 from rebuild.catalog.workplace_original import original_cities, summary_cities
 from rebuild.catalog.workplace_backfill import _evidence, annex_cities, campus_city
 from rebuild.institutions.source import digest
@@ -62,6 +64,33 @@ class AnnexCityTests(TestCase):
 
 
 class AmendmentCityTests(TestCase):
+    def test_explicit_restoration_recovers_last_verified_version_only(self):
+        revised = ('i – fica republicado integralmente o quadro geral de vagas. '
+                   'anexo a: local de atuacao: sabara/mg.')
+        void = ('i – ficam tornados sem efeito os itens iii e o anexo a da 3ª retificacao, '
+                'restabelecendo-se a redacao e as disposicoes anteriormente vigentes.')
+        documents = [('2026-11-03','3ª retificacao','a',[revised]),
+                     ('2026-11-04','4ª retificacao','b',[void])]
+        self.assertEqual(amended_names(['congonhas'],documents,'MG'),['congonhas'])
+        self.assertEqual(amended_names([],documents,'MG'),[])
+        documents[-1] = ('2026-11-04','4ª retificacao','b',[void.replace('3ª','2ª')])
+        self.assertEqual(amended_names(['congonhas'],documents,'MG'),[])
+
+    def test_partial_city_revision_only_changes_authorized_codes(self):
+        base = {1:('sabara',2),2:('congonhas',1)}
+        annex = '\n'.join([
+            'I – Ficam substituídos os códigos 02 do Anexo I.',
+            'SUBSTITUIÇÃO PARCIAL DO ANEXO I – QUADRO GERAL DE VAGAS',
+            'Código   Formação               Carga         Local de       Vagas',
+            '  02     Docente                40 horas      Januária/MG    1    0   0   1',
+            'Total                                                        1    0   0   1',
+        ])
+        docs = [('2026-11-03','1ª retificacao','a',[annex])]
+        self.assertEqual(amended_names(['sabara','congonhas'],docs,'MG',original_rows=base),
+                         ['januaria','sabara'])
+        self.assertEqual(merge_vacancy_rows(base,{2:('januaria',2)},{2}),{})
+        self.assertEqual(merge_vacancy_rows(base,{3:('januaria',1)},{3}),{})
+        self.assertEqual(merge_vacancy_rows(base,{2:('januaria',1)},{1,2}),{})
     def test_later_rectification_can_void_a_published_replacement_annex(self):
         replacement = ('i – fica republicado integralmente o quadro geral de vagas. '
                        'anexo a: local de atuacao: sabara/mg.')
