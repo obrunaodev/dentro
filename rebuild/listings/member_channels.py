@@ -4,11 +4,27 @@ import re
 
 from psycopg.types.json import Jsonb
 
-from rebuild.institutions.source import digest
+from rebuild.institutions.source import canonical, digest
 from rebuild.listings.range_http import MIB, Response, SourceFailure
 from rebuild.listings.range_member_pbh import department_options, match_department
 from rebuild.listings.range_pbh_recruitment import ARCHIVE, HOME, NAVIGATION
+from rebuild.listings.range_store import _current_locked
 from rebuild.listings.store import boundary
+
+
+PBH_SOURCE = 'pbh-recruitment'
+
+
+def institution_id(directory_root, member):
+    """Identify an institution within its own official directory."""
+    native_key = member.get('native_key')
+    if native_key is None:
+        identity = [directory_root, member['url']]
+    else:
+        if not isinstance(native_key, str) or not 1 <= len(native_key) <= 2048:
+            raise ValueError('Bounded directory member native key required')
+        identity = [directory_root, 'native_key', native_key]
+    return 'member-' + digest(canonical(identity))
 
 
 def _publisher_response(result, bodies):
@@ -41,28 +57,45 @@ def _match_members(members, options):
     return {url: match for url, match in matches.items() if matches_per_option[match['value']] == 1}
 
 
-def refresh(connection, run_id, root_id, day, saved, result, members, bodies):
-    """Persist an immutable observation and return only its current verified mappings."""
+def record_route_observation(connection, run_id, root_id, day, saved, source_key, snapshot):
+    """Persist one publisher observation only while its exact checkpoint is current."""
     boundary(connection)
-    attempt, _, receipt, _ = saved
+    with connection.transaction():
+        current = _current_locked(connection, run_id, root_id, day)
+        if current is None or current != saved:
+            raise ValueError('Member route checkpoint is no longer current')
+        attempt, _, receipt, _ = current
+        identity = root_id, day, run_id, attempt, source_key
+        connection.execute('''INSERT INTO public.dentro_iaia_member_route_observation
+            (root_id,window_start,roster_run,roster_attempt,source_key,roster_receipt,snapshot)
+            VALUES (%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING''', (*identity, receipt, Jsonb(snapshot)))
+        stored = connection.execute('''SELECT snapshot
+            FROM public.dentro_iaia_member_route_observation
+            WHERE (root_id,window_start,roster_run,roster_attempt,source_key)=(%s,%s,%s,%s,%s)
+              AND roster_receipt=%s AND snapshot=%s''', (*identity, receipt, Jsonb(snapshot))).fetchone()
+        if stored is None:
+            raise ValueError('Member route evidence changed within the same observation')
+    return stored[0]
+
+
+def refresh_pbh_routes(connection, run_id, root_id, day, saved, roster_evidence, members, bodies):
+    """Observe the official PBH publisher with its existing department-match rules."""
+    result = saved[3]
     if result['root_url'] != HOME:
         raise ValueError('Unexpected member channel authority')
-    directory = result['directory_coverage']
-    snapshot = {'publisher': ARCHIVE, 'directory_url': directory['url'], 'directory_sha256': directory['sha256'],
-                'member_count': len(members), 'routes': {}}
+    evidence = {**roster_evidence, 'member_count': len(members)}
+    snapshot = {'version': 1, 'protocol': PBH_SOURCE, 'publisher_url': ARCHIVE, 'evidence': evidence,
+                'state': 'unavailable', 'routes': []}
     try:
+        if result.get('directory_coverage') is None:
+            raise SourceFailure('member_channel_current_roster_unavailable')
         publisher, key = _publisher_response(result, bodies)
-        snapshot.update(state='verified', publisher_sha256=key, routes=_match_members(members, department_options(publisher)))
+        evidence['publisher_sha256'] = key
+        matches = _match_members(members, department_options(publisher))
+        snapshot.update(state='verified', routes=[
+            {'institution_id': institution_id(root_id, member), 'selector': matches[member['url']]}
+            for member in members if member['url'] in matches
+        ])
     except (ValueError, OSError) as error:
-        snapshot.update(state='unavailable', reason=str(error)[:240])
-    identity = root_id, day, run_id, attempt
-    with connection.transaction():
-        connection.execute('''INSERT INTO public.dentro_iaia_member_channel_registry
-            (root_id,observation_day,roster_run,roster_attempt,roster_receipt,snapshot)
-            VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING''', (*identity, receipt, Jsonb(snapshot)))
-        stored = connection.execute('''SELECT roster_receipt,snapshot
-            FROM public.dentro_iaia_member_channel_registry
-            WHERE (root_id,observation_day,roster_run,roster_attempt)=(%s,%s,%s,%s)''', identity).fetchone()
-        if stored != (receipt, snapshot):
-            raise ValueError('Member channel evidence changed within the same observation')
-    return stored[1]
+        evidence['reason'] = str(error)[:240]
+    return record_route_observation(connection, run_id, root_id, day, saved, PBH_SOURCE, snapshot)

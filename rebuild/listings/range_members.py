@@ -7,8 +7,9 @@ from pathlib import Path
 import re
 
 from rebuild.blind.handoff_trust import canonical_url
-from rebuild.institutions.source import canonical, digest
+from rebuild.institutions.source import digest
 from rebuild.listings.date_range import observe, roots_and_profiles, run, run_identity
+from rebuild.listings.member_channels import PBH_SOURCE, institution_id, refresh_pbh_routes
 from rebuild.listings.range_http import MIB, Response, issuer_contexts
 from rebuild.listings.range_member_archive import host_aliases, permitted_host
 from rebuild.listings.range_registry import verified_members
@@ -38,16 +39,16 @@ def _retained_roster(coverage, requests, rule, bodies):
     return members
 
 
-def _member_task(member, root, coverage, receipt, rule, channel=None):
+def _member_task(member, root, coverage, receipt, rule, channels):
     url = canonical_url(member['url'])
-    member_id = 'member-' + digest(canonical([root['id'], member['url']]))
+    member_id = institution_id(root['id'], member)
     representative = {**root, 'id': member_id, 'kind': 'institution_portal'}
     source = {'directory_root': root['id'], 'directory_url': coverage['url'], 'directory_sha256': coverage['sha256'],
               'directory_receipt': receipt, 'member_url': member['url'], 'member_name': member['name']}
     profile = {'adapter': 'portal', 'protocol': 'member-archive-discovery', 'hosts': sorted(host_aliases(url)),
                'member_source': source, 'member_discovery': rule}
-    if channel is not None:
-        profile['shared_member_channel'] = channel
+    if member_id in channels:
+        profile['shared_member_channel'] = channels[member_id]
     return representative, url, profile
 
 
@@ -61,9 +62,11 @@ def member_tasks(connection, roots, roster_run, window, bodies):
         saved = previous(connection, roster_run, root['id'], window[0])
         if saved is None:
             raise ValueError('Selected roster has no database checkpoint')
-        _, _, receipt, result = saved
+        attempt, _, receipt, result = saved
+        if result['window'] != bounds or result['root'] != root:
+            raise ValueError('Directory checkpoint scope differs')
         coverage = result.get('directory_coverage')
-        if coverage is None and saved[0] > 1 and result['state'] == 'blocked':
+        if coverage is None and attempt == 2 and result['state'] == 'blocked':
             first = previous(connection, roster_run, root['id'], window[0], attempt=1)
             if first is not None:
                 _, _, receipt, result = first
@@ -72,15 +75,12 @@ def member_tasks(connection, roots, roster_run, window, bodies):
             raise ValueError('Directory checkpoint scope or membership evidence differs')
         members = _retained_roster(coverage, result['requests'], profile['directory'], bodies)
         routes = {}
-        if any(reader.get('protocol') == 'pbh-recruitment' for reader in profile.get('supplements', ())):
-            from rebuild.listings.member_channels import refresh
-
-            # Do not restore publisher mappings from an earlier attempt when the current capture failed.
-            current = saved[3]
-            if current.get('directory_coverage') is None:
-                current = {**current, 'directory_coverage': coverage, 'requests': []}
-            routes = refresh(connection, roster_run, root['id'], window[0], saved, current, members, bodies)['routes']
-        tasks.extend(_member_task(member, root, coverage, receipt, profile['member_discovery'], routes.get(member['url']))
+        if any(reader.get('protocol') == PBH_SOURCE for reader in profile.get('supplements', ())):
+            evidence = {'directory_url': coverage['url'], 'directory_sha256': coverage['sha256'],
+                        'directory_receipt': receipt}
+            observed = refresh_pbh_routes(connection, roster_run, root['id'], window[0], saved, evidence, members, bodies)
+            routes = {route['institution_id']: route['selector'] for route in observed['routes']}
+        tasks.extend(_member_task(member, root, coverage, receipt, profile['member_discovery'], routes)
                      for member in members)
     if not 1 <= len(tasks) <= 366 or len({root['id'] for root, _, _ in tasks}) != len(tasks):
         raise ValueError('Process a bounded unique directory group')
