@@ -6,10 +6,15 @@ from rebuild.blind.handoff_html import normalized
 
 
 _ANNEX = re.compile(r'anexo [ivxlcdm]+ [–—-] quadro geral de vagas')
-_REPLACEMENT_ANNEX = re.compile(r'substituicao integral do anexo [ivxlcdm]+ [–—-] quadro geral de vagas')
-_ROW = re.compile(r'^ {0,4}(\d{2,3}) {2,}\S')
+_REPLACEMENT_ANNEX = re.compile(
+    r'(?:substituicao integral|republicacao integral|nova redacao integral) do anexo [ivxlcdm]+ [–—-] quadro geral de vagas'
+)
+_ROW = re.compile(r'^ {0,12}(\d{1,3}) {2,}\S')
 _HOURS = re.compile(r'\b\d{1,3} +(?:horas|h)\b', re.I)
 _TOTAL = re.compile(r'^\s*total\b(?: +-)* +(\d+)(?: +\d+){0,3}\s*$', re.I)
+_SUMMARY = re.compile(r'codigo nivel local vagas')
+_SUMMARY_ROW = re.compile(r"(\d{1,3}) (?:(?:[ivx]+)[ –-]+)?(?:mestre|doutor|especialista) "
+                          r"([a-z][a-z '-]{1,79}?)(?:\s*/\s*([a-z]{2}))? (\d+)")
 
 
 def _row_location(lines, index, abbreviation):
@@ -38,8 +43,9 @@ def original_cities(pages, abbreviation, *, replacement=False):
     if len(marks) != 1:
         return []
     body = lines[marks[0]+1:marks[0]+401]
-    header = next((i for i, line in enumerate(body[:60]) if 'local de' in normalized(line)
-                   and 'carga' in normalized(line) and 'vagas' in normalized(line)), None)
+    header = next((i for i, line in enumerate(body[:60]) if re.search(r'\blocal de\b', normalized(line))
+                   and 'carga' in normalized(' '.join(body[max(0,i-2):i+3]))
+                   and re.search(r'\b(?:codi|codig|codigo|cod\.)\b', normalized(' '.join(body[max(0,i-2):i+3])))), None)
     if header is None:
         return []
     total = next(((i,m) for i,line in enumerate(body[header+1:],header+1) if (m:=_TOTAL.match(line))), None)
@@ -51,3 +57,36 @@ def original_cities(pages, abbreviation, *, replacement=False):
     if not rows or [code for code,_ in rows] != list(range(1,len(rows)+1)) or any(not row for _,row in rows):
         return []
     return sorted({name for _,(name,_) in rows}) if sum(row[1] for _,row in rows) == int(footer[1]) else []
+
+
+def summary_cities(pages, abbreviation):
+    """Cross-check the complete code-and-city schedule against the opening annex total."""
+    raw = [line for page in pages for line in page.splitlines()]
+    lines = [normalized(line) for line in raw]
+    openings = [index for index,line in enumerate(lines) if _ANNEX.fullmatch(line)]
+    starts = [index for index,line in enumerate(lines) if _SUMMARY.fullmatch(line)]
+    if len(openings) != 1 or len(starts) != 1 or openings[0] >= starts[0]:
+        return []
+    end = next((i for i in range(openings[0]+1, min(openings[0]+500, starts[0]))
+                if re.match(r'^anexo ii\s+[–—-]\s+', lines[i])), None)
+    if end is None:
+        return []
+    annex_totals = [_TOTAL.fullmatch(line) for line in lines[openings[0]+1:end]]
+    totals = {int(m[1]) for m in annex_totals if m}
+    annex_codes = [int(m[1]) for line in raw[openings[0]+1:end] if (m:=_ROW.match(line))]
+    rows = []
+    for line in lines[starts[0]+1:starts[0]+152]:
+        if not line:
+            continue
+        if footer := re.fullmatch(r'total (\d+)',line):
+            codes = [int(row[1]) for row in rows]
+            total = int(footer[1])
+            if (totals == {total} and codes and codes == annex_codes == list(range(1,len(rows)+1))
+                    and total == sum(int(row[4]) for row in rows)):
+                return sorted({row[2] for row in rows})
+            return []
+        row = _SUMMARY_ROW.fullmatch(line)
+        if row is None or row[3] not in (None,abbreviation.casefold()) or int(row[4]) <= 0:
+            return []
+        rows.append(row)
+    return []

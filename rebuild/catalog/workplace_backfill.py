@@ -12,7 +12,7 @@ from rebuild.blind.handoff_html import normalized
 from rebuild.catalog.act_delivery import publish_act
 from rebuild.catalog.edition_full_allocation import workplace_city_facts
 from rebuild.catalog.workplace_amendments import amended_names, linked_documents
-from rebuild.catalog.workplace_original import original_cities
+from rebuild.catalog.workplace_original import original_cities, summary_cities
 from rebuild.events.act_snapshots import _head, _lock
 from rebuild.events.act_snapshots_evidence import act_key
 from rebuild.institutions.source import canonical, digest
@@ -69,14 +69,14 @@ def annex_cities(pages, abbreviation):
     return sorted(set(cities)) if cities and not values and codes == list(range(1, len(cities)+1)) else []
 
 
-def _evidence(connection, snapshot, bodies, deadline, contexts=None):
+def _evidence(connection, snapshot, bodies, deadline, contexts=None, *, recheck=False):
     editions = [act for act in snapshot['acts'] if act['identity']['kind'] == 'edital'
                 and act['lifecycle'] in ('edital_published', 'registration_open', 'registration_closed')]
     if len(editions) != 1:
         return None, 'opening_unverified'
     opening = editions[0]
     facts, source = opening['facts'], opening['source']
-    if facts.get('workplace_cities'):
+    if facts.get('workplace_cities') and not recheck:
         return None, 'already_verified'
     uf = opening['beneficiary']['jurisdiction_uf']
     if opening['beneficiary']['level'] not in ('state', 'municipal') or not uf:
@@ -98,20 +98,30 @@ def _evidence(connection, snapshot, bodies, deadline, contexts=None):
     if not abbreviation or not abbreviation[0]:
         return None, 'official_uf_unverified'
     if not names:
-        names = annex_cities(pages, abbreviation[0]) or original_cities(pages, abbreviation[0])
+        names = (annex_cities(pages, abbreviation[0]) or original_cities(pages, abbreviation[0])
+                 or summary_cities(pages, abbreviation[0]))
         method = 'vacancy-annex'
     supporting = []
+    audit = []
     if facts.get('department_index_url') or facts.get('retification_digest') or facts.get('specialty_table_digest'):
         documents, index_digest = linked_documents(opening, bodies, deadline, contexts=contexts)
-        names = amended_names(names, documents, abbreviation[0])
+        names = amended_names(names, documents, abbreviation[0], audit=audit)
         if not names and documents and any(term in documents[-1][1] for term in ('anulacao', 'revogacao')):
             return None, 'official_allocation_annulled'
         supporting = [index_digest, *[checksum for _, _, checksum, _ in documents]]
-    if not names or len(names) > 1 and facts.get('it_status') == 'eligible':
-        return None, 'city_unverified'
+    if not names:
+        if facts.get('workplace_cities') and audit and audit[-1]['voided']:
+            provenance = digest(canonical(['voided-workplaces', source['document_digest'], supporting]))
+            return {**opening, 'facts': {**facts, 'workplace_cities':None},
+                    'source': {**source, 'proof_id':provenance}}, None
+        if audit:
+            return None, 'city_unverified_after:' + audit[-1]['publication']
+        return None, 'original_workplace_table_unverified'
+    if len(names) > 1 and facts.get('it_status') == 'eligible':
+        return None, 'it_role_city_assignment_unverified'
     resolved = workplace_city_facts(connection, {'workplace_names':[{'uf':uf, 'name':name} for name in names]})
     if not resolved:
-        return None, 'city_unverified'
+        return None, 'ibge_city_name_unverified'
     provenance = digest(canonical([method, source['document_digest'], names, resolved, supporting]))
     return {**opening, 'facts': {**facts, 'workplace_ufs':[uf], **resolved},
             'source': {**source, 'proof_id':provenance}}, None
@@ -134,6 +144,7 @@ def main():
     parser.add_argument('--bodies', type=Path, required=True)
     parser.add_argument('--tls-issuers', type=Path)
     parser.add_argument('--apply', action='store_true')
+    parser.add_argument('--recheck', action='store_true')
     parser.add_argument('contests', nargs='+', type=UUID)
     options = parser.parse_args()
     if len(options.contests) > 150:
@@ -150,7 +161,8 @@ def main():
             result = {'contest_id':str(identifier), 'status':'contest_unverified'}
             if snapshot:
                 try:
-                    evidence, reason = _evidence(connection, snapshot, options.bodies, deadline, contexts)
+                    evidence, reason = _evidence(connection, snapshot, options.bodies, deadline, contexts,
+                                                 recheck=options.recheck)
                 except (ValueError, OSError) as error:
                     evidence, reason = None, str(error)[:160]
                 result['status'] = reason or 'verified'

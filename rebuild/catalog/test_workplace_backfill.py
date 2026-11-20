@@ -1,10 +1,14 @@
 """Check that backfill accepts only explicit opening-wide assignments."""
 
 from unittest import TestCase
+from unittest.mock import Mock, patch
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
-from rebuild.catalog.workplace_amendments import amended_names, consolidated_cities, replacement_city
-from rebuild.catalog.workplace_original import original_cities
-from rebuild.catalog.workplace_backfill import annex_cities, campus_city
+from rebuild.catalog.workplace_amendments import amended_names, consolidated_cities, preserves_location, replacement_city
+from rebuild.catalog.workplace_original import original_cities, summary_cities
+from rebuild.catalog.workplace_backfill import _evidence, annex_cities, campus_city
+from rebuild.institutions.source import digest
 
 
 class CampusCityTests(TestCase):
@@ -58,11 +62,48 @@ class AnnexCityTests(TestCase):
 
 
 class AmendmentCityTests(TestCase):
+    def test_later_rectification_can_void_a_published_replacement_annex(self):
+        replacement = ('i – fica republicado integralmente o quadro geral de vagas. '
+                       'anexo a: local de atuacao: sabara/mg.')
+        void = ('i – ficam tornados sem efeito os itens iii, iv e o anexo a da 3ª retificacao, '
+                'restabelecendo-se a redacao anteriormente vigente.')
+        audit = []
+        docs = [('2026-11-03','retificacao','a',[replacement]),('2026-11-04','retificacao','b',[void])]
+        self.assertEqual(amended_names(['congonhas'], docs, 'MG', audit=audit), [])
+        self.assertTrue(audit[-1]['voided'])
+
+    def test_void_clears_existing_city_fact_without_replacing_the_opening(self):
+        pdf = b'%PDF-1.4\n%%EOF'
+        source = {'document_digest':digest(pdf), 'proof_id':'prior'}
+        opening = {'identity':{'kind':'edital'}, 'lifecycle':'edital_published',
+                   'beneficiary':{'level':'state','jurisdiction_uf':'31'},
+                   'facts':{'workplace_cities':['3156700'],'workplace_ufs':['31'],'department_index_url':'official'},
+                   'source':source}
+        notice = ('i – fica sem efeito o anexo a da 3ª retificacao.')
+        docs = [('2026-11-04','retificacao','b',[notice])]
+        db = Mock()
+        db.execute.return_value.fetchone.return_value = ('MG',)
+        with TemporaryDirectory() as directory:
+            bodies = Path(directory)
+            (bodies / digest(pdf)).write_bytes(pdf)
+            with patch('rebuild.catalog.workplace_backfill._pdf_text', return_value=['Opening']), patch(
+                    'rebuild.catalog.workplace_backfill.linked_documents', return_value=(docs,'index')):
+                observed, reason = _evidence(db, {'acts':[opening]}, bodies, 10, recheck=True)
+        self.assertIsNone(reason)
+        self.assertIsNone(observed['facts']['workplace_cities'])
+        self.assertEqual(observed['identity'], opening['identity'])
+        self.assertEqual(observed['source']['document_digest'], digest(pdf))
+    def test_qualification_only_clause_preserves_city_but_explicit_move_does_not(self):
+        notice = ('i – no anexo i, quadro geral de vagas, ficam alteradas a formação acadêmica e '
+                  'habilitação mínima para o código 02.')
+        from rebuild.blind.handoff_html import normalized
+        self.assertTrue(preserves_location(normalized(notice)))
+        self.assertFalse(preserves_location(normalized(notice+' A lotação passa a ser em outro município.')))
     def test_replacement_supersedes_opening_and_deadline_only_notice_keeps_it(self):
         replacement = ('vi – fica substituido integralmente o anexo i – quadro geral de vagas. '
                        'anexo a: local de atuacao: montes claros/mg.')
         notice = ('i – fica reaberto, em carater excepcional, o prazo para apresentacao de impugnacao '
-                  'em razao das mudancas no quadro geral de vagas.')
+                  'em razao das alteracoes substanciais no quadro geral de vagas.')
         documents = [('2026-10-02', 'retificacao', 'a', [replacement]),
                      ('2026-10-03', 'retificacao', 'b', [notice])]
         self.assertEqual(amended_names(['sabara'], documents, 'MG'), ['montes claros'])
@@ -120,6 +161,14 @@ class AmendmentCityTests(TestCase):
 
 
 class OriginalCityTests(TestCase):
+    def test_compact_summary_must_agree_with_original_annex_and_cover_every_code(self):
+        original = 'ANEXO I – QUADRO GERAL DE VAGAS\n01  Docente\n02  Docente\nTotal  3  0  0  3\nANEXO II – PROVAS'
+        summary = 'Código Nível Local Vagas\n1 Mestre Sabará 2\n2 Doutor Congonhas/MG 1\nTotal 3'
+        self.assertEqual(summary_cities([original,summary], 'MG'), ['congonhas','sabara'])
+        self.assertEqual(summary_cities([original.replace('  3','  4'),summary], 'MG'), [])
+        self.assertEqual(summary_cities([original,summary.replace('2 Doutor','3 Doutor')], 'MG'), [])
+        self.assertEqual(summary_cities([original,summary.replace('Congonhas/MG','Congonhas/RJ')], 'MG'), [])
+
     def test_reassembles_city_and_uf_across_rows_and_pages(self):
         pages = ['\n'.join([
             'ANEXO I – QUADRO GERAL DE VAGAS',
@@ -142,3 +191,7 @@ class OriginalCityTests(TestCase):
         self.assertEqual(amended_names([], [('2026-11-01',label,'a',revised)], 'MG'), [])
         revised[0] = 'I – FICA SUBSTITUÍDO integralmente o quadro de vagas.\n'+revised[0]
         self.assertEqual(amended_names([], [('2026-11-01',label,'a',revised)], 'MG'), ['montes claros','sabara'])
+        republished = revised[0].replace('SUBSTITUIÇÃO INTEGRAL', 'REPUBLICAÇÃO INTEGRAL')
+        republished = republished.replace('SUBSTITUÍDO integralmente o quadro', 'REPUBLICADO integralmente o quadro')
+        self.assertEqual(amended_names([], [('2026-11-01',label,'b',[republished,pages[1]])], 'MG'),
+                         ['montes claros','sabara'])

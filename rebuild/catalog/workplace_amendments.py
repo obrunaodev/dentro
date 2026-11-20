@@ -15,8 +15,10 @@ from rebuild.listings.range_unimontes_active import _archive, _department, _navi
 
 
 _RELATED = re.compile(r'\b(?:retificacao|ato complementar|anulacao|revogacao|anexo)\b')
-_REPLACE = re.compile(r'\b(?:fica substituid[oa] integralmente|fica integralmente substituid[oa])\b'
-                      r'.{0,125}\b(?:anexo i\b|quadro (?:geral )?de vagas)')
+_REPLACE = re.compile(r'\b(?:fica (?:substituid[oa]|republicad[oa]) integralmente|fica integralmente substituid[oa])\b'
+                      r'.{0,240}\b(?:anexo i\b|quadro (?:geral )?de vagas)')
+_ANNEX_REFERENCE = re.compile(r'\bno anexo i [–—-] quadro geral de vagas\b.{0,160}'
+                              r'\bfica substituid[oa] integralmente\b.{0,200}\banexo [a-z]\b')
 _WHOLE_CITY = re.compile(r'(?:todos com lotacao em|local de atuacao:)\s+([a-z][a-z \x27-]{1,79})\s*/\s*([a-z]{2})[.,]')
 _AMENDMENT = re.compile(r'^(\d+)[ªa] retificacao\b')
 _WORKPLACE = re.compile(r'\b(?:lotaca\w*|locais? de (?:atuacao|exercicio|trabalho)|campus|municipio de exercicio|'
@@ -34,11 +36,22 @@ _ROW_CITY = re.compile(r'^\s*(\d{2,3}) +.*?\b\d{1,3} +(?:horas|h) +([a-z][a-z \x
 _CELL = re.compile(r"([a-z][a-z '-]{1,79}?)\s*/\s*([a-z]{2})(?=\s|$)\s*")
 _DRAW_ONLY = re.compile(r'\banular o resultado consolidado do sorteio publico\b')
 _PRESERVED_ORIGINAL = re.compile(r'\bpermanecem preservados os codigos de vagas\b[^.;]{1,420}\bos locais de atuacao\b')
+_QUALIFICATION_ONLY = re.compile(
+    r'^no anexo i\b.{0,190}\b(?:fica[m]? alterad[oa]s? (?:exclusivamente )?(?:a|os) '
+    r'(?:formacao academica e habilitacao minima|requisitos de formacao academica)|'
+    r'coluna [“"]formacao academica e habilitacao minima[^”"]*[”"].{0,55}fica alterad[oa])\b')
+_VOIDED_ANNEX = re.compile(r'\b(?:fica[m]? tornad[oa]s? sem efeito|fica[m]? sem efeito|fica[m]? revogad[oa]s?)\b'
+                            r'.{0,250}\banexo [a-z]\b.{0,90}\bretificacao\b')
+
+
+def _replacement_clause(text):
+    scope = text[:25000]
+    return _REPLACE.search(scope) or _ANNEX_REFERENCE.search(scope)
 
 
 def replacement_city(text, abbreviation):
     """Read a single location expressly assigned to a full replacement vacancy table."""
-    replacement = _REPLACE.search(text[:25000])
+    replacement = _replacement_clause(text)
     if not replacement:
         return None
     locations = {(m[1].strip(), m[2]) for m in _WHOLE_CITY.finditer(text, replacement.end())}
@@ -50,7 +63,7 @@ def replacement_city(text, abbreviation):
 
 def preserves_location(text):
     """Allow bounded deadline-only notices and hold unread or operative workplace changes."""
-    if (_PRESERVED_TABLE.search(text) and not _REPLACE.search(text)
+    if (_PRESERVED_TABLE.search(text) and not _replacement_clause(text)
             and not _LOCATION_ACTION.search(text) and not _LOCATION_SUBJECT.search(text)):
         return True
     clauses = re.split(r'\b[ivxlcdm]+\s*[–—-]\s+', text)
@@ -58,7 +71,11 @@ def preserves_location(text):
         if not _WORKPLACE.search(clause):
             continue
         if _SAFE_DEADLINE.match(clause) and not re.search(
-                r'\b(?:substitui\w*|altera\w*|revoga\w*|anula\w*)\b', clause):
+                r'\b(?:fica[m]? (?:substituid|alterad|revogad|anulad)\w*|'
+                r'(?:substitui|altera|revoga|anula)[ -]+[oa]s?)\b', clause):
+            continue
+        if (_QUALIFICATION_ONLY.match(clause) and not re.search(
+                r'\b(?:lotaca\w*|locais? de (?:atuacao|trabalho)|campus|substituicao integral)\b', clause)):
             continue
         return False
     return len(clauses) > 1 and not _WORKPLACE.search(clauses[0])
@@ -123,19 +140,23 @@ def _strip_accents(value):
     return ''.join(c for c in normalize('NFD',value) if category(c)!='Mn')
 
 
-def amended_names(original, documents, abbreviation):
+def amended_names(original, documents, abbreviation, *, audit=None):
     """Apply only whole replacements and verify every later associated publication."""
     current = original
     original_changed = False
     for _, label, _, pages in documents:
         text = ' '.join(normalized(page) for page in pages)
-        if 'anulacao' in label or 'revogacao' in label:
+        voided = bool(_VOIDED_ANNEX.search(text))
+        if voided:
+            current = []
+            original_changed = True
+        elif 'anulacao' in label or 'revogacao' in label:
             explicitly_preserved = _DRAW_ONLY.search(text) and _PRESERVED_ORIGINAL.search(text)
             current = original if explicitly_preserved and not original_changed else []
         elif city := replacement_city(text, abbreviation):
             current = [city]
             original_changed |= current != original
-        elif _REPLACE.search(text[:25000]):
+        elif _replacement_clause(text):
             current = original_cities(pages, abbreviation, replacement=True)
             original_changed |= current != original
         elif 'quadro geral de vagas consolidado' in label:
@@ -144,7 +165,11 @@ def amended_names(original, documents, abbreviation):
         elif not preserves_location(text):
             current = []
             original_changed |= bool(_LOCATION_ACTION.search(text) or _LOCATION_SUBJECT.search(text)
-                                     or _REPLACE.search(text))
+                                     or _replacement_clause(text))
+        else:
+            continue
+        if audit is not None:
+            audit.append({'publication':label, 'city_count':len(current), 'voided':voided})
     return current
 
 
