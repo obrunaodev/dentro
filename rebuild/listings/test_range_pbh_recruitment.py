@@ -112,6 +112,38 @@ class TestPBHRecruitment(unittest.TestCase):
             self.assertEqual(result['archive_coverage'], [])
             self.assertEqual([gap['reason'] for gap in result['gaps']], ['pbh_member_recruitment_department_unqualified'])
 
+    def test_registry_channel_follows_city_navigation_and_rejects_changed_filter(self):
+        home = HOME + 'saude'
+        member = Response(home, b'<a href="/">Portal</a>', 200, {})
+        form = index(departments=(('All', 'Todos'), ('970', 'Saúde')))
+        pages = {HOME: f'<a href="{ARCHIVE}">Oportunidades</a>', ARCHIVE: form}
+        calls = []
+
+        def fetch(url, *, parent):
+            calls.append((url, parent))
+            if url in pages:
+                raw = pages[url]
+            else:
+                values = parse_qs(urlsplit(url).query)
+                self.assertEqual(values['filtro_orgao'], ['970'])
+                raw = index(values['field_modalidade_value'][0], start='2026-11-02', end='2026-11-08',
+                            departments=(('All', 'Todos'), ('970', 'Saúde')), issuer='970')
+            return Response(url, raw.encode(), 200, {})
+
+        result = {'archive_coverage': [], 'gaps': [], 'publications': []}
+        scan_pbh_member_recruitment(member, home, 'Saúde', WINDOW, fetch, result,
+                                    channel={'value': '851', 'label': 'Saúde'})
+        self.assertEqual(calls, [(HOME, home), (ARCHIVE, HOME)])
+        self.assertEqual(result['archive_coverage'], [])
+        self.assertEqual(result['gaps'][0]['reason'], 'pbh_member_recruitment_registry_mapping_changed')
+        result = {'archive_coverage': [], 'gaps': [], 'publications': []}
+        scan_pbh_member_recruitment(member, home, 'Saúde', WINDOW, fetch, result,
+                                    channel={'value': '970', 'label': 'Saúde'})
+        coverage, = result['archive_coverage']
+        self.assertEqual(coverage['status'], 'checked')
+        self.assertEqual([item['rows'] for item in coverage['queries']], [0, 0])
+        self.assertEqual(result['gaps'], [])
+
     def setUp(self):
         self.bodies = {node: f'<a href="{child}">Navegação</a>'
                        for node, child in zip((HOME, *NAVIGATION), NAVIGATION)}

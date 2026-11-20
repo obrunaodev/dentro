@@ -38,7 +38,7 @@ def _retained_roster(coverage, requests, rule, bodies):
     return members
 
 
-def _member_task(member, root, coverage, receipt, rule):
+def _member_task(member, root, coverage, receipt, rule, channel=None):
     url = canonical_url(member['url'])
     member_id = 'member-' + digest(canonical([root['id'], member['url']]))
     representative = {**root, 'id': member_id, 'kind': 'institution_portal'}
@@ -46,6 +46,8 @@ def _member_task(member, root, coverage, receipt, rule):
               'directory_receipt': receipt, 'member_url': member['url'], 'member_name': member['name']}
     profile = {'adapter': 'portal', 'protocol': 'member-archive-discovery', 'hosts': sorted(host_aliases(url)),
                'member_source': source, 'member_discovery': rule}
+    if channel is not None:
+        profile['shared_member_channel'] = channel
     return representative, url, profile
 
 
@@ -69,7 +71,17 @@ def member_tasks(connection, roots, roster_run, window, bodies):
         if coverage is None or result['window'] != bounds or result['root'] != root:
             raise ValueError('Directory checkpoint scope or membership evidence differs')
         members = _retained_roster(coverage, result['requests'], profile['directory'], bodies)
-        tasks.extend(_member_task(member, root, coverage, receipt, profile['member_discovery']) for member in members)
+        routes = {}
+        if any(reader.get('protocol') == 'pbh-recruitment' for reader in profile.get('supplements', ())):
+            from rebuild.listings.member_channels import refresh
+
+            # Do not restore publisher mappings from an earlier attempt when the current capture failed.
+            current = saved[3]
+            if current.get('directory_coverage') is None:
+                current = {**current, 'directory_coverage': coverage, 'requests': []}
+            routes = refresh(connection, roster_run, root['id'], window[0], saved, current, members, bodies)['routes']
+        tasks.extend(_member_task(member, root, coverage, receipt, profile['member_discovery'], routes.get(member['url']))
+                     for member in members)
     if not 1 <= len(tasks) <= 366 or len({root['id'] for root, _, _ in tasks}) != len(tasks):
         raise ValueError('Process a bounded unique directory group')
     return tasks

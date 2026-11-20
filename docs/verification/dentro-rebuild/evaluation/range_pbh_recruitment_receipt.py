@@ -220,10 +220,15 @@ def _fold(value):
 
 def _member_department(home, scope, name, coverage, receipts, bodies):
     root = _Markup(bodies.read(receipts[home][1]))
-    _require(any(_linked_url(root.attr(node, 'href'), home) == INDEX
-                 and _fold(root.text(node)) == 'oportunidades de trabalho' for node in root.find('a')),
-             'PBH member has no official recruitment archive link')
-    baseline = _markup(INDEX, home, receipts, bodies, sha=coverage['sha256'])
+    direct = any(_linked_url(root.attr(node, 'href'), home) == INDEX
+                 and _fold(root.text(node)) == 'oportunidades de trabalho' for node in root.find('a'))
+    if not direct:
+        _require(any(_linked_url(root.attr(node, 'href'), home) == HOME for node in root.find('a')),
+                 'PBH member has no official municipal root link')
+        municipality = _markup(HOME, home, receipts, bodies)
+        _require(any(_linked_url(municipality.attr(node, 'href'), HOME) == INDEX for node in municipality.find('a')),
+                 'PBH municipal root has no official recruitment archive link')
+    baseline = _markup(INDEX, home if direct else HOME, receipts, bodies, sha=coverage['sha256'])
     view, = _classed(baseline, 'view-display-id-page_8')
     department, = [node for node in baseline.find('select', inside=view) if baseline.attr(node, 'name') == ISSUER]
     slug = urlsplit(scope).path.strip('/')

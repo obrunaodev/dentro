@@ -294,7 +294,8 @@ def scan_member(seed, window, fetch, profile):
     if pbh:
         from rebuild.listings.range_member_pbh import scan_pbh_member_recruitment
 
-        scan_pbh_member_recruitment(home, scope, member_source['member_name'], window, fetch, result)
+        scan_pbh_member_recruitment(home, scope, member_source['member_name'], window, fetch, result,
+                                    channel=profile.get('shared_member_channel'))
     if rule.get('trf4_administrative_editions'):
         from rebuild.listings.range_trf4_journal import scan_trf4_editions
 

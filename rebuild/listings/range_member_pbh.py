@@ -7,7 +7,7 @@ from rebuild.institutions.source import digest
 from rebuild.listings.range_archive import _url, read_archive_html
 from rebuild.listings.range_http import SourceFailure
 from rebuild.listings.range_pbh_recruitment import (
-    ARCHIVE, HOME, MODALITIES, ORGAN, _children, _detail_date, _get, _index, _query, _text,
+    ARCHIVE, HOME, MODALITIES, ORGAN, _children, _detail_date, _get, _index, _nav_target, _query, _text,
 )
 
 
@@ -27,17 +27,28 @@ def _archive_linked(home):
     return False
 
 
-def _option(baseline, scope, name):
+def department_options(baseline):
+    """Read the official filter inventory without assigning it to directory members."""
     _index(baseline, 'All')
     reader = read_archive_html(baseline)
-    slug = urlsplit(scope).path.strip('/')
-    labels = {normalized(name).removeprefix('secretaria municipal de '), normalized(name), slug.replace('-', ' ')}
-    controls = _children(reader, f'select[name={ORGAN}]')
+    view, = _children(reader, 'div.view-display-id-page_8')
+    controls = _children(reader, f'select[name={ORGAN}]', view)
     if len(controls) != 1:
         raise SourceFailure('pbh_member_recruitment_department_filter_unverified')
-    found = [(node['attrs']['value'], _text(node)) for node in _children(reader, 'option[value]', controls[0])
-             if normalized(_text(node)) in labels]
-    if len(found) != 1 or re.fullmatch(r'[1-9][0-9]{0,9}', found[0][0]) is None:
+    options = [(node['attrs']['value'], _text(node)) for node in _children(reader, 'option[value]', controls[0])]
+    identifiers = [key for key, _ in options if key != 'All']
+    if (not 1 <= len(identifiers) <= 2000 or len(set(identifiers)) != len(identifiers)
+            or any(not re.fullmatch(r'[1-9][0-9]{0,9}', key) for key in identifiers)):
+        raise SourceFailure('pbh_member_recruitment_department_filter_unverified')
+    return [(key, label) for key, label in options if key != 'All']
+
+
+def match_department(options, scope, name):
+    """Return an exact, unique publisher option for the institution label or slug."""
+    slug = urlsplit(scope).path.strip('/')
+    labels = {normalized(name).removeprefix('secretaria municipal de '), normalized(name), slug.replace('-', ' ')}
+    found = [(key, label) for key, label in options if normalized(label) in labels]
+    if len(found) != 1:
         raise SourceFailure('pbh_member_recruitment_department_unqualified')
     return found[0]
 
@@ -64,15 +75,21 @@ def _inspect_mode(fetch, mode, issuer, slug, window, coverage, result):
                                        'title': title[:500], 'date': day, 'date_origin': DATE_ORIGIN, 'modality': mode})
 
 
-def scan_pbh_member_recruitment(home, scope, name, window, fetch, result):
+def scan_pbh_member_recruitment(home, scope, name, window, fetch, result, *, channel=None):
     """Follow the member's own archive link and require an exact publisher department match."""
     if not scope.startswith(HOME):
         return
     try:
-        if not _archive_linked(home):
+        if _archive_linked(home):
+            baseline = _get(fetch, ARCHIVE, home.url)
+        elif channel is not None:
+            municipality = _get(fetch, _nav_target(home, HOME), home.url)
+            baseline = _get(fetch, _nav_target(municipality, ARCHIVE), municipality.url)
+        else:
             return
-        baseline = _get(fetch, ARCHIVE, home.url)
-        issuer, label = _option(baseline, scope, name)
+        issuer, label = match_department(department_options(baseline), scope, name)
+        if channel is not None and (issuer != channel['value'] or normalized(label) != normalized(channel['label'])):
+            raise SourceFailure('pbh_member_recruitment_registry_mapping_changed')
     except (ValueError, OSError) as error:
         result['gaps'].append({'kind': KIND, 'reason': str(error)[:240], 'url': ARCHIVE})
         return
