@@ -70,10 +70,13 @@ def replacement_city(text, abbreviation):
 
 def preserves_location(text):
     """Allow bounded deadline-only notices and hold unread or operative workplace changes."""
-    if (_PRESERVED_TABLE.search(text) and not _replacement_clause(text)
-            and not _LOCATION_ACTION.search(text) and not _LOCATION_SUBJECT.search(text)):
+    lines = [normalized(line) for line in text.splitlines()]
+    flat = ' '.join(lines)
+    if (_PRESERVED_TABLE.search(flat) and not _replacement_clause(flat)
+            and not _LOCATION_ACTION.search(flat) and not _LOCATION_SUBJECT.search(flat)):
         return True
-    clauses = re.split(r'\b[ivxlcdm]+\s*[–—-]\s+', text)
+    # A Roman numeral inside a table caption or area name cannot open an operative clause.
+    clauses = [' '.join(part.split()) for part in re.split(r'(?m)^[ivxlcdm]+ *[–—-] *', '\n'.join(lines))]
     for clause in clauses[1:]:
         if not _WORKPLACE.search(clause):
             continue
@@ -208,7 +211,7 @@ def amended_names(original, documents, abbreviation, *, audit=None, original_row
         elif 'quadro geral de vagas consolidado' in label:
             current, rows = _consolidated_workplaces(pages, abbreviation)
             original_changed |= bool(current and current != original)
-        elif not preserves_location(text):
+        elif not preserves_location('\n'.join(pages)):
             current = []
             rows = {}
             original_changed |= bool(_LOCATION_ACTION.search(text) or _LOCATION_SUBJECT.search(text)

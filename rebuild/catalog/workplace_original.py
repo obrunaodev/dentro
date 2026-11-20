@@ -28,19 +28,43 @@ def _row_location(lines, index, abbreviation, *, floor=0):
     if total is None or total.start(1) < 4 or int(total[1]) == 0:
         return None
     end = start + total.start(1) - 1
-    cells = [row[start:end].strip() for row in lines[max(floor,index-1):index+2]]
-    value = normalized(' '.join(cells))
+    return _city_cell(lines,start,end,index,floor,abbreviation,int(total[1]))
+
+
+def _city_cell(lines, start, end, index, floor, abbreviation, quantity):
+    value = normalized(' '.join(row[start:end].strip() for row in lines[max(floor,index-1):index+2]))
     city = re.fullmatch(r"([a-z][a-z '-]{1,79}?)\s*/\s*([a-z])\s*([a-z])", value)
     if city is None or city[2]+city[3] != abbreviation.casefold() or ' ou ' in city[1]:
         return None
-    return city[1].strip(), int(total[1])
+    return city[1].strip(), quantity
+
+
+def _header_location(lines, header):
+    location = re.search(r'\blocal de\b',lines[header],re.I)
+    if location is None:
+        return None
+    nearby = lines[max(0,header-2):header+4]
+    left = [m.end() for line in nearby if (m:=re.search(r'\bcarga\b',line,re.I)) and m.end()<location.start()]
+    right = [m.start() for line in nearby if (m:=re.search(r'\btotal\b',line,re.I)) and m.start()>location.end()]
+    return (max(left)+1,min(right)-1) if left and right else None
+
+
+def _anchored_location(lines, index, abbreviation, bounds, floor):
+    native = _row_location(lines,index,abbreviation,floor=floor)
+    if native is not None or bounds is None:
+        return native
+    start, end = bounds
+    quantity = re.match(r'\s*(\d{1,3})(?=\s|$)',lines[index][end:end+10])
+    if quantity is None or int(quantity[1]) < 1:
+        return None
+    return _city_cell(lines,start,end,index,floor,abbreviation,int(quantity[1]))
 
 
 def vacancy_rows(pages, abbreviation, *, replacement=False, partial=False):
     """Read code, city and quantity from a complete or explicitly partial vacancy annex."""
     lines = [line for page in pages for line in page.splitlines()]
-    title = _PARTIAL_ANNEX if partial else _REPLACEMENT_ANNEX if replacement else _ANNEX
-    marks = [i for i, line in enumerate(lines) if title.fullmatch(normalized(line))]
+    titles = (_PARTIAL_ANNEX,) if partial else (_REPLACEMENT_ANNEX, _ANNEX) if replacement else (_ANNEX,)
+    marks = [i for i, line in enumerate(lines) if any(title.fullmatch(normalized(line)) for title in titles)]
     if len(marks) != 1:
         return {}
     body = lines[marks[0]+1:marks[0]+401]
@@ -53,7 +77,8 @@ def vacancy_rows(pages, abbreviation, *, replacement=False, partial=False):
     if total is None:
         return {}
     end, footer = total
-    rows = [(int(match[1]), _row_location(body,i,abbreviation,floor=header+1)) for i in range(header+1,end)
+    bounds = _header_location(body,header)
+    rows = [(int(match[1]), _anchored_location(body,i,abbreviation,bounds,header+1)) for i in range(header+1,end)
             if (match:=_ROW.match(body[i]))]
     codes = [code for code,_ in rows]
     if (not rows or len(set(codes)) != len(codes) or not partial and codes != list(range(1,len(rows)+1))

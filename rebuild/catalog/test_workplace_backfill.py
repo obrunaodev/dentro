@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 from rebuild.catalog.workplace_amendments import (
     amended_names, consolidated_cities, merge_vacancy_rows, preserves_location, replacement_city,
 )
-from rebuild.catalog.workplace_original import original_cities, summary_cities
+from rebuild.catalog.workplace_original import original_cities, summary_cities, vacancy_rows
 from rebuild.catalog.workplace_backfill import _evidence, annex_cities, campus_city
 from rebuild.institutions.source import digest
 
@@ -64,6 +64,13 @@ class AnnexCityTests(TestCase):
 
 
 class AmendmentCityTests(TestCase):
+    def test_roman_numerals_in_annex_and_subject_are_not_operative_boundaries(self):
+        notice = ('V – No Anexo I – Quadro Geral de Vagas, exclusivamente na coluna “Grande Área/Área de '
+                  'Conhecimento”, ficam especificadas denominações da área Engenharias I – Estruturas.\n'
+                  'Permanecem inalterados, para esses códigos, a carga horária, o local de atuação e o quantitativo.\n'
+                  'VI – No Anexo II, ficam atualizados os temas das provas.')
+        self.assertTrue(preserves_location(notice))
+        self.assertFalse(preserves_location(notice+'\nVII – A lotação passa a ser em outra localidade.'))
     def test_explicit_restoration_recovers_last_verified_version_only(self):
         revised = ('i – fica republicado integralmente o quadro geral de vagas. '
                    'anexo a: local de atuacao: sabara/mg.')
@@ -190,6 +197,18 @@ class AmendmentCityTests(TestCase):
 
 
 class OriginalCityTests(TestCase):
+    def test_numeric_hours_use_the_printed_location_and_total_columns(self):
+        header = 'Código      Formação                Carga       Local de       Total de'
+        left, right = header.index('Local'), header.index('Total')
+        row = ' 02         Docente'.ljust(header.index('Carga'))+'40'
+        content = ['ANEXO I – QUADRO GERAL DE VAGAS',header,
+                   ' '*left+'Januária/',
+                   row.ljust(right+1)+'2      0      0      2',
+                   ' '*left+'MG',
+                   'Total  2  0  0  2']
+        self.assertEqual(vacancy_rows(['\n'.join(content)], 'MG', partial=True), {})
+        content[0] = 'SUBSTITUIÇÃO PARCIAL DO ANEXO I – QUADRO GERAL DE VAGAS'
+        self.assertEqual(vacancy_rows(['\n'.join(content)], 'MG', partial=True), {2:('januaria',2)})
     def test_compact_summary_must_agree_with_original_annex_and_cover_every_code(self):
         original = 'ANEXO I – QUADRO GERAL DE VAGAS\n01  Docente\n02  Docente\nTotal  3  0  0  3\nANEXO II – PROVAS'
         summary = 'Código Nível Local Vagas\n1 Mestre Sabará 2\n2 Doutor Congonhas/MG 1\nTotal 3'
