@@ -1,0 +1,109 @@
+"""Recheck retained event rows before associating notice PDFs with a reviewed opening."""
+
+from datetime import date
+import json
+import re
+
+from rebuild.blind.handoff import _StaticHandoffHTML
+from rebuild.blind.handoff_pdf_limits import HTML_BYTES
+from rebuild.blind.handoff_parent_lead import opening_referral
+from rebuild.blind.handoff_trust import canonical_url, edge_allowed, validate_policy
+from rebuild.evidence.spool import MAX_REVIEWED_PDF_BYTES
+from rebuild.institutions.source import digest
+from rebuild.listings.range_handoff import _body
+from .notice_parent import resolve_reviewed_parent
+
+
+def _listing_rows(raw, listing_url, policy):
+    rows = _StaticHandoffHTML(raw.decode('utf-8')).rows(listing_url)
+    attached, opening = set(), []
+    for row in rows:
+        if row['chrome'] or row['next'] or not row['date'] or row['ambiguous_date'] or row['date_error']:
+            continue
+        try:
+            source = canonical_url(row['href'], listing_url)
+            target = edge_allowed(policy, listing_url, source)
+            parent = opening_referral(row, listing_url, policy)
+        except ValueError:
+            continue
+        if parent is not None and parent not in opening:
+            opening.append(parent)
+        if target['kind'] != 'restricted':
+            attached.add((source, row['row'], row['date']))
+    return opening, attached
+
+
+def _pdf(blobs, attachment):
+    checksum = attachment.get('sha256')
+    if not isinstance(checksum, str) or not re.fullmatch('[a-f0-9]{64}', checksum):
+        raise ValueError('Retained notice SHA-256 required')
+    raw = _body(blobs, checksum, MAX_REVIEWED_PDF_BYTES)
+    if not raw.startswith(b'%PDF-') or b'%%EOF' not in raw[-1024:]:
+        raise ValueError('Retained notice PDF is incomplete')
+    return checksum
+
+
+def _edition(parent):
+    identity = parent.get('opening_identity')
+    if identity is not None:
+        value, fallback_year = identity['identifier'], identity['signed_on'][:4]
+    else:
+        value, fallback_year = parent['opening_identifier'], None
+    match = re.fullmatch(r'0*([1-9][0-9]{0,5})(?:/(20[0-9]{2}))?', value)
+    if match and (year := match[2] or fallback_year):
+        return f'{match[1]}/{year}'
+    return None
+
+
+def verify_handoff_links(connection, blobs, policy, referral, opening_pdf, candidates):
+    """Resolve exact same-listing acquired notices without publishing a lifecycle update."""
+    listing = referral['listing_url']
+    opening, rows = _listing_rows(_body(blobs, referral['listing_sha256'], HTML_BYTES), listing, policy)
+    pointer = {key: value for key, value in referral.items() if key not in ('listing_url', 'listing_sha256')}
+    if opening != [pointer]:
+        return {'status':'held', 'reason':'opening_referral_unverified'}
+    parent = resolve_reviewed_parent(connection, referral['url'], digest(opening_pdf))
+    if parent['status'] != 'resolved':
+        return parent
+    declared = referral['declared_identifier']
+    if declared is not None and declared != _edition(parent):
+        return {'status':'held', 'reason':'opening_identifier_mismatch'}
+    linked = {}
+    for item in candidates:
+        source, day = item['official_url'], item['publication_date']
+        if date.fromisoformat(day) < date.fromisoformat(referral['published_on']) or source == referral['url']:
+            continue
+        origins = [origin for origin in item['listing_origins']
+                   if origin['listing_url'] == listing and origin['listing_sha256'] == referral['listing_sha256']
+                   and (source, origin['listing_row'], day) in rows and source == origin['official_url']]
+        attachments = [file for file in item['attachments'] if file['status'] == 'acquired' and file['url'] == source]
+        if origins and len(attachments) == 1:
+            checksum = _pdf(blobs, attachments[0])
+            value = {'source_url':source, 'published_on':day, 'sha256':checksum}
+            if linked.setdefault(item['publication_id'], value) != value:
+                return {'status':'held', 'reason':'conflicting_notice_identity'}
+    return {**parent, 'verified_notice_links':list(linked.values())}
+
+
+def _read_artifact(path, maximum):
+    with path.open('rb') as stream:
+        raw = stream.read(maximum + 1)
+    if len(raw) > maximum:
+        raise ValueError('Retained handoff artifact exceeds its byte boundary')
+    return raw
+
+
+def verify_retained_handoff(connection, handoff, policy_path, opening_url, opening_pdf):
+    """Read the exact opening and notice bodies in an isolated handoff artifact."""
+    report = json.loads(_read_artifact(handoff/'handoff.json', 8 * 1024 * 1024))
+    policy = json.loads(_read_artifact(policy_path, 256 * 1024))
+    policy = policy.get('policy', policy)
+    validate_policy(policy)
+    distinct = {json.dumps(ref, sort_keys=True) for branch in report['reports']
+                for ref in branch.get('parent_opening_referrals', ()) if ref['url'] == opening_url}
+    if len(distinct) != 1:
+        return {'status':'held', 'reason':'opening_referral_unavailable_or_ambiguous'}
+    ref = json.loads(distinct.pop())
+    rows = _read_artifact(handoff/'candidates.jsonl', 8 * 1024 * 1024).splitlines()
+    return verify_handoff_links(connection, (handoff/'blobs').resolve(), policy, ref, opening_pdf,
+                                [json.loads(line) for line in rows if line])
