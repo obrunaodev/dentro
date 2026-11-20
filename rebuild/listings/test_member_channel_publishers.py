@@ -18,7 +18,7 @@ from rebuild.listings.pilot_schedule import PROFILES, ROOTS
 from rebuild.listings.range_http import Response
 from rebuild.listings.range_member_channels import scheduled_mg_routes
 from rebuild.listings.range_store import commit
-from rebuild.listings.range_trf6_notices import HOME, NOTICES, PUBLICATIONS, scan_trf6_notices
+from rebuild.listings.range_trf6_notices import HOME, LEGACY_NOTICES, NOTICES, PUBLICATIONS, scan_trf6_notices
 from rebuild.listings.runner import connect
 from rebuild.listings.test_daily_local_openings import DAY, mg_fixture, receipt
 
@@ -67,6 +67,8 @@ class PublisherEvidenceTests(TestCase):
             NOTICES: ('<figure class="wp-block-table"><table><tr><td>Data da Publicação</td><td>Ato</td></tr>'
                       f'<tr><td>21/03/2025</td><td><a href="{library}105">Ato datado</a></td></tr>'
                       f'<tr><td></td><td><a href="{library}106">Ato sem data</a></td></tr></table></figure>'),
+            LEGACY_NOTICES: ('<table><tr><td>Data da Publicação</td><td>Ato</td></tr>'
+                             f'<tr><td>19/03/2025</td><td><a href="{library}107">Outro ato</a></td></tr></table>'),
         }
         payload = {'root_url': TRF6_PROFILE, 'requests': [], 'archive_coverage': [], 'publications': [], 'gaps': []}
         day = date.fromisoformat(DAY)
@@ -97,8 +99,16 @@ class PublisherEvidenceTests(TestCase):
         forged['archive_coverage'][0]['status'] = 'qualified'
         self.assertEqual(snapshot(forged)['state'], 'unavailable')
         forged = deepcopy(payload)
-        forged['requests'][-1]['parent'] = HOME
+        notice_request, = (row for row in forged['requests'] if row['url'] == NOTICES)
+        notice_request['parent'] = HOME
         self.assertEqual(snapshot(forged)['state'], 'unavailable')
+
+        payload = {**payload, 'requests': payload['requests'][:2], 'archive_coverage': [], 'publications': [], 'gaps': []}
+        scan_trf6_notices(Response(HOME, markup[HOME].encode(), 200, {}), (day, day), read, payload,
+                          inventory_version=1)
+        previous = snapshot(payload)
+        self.assertEqual(previous['state'], 'verified')
+        self.assertNotIn('inventory_version', previous['evidence']['index'])
 
 
 @skipUnless(os.environ.get('DATABASE_DSN'), 'isolated PostgreSQL candidate required')

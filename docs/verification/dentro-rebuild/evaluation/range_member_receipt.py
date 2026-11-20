@@ -13,6 +13,7 @@ from range_receipt import (Bodies, REDIRECTS, TRF4_MONTH_FORM, canonical, decode
                            read_lines, request_evidence, require)
 from range_member_gazette_receipt import DPMG, TCESP, verify_member_gazette
 from range_pbh_recruitment_receipt import verify_pbh_member
+from range_trf6_receipt import verify_trf6
 
 COLLECTION = re.compile(r'(?:\d{1,2}(?:\.\d{1,2})*(?:[.)-]?\s+|-\s*))?(?:todos os |portal de )?'
                         r'(?:concursos?(?: publicos?)?(?: e (?:selecoes|editais|estagios|processos seletivos))?|'
@@ -489,48 +490,6 @@ def _verify_trf4(row, coverages, receipts, bodies, window):
                     and pages[lead['page'] - 1].strip(), 'TRF4 page lead has no corresponding native page')
 
 
-def _verify_trf6(row, home, index, receipts, bodies, window):
-    charter = home + 'carta-de-servicos-trf6/'
-    hub = home + 'institucional/publicacoes/'
-    listing = hub + 'editais/'
-    kind = 'trf6_administrative_notice_index'
-    require(index['url'] == listing and index['kind'] == kind and listing in receipts
-            and receipts[listing] == (hub, index['sha256']) and hub in receipts and receipts[hub][0] == charter
-            and charter in receipts and receipts[charter][0] == home and not row['editions'],
-            'TRF6 notice index has no official publication navigation')
-    for predecessor, child in ((home, charter), (charter, hub), (hub, listing)):
-        html = MemberHTML(bodies.read(receipts[predecessor][1]))
-        require(any(_link(html, anchor, predecessor) == child for anchor in html.select('a[href]')),
-                'TRF6 notice page is missing an official link')
-    html = MemberHTML(bodies.read(index['sha256']))
-    tables = [html.select('tr', figure) for figure in html.select('figure.wp-block-table')]
-    matches = [rows for rows in tables if rows and [html.text(cell) for cell in html.select('td', rows[0])]
-               == ['Data da Publicação', 'Ato']]
-    require(len(matches) == 1, 'TRF6 notice table is absent or ambiguous')
-    dates, leads, invalid = [], {}, 0
-    for item in matches[0][1:]:
-        try:
-            stamp, text = html.select('td', item)
-            day = datetime.strptime(html.text(stamp), '%d/%m/%Y').date().isoformat()
-            anchors = html.select('a[href]', text)
-            url, = {_link(html, anchor, listing) for anchor in anchors}
-            require(url and re.fullmatch(r'https://(?:portal|sistemas|www)[.]trf1[.]jus[.]br/dspace/handle/123/[1-9][0-9]{0,10}', url),
-                    'Unverified TRF6 notice document')
-            title = ' '.join(html.text(anchor) for anchor in anchors)[:500]
-            require(title, 'TRF6 notice is missing its title')
-        except ValueError:
-            invalid += 1
-            continue
-        dates.append(day)
-        if window[0] <= day <= window[1]:
-            leads[url, day] = {'kind': 'institution_archive_lead', 'url': url, 'listing_url': listing, 'date': day,
-                               'title': title, 'date_origin': kind}
-    require(dates and index['date_bounds'] == [min(dates), max(dates)] and index['rows'] == len(dates)
-            and index['unqualified_rows'] == invalid, 'TRF6 dated inventory differs from the official body')
-    require([lead for lead in row['publications'] if lead.get('date_origin') == kind] == list(leads.values()),
-            'TRF6 notice leads differ from the exact official rows')
-
-
 def _verify_member(row, enrolled, window, rule, bodies):
     source = row.get('member_source')
     require(source == enrolled and tuple(row['window']) == window and row['day'] == window[0],
@@ -554,7 +513,7 @@ def _verify_member(row, enrolled, window, rule, bodies):
         if rule.get('trf4_administrative_editions') and home == 'https://www.trf4.jus.br/trf4/controlador.php?acao=principal':
             _verify_trf4(row, coverage[1:], receipts, bodies, window)
         elif rule.get('trf6_administrative_notices') and home == 'https://portal.trf6.jus.br/' and len(coverage) == 2:
-            _verify_trf6(row, home, coverage[1], receipts, bodies, window)
+            verify_trf6(row, home, coverage[1], receipts, bodies, window, MemberHTML, _link)
         elif home in (DPMG, TCESP) and len(coverage) == 2:
             verify_member_gazette(row, home, window, coverage[1], receipts, bodies, MemberHTML)
         elif (source['directory_root'] == 'bh-executive' and len(coverage) == 2

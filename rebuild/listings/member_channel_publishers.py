@@ -88,19 +88,32 @@ def mg_route_snapshot(members, roster_evidence, publication_payload, bodies):
 
 
 def _trf6_replay(profile, payload, bodies, window):
-    def retained(url, *, parent=None):
-        row, raw = daily_local_openings._request(payload, bodies, url, parent=parent, limit=3 * MIB)
+    def retained(url, *, parent=None, limit=3 * MIB, timeout=None):
+        statuses = {row['status'] for row in payload['requests'] if row['url'] == url and row['parent'] == parent
+                    and row['method'] == 'GET' and row['status'] is not None}
+        if len(statuses) > 1:
+            raise SourceFailure('trf6_member_route_conflicting_http_receipts')
+        if statuses:
+            status, = statuses
+            if 400 <= status <= 599:
+                return Response(url, b'', status, {})
+        row, raw = daily_local_openings._request(payload, bodies, url, parent=parent, limit=limit)
         return Response(url, raw, 200, row.get('replay_headers', {}))
 
     directory_profile = retained(TRF6_PROFILE)
     if _listed_homepage(directory_profile, profile['member_discovery']) != HOME:
         raise SourceFailure('trf6_member_route_homepage_unverified')
     home = retained(HOME, parent=TRF6_PROFILE)
-    replay = {'archive_coverage': [], 'publications': [], 'gaps': []}
-    scan_trf6_notices(home, window, retained, replay)
     original = [item for item in payload.get('archive_coverage', ()) if item['kind'] == KIND]
     rows = [item for item in payload['publications'] if item.get('date_origin') == KIND]
-    if len(original) != 1 or original != replay['archive_coverage'] or rows != replay['publications']:
+    if len(original) != 1:
+        raise SourceFailure('trf6_member_route_listing_replay_unverified')
+    version = original[0].get('inventory_version', 1)
+    if type(version) is not int or version not in (1, 2):
+        raise SourceFailure('trf6_notice_inventory_version_unverified')
+    replay = {'archive_coverage': [], 'publications': [], 'gaps': []}
+    scan_trf6_notices(home, window, retained, replay, inventory_version=version)
+    if original != replay['archive_coverage'] or rows != replay['publications']:
         raise SourceFailure('trf6_member_route_listing_replay_unverified')
     return original[0], rows
 
