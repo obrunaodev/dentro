@@ -15,8 +15,7 @@ const stages = {
   finalized: 'Homologado',
   verification_pending: 'Etapa a confirmar',
 };
-const pendingLabels = {career: 'cargo ou especialidade', territory: 'localidade', scope: 'esfera ou poder',
-  lotation: 'cidade de lotação'};
+const pendingLabels = {career: 'cargo ou especialidade', territory: 'localidade', scope: 'esfera ou poder'};
 const itLabels = {eligible: 'Cargo de TI confirmado', ineligible: 'Sem cargo de TI no edital', unresolved: 'Cargo de TI a confirmar'};
 const actKinds: Record<string, string> = {
   portaria: 'Portaria', resolucao: 'Resolução', resolucao_administrativa: 'Resolução administrativa',
@@ -27,6 +26,7 @@ const actKinds: Record<string, string> = {
 type Act = {act_id: string; kind: string; identifier: string; stage: keyof typeof stages | null; published_on: string; source_url: string};
 type Contest = {
   contest_id: string; institution: string; lifecycle: keyof typeof stages; acts: Act[];
+  lotation_match?: 'confirmed' | 'unresolved' | null;
   role_homologation?: {verified: number; total: number; complete: boolean} | null;
   authorization_members?: {authorization: {issuer_id: string; identifier: string; signed_on: string};
     beneficiary: {name: string} | null; lifecycle: keyof typeof stages | null;
@@ -38,7 +38,7 @@ type Contest = {
     roles?: {title: string; vacancies: number}[]; scope_source_url?: string;
   } | null;
   availability: {observed_on: string; source_url: string} | null;
-  selection_eligible: false; match: 'confirmed' | 'unresolved'; pending: (keyof typeof pendingLabels)[]; offering_id: string | null;
+  selection_eligible: false; match: 'confirmed' | 'unresolved'; pending: (keyof typeof pendingLabels | 'lotation')[]; offering_id: string | null;
 };
 type Page = {items: Contest[]; next_cursor: string | null; scope: 'pilot' | 'personal'};
 export type ScopeEntry = {label: string; value: string; powers?: string[]};
@@ -71,7 +71,12 @@ function ContestCard({contest}: {contest: Contest}) {
         Em andamento · verificado em <time dateTime={contest.availability.observed_on}>{formatDay(contest.availability.observed_on)}</time>
         {' · '}<a href={contest.availability.source_url}>Fonte do status</a>
       </p>}
-      {contest.pending.length > 0 && <p className="pending-text">A confirmar: {contest.pending.map(field => pendingLabels[field]).join(', ')}</p>}
+      {contest.lotation_match && <p className="pending-text">
+        {contest.lotation_match === 'confirmed' ? 'Cidade de lotação confirmada' : 'Cidade de lotação a confirmar'}
+      </p>}
+      {contest.pending.some(field => field !== 'lotation') && <p className="pending-text">
+        A confirmar: {contest.pending.flatMap(field => field === 'lotation' ? [] : [pendingLabels[field]]).join(', ')}
+      </p>}
       {!!contest.history_it?.length && <section className="contest-history-it" aria-label="TI em concursos anteriores">
         <h4>TI em concursos anteriores</h4>
         <ul>{contest.history_it.map(({role_title, exam_year, source_url}) =>

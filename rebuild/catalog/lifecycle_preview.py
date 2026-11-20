@@ -92,6 +92,7 @@ def _present(row, preferences, territories, *, all_areas, cities=()):
     match, pending = preference_match(payload, preferences, territories=territories, all_areas=all_areas)
     if match == 'excluded':
         return None
+    location = None
     if cities:
         location = lotation_match(payload, cities, career_filtered=not all_areas and bool(preferences['careers']))
         if location == 'excluded':
@@ -115,7 +116,8 @@ def _present(row, preferences, territories, *, all_areas, cities=()):
     members = [member | {'evidence':findings.get(act_key(member['authorization']))} for member in members]
     coverage = next((act['facts']['role_homologation'] for act in payload['acts']
                      if 'role_homologation' in act['facts']), None)
-    return {'role_homologation': coverage, 'contest_id': str(contest), 'revision': revision, 'institution': payload['beneficiary']['name'],
+    return {'role_homologation': coverage, 'lotation_match': location,
+            'contest_id': str(contest), 'revision': revision, 'institution': payload['beneficiary']['name'],
             'lifecycle': payload['lifecycle'], 'authorization_members': members, 'acts': history, 'pending': pending, 'match': match,
             'selection_eligible': False, 'availability': availability,
             'history_it': _historical_it(payload['acts']), 'it_status': payload['it_status'], 'organizer': organizer,
