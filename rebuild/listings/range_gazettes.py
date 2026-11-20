@@ -9,6 +9,7 @@ from urllib.parse import urlencode, urljoin, urlsplit
 
 from rebuild.blind.protocol import caderno_matches
 from rebuild.institutions.source import decode, source_url
+from rebuild.listings.municipal_notice_citation import opening_citation
 from rebuild.listings.protocol import parse as parse_listing
 
 
@@ -346,6 +347,8 @@ def _bh_summary(raw, edition, root_url, api, *, issuer=None):
                        'body_url': f'{api}/edicoes/atos/{identity}/publicado'}
         if issuer_id is not None:
             publication['issuer_id'] = issuer_id
+        if citation := opening_citation(title):
+            publication['opening_citation'] = citation
         publications.append(publication)
     return publications
 
