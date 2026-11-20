@@ -404,22 +404,30 @@ def _read_registrations(result, fetch, archive, roster, closed, terminal, instit
         result['official_act_availability'].append(_availability(act, roster, closed, observed_on))
 
 
-def _read_departments(result, fetch, ongoing, closed, terminal, institution, day, deadline, member_target):
+def _read_departments(result, fetch, ongoing, closed, terminal, institution, day, deadline, member_target, *,
+                      amendment_window, amendment_target):
+    from rebuild.listings.range_department_amendments import read_amendments
     from rebuild.listings.range_department_roster import prove_member, roster_members
 
     members = roster_members(ongoing)
     result['archive_coverage'].append({'kind': 'ongoing_department_roster', 'listed': len(members),
                                        'url': ongoing.url, 'sha256': digest(ongoing.raw)})
+    openings = []
     known = {tuple(act['identity']['identifier'].split('/')) for act in result['official_acts']}
     for name, url in members.items():
         if member_target and url != member_target:
             continue
         try:
-            act = prove_member(fetch, ongoing, name, url, institution, day, deadline, known)
-            if act is None:
+            opening = prove_member(fetch, ongoing, name, url, institution, day, deadline, known,
+                                   qualify_specialty=amendment_target is None)
+            if opening is None:
                 continue
+            act = opening.act
             serial, year = _NUMBER.fullmatch(act['identity']['identifier']).groups()
             if _skip_terminal(result, terminal, closed, serial, year, act['facts']['department']):
+                continue
+            openings.append(opening)
+            if amendment_target is not None:
                 continue
             result['official_acts'].append(act)
             result['official_act_availability'].append(_availability(act, ongoing, closed, day))
@@ -427,6 +435,11 @@ def _read_departments(result, fetch, ongoing, closed, terminal, institution, day
                 result['gaps'].append({'url': url, 'reason': 'ongoing_specialty_attachment_unverified'})
         except (ValueError, OSError, TimeoutError) as error:
             result['gaps'].append({'url': url, 'reason': str(error)[:240]})
+    if amendment_window is not None:
+        result['department_amendments_version'] = 1
+        # Append after the existing openings so their receipt ordinals keep their meaning.
+        for opening in openings:
+            read_amendments(result, fetch, opening, institution, amendment_window, day, deadline, target=amendment_target)
 
 
 def _current_roster(result, fetch, archive, terminal_day, profile):
@@ -445,7 +458,7 @@ def _current_roster(result, fetch, archive, terminal_day, profile):
 
 
 def scan_unimontes(root, window, fetch, profile, deadline, *, member_target=None, registration_only=False,
-                   registration_target=None, anchors=()):
+                   registration_target=None, anchors=(), amendments=True, amendment_target=None):
     """Read university navigation, current registration and terminal status before qualifying bytes."""
     hosts, institution = _scope(root, profile)
     result = {'editions': [], 'publications': [], 'gaps': [], 'official_acts': [],
@@ -470,7 +483,8 @@ def scan_unimontes(root, window, fetch, profile, deadline, *, member_target=None
             day = _observed_on(fetch, ongoing, parent=archive.url)
             if day != observed_on:
                 raise SourceFailure('ongoing_roster_day_changed')
-            _read_departments(result, fetch, ongoing, closed, terminal, institution, day, deadline, member_target)
+            _read_departments(result, fetch, ongoing, closed, terminal, institution, day, deadline, member_target,
+                              amendment_window=window if amendments else None, amendment_target=amendment_target)
         except (ValueError, OSError) as error:
             if not any(row['state'] == 'withheld' for row in result['official_act_availability']):
                 raise
@@ -505,7 +519,8 @@ def replay_unimontes(result, directory, *, profiles_path=_PROFILE, availability=
         fetch = _RetainedCourtFetch(result['requests'], directory.resolve(), Path(temporary), profile['hosts'])
         has_departments = any(r.get('kind') == 'ongoing_department_roster' for r in result['archive_coverage'])
         replay = scan_unimontes(result['root_url'], window, fetch, profile, time.monotonic() + 100,
-                                registration_only=not has_departments, anchors=result.get('active_index_prior_anchors', ()))
+                                registration_only=not has_departments, anchors=result.get('active_index_prior_anchors', ()),
+                                amendments=result.get('department_amendments_version') == 1)
     inspected = ('official_acts', 'official_act_availability', 'archive_coverage')
     if any(result[key] != replay[key] for key in inspected):
         raise SourceFailure('dated_roster_replay_observation_mismatch')
@@ -524,6 +539,8 @@ def replay_roster_item(result, directory, ordinal, *, availability=False):
                                     selected_edges_only=True)
         if availability and expected['state'] == 'withheld':
             rows = _replay_withheld(result, profile, fetch)
+        elif not availability and expected['identity']['kind'] == 'retificacao':
+            rows = _replay_amendment(result, profile, fetch, expected)
         else:
             rows = _replay_opening(result, profile, fetch, key, expected['identity'])
         fetch.require_unambiguous_reads()
@@ -541,8 +558,19 @@ def _replay_opening(result, profile, fetch, key, identity):
     target = matches[0]['facts'].get('department_index_url')
     window = tuple(date.fromisoformat(day) for day in result['window'])
     replay = scan_unimontes(result['root_url'], window, fetch, profile, time.monotonic() + 100,
-                            member_target=target, registration_only=target is None, registration_target=number.groups())
+                            member_target=target, registration_only=target is None, registration_target=number.groups(),
+                            amendments=False)
     return replay[key]
+
+
+def _replay_amendment(result, profile, fetch, expected):
+    target = expected['facts'].get('department_index_url')
+    if (result.get('department_amendments_version') != 1 or not isinstance(target, str) or not target):
+        raise SourceFailure('dated_roster_replay_item_ambiguous')
+    window = tuple(date.fromisoformat(day) for day in result['window'])
+    replay = scan_unimontes(result['root_url'], window, fetch, profile, time.monotonic() + 100,
+                            member_target=target, amendment_target=expected['source']['url'])
+    return replay['official_acts']
 
 
 def _replay_withheld(result, profile, fetch):

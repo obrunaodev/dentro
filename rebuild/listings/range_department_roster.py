@@ -1,4 +1,5 @@
 """Resolve current department-directory membership independently from registration dates."""
+from dataclasses import dataclass
 import re
 from urllib.parse import urlsplit
 
@@ -12,7 +13,7 @@ from rebuild.listings.faculty_opening_areas import exam_date_change, opening_are
 from rebuild.listings.faculty_specialties import _POSITIVE, closed_specialties
 from rebuild.listings.range_archive import read_archive_html
 from rebuild.listings.range_court_dspace import _link, _nodes_for, _text
-from rebuild.listings.range_http import MIB, SourceFailure
+from rebuild.listings.range_http import MIB, Response, SourceFailure
 
 _OPENING = re.compile(r'^edital\s+(?:n[º°o.]?\s*)?0*([1-9]\d{0,3})(?:/(20\d\d))?\s*[-–]\s*(.+?)\s*[-–]\s*publicad[oa] em (.+)$')
 _EDITION = re.compile(r'\bedital\s+(?:n[º°o.]?\s*)?0*([1-9]\d{0,3})(?:/(20\d\d))?\b')
@@ -297,7 +298,18 @@ def _current_areas(fetch, member, related, pages, serial, year, deadline):
     return 'unresolved', [], []
 
 
-def prove_member(fetch, roster, department, member_url, institution, as_of, deadline, skip=()):
+@dataclass(frozen=True)
+class DepartmentOpening:
+    """Hold the exact parent opening and its official department record."""
+
+    act: dict
+    member: Response
+    related: list
+    full_department: str
+
+
+def prove_member(fetch, roster, department, member_url, institution, as_of, deadline, skip=(), *,
+                 qualify_specialty=True):
     """Bind a signed permanent opening and a current official department to the same act."""
     from rebuild.listings.range_unimontes_active import _pdf
     member = fetch(member_url, parent=roster.url, limit=MIB)
@@ -317,16 +329,7 @@ def prove_member(fetch, roster, department, member_url, institution, as_of, dead
     if signed > published:
         raise SourceFailure('ongoing_department_opening_date_unverified')
     facts = {'it_status': 'unresolved', 'department': department, 'department_index_url': member_url}
-    try:
-        facts['it_status'], rows, supporting = _current_areas(fetch, member, related, pages, serial, year, deadline)
-    except (ValueError, OSError, TimeoutError):
-        # An unavailable specialty annex cannot invalidate a separately proven original.
-        rows, supporting = [], []
-        facts['specialty_qualification'] = 'attachment_unverified'
-    if facts['it_status'] != 'unresolved':
-        facts['specialty_table'] = rows
-    elif 'specialty_qualification' not in facts:
-        facts['specialty_qualification'] = 'current_vacancy_table_unconfirmed'
+    supporting = _qualify_specialty(fetch, member, related, pages, serial, year, deadline, facts) if qualify_specialty else []
     issuer = institution['institution_id']
     act = {'identity': {'issuer_id': issuer, 'kind': 'edital', 'identifier': f'{serial}/{year}', 'signed_on': signed},
            'references': [], 'beneficiary': {'institution_id': issuer, 'name': institution['name'], 'level': 'state',
@@ -335,4 +338,18 @@ def prove_member(fetch, roster, department, member_url, institution, as_of, dead
            'source': {'url': url, 'document_digest': checksum, 'proof_id': digest(canonical(
                [url, checksum, member.url, digest(member.raw), facts, supporting]))}, 'facts': facts}
     validate_evidence(act)
-    return act
+    return DepartmentOpening(act, member, related, full_department)
+
+
+def _qualify_specialty(fetch, member, related, pages, serial, year, deadline, facts):
+    try:
+        status, rows, supporting = _current_areas(fetch, member, related, pages, serial, year, deadline)
+    except (ValueError, OSError, TimeoutError):
+        # An unavailable specialty annex cannot invalidate a separately proven original.
+        facts['specialty_qualification'] = 'attachment_unverified'
+        return []
+    if status == 'unresolved':
+        facts['specialty_qualification'] = 'current_vacancy_table_unconfirmed'
+    else:
+        facts.update(it_status=status, specialty_table=rows)
+    return supporting

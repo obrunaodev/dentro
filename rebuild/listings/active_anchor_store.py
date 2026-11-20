@@ -9,6 +9,8 @@ from rebuild.listings.range_unimontes_active import UNIMONTES_ROOT, roster_ancho
 def remember(connection, key, payload, act):
     """Bind only an opening that completed replay and publication in this transaction."""
     if payload.get('root_url') == UNIMONTES_ROOT:
+        if act['lifecycle'] != 'edital_published':
+            return
         anchors = [roster_anchor(act)]
     elif 'active_candidates' in payload:
         anchors = pbh_anchors({**payload, 'official_acts': [act]})

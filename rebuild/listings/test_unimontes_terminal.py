@@ -1,5 +1,5 @@
 """Verify contest-scoped terminal observations and retained replay boundaries."""
-from datetime import date
+from datetime import date, timedelta
 import json
 import os
 from pathlib import Path
@@ -60,7 +60,7 @@ def _official_pdf(serial, name, amended=False):
 
 
 def _native_text(raw, _deadline):
-    return [raw.decode().splitlines()[1]]
+    return [raw.decode().removeprefix('%PDF-1.4\n').removesuffix('\n%%EOF')]
 
 
 class SourceFixture:
@@ -95,16 +95,32 @@ class SourceFixture:
             self.pages[url] = _html(f'<h2>{department}</h2><a href="{_pdf_url("edital", serial)}">{entry}</a>', url)
         self.pages[ONGOING] = _html(roster, ONGOING)
 
+    def add_amendment(self, serial, *, number=3, parent=None, published=12, signed=11, file_suffix=''):
+        department = DEPARTMENTS[serial]
+        page = f'{PORTAL}/departamento-{serial}/'
+        url = _pdf_url(f'amendment-{number}{file_suffix}', serial)
+        caption = f'{number}ª Retificação – Edital {serial:02} – Publicada em {published} de junho de 2025'
+        self.pages[page] = _html(self.pages[page].raw.decode() + f'<a href="{url}">{caption}</a>', page)
+        institution = PROFILE['institution']
+        name, alias = (institution[key] for key in ('name', 'heading_alias'))
+        text = (f'{institution["government_heading"]} Edital de Concurso Público da {name} – {alias}'
+                f' {department}\nEDITAL Nº {serial:02}/2025 – {number}ª RETIFICAÇÃO\n'
+                f'O Reitor torna pública a {number}ª Retificação do Edital nº {parent or serial:02}/2025. '
+                f'Reitoria da {name} – {alias}, em Montes Claros/MG, aos {signed} de junho de 2025.')
+        self.pages[url] = Response(url, f'%PDF-1.4\n{text}\n%%EOF'.encode(), 200,
+                                   {'content-type': 'application/pdf'})
+        return url
+
     def __call__(self, url, *, parent=None, **_options):
         response = self.pages[url]
         self.receipts.append({'url': url, 'method': 'GET', 'status': 200, 'parent': parent, 'retrieved_at': STAMP,
                               'sha256': retain(self.directory, response.raw)})
         return response
 
-    def scan(self, anchors=()):
-        result = scan_unimontes(ROOT, (DAY, DAY), self, PROFILE, time.monotonic() + 5,
+    def scan(self, anchors=(), window=(DAY, DAY)):
+        result = scan_unimontes(ROOT, window, self, PROFILE, time.monotonic() + 5,
                                 registration_only=ONGOING not in self.pages, anchors=anchors)
-        return dict(result, root={'id': ROOT_ID}, root_url=ROOT, adapter='portal', window=[str(DAY), str(DAY)],
+        return dict(result, root={'id': ROOT_ID}, root_url=ROOT, adapter='portal', window=[str(day) for day in window],
                     requests=self.receipts)
 
     def add_conflicting_capture(self, url):
@@ -161,6 +177,62 @@ class TerminalRosterTests(TestCase):
         source.add_conflicting_capture(PORTAL + '/departamento-9/')
         self.assertEqual(replay_roster_item(result, self.directory, 0), result['official_acts'][0])
 
+    def test_dated_amendment_replays_the_exact_parent_and_document(self):
+        source = SourceFixture(self.directory, EMPTY, registering=())
+        source.add_departments([7, 8])
+        url = source.add_amendment(7)
+        unrelated = source.add_amendment(8, number=4)
+        result = source.scan()
+        first, second, amendment, _ = result['official_acts']
+        self.assertEqual([row['identity'] for row in result['official_act_availability']],
+                         [first['identity'], second['identity']])
+        self.assertEqual(amendment['identity'], {
+            **first['identity'], 'kind': 'retificacao', 'identifier': '7/2025 - 3ª retificação',
+            'signed_on': '2025-06-11'})
+        self.assertEqual(amendment['published_on'], '2025-06-12')
+        self.assertIsNone(amendment['lifecycle'])
+        self.assertEqual(amendment['references'], [first['identity']])
+        self.assertEqual(amendment['facts'].keys(), {'department_index_url'})
+        self.assertEqual(amendment['source']['url'], url)
+        self.assertEqual(replay_unimontes(result, self.directory), result['official_acts'])
+        self.assertEqual(_item(result, digest(canonical(result)), 2, self.directory), ('act', amendment))
+        source.add_conflicting_capture(unrelated)
+        self.assertEqual(replay_roster_item(result, self.directory, 2), amendment)
+        source.add_conflicting_capture(url)
+        self.assertEqual(replay_roster_item(result, self.directory, 0), first)
+        with self.assertRaisesRegex(SourceFailure, 'court_replay_evidence_ambiguous'):
+            replay_roster_item(result, self.directory, 2)
+
+    def test_amendments_require_matching_parent_date_and_unambiguous_row(self):
+        source = SourceFixture(self.directory, EMPTY, registering=())
+        source.add_departments([7, 8, 9])
+        source.add_amendment(7, parent=8)
+        source.add_amendment(8)
+        source.add_amendment(8, file_suffix='-duplicate')
+        source.add_amendment(9, signed=13)
+        result = source.scan()
+        self.assertEqual([act['identity']['kind'] for act in result['official_acts']], ['edital'] * 3)
+        self.assertEqual({gap['reason'] for gap in result['gaps']}, {
+            'ongoing_department_amendment_identity_unverified',
+            'ongoing_department_amendment_row_ambiguous',
+            'ongoing_department_amendment_chronology_unverified',
+        })
+
+    def test_amendment_uses_requested_window_and_preserves_legacy_receipts(self):
+        source = SourceFixture(self.directory, EMPTY, registering=())
+        source.add_departments([7])
+        url = source.add_amendment(7)
+        older = DAY - timedelta(days=1)
+        result = source.scan(window=(older, older))
+        self.assertEqual(len(result['official_acts']), 1)
+        self.assertNotIn(url, {row['url'] for row in source.receipts})
+        source.receipts.clear()
+        result = source.scan()
+        result.pop('department_amendments_version')
+        result['official_acts'].pop()
+        self.assertEqual(replay_unimontes(result, self.directory), result['official_acts'])
+        self.assertEqual(replay_roster_item(result, self.directory, 0), result['official_acts'][0])
+
     def test_terminal_observation_survives_an_unreadable_active_roster(self):
         anchors = [roster_anchor(act) for act in SourceFixture(self.directory, EMPTY).scan()['official_acts']]
         source = SourceFixture(self.directory, TERMINAL)
@@ -181,6 +253,32 @@ class TerminalRosterTests(TestCase):
 
 @skipUnless(os.environ.get('DENTRO_TEST_OFFICIAL_ACT_DSN'), 'Isolated migrated database required')
 class TerminalAnchorStoreTests(TestCase):
+    def test_amendment_reuses_parent_without_remembering_an_opening_or_resetting_findings(self):
+        directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(patch('rebuild.listings.range_unimontes_active._pdf_text', side_effect=_native_text))
+        connection = self.enterContext(psycopg.connect(os.environ['DENTRO_TEST_OFFICIAL_ACT_DSN'], autocommit=True))
+        self.enterContext(connection.transaction(force_rollback=True))
+        source = SourceFixture(directory, EMPTY, registering=())
+        source.add_departments([7])
+        source.add_amendment(7)
+        result = source.scan()
+        opening, amendment = result['official_acts']
+        first = publish_act(connection, {**opening, 'facts': {
+            **opening['facts'], 'it_status': 'eligible', 'workplace_ufs': ['31']}})
+        kind, item = _item(result, digest(canonical(result)), 1, directory)
+        key = (uuid4().hex * 2, ROOT_ID, DAY, 1, 1)
+        outcome = _publish_item(connection, key, result, kind, item)
+        self.assertEqual((outcome['status'], outcome['contest_id'], outcome['revision']),
+                         ('queued', first['contest_id'], 2))
+        snapshot, = connection.execute('''SELECT snapshot FROM public.dentro_iaia_official_act_snapshot
+            WHERE contest_id=%s AND revision=2''', (first['contest_id'],)).fetchone()
+        self.assertEqual(snapshot['acts'][1], amendment)
+        self.assertEqual((snapshot['lifecycle'], snapshot['it_status'], snapshot['workplace_ufs']),
+                         ('edital_published', 'eligible', ['31']))
+        self.assertEqual(_publish_item(connection, key, result, kind, item)['status'], 'replayed')
+        self.assertEqual(connection.execute('''SELECT count(*) FROM public.dentro_iaia_active_source_anchor
+            WHERE run_id=%s''', (key[0],)).fetchone(), (0,))
+
     def test_terminal_status_queues_only_the_exact_previously_published_contest(self):
         directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.enterContext(patch('rebuild.listings.range_unimontes_active._pdf_text', side_effect=_native_text))
