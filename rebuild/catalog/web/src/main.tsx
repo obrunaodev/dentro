@@ -2,23 +2,26 @@ import React, {useEffect, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {AccountPanel} from './AccountPanel';
 import {CurrentContests, type ScopeEntry} from './CurrentContests';
+import {OfficialDocument} from './OfficialDocument';
 import {HistoricalReference} from './HistoricalReference';
 import {HistoricalReferences} from './HistoricalReferences';
 import {ReviewedReplacements} from './ReviewedReplacements';
 import './style.css';
 
 type Access = {access: 'pilot'; scope: ScopeEntry[]} | {access: 'account' | 'closed'};
-type View = 'catalog' | 'closed' | 'history' | 'reference' | 'account';
+type View = 'catalog' | 'closed' | 'history' | 'reference' | 'account' | 'document';
 
 const pageHeadings: Record<View, [string, string?]> = {
   catalog: ['Concursos oficiais', 'Acompanhe os atos publicados, da preparação à homologação.'],
   closed: ['Concursos encerrados', 'Atos oficiais de homologação e cancelamento.'],
   history: ['Histórico', 'Consulte editais e cargos preservados com suas fontes oficiais.'],
   reference: ['Referência histórica'],
+  document: ['Leitura do edital'],
   account: ['Área pessoal', 'Entre para editar suas preferências ou consultar seus documentos.'],
 };
 
 function pageView(query: URLSearchParams): View {
+  if (query.has('edital')) return 'document';
   if (query.has('referencia')) return 'reference';
   if (query.get('historico') === '1') return 'history';
   if (query.get('encerrados') === '1') return 'closed';
@@ -85,6 +88,7 @@ function App() {
       <CurrentContests history={view === 'closed'}
         allAreas={view === 'catalog' && query.get('area') === 'todas'}
         pilotScope={access?.access === 'pilot' ? access.scope : undefined} />}
+    {canRead && view === 'document' && <OfficialDocument locator={query.get('edital')!} page={query.get('pagina')} />}
     {canRead && view === 'history' && <HistoricalReferences after={query.get('depois')} />}
     {canRead && view === 'reference' && <HistoricalReference offeringId={query.get('referencia')!} />}
     {showAccount && <AccountPanel onSessionChange={setSignedIn} />}

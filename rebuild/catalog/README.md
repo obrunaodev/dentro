@@ -272,3 +272,23 @@ roll back their unique fixtures. They exercise missing/invalid historical input,
 fingerprint corruption, enqueue precommit rollback, contiguous allocation,
 unchanged normal publication rules, changed-old-revision rejection, exact saved
 stale ACK replay and unchanged withdrawal synchronization time.
+
+### Official edital reader
+
+The local preview can show **Ler edital** beside **Original oficial** with
+`ENABLE_OFFICIAL_PAGE_READER=1`. The link opens a separate Dentro tab and fetches
+one page at a time. Missing attachments, unverified text and blank pages have
+separate states. The reader displays literal text with its line spacing preserved.
+
+The VPS keeps its own database credential. It requests a page from the internal
+iaia API at `/transfer/v1/official-page` using the configured TLS peer. Keep this
+route on the service network and provision the dedicated `official-page-request`
+and `official-page-response` credentials through the existing credential
+directory mechanism. The response signature is bound to the exact request and
+the SHA-256 of the page bytes. The browser never calls iaia directly.
+
+Only a PDF whose exact URL and digest match both the current catalog act and a
+current acquired dossier attachment is eligible. Gazette editions and organizer
+copies with different bytes need a separately verified document association.
+A page is displayed only with indexed text and an affirmative literal
+validation decision. The reader needs no new database migration.

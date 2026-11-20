@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from functools import partial
 
 from database import connect
+from official_reader import iaia_router as official_reader_router
 from fastapi import FastAPI, Request
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import ClientDisconnect
@@ -36,6 +37,7 @@ async def lifespan(application):
 
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+app.include_router(official_reader_router)
 
 
 @app.post(private_gateway.UPLOAD_PATH)

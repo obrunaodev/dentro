@@ -223,3 +223,7 @@ code { overflow-wrap: anywhere; font-family: var(--mono); }
   .institution-group .contest-row { flex-direction: column; gap: 8px; }
   .institution-group .row-meta { justify-content: flex-start; }
 }
+
+.official-document { max-width: 80ch; padding-block: 1.5rem; }
+.official-document-nav { display: flex; gap: 1rem; align-items: center; margin-block: 1.5rem; }
+.official-document-text { border-block: 1px solid currentColor; padding-block: 1.5rem; overflow: auto; line-height: 1.6; }

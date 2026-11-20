@@ -23,7 +23,7 @@ const actKinds: Record<string, string> = {
   organizer_selection: 'Publicação da banca',
 };
 
-type Act = {act_id: string; kind: string; identifier: string; stage: keyof typeof stages | null; published_on: string; source_url: string};
+type Act = {act_id: string; reader?: boolean; kind: string; identifier: string; stage: keyof typeof stages | null; published_on: string; source_url: string};
 type Contest = {
   contest_id: string; institution: string; lifecycle: keyof typeof stages; acts: Act[];
   lotation_match?: 'confirmed' | 'unresolved' | null;
@@ -43,9 +43,12 @@ type Contest = {
 type Page = {items: Contest[]; next_cursor: string | null; scope: 'pilot' | 'personal'};
 export type ScopeEntry = {label: string; value: string; powers?: string[]};
 
-function ActLinks({acts}: {acts: Act[]}) {
+function ActLinks({acts, contestId}: {acts: Act[]; contestId: string}) {
   return <ul className="act-links">{acts.map(act => <li key={act.act_id}>
-    <a href={act.source_url}>{actKinds[act.kind.toLowerCase()] ?? 'Ato oficial'} {act.kind !== 'organizer_selection' && act.identifier}</a>
+    <span>{act.reader && <><a href={`/?edital=${contestId}/${act.act_id}`} target="_blank" rel="noopener">Ler edital {act.identifier}</a>
+      {' · '}</>}
+      <a href={act.source_url}>{act.reader ? 'Original oficial' : actKinds[act.kind.toLowerCase()] ?? 'Ato oficial'}
+        {!act.reader && act.kind !== 'organizer_selection' && ` ${act.identifier}`}</a></span>
     <time dateTime={act.published_on}>{formatDay(act.published_on)}</time>
   </li>)}</ul>;
 }
@@ -101,9 +104,9 @@ function ContestCard({contest}: {contest: Contest}) {
             : member.evidence ? 'Incorporada ao edital' : member.lifecycle ? stages[member.lifecycle] : 'Situação a confirmar'}</span>
         </li>)}</ul>
       </details>}
-      {contest.acts.length === 1 ? <ActLinks acts={contest.acts} /> : <details>
+      {contest.acts.length === 1 ? <ActLinks acts={contest.acts} contestId={contest.contest_id} /> : <details>
         <summary>Publicações oficiais</summary>
-        <ActLinks acts={contest.acts} />
+        <ActLinks acts={contest.acts} contestId={contest.contest_id} />
       </details>}
     </div>
   </article>;

@@ -9,6 +9,7 @@ from catalog_browse import catalog_preferences, preview_enabled, require_referen
 from database import connect
 from lifecycle_preferences import lotation_match, preference_match
 from lifecycle_wire import VERSION, validate_payload
+from official_reader import reader_enabled
 from rebuild.accounts.router import response
 from rebuild.events.act_snapshots_evidence import act_key
 from reference_preview import _page_parameters
@@ -100,8 +101,10 @@ def _present(row, preferences, territories, *, all_areas, cities=()):
         if location == 'unresolved':
             match = 'unresolved'
             pending = [*pending, 'lotation']
+    show_reader = reader_enabled()
     history = [{'act_id': act_key(act['identity']), 'kind': act['identity']['kind'],
                 'identifier': act['identity']['identifier'],
+                **({'reader': True} if show_reader and act['lifecycle'] == 'edital_published' else {}),
                 'stage': act['lifecycle'], 'published_on': act['published_on'], 'source_url': act['source']['url']}
                for act in sorted(payload['acts'], key=lambda act: act['published_on'], reverse=True)]
     availability = None
