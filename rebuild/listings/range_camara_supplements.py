@@ -1,4 +1,5 @@
-"""Check the Chamber's published supplement controls for one exact disclosure date."""
+"""Check the Chamber's published supplement controls for exact disclosure dates."""
+from datetime import timedelta
 from urllib.parse import urlencode
 
 from rebuild.blind.handoff_html import normalized
@@ -47,9 +48,8 @@ def _missing(response, url):
     return len(links) == 1 and _url(links[0], response.url) == ENTRY
 
 
-def _scan_day(form, day, fetch, result):
+def _scan_day(form, day, volumes, fetch, result):
     requested = day.isoformat()
-    volumes = controls(form)
     listing = {'kind': KIND, 'scope': 'Diário da Câmara dos Deputados supplemental volumes',
                'date': requested, 'url': form.url, 'sha256': digest(form.raw), 'edition_count': 0, 'volumes': []}
     result['archive_coverage'].append(listing)
@@ -72,15 +72,22 @@ def _scan_day(form, day, fetch, result):
 
 
 def scan_camara_supplements(window, fetch, profile, result):
-    """Bound supplement acquisition to one day and retain uncertainty per unresolved volume."""
-    if window[0] != window[1]:
-        result['gaps'].append({'kind': KIND, 'reason': 'camara_journal_supplement_requires_single_day', 'url': FORM_URL})
+    """Check each date in a daily overlap and retain uncertainty per unresolved volume."""
+    span = (window[1] - window[0]).days + 1
+    # The publisher requires 26 individual volume requests per day, shared
+    # with other channels under the enclosing fetcher's request budget.
+    if not 1 <= span <= 2:
+        result['gaps'].append({'kind': KIND, 'reason': 'camara_journal_supplement_window_out_of_budget',
+                               'url': FORM_URL, 'window': [day.isoformat() for day in window]})
         return
     try:
         parent, form_url, _ = profile['navigation']
         if form_url != FORM_URL:
             raise SourceFailure('camara_journal_supplement_route_unqualified')
         form = fetch(form_url, parent=parent)
-        _scan_day(form, window[0], fetch, result)
+        volumes = controls(form)
     except (ValueError, OSError) as error:
         result['gaps'].append({'kind': KIND, 'reason': str(error)[:240], 'date': window[0].isoformat(), 'url': FORM_URL})
+        return
+    for offset in range(span):
+        _scan_day(form, window[0] + timedelta(days=offset), volumes, fetch, result)

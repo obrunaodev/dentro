@@ -6,7 +6,7 @@ from zipfile import ZipFile
 
 from rebuild.listings.range_camara_journal import ENTRY, ORIGIN, _primary
 from rebuild.listings.range_camara_recruitment import _original, _path_date, _require_signed_heading
-from rebuild.listings.range_camara_supplements import FORM_URL, _missing, controls
+from rebuild.listings.range_camara_supplements import FORM_URL, _missing, controls, scan_camara_supplements
 from rebuild.listings.range_http import Response, SourceFailure
 from rebuild.listings.official_word_text import paragraphs
 
@@ -63,6 +63,25 @@ class PublicIndexesTests(unittest.TestCase):
         self.assertEqual(controls(response(FORM_URL, markup)), tuple(range(1, 27)))
         with self.assertRaisesRegex(SourceFailure, 'camara_journal_supplement_controls_unqualified'):
             controls(response(FORM_URL, markup.replace('Suplemento - A', 'Suplemento - B')))
+
+        def fetch(url, *, parent):
+            if url == FORM_URL:
+                return response(url, markup)
+            if '18%2F11%2F2026' in url and url.endswith('=26'):
+                raise SourceFailure('http_503')
+            return response(url, '<body><p>Documento não encontrado no Banco de Dados. Verifique '
+                            f'<a href="{ENTRY}">no calendário da respectiva coleção</a>'
+                            ' se existe documento na data pesquisada.</p></body>')
+
+        result = {'archive_coverage': [], 'editions': [], 'gaps': []}
+        profile = {'navigation': (ENTRY, FORM_URL, None)}
+        scan_camara_supplements((date(2026, 11, 17), date(2026, 11, 18)), fetch, profile, result)
+        self.assertEqual([(day['date'], len(day['volumes'])) for day in result['archive_coverage']],
+                         [('2026-11-17', 26), ('2026-11-18', 25)])
+        self.assertEqual([(gap['date'], gap['volume'], gap['reason']) for gap in result['gaps']],
+                         [('2026-11-18', 26, 'http_503')])
+        scan_camara_supplements((date(2026, 11, 17), date(2026, 11, 19)), fetch, profile, result)
+        self.assertEqual(result['gaps'][-1]['reason'], 'camara_journal_supplement_window_out_of_budget')
 
     def test_supplement_absence_must_be_exact_and_viewer_carries_volume(self):
         url = ORIGIN + '/dc_20b.asp?selCodColecaoCsv=D&Datain=17%2F11%2F2026&txSuplemento=1'
