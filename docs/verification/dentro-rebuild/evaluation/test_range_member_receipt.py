@@ -21,6 +21,7 @@ ROOTS = {'directory': DIRECTORY}
 ROSTER = f'<div id="members"><p><a href="{MEMBER}">Agency</a></p></div>'.encode()
 HOME = f'<h1>Agency</h1><a href="{ARCHIVE}">Concursos</a><a href="{OTHER}">Concursos</a>'.encode()
 COLLECTION = '<h1>Concursos Públicos | Agency</h1>'.encode()
+TRF5_TITLE = 'Portal TRF5 - Concursos e Seleções'
 LEAD = {'url': TARGET, 'listing_url': ARCHIVE, 'date': '2026-11-04', 'title': 'Concurso atual',
         'kind': 'institution_archive_lead', 'date_origin': 'component_publication_time'}
 ROW = b'<div class="paragraph"><a href="edital">Concurso atual</a><time itemprop="datePublished" datetime="2026-11-04"></time></div>'
@@ -105,6 +106,42 @@ class MemberReceiptTests(unittest.TestCase):
         self.member(page=b'<h1>Concurso atual</h1>')
         with self.assertRaisesRegex(ValueError, 'verified collection headings'):
             self.assess()
+
+    def test_recognizes_collection_titles_on_exact_routes(self):
+        cases = (
+            ('/index.php/concursos-e-selecoes', TRF5_TITLE),
+            ('/index.php/concursos-selecoes', TRF5_TITLE),
+            ('/concursos/', 'Concursos e Seleções – TRF5'),
+            ('/concursos', 'TRF5 | Área institucional | Portal Concursos e Seleções'),
+            ('?page_id=483', 'Concursos e Seleções — TRF5'),
+        )
+        for suffix, title in cases:
+            with self.subTest(suffix=suffix, title=title):
+                archive = MEMBER + suffix
+                self.member(archive=archive, home=f'<a href="{archive}">Concursos</a>'.encode(),
+                            page=(f'<html><head><title>{title}</title></head>'
+                                  '<body><div>Concursos e Seleções</div></body></html>').encode())
+                self.assertEqual(self.assess()['groups'], {'directory': {'archive_found': 1, 'dated_leads': 0}})
+
+    def test_rejects_titles_without_collection_route_or_document_head(self):
+        title = f'<title>{TRF5_TITLE}</title>'
+        head_title = f'<head>{title}</head>'
+        cases = (
+            ('/index.php/concursos-selecoes/certidao-aprovacao-concurso', head_title),
+            ('/concursos-selecoes-2026', head_title),
+            ('?page_id=0', head_title),
+            ('?page_id=0483', head_title),
+            ('?page_id=483&amp;redirect=1', head_title),
+            ('/concursos-selecoes', f'<head></head><body><svg>{title}</svg></body>'),
+            ('/concursos-selecoes', '<head><title>TRF5 | Concursos e Seleções | Área institucional</title></head>'),
+        )
+        for suffix, page in cases:
+            with self.subTest(suffix=suffix, page=page):
+                archive = MEMBER + suffix.replace('&amp;', '&')
+                home = f'<a href="{MEMBER + suffix}">Concursos</a>'.encode()
+                self.member(archive=archive, home=home, page=('<html>' + page + '</html>').encode())
+                with self.assertRaisesRegex(ValueError, 'verified collection headings'):
+                    self.assess()
 
     def test_rejects_undated_navigation_or_modified_time(self):
         variants = (ROW.replace(b'datePublished', b'dateModified'), b'<nav>' + ROW + b'</nav>')

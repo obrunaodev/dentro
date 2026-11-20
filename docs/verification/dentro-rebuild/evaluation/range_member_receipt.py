@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 import re
 import unicodedata
-from urllib.parse import urlencode, urljoin, urlsplit
+from urllib.parse import unquote, urlencode, urljoin, urlsplit
 
 from range_receipt import (Bodies, REDIRECTS, TRF4_MONTH_FORM, canonical, decode, digest, hex_digest, public_url,
                            read_lines, request_evidence, require)
@@ -15,11 +15,13 @@ from range_member_gazette_receipt import DPMG, TCESP, verify_member_gazette
 from range_pbh_recruitment_receipt import verify_pbh_member
 from range_trf6_receipt import verify_trf6
 
-COLLECTION = re.compile(r'(?:\d{1,2}(?:\.\d{1,2})*(?:[.)-]?\s+|-\s*))?(?:todos os |portal de )?'
+COLLECTION = re.compile(r'(?:todos os |portal (?:de )?)?'
                         r'(?:concursos?(?: publicos?)?(?: e (?:selecoes|editais|estagios|processos seletivos))?|'
                         r'processos? seletivos?(?: publicos?| e resultados)?|recrutamento e selecao|oportunidades de trabalho|'
                         r'diarios? (?:oficia(?:l|is)|eletronicos?|da justica|de contas)(?: (?:do|da|de) [\w ]+)?|'
                         r'boleti(?:m|ns) administrativos?)')
+MENU_NUMBER = re.compile(r'^\d{1,2}(?:\.\d{1,2})*(?:[.)-]?\s+|-\s*)')
+PAGE_LOOKUP = re.compile(r'page_id=[1-9][0-9]{0,11}')
 
 
 class MemberHTML(HTMLParser):
@@ -537,7 +539,7 @@ def _verify_member(row, enrolled, window, rule, bodies):
     indexes, indexed_leads = _indexed_publications(pages, rules, window)
     require([entry for entry in archive.get('publication_indexes', ()) if entry['state'] == 'qualified'] == indexes,
             'Member archive date window differs from its reviewed index')
-    collections = {url for url, html in pages.items() if _collection_heading(html)} | (pages.keys() & rules.keys())
+    collections = {url for url, html in pages.items() if _collection_heading(html, url)} | (pages.keys() & rules.keys())
     require(row['state'] == 'partial' and collections == set(archive['archive_urls']),
             'Member archive claims differ from verified collection headings')
     member_leads = [lead for lead in row['publications'] if lead.get('date_origin') == 'reviewed_member_index']
@@ -563,12 +565,27 @@ def _verify_member(row, enrolled, window, rule, bodies):
     return 'archive_found' if archive['archive_urls'] else 'homepage_only'
 
 
-def _collection_heading(html):
+def _collection_label(value):
+    plain = unicodedata.normalize('NFD', value.casefold())
+    return ' '.join(''.join(letter for letter in plain if unicodedata.category(letter) != 'Mn').split())
+
+
+def _collection_heading(html, url):
+    route = urlsplit(url)
+    basename = unquote(route.path.rstrip('/').rsplit('/', 1)[-1])
+    slug = _collection_label(basename.replace('-', ' ').replace('_', ' '))
+    title_allowed = (COLLECTION.fullmatch(slug) or slug == 'concursos selecoes'
+                     or PAGE_LOOKUP.fullmatch(route.query))
     for index, (tag, _, parents, _) in enumerate(html.nodes):
+        # Some archives use styled blocks and share the document title with
+        # their subpages. The route must identify a collection to use it.
+        if title_allowed and tag == 'title' and parents and html.nodes[parents[-1]][0] == 'head':
+            labels = re.split(r'\s+[|–—-]\s+', _collection_label(html.text(index)))
+            if COLLECTION.fullmatch(labels[0]) or COLLECTION.fullmatch(labels[-1]):
+                return True
         if tag not in ('h1', 'h2') or any(html.nodes[parent][0] in ('nav', 'header', 'footer', 'aside') for parent in parents):
             continue
-        plain = unicodedata.normalize('NFD', html.text(index).casefold())
-        label = ''.join(letter for letter in plain if unicodedata.category(letter) != 'Mn').partition(' | ')[0]
+        label = MENU_NUMBER.sub('', _collection_label(html.text(index)).partition(' | ')[0])
         if COLLECTION.fullmatch(label):
             return True
     return False
