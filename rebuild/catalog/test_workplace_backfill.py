@@ -64,6 +64,21 @@ class AnnexCityTests(TestCase):
 
 
 class AmendmentCityTests(TestCase):
+    def test_prefaced_deadline_and_quota_method_preserve_city_but_a_move_does_not(self):
+        notice = ('I – Em razão da inclusão da metodologia de equidade de gênero para o preenchimento '
+                  'das vagas reservadas às pessoas negras, fica reaberto o prazo para apresentação de impugnação.\n'
+                  'II – No Anexo III – Metodologia de Distribuição das Reservas de Vagas, o quadro '
+                  'de cotas é ajustado para se adequar ao Anexo I – Quadro Geral de Vagas.')
+        self.assertTrue(preserves_location(notice))
+        self.assertFalse(preserves_location(notice+' A lotação muda para outro município.'))
+
+    def test_draw_annulment_can_explicitly_preserve_the_original_locations(self):
+        notice = ('Fica anulado o resultado do sorteio público para a distribuição das vagas reservadas. '
+                  'A anulação e a realização do novo sorteio não modificam o quantitativo global de 3 vagas, '
+                  'nem os códigos, os níveis de ingresso, as cargas horárias e os locais de atuação previstos no Edital.')
+        docs = [('2026-11-01','ato de anulacao do sorteio','a',[notice])]
+        self.assertEqual(amended_names(['sabara'],docs,'MG'), ['sabara'])
+        self.assertEqual(amended_names([],docs,'MG'), [])
     def test_qualification_and_appointment_language_cannot_move_a_workplace(self):
         notice = ('I – No Anexo I – Quadro Geral de Vagas, código 01, na coluna “Formação acadêmica e '
                   'habilitação mínima exigida”, fica alterada a redação, sem alteração do nível, da lotação '
@@ -212,6 +227,16 @@ class AmendmentCityTests(TestCase):
 
 
 class OriginalCityTests(TestCase):
+    def test_totalless_vacancy_table_requires_same_edital_grand_total(self):
+        header = 'Código      Formação                Carga       Local de       Tot'
+        left, right = header.index('Local'), header.index('Tot')
+        row = ' 001 Docente'.ljust(header.index('Carga'))+'40'
+        annex = ['ANEXO I – QUADRO GERAL DE VAGAS', header, ' '*left+'Sabará/',
+                 row.ljust(right+1)+'2     0     sorteado', ' '*left+'MG', 'Observações:']
+        self.assertEqual(vacancy_rows(['\n'.join(annex)],'MG'), {})
+        total = 'Este Edital oferta o total de 2 (duas) vagas.'
+        self.assertEqual(vacancy_rows(['\n'.join(annex),total],'MG'), {1:('sabara',2)})
+        self.assertEqual(vacancy_rows(['\n'.join(annex),total.replace('2 (duas)','3 (três)')],'MG'), {})
     def test_split_location_heading_and_total_preserve_wrapped_city_rows(self):
         header = 'Nível                             Carg    Local       Vagas'
         city = header.index('Local')

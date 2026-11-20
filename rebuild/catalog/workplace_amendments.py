@@ -25,6 +25,8 @@ _WORKPLACE = re.compile(r'\b(?:lotaca\w*|locais? de (?:atuacao|exercicio|trabalh
                         r'anexo i\b|quadro geral de vagas|vagas)\b')
 _SAFE_DEADLINE = re.compile(r'^fica (?:reaberto|prorrogado),?(?: em carater excepcional,)? o prazo para '
                             r'(?:apresentacao de impugnacao|inscricoes)\b')
+_DEADLINE_REASON = re.compile(r'^em razao da inclusao da metodologia de equidade de genero '
+                              r'(?:no|para o) preenchimento das vagas reservadas[^,]{0,85}, ')
 _PRESERVED_TABLE = re.compile(r'\bpermanecem (?:integralmente )?inalterados o (?:anexo i\b|quadro geral de vagas)')
 _LOCATION_ACTION = re.compile(r'\b(?:altera\w*|substitui\w*|revoga\w*|anula\w*|supri\w*)\b'
                               r'.{0,65}\b(?:lotacao|locais? de (?:trabalho|atuacao|exercicio)|campus)\b')
@@ -34,8 +36,11 @@ _CONSOLIDATED = r'quadro geral de vagas consolidado apos o sorteio publico'
 _ROW_CITY = re.compile(r'^\s*(\d{2,3}) +.*?\b\d{1,3} +(?:horas|h) +([a-z][a-z \x27-]{1,79}?)'
                        r'\s*/\s*([a-z]{2}) +([0-9]+) +([0-9]+) +([0-9]+) +([0-9]+)\s*$',re.I)
 _CELL = re.compile(r"([a-z][a-z '-]{1,79}?)\s*/\s*([a-z]{2})(?=\s|$)\s*")
-_DRAW_ONLY = re.compile(r'\banular o resultado consolidado do sorteio publico\b')
-_PRESERVED_ORIGINAL = re.compile(r'\bpermanecem preservados os codigos de vagas\b[^.;]{1,420}\bos locais de atuacao\b')
+_DRAW_ONLY = re.compile(r'\b(?:anular|fica anulado) o resultado (?:consolidado )?do sorteio publico\b')
+_PRESERVED_ORIGINAL = re.compile(
+    r'\b(?:permanecem preservados os codigos de vagas|'
+    r'a anulacao e a realizacao do novo sorteio nao modificam o quantitativo global\b[^.;]{0,220}\bnem os codigos)'
+    r'\b[^.;]{1,420}\bos locais de atuacao\b')
 _QUALIFICATION_ONLY = re.compile(
     r'^no anexo i\b.{0,190}\b(?:fica[m]? alterad[oa]s? (?:exclusivamente )?(?:a|os) '
     r'(?:formacao academica e habilitacao minima|requisitos de formacao academica)|'
@@ -56,7 +61,7 @@ _PLACE_WORD = re.compile(r'\b(?:lotaca\w*|locais? de (?:atuacao|trabalho|exercic
 _PROCEDURAL = re.compile(
     r'^(?:no item \d+, (?:da reserva de vagas para pessoas negras|da apuracao da nota final|'
     r'das vagas e da reserva de vagas, subitem \d+\.\d+|do provimento do cargo: nomeacao, posse e exercicio)|'
-    r'no anexo iii, metodologia de distribuicao das reservas de vagas|'
+    r'no anexo iii(?:,| [–—-]) metodologia de distribuicao das reservas de vagas|'
     r'fica acrescentado o anexo [a-z] a presente \d+[ªa] retificacao, contendo exemplo ilustrativo)'
 )
 _UNCHANGED_LOCATION = re.compile(r'\bsem alteracao\b[^.;]{0,160}\bda lotacao\b')
@@ -103,9 +108,10 @@ def preserves_location(text):
     for clause in clauses[1:]:
         if not _WORKPLACE.search(clause):
             continue
-        if _SAFE_DEADLINE.match(clause) and not re.search(
+        deadline = _DEADLINE_REASON.sub('',clause)
+        if _SAFE_DEADLINE.match(deadline) and not re.search(
                 r'\b(?:fica[m]? (?:substituid|alterad|revogad|anulad)\w*|'
-                r'(?:substitui|altera|revoga|anula)[ -]+[oa]s?)\b', clause):
+                r'(?:substitui|altera|revoga|anula)[ -]+[oa]s?)\b', deadline):
             continue
         if (_QUALIFICATION_ONLY.match(clause) and not re.search(
                 r'\b(?:lotaca\w*|locais? de (?:atuacao|trabalho)|campus|substituicao integral)\b', clause)):

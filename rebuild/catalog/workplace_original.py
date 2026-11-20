@@ -10,11 +10,12 @@ _REPLACEMENT_ANNEX = re.compile(
     r'(?:substituicao integral|republicacao integral|nova redacao integral) do anexo [ivxlcdm]+ [–—-] quadro geral de vagas'
 )
 _PARTIAL_ANNEX = re.compile(r'(?:substituicao|republicacao) parcial do anexo i [–—-] quadro geral de vagas')
-_ROW = re.compile(r'^ {0,12}(\d{1,3}) {2,}\S')
+_ROW = re.compile(r'^ {0,12}(\d{1,3}) +\S')
 _HOURS = re.compile(r'\b\d{1,3} +(?:horas|h)\b', re.I)
 _TOTAL = re.compile(r'^\s*total\b(?: +-)* +(\d+)(?: +\d+){0,3}\s*$', re.I)
 _FOUR_COUNTS = re.compile(r' {2,}(\d{1,4}) +(\d{1,4}) +(\d{1,4}) +(\d{1,4})\s*$')
 _SUMMARY = re.compile(r'codigo nivel local vagas')
+_STATED_TOTAL = re.compile(r'\beste edital oferta o total de (\d{1,4}) \([a-z -]+\) vagas\b')
 _SUMMARY_ROW = re.compile(r"(\d{1,3}) (?:(?:[ivx]+)[ –-]+)?(?:mestre|doutor|especialista) "
                           r"([a-z][a-z '-]{1,79}?)(?:\s*/\s*([a-z]{2}))? (\d+)")
 _CAMPUS = re.compile(
@@ -52,12 +53,12 @@ def _city_cell(lines, start, end, index, floor, abbreviation, quantity, *, radiu
 
 
 def _header_location(lines, header):
-    location = re.search(r'\blocal de\b',lines[header],re.I)
+    location = re.search(r'\blocal(?: de)?\b',lines[header],re.I)
     if location is None:
         return None
     nearby = lines[max(0,header-2):header+4]
-    left = [m.end() for line in nearby if (m:=re.search(r'\bcarga\b',line,re.I)) and m.end()<location.start()]
-    right = [m.start() for line in nearby if (m:=re.search(r'\btotal\b',line,re.I)) and m.start()>location.end()]
+    left = [m.end() for line in nearby if (m:=re.search(r'\bcarg(?:a)?\b',line,re.I)) and m.end()<location.start()]
+    right = [m.start() for line in nearby if (m:=re.search(r'\btot(?:a(?:l)?)?\b',line,re.I)) and m.start()>location.end()]
     return (max(left)+1,min(right)-1) if left and right else None
 
 
@@ -69,7 +70,9 @@ def _anchored_location(lines, index, abbreviation, bounds, floor):
     quantity = re.match(r'\s*(\d{1,3})(?=\s|$)',lines[index][end:end+10])
     if quantity is None or int(quantity[1]) < 1:
         return None
-    return _city_cell(lines,start,end,index,floor,abbreviation,int(quantity[1]))
+    total = int(quantity[1])
+    return (_city_cell(lines,start,end,index,floor,abbreviation,total)
+            or _city_cell(lines,start,end,index,floor,abbreviation,total,radius=2))
 
 
 def _split_heading_location(lines, index, header, abbreviation):
@@ -94,7 +97,15 @@ def _table_footer(lines, start):
                 and normalized(lines[index+2]) == 'l' and (counts := _FOUR_COUNTS.search(lines[index+1]))
                 and not normalized(lines[index+1][:counts.start(1)]).strip('- ')):
             return index, int(counts[1])
+        if normalized(lines[index]) == 'observacoes:':
+            break
     return None
+
+
+def _stated_total_footer(body, pages, header):
+    ends = [i for i,line in enumerate(body[header+1:],header+1) if normalized(line)=='observacoes:']
+    stated = {int(value) for page in pages for value in _STATED_TOTAL.findall(normalized(page))}
+    return (ends[0], next(iter(stated))) if ends and len(stated)==1 else None
 
 
 def vacancy_rows(pages, abbreviation, *, replacement=False, partial=False):
@@ -105,12 +116,16 @@ def vacancy_rows(pages, abbreviation, *, replacement=False, partial=False):
     if len(marks) != 1:
         return {}
     body = lines[marks[0]+1:marks[0]+401]
-    header = next((i for i, line in enumerate(body[:60]) if re.search(r' {2,}local\b', line, re.I)
+    next_annex = next((i for i,line in enumerate(body) if re.match(r'^anexo ii\s*[–—-]\s*',normalized(line))), len(body))
+    body = body[:next_annex]
+    header = next((i for i, line in enumerate(body[:60]) if re.search(r' {2,}(?:carga +)?local\b', line, re.I)
                    and re.search(r'\bcarg(?:a)?\b',normalized(' '.join(body[max(0,i-3):i+4])))
                    and re.search(r'\b(?:codi|codig|codigo|cod)\b', normalized(' '.join(body[max(0,i-3):i+4])))), None)
     if header is None:
         return {}
     total = _table_footer(body, header+1)
+    if total is None and not partial and not replacement:
+        total = _stated_total_footer(body,pages,header)
     if total is None:
         return {}
     end, expected_total = total
