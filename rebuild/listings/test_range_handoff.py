@@ -6,6 +6,7 @@ import unittest
 
 from rebuild.blind.test_handoff import EVENT, POLICY, ROOT, receipt
 from rebuild.institutions.source import canonical, digest
+from rebuild.listings.daily_notice_handoff import advance
 from rebuild.listings.range_handoff import run
 
 
@@ -81,6 +82,45 @@ class RangeHandoffTests(unittest.TestCase):
         self.assertEqual(self.calls, [])
         report = json.loads((self.output / 'handoff.json').read_bytes())
         self.assertEqual(report['input_gaps'][0]['reason'], 'Retained evidence bytes differ from their digest')
+
+    def test_daily_claim_export_reuses_exact_acquisition_across_worker_retries(self):
+        self.seed('Outra seção.\fEdital nº 7/2026 do Concurso Público em ' + ROOT)
+        checkpoint = 'checkpoints-' + 'a' * 32 + '.jsonl'
+        (self.work / 'checkpoints.jsonl').rename(self.work / checkpoint)
+        selection = {'checkpoint_file': checkpoint, 'run_id': 'a' * 64}
+        result = advance(self.work, selection, POLICY, fetcher=self.read)
+        self.assertEqual(result['additional_candidates'], 1)
+        self.assertEqual(result['status'], 'complete_supported_graph')
+        self.assertEqual((self.work / result['artifact_dir'] / 'blobs' / digest(ATTACHMENT)).read_bytes(), ATTACHMENT)
+
+        retry = {'checkpoint_file': 'checkpoints-' + 'b' * 32 + '.jsonl', 'run_id': 'a' * 64}
+        (self.work / checkpoint).rename(self.work / retry['checkpoint_file'])
+        self.assertEqual(advance(self.work, retry, POLICY, fetcher=self.read), result)
+        self.assertEqual(self.calls, [ROOT, EVENT, ROOT + 'scheduled.pdf'])
+
+        updated_policy = {**POLICY, 'edges': []}
+        narrowed = advance(self.work, retry, updated_policy, fetcher=self.read)
+        self.assertEqual(narrowed['status'], 'incomplete')
+        self.assertEqual(narrowed['additional_candidates'], 0)
+        self.assertNotEqual(narrowed['artifact_dir'], result['artifact_dir'])
+        report = json.loads((self.work / narrowed['artifact_dir'] / 'handoff.json').read_bytes())
+        self.assertEqual(report['input_gaps'][0]['kind'], 'unapproved_notice_destination')
+        self.assertEqual(self.calls, [ROOT, EVENT, ROOT + 'scheduled.pdf'])
+
+    def test_daily_claim_rejects_mismatched_run_before_opening_links(self):
+        self.seed('Outra seção.\fEdital nº 7/2026 do Concurso Público em ' + ROOT)
+        selection = {'checkpoint_file': 'checkpoints.jsonl', 'run_id': 'b' * 64}
+        with self.assertRaisesRegex(ValueError, 'Date-range checkpoint belongs to a different run'):
+            advance(self.work, selection, POLICY, fetcher=self.read)
+        self.assertEqual(self.calls, [])
+        self.assertEqual(list((self.work / 'notice-handoffs').iterdir()), [])
+
+    def test_unreviewed_domain_near_notice_does_not_create_an_acquisition_claim(self):
+        self.seed('Outra seção.\fEdital nº 7/2026 do Concurso Público em https://outro.gov.br/licitacoes')
+        selection = {'checkpoint_file': 'checkpoints.jsonl', 'run_id': 'a' * 64}
+        result = advance(self.work, selection, POLICY, fetcher=self.read)
+        self.assertEqual(result['status'], 'no_scoped_notice')
+        self.assertEqual(self.calls, [])
 
     def test_changed_checkpoint_never_reaches_handoff(self):
         self.seed('Outra seção.\fEdital nº 7/2026 do Concurso Público em ' + ROOT)

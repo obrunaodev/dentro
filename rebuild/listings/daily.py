@@ -3,6 +3,7 @@ import argparse
 from datetime import date, datetime, timedelta, timezone
 from functools import partial
 import json
+import os
 from pathlib import Path
 import sys
 import time
@@ -80,7 +81,7 @@ def _mg_edition_dispatch(connection, job, root, window, work, observation, tls_i
     return 'incomplete', receipt, None
 
 
-def _range_dispatch(connection, job, work, observer, tls_issuers):
+def _range_dispatch(connection, job, work, observer, tls_issuers, notice_policy=None):
     root, url, profile = (job.target[key] for key in ('root', 'url', 'profile'))
     window, starting = date_range.scheduled_window(job.target, job.day)
     roots = [(root, url, profile)]
@@ -135,7 +136,17 @@ def _range_dispatch(connection, job, work, observer, tls_issuers):
             receipt['mg_member_routes'] = scheduled_mg_routes(connection, job.day, work)
         if related['state'] != 'complete':
             return 'incomplete', receipt, None
-    return ('incomplete' if states.get('partial') or states.get('blocked') else 'complete'), receipt, None
+    incomplete = states.get('partial') or states.get('blocked')
+    if notice_policy is not None and profile['adapter'] == 'mg-jornal':
+        from rebuild.listings import daily_notice_handoff
+
+        try:
+            handoff = daily_notice_handoff.advance(work, receipt, notice_policy)
+        except (KeyError, OSError, ValueError) as error:
+            handoff = {'status': 'blocked', 'reason': str(error)[:240]}
+        receipt['notice_acquisition'] = handoff
+        incomplete = incomplete or handoff['status'] not in ('complete_supported_graph', 'no_scoped_notice')
+    return ('incomplete' if incomplete else 'complete'), receipt, None
 
 
 def _handoff_dispatch(connection, job, fetcher, public_storage):
@@ -176,7 +187,7 @@ def _range_contexts(connection, path):
 
 
 def run_one(connection, work, *, tls_issuers=None, public_storage=None,
-            range_observer=None, handoff_fetcher=fetch_page):
+            range_observer=None, handoff_fetcher=fetch_page, notice_policy=None):
     """Run one bounded slice and return the evidence identifiers only if the lease settles."""
     boundary(connection)
     if not isinstance(work, Path):
@@ -185,7 +196,7 @@ def run_one(connection, work, *, tls_issuers=None, public_storage=None,
     if job is None:
         return {'state': 'idle'}
     if job.kind == 'range':
-        state, result, retry_at = _range_dispatch(connection, job, work, range_observer, tls_issuers)
+        state, result, retry_at = _range_dispatch(connection, job, work, range_observer, tls_issuers, notice_policy)
     else:
         state, result, retry_at = _handoff_dispatch(connection, job, handoff_fetcher, public_storage)
     identity = {'schedule_key': job.key, 'observation_day': job.day.isoformat()}
@@ -218,12 +229,17 @@ def _parser():
 
 
 def _run_command(args):
+    from rebuild.listings.daily_notice_handoff import load_policy
+
     storage = runner.configured_public_storage() if args.public_pdf_storage else None
+    policy_path = os.getenv('DENTRO_DAILY_NOTICE_HANDOFF_POLICY')
+    notice_policy = load_policy(Path(policy_path)) if policy_path else None
     delay = args.interval
     while True:
         try:
             with runner.connect() as connection:
-                result = run_one(connection, args.work, tls_issuers=args.tls_issuers, public_storage=storage)
+                result = run_one(connection, args.work, tls_issuers=args.tls_issuers, public_storage=storage,
+                                 notice_policy=notice_policy)
         except (OperationalError, OSError) as error:
             if args.interval is None:
                 raise

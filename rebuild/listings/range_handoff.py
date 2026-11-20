@@ -51,19 +51,27 @@ def _body(directory, expected, limit):
     return raw
 
 
-def _notice_spans(text, url, policy):
+def _notice_spans(text, url, policy, unsupported=None):
     spans = {}
     for link in notice_urls(text):
-        if link['error']:
-            continue
-        try:
-            if edge_allowed(policy, url, link['url'])['kind'] not in ('institution', 'organizer'):
-                continue
-        except ValueError:
-            continue
         begin = max(0, link['start'] - 1200)
         identities = list(IDENTITY.finditer(text, begin, link['start']))
         if not identities or not NOTICE.search(text, identities[-1].start(), link['start']):
+            continue
+        if link['error']:
+            continue
+        try:
+            destination = scope_for(policy, link['url'])
+        except ValueError:
+            # Interleaved columns can place unrelated printed URLs next to the notice.
+            continue
+        if destination['kind'] not in ('institution', 'organizer'):
+            continue
+        try:
+            edge_allowed(policy, url, link['url'])
+        except ValueError as error:
+            if unsupported is not None:
+                unsupported(link['url'], str(error))
             continue
         start, end = identities[-1].start(), link['end']
         previous = spans.get(start)
@@ -128,14 +136,18 @@ def _checkpoint_notices(entry, bodies, policy, deadline, input_gap):
             if lead['date'] != payload['day'] or lead['date'] != part['date'] or not 0 <= index < len(pages):
                 raise ValueError('PDF lead is outside its exact checkpoint date or page bounds')
             text = pages[index]
-            for start, end in _notice_spans(text, url, policy):
+            def unsupported(destination, reason):
+                input_gap({'url': url, 'locator': locator, 'destination': destination,
+                           'kind': 'unapproved_notice_destination', 'reason': reason[:240]})
+
+            for start, end in _notice_spans(text, url, policy, unsupported):
                 yield {'url': url, 'sha256': lead['pdf_sha256'], 'text': text[start:end],
                        'locator': {**locator, 'text_start': start, 'text_end': end}}
         except (KeyError, OSError, ValueError) as error:
             input_gap({'url': url, 'locator': locator, 'reason': str(error)[:240]})
 
 
-def _inputs(work, policy, maximum, deadline):
+def _inputs(work, policy, maximum, deadline, checkpoint, expected_run_id):
     bodies = (work / 'bodies').resolve()
     notices, gaps, seen, checkpoints = [], [], set(), set()
     run_id = window = None
@@ -148,11 +160,13 @@ def _inputs(work, policy, maximum, deadline):
         else:
             dropped += 1
 
-    with (work / 'checkpoints.jsonl').open('rb') as stream:
+    with (work / checkpoint).open('rb') as stream:
         for line in iter(lambda: stream.readline(MAX_CHECKPOINT_LINE + 1), b''):
             if len(line) > MAX_CHECKPOINT_LINE:
                 raise ValueError('Date-range checkpoint exceeds its byte boundary')
             entry, dates = _checkpoint(line)
+            if expected_run_id is not None and entry['run_id'] != expected_run_id:
+                raise ValueError('Date-range checkpoint belongs to a different run')
             day_root = (entry['result']['day'], entry['result']['root']['id'])
             if run_id is None:
                 run_id, window = entry['run_id'], dates
@@ -193,27 +207,32 @@ def _follow(notices, policy, window, blob_dir, deadline, fetcher):
     return reports, documents
 
 
-def run(work, policy, output, *, max_notices=MAX_NOTICES, seconds=DEFAULT_LIMITS['seconds'], fetcher=fetch):
+def run(work, policy, output, *, max_notices=MAX_NOTICES, seconds=DEFAULT_LIMITS['seconds'], fetcher=fetch,
+        checkpoint='checkpoints.jsonl', expected_run_id=None):
     """Verify exported range evidence and retain its separately acquired handoff graph."""
     validate_policy(policy)
     if (not isinstance(work, Path) or not isinstance(output, Path) or output.exists()
+            or not isinstance(checkpoint, str) or not re.fullmatch(r'checkpoints(?:-[0-9a-f]{32})?\.jsonl', checkpoint)
             or type(max_notices) is not int or not 1 <= max_notices <= MAX_NOTICES
             or type(seconds) is not int or not 1 <= seconds <= DEFAULT_LIMITS['seconds'] or not callable(fetcher)):
         raise ValueError('An acquisition directory, new output directory and bounded handoff budget are required')
     deadline = time.monotonic() + seconds
-    run_id, window, notices, deferred, gaps, dropped = _inputs(work, policy, max_notices, deadline)
+    run_id, window, notices, deferred, gaps, dropped = _inputs(work, policy, max_notices, deadline,
+                                                           checkpoint, expected_run_id)
     output.mkdir(mode=0o700, parents=True, exist_ok=False)
     blobs = output / 'blobs'
     blobs.mkdir(mode=0o700)
     reports, documents = _follow(notices, policy, window, blobs, deadline, fetcher)
     deferred += len(notices) - len(reports)
-    if not notices and not gaps:
+    no_scoped_notice = not notices and not gaps and time.monotonic() < deadline
+    if no_scoped_notice:
         gaps.append({'reason': 'No authorized notice identified in the retained PDF page leads'})
     bounded = deferred or time.monotonic() >= deadline or any(report['status'] == 'bounded' for report in reports)
     incomplete = not reports or gaps or any(report['status'] != 'complete_supported_graph' for report in reports)
     status = 'bounded' if bounded else 'incomplete' if incomplete else 'complete_supported_graph'
     summary = {'run_id': run_id, 'window': list(window), 'status': status, 'notices': len(reports),
-               'deferred_notices': deferred, 'additional_candidates': len(documents), 'omitted_input_gaps': dropped}
+               'deferred_notices': deferred, 'additional_candidates': len(documents), 'omitted_input_gaps': dropped,
+               'no_scoped_notice': no_scoped_notice and not bounded}
     (output / 'handoff.json').write_bytes(canonical({**summary, 'policy_sha256': digest(canonical(policy)),
                                                      'input_gaps': gaps, 'reports': reports}))
     (output / 'candidates.jsonl').write_bytes(b''.join(canonical(row) + b'\n' for row in documents.values()))

@@ -22,7 +22,7 @@ from rebuild.listings.runner import connect
 from rebuild.listings.test_daily_local_openings import document, mg_fixture
 from rebuild.listings.test_durable_handoff import AUTHORITY, configuration, graph, transport
 from rebuild.listings.test_range_mg_sweep import ARCHIVE, SCOPE, _html, url as gallery_url
-from rebuild.blind.test_handoff import EVENT, ROOT
+from rebuild.blind.test_handoff import EVENT, POLICY, ROOT
 
 MG_LEGACY_HOME = 'https://www.planejamento.mg.gov.br/'
 
@@ -52,14 +52,15 @@ class DailyTests(unittest.TestCase):
             for table in ('source_recheck_observation', 'source_recheck_schedule'):
                 self.connection.execute(f'DELETE FROM public.dentro_iaia_{table} WHERE schedule_key=ANY(%s)', (self.keys,))
 
-    def _enroll_range(self, name, day=None):
+    def _enroll_range(self, name, day=None, *, adapter='geography'):
         root = 'daily-fixture-' + uuid4().hex
         url = 'https://' + name + '.example.org/'
         registry = self.work / (root + '.json')
         profiles = self.work / (root + '-profiles.json')
         registry.write_text(json.dumps({'roots': [{'id': root, 'kind': 'geographic_directory',
             'scope': 'synthetic official registry', 'branch': 'fixture', 'url': url}]}))
-        profiles.write_text('{"version":1,"profiles":{}}')
+        profiles.write_text(json.dumps({'version': 1, 'profiles': {
+            root: {'adapter': adapter, 'hosts': [name + '.example.org']}}}))
         due = self.today if day is None else day
         key = daily.enroll_range(self.connection, registry, profiles, root, due, 3)
         self.assertEqual(daily.enroll_range(self.connection, registry, profiles, root, due, 3), key)
@@ -425,6 +426,44 @@ class DailyTests(unittest.TestCase):
         self.assertEqual((final['state'], final['result']['states']), ('incomplete', {'blocked': 1}))
         self.assertEqual(daily.run_one(self.connection, self.work, range_observer=observer), {'state': 'idle'})
         self.assertEqual(calls, [url, url])
+
+    def test_reviewed_notice_handoff_waits_for_gazette_retries_and_preserves_healthy_empty_day(self):
+        key, _ = self._enroll_range('notice-range', adapter='mg-jornal')
+        seen = set()
+
+        def observer(task, window, _bodies, _cache, _deadline):
+            root, url, profile, day = task
+            state = 'checked' if day in seen else 'blocked'
+            seen.add(day)
+            return {'root': root, 'root_url': url, 'adapter': profile['adapter'], 'state': state,
+                    'day': day.isoformat(), 'window': [stamp.isoformat() for stamp in window],
+                    'editions': [], 'requests': [], 'publications': []}
+
+        first = daily.run_one(self.connection, self.work, range_observer=observer, notice_policy=POLICY)
+        self.assertEqual(first['state'], 'pending')
+        self.assertNotIn('notice_acquisition', first['result'])
+        self._ready_now(key)
+        result = daily.run_one(self.connection, self.work, range_observer=observer, notice_policy=POLICY)
+        self.assertEqual(result['state'], 'complete')
+        acquisition = result['result']['notice_acquisition']
+        self.assertEqual(acquisition['run_id'], result['result']['run_id'])
+        self.assertEqual(acquisition['status'], 'no_scoped_notice')
+        self.assertEqual(acquisition['additional_candidates'], 0)
+        self.assertEqual(self.connection.execute('''SELECT result->'notice_acquisition'
+            FROM public.dentro_iaia_source_recheck_observation WHERE schedule_key=%s''', (key,)).fetchone(),
+                         (acquisition,))
+
+    def test_notice_policy_does_not_change_non_gazette_reader(self):
+        key, url = self._enroll_range('unrelated-notice-range')
+
+        def network(requested, *_):
+            self.assertEqual(requested, url)
+            return Response(requested, b'[{"id":1}]', 200, {'content-type': 'application/json'})
+
+        result = daily.run_one(self.connection, self.work, range_observer=self._range_observer(network),
+                               notice_policy=POLICY)
+        self.assertEqual((result['schedule_key'], result['state']), (key, 'complete'))
+        self.assertNotIn('notice_acquisition', result['result'])
 
     def test_revoked_and_expired_authority_cause_no_handoff_network(self):
         revoked, source = self._enroll_handoff()

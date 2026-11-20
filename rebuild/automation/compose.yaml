@@ -28,6 +28,7 @@ services:
     command: [rebuild.listings.daily, run, --work, /evidence, --interval, "60", --tls-issuers, /inputs/issuers.json, --public-pdf-storage]
     environment:
       <<: *iaia-env
+      DENTRO_DAILY_NOTICE_HANDOFF_POLICY: ${DENTRO_DAILY_NOTICE_HANDOFF_POLICY:-}
       S3_PUBLIC_CREDENTIAL_FILE: /run/secrets/public_storage
       S3_PUBLIC_ENDPOINT: ${DENTRO_PUBLIC_ENDPOINT:?set the verified public evidence endpoint}
       S3_PUBLIC_BUCKET: ${DENTRO_PUBLIC_BUCKET:?set the public evidence bucket}

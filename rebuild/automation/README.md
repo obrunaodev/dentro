@@ -8,6 +8,8 @@ Use a separate Compose project and explicitly select the `daily` profile. Apply 
 - A handoff route follows only its enrolled official notice and permitted órgão and banca paths. Configure its publication window, valid authority dates and public object storage before enrolling it. Revocation stops the next dispatch. A partial or inaccessible check remains visible in the iaia observation table and does not approve or erase a publication.
 - The checkout and `/inputs` are read-only. Put the dedicated evidence directory on the iaia NVMe. Use `/inputs/issuers.json` with `{}` if no reviewed intermediate is needed. If a host requires an intermediate, store its pinned `.der` file beside the JSON, using the normal date-range TLS rules.
 
+To enable notice attachment discovery after the Jornal Minas Gerais daily scan, install the reviewed `handoff_sources.json` policy in `/inputs` and set `DENTRO_DAILY_NOTICE_HANDOFF_POLICY=/inputs/handoff_sources.json` for `source-recheck`. The policy grants explicit source relationships and contains no edital IDs. The schedule records `notice_acquisition` after its date-range retries settle. Raw reports, acquired bodies and candidate URLs are retained under `/evidence/notice-handoffs/`, keyed by the checkpoint and policy digests. `no_scoped_notice` means that the installed source relationships yielded no eligible notice that day. A bounded or blocked acquisition remains incomplete. Acquisition by itself grants no catalog publication authority.
+
 From the isolated source worker environment, run the existing enrolling commands with explicit route input and due dates. `pause` and `resume` control a single stored schedule key.
 
 ```sh
