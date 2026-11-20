@@ -6,6 +6,7 @@ import re
 from urllib.parse import urlsplit
 
 from rebuild.blind.handoff_html import dates, normalized
+from rebuild.catalog.workplace_original import original_cities
 from rebuild.institutions.source import digest
 from rebuild.listings.range_department_roster import _member_notice, roster_members
 from rebuild.listings.pilot_schedule import PROFILES
@@ -14,7 +15,8 @@ from rebuild.listings.range_unimontes_active import _archive, _department, _navi
 
 
 _RELATED = re.compile(r'\b(?:retificacao|ato complementar|anulacao|revogacao|anexo)\b')
-_REPLACE = re.compile(r'\b(?:fica substituid[oa] integralmente|fica integralmente substituid[oa])\b.{0,125}\b(?:anexo i\b|quadro geral de vagas)')
+_REPLACE = re.compile(r'\b(?:fica substituid[oa] integralmente|fica integralmente substituid[oa])\b'
+                      r'.{0,125}\b(?:anexo i\b|quadro (?:geral )?de vagas)')
 _WHOLE_CITY = re.compile(r'(?:todos com lotacao em|local de atuacao:)\s+([a-z][a-z \x27-]{1,79})\s*/\s*([a-z]{2})[.,]')
 _AMENDMENT = re.compile(r'^(\d+)[ªa] retificacao\b')
 _WORKPLACE = re.compile(r'\b(?:lotaca\w*|locais? de (?:atuacao|exercicio|trabalho)|campus|municipio de exercicio|'
@@ -132,6 +134,9 @@ def amended_names(original, documents, abbreviation):
             current = original if explicitly_preserved and not original_changed else []
         elif city := replacement_city(text, abbreviation):
             current = [city]
+            original_changed |= current != original
+        elif _REPLACE.search(text[:25000]):
+            current = original_cities(pages, abbreviation, replacement=True)
             original_changed |= current != original
         elif 'quadro geral de vagas consolidado' in label:
             current = consolidated_cities(pages, abbreviation)

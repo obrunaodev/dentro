@@ -6,6 +6,7 @@ from rebuild.blind.handoff_html import normalized
 
 
 _ANNEX = re.compile(r'anexo [ivxlcdm]+ [–—-] quadro geral de vagas')
+_REPLACEMENT_ANNEX = re.compile(r'substituicao integral do anexo [ivxlcdm]+ [–—-] quadro geral de vagas')
 _ROW = re.compile(r'^ {0,4}(\d{2,3}) {2,}\S')
 _HOURS = re.compile(r'\b\d{1,3} +(?:horas|h)\b', re.I)
 _TOTAL = re.compile(r'^\s*total\b(?: +-)* +(\d+)(?: +\d+){0,3}\s*$', re.I)
@@ -29,10 +30,11 @@ def _row_location(lines, index, abbreviation):
     return city[1].strip(), int(total[1])
 
 
-def original_cities(pages, abbreviation):
+def original_cities(pages, abbreviation, *, replacement=False):
     """Require one city per printed vacancy code and reconcile the opening's grand total."""
     lines = [line for page in pages for line in page.splitlines()]
-    marks = [i for i, line in enumerate(lines) if _ANNEX.fullmatch(normalized(line))]
+    title = _REPLACEMENT_ANNEX if replacement else _ANNEX
+    marks = [i for i, line in enumerate(lines) if title.fullmatch(normalized(line))]
     if len(marks) != 1:
         return []
     body = lines[marks[0]+1:marks[0]+401]

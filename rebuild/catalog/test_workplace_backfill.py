@@ -137,3 +137,8 @@ class OriginalCityTests(TestCase):
         self.assertEqual(original_cities([pages[0].replace('Sabará/M','Sabará/S'),pages[1]], 'MG'), [])
         self.assertEqual(original_cities([pages[0],pages[1].replace('003','004').replace('002','003')], 'MG'), [])
         self.assertEqual(original_cities([pages[0],pages[1].replace('3    0   0   3','4    0   0   4')], 'MG'), [])
+        revised = [pages[0].replace('ANEXO I', 'SUBSTITUIÇÃO INTEGRAL DO ANEXO I'),pages[1]]
+        label = 'retificacao'
+        self.assertEqual(amended_names([], [('2026-11-01',label,'a',revised)], 'MG'), [])
+        revised[0] = 'I – FICA SUBSTITUÍDO integralmente o quadro de vagas.\n'+revised[0]
+        self.assertEqual(amended_names([], [('2026-11-01',label,'a',revised)], 'MG'), ['montes claros','sabara'])
