@@ -80,6 +80,7 @@
         "homepage": {"container": "ul.elementor-icon-list-items", "icon": "i.fa-atlas",
                      "query_urls": ["https://www.trf4.jus.br/trf4/controlador.php?acao=principal"]},
         "trf4_administrative_editions": true,
+        "trf5_administrative_editions": true,
         "trf6_administrative_notices": true
       },
       "directory": {

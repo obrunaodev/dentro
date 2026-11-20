@@ -26,6 +26,13 @@ TJMG_INDEX = 'https://dje.tjmg.jus.br/diarioJudiciarioMesAno.do'
 TRF4_MONTH_FORM = 'https://www.trf4.jus.br/trf4/diario/edicoes_anteriores.php'
 TRF4_MONTH_SCRIPT = re.compile(
     r'https://www[.]trf4[.]jus[.]br/trf4/diario/js/js_consulta_diario[.]js\?[a-zA-Z0-9.-]{1,80}')
+TRF5_HOME = 'https://www.trf5.jus.br/'
+TRF5_PROFILE = 'https://www.cnj.jus.br/poder-judiciario/tribunais/tribunal-regional-federal-da-5a-regiao-trf5/'
+TRF5_DIARY = 'https://www4.trf5.jus.br/diarioeletinternet/'
+TRF5_FORM = TRF5_DIARY + 'paginas/consultas/consultaDiario.faces'
+TRF5_FORM_EDGES = {'landing': (TRF5_DIARY, TRF5_HOME, 'GET'), 'months': (TRF5_FORM, TRF5_DIARY, 'POST'),
+                   'list': (TRF5_FORM, TRF5_FORM, 'POST'), 'expand': (TRF5_FORM, TRF5_FORM, 'POST'),
+                   'edition': (TRF5_FORM, TRF5_FORM, 'POST')}
 
 
 def require(condition, message):
@@ -106,6 +113,26 @@ class Bodies:
         return (self.directory / self.check(key)).read_bytes()
 
 
+def _trf5_form_request(root, row):
+    if 'trf5_phase' not in row:
+        return False
+    phase = row['trf5_phase']
+    choice, control = row['trf5_selector'], row['trf5_control']
+    require(root == TRF5_PROFILE and TRF5_FORM_EDGES.get(phase) == (row['url'], row['parent'], row['method'])
+            and row['status'] == 200 and row['cached'] is False and row.get('sha256'),
+            'Unknown TRF5 archive request')
+    if phase == 'edition':
+        require(isinstance(choice, str) and re.fullmatch(r'20\d{2}-\d{2}-\d{2}:[1-9]\d{0,3}[.]\d{1,2}/20\d{2}', choice)
+                and isinstance(control, str) and re.fullmatch(r'frmPesquisa:tDiarios:\d{1,3}:j_id\d{1,5}', control),
+                'Invalid TRF5 edition control')
+    elif phase == 'landing':
+        require(choice is None and control is None, 'Unexpected TRF5 landing selector')
+    else:
+        require(isinstance(choice, str) and re.fullmatch(r'20\d{2}-(?:0[1-9]|1[0-2])', choice) and control is None,
+                'Invalid TRF5 month selector')
+    return True
+
+
 def request_evidence(root, rows, bodies):
     reachable, receipts, physical = set(), {}, Counter()
     for row in rows:
@@ -120,15 +147,16 @@ def request_evidence(root, rows, bodies):
         require(not cached or (method == 'GET' and status == 200 and key), 'Invalid cached HTTP receipt')
         public_form = (method == 'POST' and url == TRF4_MONTH_FORM and parent
                        and TRF4_MONTH_SCRIPT.fullmatch(parent))
+        trf5_form = _trf5_form_request(root, row)
         if key is not None:
-            require((method == 'GET' or public_form) and type(size) is int and size > 0, 'Invalid public body reference')
+            require((method == 'GET' or public_form or trf5_form) and type(size) is int and size > 0, 'Invalid public body reference')
             bodies.check(key, size)
         elif method == 'GET':
             require(not size, 'Public GET bytes have no retained body')
         if status in REDIRECTS and method == 'GET' or status == 200 and (key or method == 'POST'):
             reachable.add(url)
         # Each month's form shares one URL. The specialized verifier binds its separate body digest.
-        if status == 200 and key and not public_form:
+        if status == 200 and key and not public_form and not trf5_form:
             if url in receipts:
                 require(receipts[url][1] == key, f'Conflicting accepted bytes for {url}')
             receipts[url] = (parent, key)

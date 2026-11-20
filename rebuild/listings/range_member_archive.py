@@ -272,8 +272,14 @@ def scan_member(seed, window, fetch, profile):
     """Follow scoped member links and preserve separate archive discovery and date gaps."""
     member_source = profile['member_source']
     pbh = member_source.get('directory_root') == 'bh-executive'
-    fetch.deadline = min(fetch.deadline, time.monotonic() + (PBH_MEMBER_SECONDS if pbh else MAX_SECONDS))
     rule = profile['member_discovery']
+    trf5 = False
+    if rule.get('trf5_administrative_editions') and member_source.get('directory_root') == 'judiciary-directory':
+        from rebuild.listings.range_trf5_form import PROFILE
+
+        trf5 = seed == PROFILE
+    seconds = 50 if trf5 else PBH_MEMBER_SECONDS if pbh else MAX_SECONDS
+    fetch.deadline = min(fetch.deadline, time.monotonic() + seconds)
     result = {'editions': [], 'publications': [], 'gaps': [], 'member_source': profile['member_source'],
               'archive_coverage': []}
     try:
@@ -300,6 +306,15 @@ def scan_member(seed, window, fetch, profile):
         from rebuild.listings.range_trf4_journal import scan_trf4_editions
 
         scan_trf4_editions(home, window, fetch, result)
+    if trf5:
+        from rebuild.listings.range_trf5_diary import DIARY_HOSTS, scan_trf5_diary
+
+        homepage_hosts = fetch.hosts
+        try:
+            fetch.hosts = homepage_hosts | DIARY_HOSTS
+            scan_trf5_diary(home, window, fetch, result)
+        finally:
+            fetch.hosts = homepage_hosts
     if rule.get('trf6_administrative_notices'):
         from rebuild.listings.range_trf6_notices import HOME, LIBRARY_HOSTS, scan_trf6_notices
 

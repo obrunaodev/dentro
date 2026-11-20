@@ -28,6 +28,12 @@ def _evidence(payload, checksum, ordinal, directory):
         # digest and the stable document digest computed from the complete owned article.
         from rebuild.listings.range_dou_authorizations import replay_catalog_authorization
         return replay_catalog_authorization(payload, act, directory)
+    from rebuild.listings.range_trf5_acts import PROOF_TYPE as TRF5_DIARY_PROOF
+
+    if payload['adapter'] == 'portal' and act.get('facts', {}).get('official_evidence_type') == TRF5_DIARY_PROOF:
+        from rebuild.listings.range_trf5_diary import replay_trf5_act
+
+        return replay_trf5_act(payload, act, directory)
     source = act['source']
     if not any(row.get('url') == source['url'] and row.get('sha256') == source['document_digest']
                and row.get('method') == 'GET' and row.get('status') == 200 for row in payload['requests']):

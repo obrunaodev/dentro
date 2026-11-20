@@ -225,9 +225,12 @@ def _portal_inventory(root, window, fetch, profile, deadline, anchors=()):
 
 
 def _extract_editions(result, fetch, deadline, decoder):
-    attachments = []
+    attachments = list(result.get('attachments', ()))
     # Complete smaller sources before a large journal can consume the remaining shared deadline.
     for edition in sorted(result['editions'], key=lambda item: 'pdf_limit' in item):
+        # TRF5 uses stateful row actions whose edition identity and PDF were already verified together.
+        if edition.get('reader') == 'trf5_administrative_editions':
+            continue
         leads, gaps, evidence = inspect_edition(edition, fetch, fetch.directory, deadline, decoder)
         result['publications'].extend(leads)
         result['gaps'].extend(gaps)

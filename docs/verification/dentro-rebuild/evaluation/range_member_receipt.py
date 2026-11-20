@@ -9,10 +9,12 @@ import re
 import unicodedata
 from urllib.parse import unquote, urlencode, urljoin, urlsplit
 
-from range_receipt import (Bodies, REDIRECTS, TRF4_MONTH_FORM, canonical, decode, digest, hex_digest, public_url,
+from range_receipt import (Bodies, REDIRECTS, TRF4_MONTH_FORM, TRF5_HOME, TRF5_PROFILE,
+                           canonical, decode, digest, hex_digest, public_url,
                            read_lines, request_evidence, require)
 from range_member_gazette_receipt import DPMG, TCESP, verify_member_gazette
 from range_pbh_recruitment_receipt import verify_pbh_member
+from range_trf5_receipt import verify_trf5
 from range_trf6_receipt import verify_trf6
 
 COLLECTION = re.compile(r'(?:todos os |portal (?:de )?)?'
@@ -514,6 +516,8 @@ def _verify_member(row, enrolled, window, rule, bodies):
     if len(coverage) > 1:
         if rule.get('trf4_administrative_editions') and home == 'https://www.trf4.jus.br/trf4/controlador.php?acao=principal':
             _verify_trf4(row, coverage[1:], receipts, bodies, window)
+        elif rule.get('trf5_administrative_editions') and seed == TRF5_PROFILE and home == TRF5_HOME:
+            verify_trf5(row, coverage[1:], receipts, bodies, window, MemberHTML, _link)
         elif rule.get('trf6_administrative_notices') and home == 'https://portal.trf6.jus.br/' and len(coverage) == 2:
             verify_trf6(row, home, coverage[1], receipts, bodies, window, MemberHTML, _link)
         elif home in (DPMG, TCESP) and len(coverage) == 2:

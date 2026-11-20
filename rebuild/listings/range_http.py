@@ -27,6 +27,8 @@ MAX_SCOPE_BYTES = 384 * MIB
 MAX_SCOPE_REQUESTS = 95
 MAX_REQUEST_SECONDS = 45
 TRF4_MONTH_FORM = 'https://www.trf4.jus.br/trf4/diario/edicoes_anteriores.php'
+TRF5_DIARY = 'https://www4.trf5.jus.br/diarioeletinternet/'
+TRF5_DIARY_FORM = TRF5_DIARY + 'paginas/consultas/consultaDiario.faces'
 
 
 @dataclass(frozen=True)
@@ -119,6 +121,13 @@ def _one_request(url, method, body, headers, limit, deadline, *, contexts, idle_
             remember()
             response = connection.getresponse()
             result = {key.lower(): value for key, value in response.getheaders()}
+            if url in (TRF5_DIARY, TRF5_DIARY_FORM):
+                # Other load balancer cookies are unrelated to the publisher form.
+                cookies = [value for key, value in response.getheaders()
+                           if key.lower() == 'set-cookie' and value.startswith('JSESSIONID=')]
+                result.pop('set-cookie', None)
+                if len(cookies) == 1:
+                    result['set-cookie'] = cookies[0]
             raw = _read(response, limit, deadline) if response.status == 200 else b''
             return Response(url, raw, response.status, result)
     except SourceFailure:
@@ -253,6 +262,39 @@ class OfficialFetch:
             if limit > MAX_RESPONSE:
                 raise SourceFailure('large_journal_pdf_redirected')
         raise SourceFailure('redirect_hop_limit')
+
+    def _trf5_diary_exchange(self, *, phase, parent, body=None, cookie=None):
+        # Keep publisher form state outside the generic request, cache and receipt paths.
+        parents = {'landing': 'https://www.trf5.jus.br/', 'months': TRF5_DIARY,
+                   'list': TRF5_DIARY_FORM, 'expand': TRF5_DIARY_FORM, 'edition': TRF5_DIARY_FORM}
+        url = TRF5_DIARY if phase == 'landing' else TRF5_DIARY_FORM
+        if (self.root != 'https://www.cnj.jus.br/poder-judiciario/tribunais/'
+                         'tribunal-regional-federal-da-5a-regiao-trf5/'
+                or parent != parents.get(phase) or parent not in self.seen
+                or urlsplit(url).hostname not in self.hosts):
+            raise SourceFailure('unverified_trf5_diary_edge')
+        if phase == 'landing':
+            if body is not None or cookie is not None:
+                raise SourceFailure('unverified_trf5_diary_landing')
+            method, headers = 'GET', {}
+        else:
+            if (type(body) is not bytes or not 0 < len(body) <= 8192
+                    or not re.fullmatch(r'JSESSIONID=[A-Za-z0-9._-]{8,128}', cookie or '')):
+                raise SourceFailure('unverified_trf5_diary_session')
+            method = 'POST'
+            headers = {'content-type': 'application/x-www-form-urlencoded', 'cookie': cookie}
+        maximum = MAX_RESPONSE if phase == 'edition' else MIB
+        now = time.monotonic()
+        allowance = min(maximum, MAX_SCOPE_BYTES - self.transferred)
+        if self.requests >= MAX_SCOPE_REQUESTS or allowance <= 0 or now >= self.deadline:
+            raise SourceFailure('scope_budget_exhausted')
+        self.requests += 1
+        response = self.network(url, method, body, headers, allowance, min(self.deadline, now + 12))
+        self.transferred += len(response.raw)
+        if response.status != 200 or response.url != url:
+            raise SourceFailure(f'trf5_diary_http_{response.status}')
+        self.seen.add(url)
+        return response
 
     def _fetch(self, url, parent, method, body, headers, limit, timeout, *, can_retry=True):
         resumable = isinstance(self.cache, RetryPages)
