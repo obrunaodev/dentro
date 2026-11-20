@@ -95,7 +95,7 @@ class SourceFixture:
             self.pages[url] = _html(f'<h2>{department}</h2><a href="{_pdf_url("edital", serial)}">{entry}</a>', url)
         self.pages[ONGOING] = _html(roster, ONGOING)
 
-    def add_amendment(self, serial, *, number=3, parent=None, published=12, signed=11, file_suffix=''):
+    def add_amendment(self, serial, *, number=3, parent=None, published=12, signed=11, file_suffix='', faculty_masthead=False):
         department = DEPARTMENTS[serial]
         page = f'{PORTAL}/departamento-{serial}/'
         url = _pdf_url(f'amendment-{number}{file_suffix}', serial)
@@ -103,7 +103,11 @@ class SourceFixture:
         self.pages[page] = _html(self.pages[page].raw.decode() + f'<a href="{url}">{caption}</a>', page)
         institution = PROFILE['institution']
         name, alias = (institution[key] for key in ('name', 'heading_alias'))
-        text = (f'{institution["government_heading"]} Edital de Concurso Público da {name} – {alias}'
+        masthead = f'Edital de Concurso Público da {name} – {alias}'
+        if faculty_masthead:
+            masthead = (f'{name} – {alias}\nConcurso público de provas e títulos para provimento de\n'
+                        'cargos da carreira de professor de educação superior')
+        text = (f'{institution["government_heading"]} {masthead}'
                 f' {department}\nEDITAL Nº {serial:02}/2025 – {number}ª RETIFICAÇÃO\n'
                 f'O Reitor torna pública a {number}ª Retificação do Edital nº {parent or serial:02}/2025. '
                 f'Reitoria da {name} – {alias}, em Montes Claros/MG, aos {signed} de junho de 2025.')
@@ -117,9 +121,9 @@ class SourceFixture:
                               'sha256': retain(self.directory, response.raw)})
         return response
 
-    def scan(self, anchors=(), window=(DAY, DAY)):
+    def scan(self, anchors=(), window=(DAY, DAY), *, amendment_version=2):
         result = scan_unimontes(ROOT, window, self, PROFILE, time.monotonic() + 5,
-                                registration_only=ONGOING not in self.pages, anchors=anchors)
+                                registration_only=ONGOING not in self.pages, anchors=anchors, amendment_version=amendment_version)
         return dict(result, root={'id': ROOT_ID}, root_url=ROOT, adapter='portal', window=[str(day) for day in window],
                     requests=self.receipts)
 
@@ -218,6 +222,24 @@ class TerminalRosterTests(TestCase):
             'ongoing_department_amendment_chronology_unverified',
         })
 
+    def test_alternate_masthead_keeps_parent_checks_and_old_receipts(self):
+        source = SourceFixture(self.directory, EMPTY, registering=())
+        source.add_departments([7, 8])
+        url = source.add_amendment(7, faculty_masthead=True)
+        wrong_parent = source.add_amendment(8, parent=7, faculty_masthead=True)
+
+        old = source.scan(amendment_version=1)
+        self.assertEqual(replay_unimontes(old, self.directory), old['official_acts'])
+        self.assertEqual(len(old['official_acts']), 2)
+        source.receipts = []
+
+        current = source.scan()
+        self.assertEqual(len(current['official_acts']), 3)
+        self.assertEqual(current['official_acts'][2]['source']['url'], url)
+        self.assertEqual(replay_roster_item(current, self.directory, 2), current['official_acts'][2])
+        self.assertIn({'url': wrong_parent, 'reason': 'ongoing_department_amendment_identity_unverified'},
+                      current['gaps'])
+
     def test_amendment_uses_requested_window_and_preserves_legacy_receipts(self):
         source = SourceFixture(self.directory, EMPTY, registering=())
         source.add_departments([7])
@@ -260,7 +282,7 @@ class TerminalAnchorStoreTests(TestCase):
         self.enterContext(connection.transaction(force_rollback=True))
         source = SourceFixture(directory, EMPTY, registering=())
         source.add_departments([7])
-        source.add_amendment(7)
+        source.add_amendment(7, faculty_masthead=True)
         result = source.scan()
         opening, amendment = result['official_acts']
         first = publish_act(connection, {**opening, 'facts': {

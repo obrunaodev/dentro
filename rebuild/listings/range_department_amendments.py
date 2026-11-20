@@ -13,7 +13,7 @@ _ROW = re.compile(r'([1-9]\d{0,2})[ªa] retificacao\s*[-–]\s*edital\s+'
                   rf'(?:n[º°o.]?\s*)?0*([1-9]\d{{0,3}})(?:/(20\d{{2}}))?\s*[-–]\s*publicad[oa] em ({_DATE})')
 
 
-def _signing_date(pages, institution, department, serial, year, number):
+def _signing_date(pages, institution, department, serial, year, number, version):
     government, name, alias = (re.escape(normalized(institution[key]))
                                for key in ('government_heading', 'name', 'heading_alias'))
     pages_text = [normalized(page) for page in pages]
@@ -21,7 +21,12 @@ def _signing_date(pages, institution, department, serial, year, number):
     edition = rf'edital n[º°o.]?\s*0*{serial}/{year}'
     title = re.compile(rf'{edition}\s*[-–]\s*{number}[ªa] retificacao')
     headings = [normalized(line) for line in pages[0].splitlines()[:22]]
-    if (not re.match(rf'{government} edital de concurso publico da {name} [-–] {alias}\b', first)
+    masthead = rf'edital de concurso publico da {name} [-–] {alias}'
+    if version == 2:
+        faculty = (rf'{name} [-–] {alias} concurso publico de provas e titulos para provimento de '
+                   r'cargos da carreira de professor de educacao superior')
+        masthead = rf'(?:{masthead}|{faculty})'
+    if (not re.match(rf'{government} {masthead}\b', first)
             or not any(title.fullmatch(line) for line in headings)
             or not re.search(rf'\b{re.escape(department)} {title.pattern}\b', first)
             or not re.search(rf'\btorna publica a {number}[ªa] retificacao do {edition}\b', first)):
@@ -33,13 +38,13 @@ def _signing_date(pages, institution, department, serial, year, number):
     return signed.pop()
 
 
-def _amendment(fetch, opening, institution, deadline, url, label, published, number):
+def _amendment(fetch, opening, institution, deadline, url, label, published, number, version):
     from rebuild.listings.range_unimontes_active import _pdf
 
     parent = opening.act
     serial, year = parent['identity']['identifier'].split('/')
     pages, checksum = _pdf(fetch, opening.member, url, deadline)
-    signed = _signing_date(pages, institution, opening.full_department, serial, year, number)
+    signed = _signing_date(pages, institution, opening.full_department, serial, year, number, version)
     if not parent['published_on'] <= signed <= published:
         raise SourceFailure('ongoing_department_amendment_chronology_unverified')
     original = parent['source']
@@ -55,7 +60,7 @@ def _amendment(fetch, opening, institution, deadline, url, label, published, num
     return act
 
 
-def read_amendments(result, fetch, opening, institution, window, day, deadline, *, target=None):
+def read_amendments(result, fetch, opening, institution, window, day, deadline, *, version, target=None):
     """Append in-window amendments whose row, original PDF and signed parent agree."""
     start, end = (value.isoformat() for value in window)
     end = min(end, day.isoformat())
@@ -75,6 +80,6 @@ def read_amendments(result, fetch, opening, institution, window, day, deadline, 
         try:
             if counts[number] != 1:
                 raise SourceFailure('ongoing_department_amendment_row_ambiguous')
-            result['official_acts'].append(_amendment(fetch, opening, institution, deadline, url, label, published, number))
+            result['official_acts'].append(_amendment(fetch, opening, institution, deadline, url, label, published, number, version))
         except (ValueError, OSError, TimeoutError) as error:
             result['gaps'].append({'url': url, 'reason': str(error)[:240]})
