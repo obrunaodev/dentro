@@ -30,6 +30,8 @@ _CONSOLIDATED = r'quadro geral de vagas consolidado apos o sorteio publico'
 _ROW_CITY = re.compile(r'^\s*(\d{2,3}) +.*?\b\d{1,3} +(?:horas|h) +([a-z][a-z \x27-]{1,79}?)'
                        r'\s*/\s*([a-z]{2}) +([0-9]+) +([0-9]+) +([0-9]+) +([0-9]+)\s*$',re.I)
 _CELL = re.compile(r"([a-z][a-z '-]{1,79}?)\s*/\s*([a-z]{2})(?=\s|$)\s*")
+_DRAW_ONLY = re.compile(r'\banular o resultado consolidado do sorteio publico\b')
+_PRESERVED_ORIGINAL = re.compile(r'\bpermanecem preservados os codigos de vagas\b[^.;]{1,420}\bos locais de atuacao\b')
 
 
 def replacement_city(text, abbreviation):
@@ -122,16 +124,22 @@ def _strip_accents(value):
 def amended_names(original, documents, abbreviation):
     """Apply only whole replacements and verify every later associated publication."""
     current = original
+    original_changed = False
     for _, label, _, pages in documents:
         text = ' '.join(normalized(page) for page in pages)
         if 'anulacao' in label or 'revogacao' in label:
-            current = []
+            explicitly_preserved = _DRAW_ONLY.search(text) and _PRESERVED_ORIGINAL.search(text)
+            current = original if explicitly_preserved and not original_changed else []
         elif city := replacement_city(text, abbreviation):
             current = [city]
+            original_changed |= current != original
         elif 'quadro geral de vagas consolidado' in label:
             current = consolidated_cities(pages, abbreviation)
+            original_changed |= bool(current and current != original)
         elif not preserves_location(text):
             current = []
+            original_changed |= bool(_LOCATION_ACTION.search(text) or _LOCATION_SUBJECT.search(text)
+                                     or _REPLACE.search(text))
     return current
 
 

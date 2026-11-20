@@ -3,6 +3,7 @@
 from unittest import TestCase
 
 from rebuild.catalog.workplace_amendments import amended_names, consolidated_cities, replacement_city
+from rebuild.catalog.workplace_original import original_cities
 from rebuild.catalog.workplace_backfill import annex_cities, campus_city
 
 
@@ -105,3 +106,34 @@ class AmendmentCityTests(TestCase):
         self.assertEqual(consolidated_cities(['\n'.join(table)], 'MG'), ['montes claros'])
         table[3] = ' '*(location-2)+'Sabará/MG'
         self.assertEqual(consolidated_cities(['\n'.join(table)], 'MG'), [])
+
+    def test_draw_annulment_explicitly_preserves_verified_original_workplaces(self):
+        text = ('Art. 1º ANULAR o resultado consolidado do sorteio público. '
+                'Permanecem preservados os códigos de vagas, as cargas horárias e os locais de atuação.')
+        label = 'ato de anulacao do sorteio'
+        self.assertEqual(amended_names(['sabara'], [('2026-11-02',label,'a',[text])], 'MG'), ['sabara'])
+        self.assertEqual(amended_names([], [('2026-11-02',label,'a',[text])], 'MG'), [])
+        changed = ['i – fica alterada a lotação para outra cidade.']
+        docs = [('2026-10-03','retificacao','b',changed),('2026-11-02',label,'a',[text])]
+        self.assertEqual(amended_names(['sabara'], docs, 'MG'), [])
+        self.assertEqual(amended_names(['sabara'], [('2026-11-02',label,'a',[text.split('.')[0]])], 'MG'), [])
+
+
+class OriginalCityTests(TestCase):
+    def test_reassembles_city_and_uf_across_rows_and_pages(self):
+        pages = ['\n'.join([
+            'ANEXO I – QUADRO GERAL DE VAGAS',
+            'Código   Formação               Carga         Local de       Vagas',
+            '                                              Sabará/M',
+            ' 001     Docente                40 horas                        2    0   0   2',
+            '                                                  G',
+        ]), '\n'.join([
+            '                                             Montes',
+            ' 002     Docente               40 horas                        1    0   0   1',
+            '                                             Claros/MG',
+            'Total                                                          3    0   0   3',
+        ])]
+        self.assertEqual(original_cities(pages, 'MG'), ['montes claros','sabara'])
+        self.assertEqual(original_cities([pages[0].replace('Sabará/M','Sabará/S'),pages[1]], 'MG'), [])
+        self.assertEqual(original_cities([pages[0],pages[1].replace('003','004').replace('002','003')], 'MG'), [])
+        self.assertEqual(original_cities([pages[0],pages[1].replace('3    0   0   3','4    0   0   4')], 'MG'), [])

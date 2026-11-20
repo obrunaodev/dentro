@@ -12,6 +12,7 @@ from rebuild.blind.handoff_html import normalized
 from rebuild.catalog.act_delivery import publish_act
 from rebuild.catalog.edition_full_allocation import workplace_city_facts
 from rebuild.catalog.workplace_amendments import amended_names, linked_documents
+from rebuild.catalog.workplace_original import original_cities
 from rebuild.events.act_snapshots import _head, _lock
 from rebuild.events.act_snapshots_evidence import act_key
 from rebuild.institutions.source import canonical, digest
@@ -97,7 +98,7 @@ def _evidence(connection, snapshot, bodies, deadline, contexts=None):
     if not abbreviation or not abbreviation[0]:
         return None, 'official_uf_unverified'
     if not names:
-        names = annex_cities(pages, abbreviation[0])
+        names = annex_cities(pages, abbreviation[0]) or original_cities(pages, abbreviation[0])
         method = 'vacancy-annex'
     supporting = []
     if facts.get('department_index_url') or facts.get('retification_digest') or facts.get('specialty_table_digest'):
