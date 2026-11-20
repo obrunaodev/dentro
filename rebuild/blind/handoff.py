@@ -9,7 +9,7 @@ from rebuild.blind.handoff_card import CTA, card_headings
 from rebuild.blind.handoff_charset import declared_charset, verify_meta
 from rebuild.blind.handoff_html import ListingHTML, normalized
 from rebuild.blind.handoff_identity import _document_evidence, _event_authority, _redirect_event_urls
-from rebuild.blind.handoff_pdf_limits import HTML_BYTES, INVOCATION_BYTES
+from rebuild.blind.handoff_pdf_limits import HTML_BYTES, INVOCATION_BYTES, RANGE_PDF_BYTES, reserve_task
 from rebuild.blind.handoff_transport import DIRECT_RECEIPT, validate_hops
 from rebuild.blind.handoff_trust import canonical_url, edge_allowed, scope_for, validate_policy
 from rebuild.evidence.spool import PdfSpool, ResponseLimit
@@ -336,15 +336,18 @@ def _visit(task, state):
                 raise TimeoutError('Request or byte budget exhausted')
             if time.monotonic() >= state['deadline']:
                 raise TimeoutError('Handoff deadline exhausted')
-            allowance = min(state.get('task_allowance', state['limits']['response_bytes']), state['limits']['bytes'] - state['bytes'])
+            allowance, streaming = _response_plan(task, state)
             state['requests'] += 1
             # Reserve the allowance even on failed/partial I/O, whose bytes are unknown.
             state['bytes'] += allowance
-            receipt = state['fetcher'](url, [url], state['deadline'], max_bytes=allowance)
+            options = {'stream_pdf': streaming, 'redirects': 'direct'} if state.get('range_pdf') else {}
+            receipt = state['fetcher'](url, [url], state['deadline'], max_bytes=allowance, **options)
             redirects = state.get('redirects', 'scoped')
             policy = state['policy'] if state['directory'] or redirects == 'navigation' else None
-            size = _validated_size(receipt, url, allowance, policy, stream_pdf=state.get('stream_pdf') is True,
+            size = _validated_size(receipt, url, allowance, policy, stream_pdf=streaming,
                                    redirects=redirects)
+            if options and streaming and receipt['content_type'] == 'application/pdf' and 'pdf_spool' not in receipt:
+                raise ValueError('Dated range PDF requires a verified stream')
             if state.get('directory') and task['depth'] == 0 and receipt['sha256'] != state['notice']['sha256']:
                 raise ValueError('Directory root differs from retained seed evidence')
             state['bytes'] -= allowance - receipt.get('transport_bytes', size)
@@ -371,6 +374,15 @@ def _visit(task, state):
                               'kind': 'bounded' if bounded else 'blocked'})
 
 
+def _response_plan(task, state):
+    remaining = state['limits']['bytes'] - state['bytes']
+    if not state.get('range_pdf'):
+        return min(state.get('task_allowance', state['limits']['response_bytes']), remaining), state.get('stream_pdf') is True
+    allowance, streaming = reserve_task(task, state['documents'], 0, enabled=True, policy=state['policy'])
+    limit = allowance if streaming else state['limits']['response_bytes']
+    return min(limit, remaining), streaming
+
+
 def _initial_state(notice, policy, window, limits, fetcher, directory):
     _validate_inputs(notice, policy, window, limits, fetcher, directory)
     links = notice_urls(notice['text'])
@@ -393,10 +405,15 @@ def _initial_state(notice, policy, window, limits, fetcher, directory):
     return state
 
 
-def discover(notice, policy, window, *, fetcher=fetch, limits=None, directory=False):
+def discover(notice, policy, window, *, fetcher=fetch, limits=None, directory=False, range_pdf_budget=None):
     """Follow a notice-derived static official graph and return candidates plus every gap."""
     limits = dict(DEFAULT_LIMITS) if limits is None else limits
     state = _initial_state(notice, policy, window, limits, fetcher, directory)
+    if range_pdf_budget is not None:
+        if directory or type(range_pdf_budget) is not int or not 1 <= range_pdf_budget <= RANGE_PDF_BYTES:
+            raise ValueError('Bounded notice PDF acquisition budget required')
+        state['limits'] = {**state['limits'], 'bytes': range_pdf_budget}
+        state['range_pdf'] = True
     while state['queue']:
         _visit(state['queue'].popleft(), state)
     if not state['documents']:
@@ -407,5 +424,5 @@ def discover(notice, policy, window, *, fetcher=fetch, limits=None, directory=Fa
             'documents': list(state['documents'].values()), 'edges': state['edges'], 'gaps': state['gaps'],
             'acquired_documents': sum(document['download_status'] == 'acquired' for document in state['documents'].values()),
             'requests': state['requests'], 'reserved_bytes': state['bytes'],
-            'receipts': {url: {key: value for key, value in receipt.items() if key != 'raw'}
+            'receipts': {url: {key: value for key, value in receipt.items() if key not in ('raw', 'pdf_spool')}
                          for url, receipt in state['receipts'].items()}}, state['receipts']

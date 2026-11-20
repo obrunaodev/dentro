@@ -9,7 +9,6 @@ from urllib.parse import urlsplit
 from rebuild.blind.handoff_directory_week import run_directories, validate_configuration
 from rebuild.blind.handoff_transport import scoped_fetcher
 from rebuild.blind.handoff_trust import validate_policy
-from rebuild.events.transport import fetch
 from rebuild.institutions.source import PublicHTTPS, canonical, decode, digest
 from rebuild.listings import range_handoff
 from rebuild.listings.range_http import issuer_contexts
@@ -95,9 +94,9 @@ def _acquire(work, parent, identity, acquisition):
     return result
 
 
-def advance(work, receipt, policy, *, fetcher=fetch):
+def advance(work, receipt, policy, *, fetcher=None):
     """Acquire approved notice links once per exact daily export and policy version."""
-    identity = _identity(work, receipt, policy)
+    identity = {**_identity(work, receipt, policy), 'version': 2}
 
     def acquisition(staged):
         summary = range_handoff.run(work, policy, staged, checkpoint=receipt['checkpoint_file'],

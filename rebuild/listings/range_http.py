@@ -15,7 +15,7 @@ import time
 from urllib.parse import urlsplit
 
 from rebuild.blind.handoff_trust import canonical_url
-from rebuild.evidence.spool import transfer_deadline
+from rebuild.evidence.spool import PdfSpool, transfer_deadline
 from rebuild.institutions.source import PublicHTTPS, digest
 from rebuild.listings.range_retry_pages import RetryPages
 
@@ -147,13 +147,27 @@ def _one_request(url, method, body, headers, limit, deadline, *, contexts, idle_
 def retain(directory, raw):
     """Store one immutable public body by digest using an atomic owner-only write."""
     key = digest(raw)
+    _retain_chunks(directory, key, (raw,))
+    return key
+
+
+def retain_pdf(directory, spool, deadline):
+    """Retain an already verified PDF spool without loading it into memory."""
+    if not isinstance(spool, PdfSpool):
+        raise ValueError('Verified public PDF spool required')
+    _retain_chunks(directory, spool.content_digest, spool.chunks(deadline))
+
+
+def _retain_chunks(directory, key, chunks):
     path = directory / key
     if not path.exists():
-        with tempfile.NamedTemporaryFile(dir=directory, prefix='.partial-', delete=False) as temporary:
-            temporary.write(raw)
-            temporary.flush()
-            os.fsync(temporary.fileno())
+        temporary = tempfile.NamedTemporaryFile(dir=directory, prefix='.partial-', delete=False)
         try:
+            with temporary:
+                for chunk in chunks:
+                    temporary.write(chunk)
+                temporary.flush()
+                os.fsync(temporary.fileno())
             os.link(temporary.name, path)
             descriptor = os.open(directory, os.O_RDONLY | os.O_DIRECTORY)
             try:
@@ -164,7 +178,6 @@ def retain(directory, raw):
             pass
         finally:
             Path(temporary.name).unlink()
-    return key
 
 
 class OfficialFetch:

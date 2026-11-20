@@ -1,5 +1,6 @@
 """Follow approved notice URLs linked from verified date-range PDF page leads."""
 import argparse
+from contextlib import ExitStack
 from datetime import date
 import json
 from pathlib import Path
@@ -7,12 +8,14 @@ import re
 import time
 
 from rebuild.blind.handoff import DEFAULT_LIMITS, discover, notice_urls
+from rebuild.blind.handoff_pdf_limits import RANGE_PDF_BYTES
+from rebuild.blind.handoff_transport import scoped_fetcher
 from rebuild.blind.handoff_trust import edge_allowed, scope_for, validate_policy
 from rebuild.blind.handoff_week import _merge_candidate
-from rebuild.events.transport import fetch
+from rebuild.evidence.spool import PdfSpool
 from rebuild.institutions.source import canonical, decode, digest, unique_object
 from rebuild.listings.range_gazettes import pdf_from_edition
-from rebuild.listings.range_http import MAX_RESPONSE, MIB, retain
+from rebuild.listings.range_http import MAX_RESPONSE, MIB, retain, retain_pdf
 
 
 MAX_NOTICES = 12
@@ -189,40 +192,63 @@ def _inputs(work, policy, maximum, deadline, checkpoint, expected_run_id):
     return run_id, window, notices, deferred, gaps, dropped
 
 
-def _follow(notices, policy, window, blob_dir, deadline, fetcher):
+def _acquire_notice(notice, policy, window, blob_dir, deadline, limits, fetcher, pdf_budget):
+    with ExitStack() as resources:
+        def owned_fetch(url, allowed, until, **options):
+            receipt = fetcher(url, allowed, until, **options)
+            spool = receipt.get('pdf_spool') if isinstance(receipt, dict) else None
+            if isinstance(spool, PdfSpool):
+                resources.callback(spool.close)
+            return receipt
+
+        report, receipts = discover(notice, policy, window, limits=limits, fetcher=owned_fetch,
+                                    range_pdf_budget=pdf_budget)
+        for receipt in receipts.values():
+            if 'pdf_spool' in receipt:
+                retain_pdf(blob_dir, receipt['pdf_spool'], deadline)
+            else:
+                retain(blob_dir, receipt['raw'])
+    return report
+
+
+def _follow(notices, policy, window, blob_dir, deadline, fetcher, stream_pdfs):
     reports, documents = [], {}
     limits = dict(DEFAULT_LIMITS)
+    remaining = RANGE_PDF_BYTES if stream_pdfs else limits['bytes']
     for notice in notices:
         limits['seconds'] = min(DEFAULT_LIMITS['seconds'], int(deadline - time.monotonic()))
-        if min(limits['seconds'], limits['bytes'], limits['requests']) < 1:
+        if min(limits['seconds'], remaining, limits['requests']) < 1:
             break
-        report, receipts = discover(notice, policy, window, limits=dict(limits), fetcher=fetcher)
+        limits['bytes'] = min(remaining, DEFAULT_LIMITS['bytes'])
+        report = _acquire_notice(notice, policy, window, blob_dir, deadline, dict(limits), fetcher,
+                                 remaining if stream_pdfs else None)
         reports.append(report)
         limits['requests'] -= report['requests']
-        limits['bytes'] -= report['reserved_bytes']
-        for receipt in receipts.values():
-            retain(blob_dir, receipt['raw'])
+        remaining -= report['reserved_bytes']
         for document in report['documents']:
             _merge_candidate(documents, document, notice)
     return reports, documents
 
 
-def run(work, policy, output, *, max_notices=MAX_NOTICES, seconds=DEFAULT_LIMITS['seconds'], fetcher=fetch,
-        checkpoint='checkpoints.jsonl', expected_run_id=None):
+def run(work, policy, output, *, max_notices=MAX_NOTICES, seconds=DEFAULT_LIMITS['seconds'], fetcher=None,
+        checkpoint='checkpoints.jsonl', expected_run_id=None, stream_pdfs=False):
     """Verify exported range evidence and retain its separately acquired handoff graph."""
     validate_policy(policy)
     if (not isinstance(work, Path) or not isinstance(output, Path) or output.exists()
             or not isinstance(checkpoint, str) or not re.fullmatch(r'checkpoints(?:-[0-9a-f]{32})?\.jsonl', checkpoint)
             or type(max_notices) is not int or not 1 <= max_notices <= MAX_NOTICES
-            or type(seconds) is not int or not 1 <= seconds <= DEFAULT_LIMITS['seconds'] or not callable(fetcher)):
+            or type(seconds) is not int or not 1 <= seconds <= DEFAULT_LIMITS['seconds']
+            or fetcher is not None and not callable(fetcher) or type(stream_pdfs) is not bool):
         raise ValueError('An acquisition directory, new output directory and bounded handoff budget are required')
+    if fetcher is None:
+        fetcher, stream_pdfs = scoped_fetcher(policy), True
     deadline = time.monotonic() + seconds
     run_id, window, notices, deferred, gaps, dropped = _inputs(work, policy, max_notices, deadline,
                                                            checkpoint, expected_run_id)
     output.mkdir(mode=0o700, parents=True, exist_ok=False)
     blobs = output / 'blobs'
     blobs.mkdir(mode=0o700)
-    reports, documents = _follow(notices, policy, window, blobs, deadline, fetcher)
+    reports, documents = _follow(notices, policy, window, blobs, deadline, fetcher, stream_pdfs)
     deferred += len(notices) - len(reports)
     no_scoped_notice = not notices and not gaps and time.monotonic() < deadline
     if no_scoped_notice:

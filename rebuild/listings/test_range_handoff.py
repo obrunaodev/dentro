@@ -1,11 +1,15 @@
 """Verify date-range provenance before following scoped publication links."""
 from datetime import date
+from io import BytesIO
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
+from rebuild.blind.handoff_pdf_limits import HTML_BYTES, RANGE_PDF_BYTES
+from rebuild.blind.handoff_transport import scoped_fetcher
 from rebuild.blind.test_handoff import EVENT, POLICY, ROOT, receipt
+from rebuild.evidence.spool import MAX_REVIEWED_PDF_BYTES
 from rebuild.institutions.source import canonical, digest
 from rebuild.listings.daily_notice_handoff import advance, advance_federal_directories
 from rebuild.listings.range_handoff import run
@@ -16,6 +20,17 @@ WINDOW = ['2026-11-09', '2026-11-15']
 SOURCE = 'https://diario.gov.br/edicao/100'
 PDF = b'%PDF-1.4 gazette %%EOF'
 ATTACHMENT = b'%PDF-1.4 attachment %%EOF'
+
+
+class SourceReply(BytesIO):
+    status, length = 200, None
+
+    def __init__(self, raw, medium, *, declared=None):
+        super().__init__(raw)
+        self.headers = {'Content-Type': medium, 'Content-Length': str(len(raw) if declared is None else declared)}
+
+    def getheader(self, name, default=None):
+        return self.headers.get(name, default)
 
 
 class RangeHandoffTests(unittest.TestCase):
@@ -83,6 +98,50 @@ class RangeHandoffTests(unittest.TestCase):
         self.assertEqual(self.calls, [])
         report = json.loads((self.output / 'handoff.json').read_bytes())
         self.assertEqual(report['input_gaps'][0]['reason'], 'Retained evidence bytes differ from their digest')
+
+    def test_dated_direct_pdfs_stream_under_individual_and_graph_limits(self):
+        self.seed('Outra seção.\fEdital nº 7/2026 do Concurso Público em ' + ROOT)
+        first, second = (ATTACHMENT[:-5] + b'x' * size + b'%%EOF' for size in (4 * 1024**2, 18 * 1024**2))
+        root = ('<a href="edicao">Concurso Público 007/2026</a>').encode()
+        event = ''.join(f'<li>12/11/2026 <a href="{name}">{name}</a></li>' for name in
+                        ('first.pdf', 'second.pdf', 'exceeds.pdf')).encode()
+        sources = {ROOT: (root, 'text/html'), EVENT: (event, 'text/html'),
+                   ROOT + 'first.pdf': (first, 'application/pdf'), ROOT + 'second.pdf': (second, 'application/pdf'),
+                   ROOT + 'exceeds.pdf': (ATTACHMENT, 'application/pdf', MAX_REVIEWED_PDF_BYTES + 1)}
+        calls = []
+
+        class Connection:
+            def __init__(self, host, **_options):
+                self.host = host
+
+            def request(self, method, path, **_options):
+                self.url = 'https://' + self.host + path
+
+            def getresponse(self):
+                raw, medium, *extra = sources[self.url]
+                return SourceReply(raw, medium, declared=extra[0] if extra else None)
+
+            def close(self):
+                pass
+
+        transport = scoped_fetcher(POLICY, connection_factory=Connection)
+
+        def observe(url, allowed, deadline, **options):
+            calls.append((url, options['stream_pdf'], options['max_bytes'], options['redirects']))
+            return transport(url, allowed, deadline, **options)
+
+        result = run(self.work, POLICY, self.output, fetcher=observe, stream_pdfs=True)
+        graph = json.loads((self.output / 'handoff.json').read_bytes())['reports'][0]
+        self.assertEqual(result['status'], 'bounded')
+        self.assertEqual(graph['acquired_documents'], 2)
+        self.assertLessEqual(graph['reserved_bytes'], RANGE_PDF_BYTES)
+        self.assertEqual(calls[:2], [(ROOT, False, HTML_BYTES, 'direct'), (EVENT, False, HTML_BYTES, 'direct')])
+        self.assertEqual(calls[2:4], [(ROOT + name, True, MAX_REVIEWED_PDF_BYTES, 'direct')
+                                     for name in ('first.pdf', 'second.pdf')])
+        self.assertLess(calls[4][2], MAX_REVIEWED_PDF_BYTES)
+        self.assertEqual((self.output / 'blobs' / digest(first)).read_bytes(), first)
+        self.assertEqual((self.output / 'blobs' / digest(second)).read_bytes(), second)
+        self.assertFalse((self.output / 'blobs' / digest(ATTACHMENT)).exists())
 
     def test_daily_claim_export_reuses_exact_acquisition_across_worker_retries(self):
         self.seed('Outra seção.\fEdital nº 7/2026 do Concurso Público em ' + ROOT)
