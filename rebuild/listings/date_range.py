@@ -57,12 +57,19 @@ def roots_and_profiles(registry_path, profile_path, selected):
     return [value for key, value in result.items() if not selected or key in selected]
 
 
+def _daily_portal(profile):
+    # The supplement form checks 26 volumes per day using the same request
+    # budget as the other portal readers. Persist each day independently.
+    return profile['adapter'] == 'portal' and any(
+        reader.get('camara_journal_supplements') for reader in profile.get('supplements', ()))
+
+
 def _tasks(roots, window):
     span = (window[1] - window[0]).days + 1
     if not 1 <= span <= 366:
         raise ValueError('A range must contain 1–366 official publication dates')
-    registry = [row for row in roots if row[2]['adapter'] in ('geography', 'portal')]
-    readers = [row for row in roots if row[2]['adapter'] not in ('geography', 'portal')]
+    registry = [row for row in roots if row[2]['adapter'] in ('geography', 'portal') and not _daily_portal(row[2])]
+    readers = [row for row in roots if row[2]['adapter'] not in ('geography', 'portal') or _daily_portal(row[2])]
     for day in range(span):
         for root, url, profile in readers:
             yield (root, url, profile, window[0] + timedelta(days=day))
@@ -228,6 +235,8 @@ def observe(task, window, directory, cache, deadline, *, fetch_class=OfficialFet
             anchors=(), deferred_anchors=0):
     """Run a current reader and distinguish a verified empty listing from a gap."""
     root, url, profile, day = task
+    if _daily_portal(profile):
+        window = day, day
     adapter = profile['adapter']
     fetch = fetch_class(url, profile, directory, deadline, cache=cache, contexts=contexts)
     try:
@@ -270,7 +279,8 @@ def scheduled_window(target, day):
 
 def run_identity(roots, window, observation, *, blind=False):
     """Bind an observation to its exact source plan and inclusive dates."""
-    identity = digest(canonical([1, roots, [day.isoformat() for day in window], observation]))
+    version = 2 if any(_daily_portal(profile) for _, _, profile in roots) else 1
+    identity = digest(canonical([version, roots, [day.isoformat() for day in window], observation]))
     return digest(canonical(['official-roots-only', identity])) if blind else identity
 
 

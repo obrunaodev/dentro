@@ -179,6 +179,25 @@ class RangeHTTPTests(TestCase):
 
 @skipUnless(os.environ.get('DATABASE_DSN'), 'isolated PostgreSQL candidate required')
 class RangeCheckpointTests(TestCase):
+    def test_daily_portal_resumes_at_next_date_with_same_root_identity(self):
+        profile = {'adapter': 'portal', 'supplements': [{'camara_journal_supplements': True}]}
+        roots = [(GOVERNMENT, ROOT, profile)]
+        calls = []
+
+        def reader(task, *_):
+            calls.append((task[0]['id'], task[-1]))
+            return {'state': 'checked'}
+
+        with connect() as connection, tempfile.TemporaryDirectory() as folder:
+            args = connection, roots, WINDOW, 'fixture-' + uuid4().hex, Path(folder)
+            options = {'max_tasks': 1, 'seconds': 10, 'observer': reader}
+            first = run(*args, **options)
+            second = run(*args, **options)
+            self.assertEqual(first['run_id'], second['run_id'])
+            self.assertEqual(first['states'], {'checked': 1, 'pending': 1})
+            self.assertEqual(second['states'], {'checked': 2})
+            self.assertEqual(calls, [(GOVERNMENT['id'], day) for day in WINDOW])
+
     def test_retry_filter_keeps_other_root_checkpoints(self):
         second = {**GOVERNMENT, 'id': 'another-gazette'}
         roots = [(GOVERNMENT, ROOT, PROFILE), (second, ROOT, PROFILE)]
