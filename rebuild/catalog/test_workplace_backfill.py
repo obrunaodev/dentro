@@ -6,7 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from rebuild.catalog.workplace_amendments import (
-    amended_names, consolidated_cities, merge_vacancy_rows, preserves_location, replacement_city,
+    amended_names, consolidated_cities, merge_vacancy_rows, preserves_location, replacement_city, revised_campus,
 )
 from rebuild.catalog.workplace_original import original_cities, summary_cities, vacancy_rows
 from rebuild.catalog.workplace_backfill import _evidence, annex_cities, campus_city
@@ -64,6 +64,21 @@ class AnnexCityTests(TestCase):
 
 
 class AmendmentCityTests(TestCase):
+    def test_qualification_and_appointment_language_cannot_move_a_workplace(self):
+        notice = ('I – No Anexo I – Quadro Geral de Vagas, código 01, na coluna “Formação acadêmica e '
+                  'habilitação mínima exigida”, fica alterada a redação, sem alteração do nível, da lotação '
+                  'ou do quantitativo de vagas.\n'
+                  'II – No item 16, Do Provimento do Cargo: Nomeação, Posse e Exercício, o servidor deverá '
+                  'permanecer em exercício na lotação para a qual foi nomeado.')
+        self.assertTrue(preserves_location(notice))
+        self.assertFalse(preserves_location(notice+' A lotação passa para outro município.'))
+    def test_campus_change_uses_the_replacement_clause_and_later_reaffirmation(self):
+        clause = ('2.11. Lotação: as vagas oferecidas neste Edital serão lotadas na Universidade, no Campus ')
+        change = 'Fica alterada a lotação das vagas. Onde se lê: '+clause+'Sabará. Leia-se: '+clause+'Congonhas.'
+        affirm = 'Permanecem inalterados o Anexo I e as demais disposições, inclusive a lotação no Campus Congonhas.'
+        docs = [('2026-07-01','1ª retificacao','a',[change]),('2026-07-02','2ª retificacao','b',[affirm])]
+        self.assertEqual(amended_names(['sabara'],docs,'MG'),['congonhas'])
+        self.assertIsNone(revised_campus('inclusive a lotacao no campus congonhas.'))
     def test_roman_numerals_in_annex_and_subject_are_not_operative_boundaries(self):
         notice = ('V – No Anexo I – Quadro Geral de Vagas, exclusivamente na coluna “Grande Área/Área de '
                   'Conhecimento”, ficam especificadas denominações da área Engenharias I – Estruturas.\n'
@@ -197,6 +212,23 @@ class AmendmentCityTests(TestCase):
 
 
 class OriginalCityTests(TestCase):
+    def test_split_location_heading_and_total_preserve_wrapped_city_rows(self):
+        header = 'Nível                             Carg    Local       Vagas'
+        city = header.index('Local')
+        lines = ['ANEXO I – QUADRO GERAL DE VAGAS',
+                 'Vinculadas às áreas de atuação, conforme o local de atuação.',
+                 header, 'Códi      Formação'.ljust(city)+'de',
+                 ' '*city+'Sabará/',
+                 '',
+                 '01  Docente'.ljust(city+12)+'2  0  1  1',
+                 '',
+                 ' '*city+'MG',
+                 'Tota',
+                 ' -         -'.ljust(city+12)+'2  0  1  1',
+                 'l']
+        self.assertEqual(vacancy_rows(['\n'.join(lines)],'MG'), {1:('sabara',2)})
+        lines[6] = lines[6].replace('2  0  1  1','2  0  0  1')
+        self.assertEqual(vacancy_rows(['\n'.join(lines)],'MG'), {})
     def test_numeric_hours_use_the_printed_location_and_total_columns(self):
         header = 'Código      Formação                Carga       Local de       Total de'
         left, right = header.index('Local'), header.index('Total')

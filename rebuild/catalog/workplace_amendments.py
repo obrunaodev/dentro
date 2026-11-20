@@ -6,7 +6,7 @@ import re
 from urllib.parse import urlsplit
 
 from rebuild.blind.handoff_html import dates, normalized
-from rebuild.catalog.workplace_original import _row_location, vacancy_rows
+from rebuild.catalog.workplace_original import _row_location, campus_city, vacancy_rows
 from rebuild.institutions.source import digest
 from rebuild.listings.range_department_roster import _member_notice, roster_members
 from rebuild.listings.pilot_schedule import PROFILES
@@ -25,7 +25,7 @@ _WORKPLACE = re.compile(r'\b(?:lotaca\w*|locais? de (?:atuacao|exercicio|trabalh
                         r'anexo i\b|quadro geral de vagas|vagas)\b')
 _SAFE_DEADLINE = re.compile(r'^fica (?:reaberto|prorrogado),?(?: em carater excepcional,)? o prazo para '
                             r'(?:apresentacao de impugnacao|inscricoes)\b')
-_PRESERVED_TABLE = re.compile(r'\bpermanecem integralmente inalterados o (?:anexo i\b|quadro geral de vagas)')
+_PRESERVED_TABLE = re.compile(r'\bpermanecem (?:integralmente )?inalterados o (?:anexo i\b|quadro geral de vagas)')
 _LOCATION_ACTION = re.compile(r'\b(?:altera\w*|substitui\w*|revoga\w*|anula\w*|supri\w*)\b'
                               r'.{0,65}\b(?:lotacao|locais? de (?:trabalho|atuacao|exercicio)|campus)\b')
 _LOCATION_SUBJECT = re.compile(r'\b(?:lotacao|locais? de (?:trabalho|atuacao|exercicio)|campus)\b'
@@ -49,11 +49,34 @@ _PARTIAL_CODES = re.compile(
     r'(?:parcialmente\s+)?(?:os? )?codigos? ((?:\d{1,3})(?:\s*(?:,|e)\s*\d{1,3})*)'
     r'\s+d[eo] anexo i\b')
 _AREA_ONLY = re.compile(r'^no anexo i\b.{0,190}\bexclusivamente na coluna [“"]grande area/area de conhecimento[”"]')
+_CAMPUS_CHANGE = re.compile(r'\bfica alterada a lotacao das vagas\.\s*onde se le:\s*.{0,500}?\bleia-se:\s*(.{1,450})')
+_CAMPUS_REAFFIRM = re.compile(r'\binclusive a lotacao no campus (?:de )?([a-z][a-z \x27-]{1,79})[.,]')
+_ACADEMIC_PROFILE = re.compile(r'\bperfis? complementares? de atuacao\b')
+_PLACE_WORD = re.compile(r'\b(?:lotaca\w*|locais? de (?:atuacao|trabalho|exercicio)|campus|municipio|cidade)\b')
+_PROCEDURAL = re.compile(
+    r'^(?:no item \d+, (?:da reserva de vagas para pessoas negras|da apuracao da nota final|'
+    r'das vagas e da reserva de vagas, subitem \d+\.\d+|do provimento do cargo: nomeacao, posse e exercicio)|'
+    r'no anexo iii, metodologia de distribuicao das reservas de vagas|'
+    r'fica acrescentado o anexo [a-z] a presente \d+[ªa] retificacao, contendo exemplo ilustrativo)'
+)
+_UNCHANGED_LOCATION = re.compile(r'\bsem alteracao\b[^.;]{0,160}\bda lotacao\b')
 
 
 def _replacement_clause(text):
     scope = text[:25000]
     return _REPLACE.search(scope) or _ANNEX_REFERENCE.search(scope)
+
+
+def revised_campus(text):
+    """Use the replacement clause, or a campus explicitly reaffirmed alongside the intact annex."""
+    changed = list(_CAMPUS_CHANGE.finditer(text))
+    if changed:
+        return campus_city([changed[0][1]]) if len(changed)==1 else None
+    if _PRESERVED_TABLE.search(text):
+        named = {match[1].strip() for match in _CAMPUS_REAFFIRM.finditer(text)}
+        if len(named)==1 and not _LOCATION_SUBJECT.search(text):
+            return next(iter(named))
+    return None
 
 
 def replacement_city(text, abbreviation):
@@ -86,6 +109,18 @@ def preserves_location(text):
             continue
         if (_QUALIFICATION_ONLY.match(clause) and not re.search(
                 r'\b(?:lotaca\w*|locais? de (?:atuacao|trabalho)|campus|substituicao integral)\b', clause)):
+            continue
+        if (_QUALIFICATION_ONLY.match(clause) and _UNCHANGED_LOCATION.search(clause)
+                and not _PLACE_WORD.search(_UNCHANGED_LOCATION.sub('',clause))):
+            continue
+        if (_ACADEMIC_PROFILE.search(clause) and not _PLACE_WORD.search(clause)
+                and re.search(r'\b(?:fica acrescentada.{0,100}a indicacao|sem alteracao dos requisitos)\b',clause)):
+            continue
+        if (_PROCEDURAL.match(clause) and not _replacement_clause(clause)
+                and not _PLACE_WORD.search(re.sub(r'\bpermanecer em exercicio na lotacao para a qual foi nomead[oa]\b','',clause))):
+            continue
+        if (re.match(r'^permanecem inalterad[oa]s? (?:os quantitativos|o quantitativo)',clause)
+                and not _LOCATION_ACTION.search(clause) and not _LOCATION_SUBJECT.search(clause)):
             continue
         if (_AREA_ONLY.match(clause) and re.search(
                 r'\bpermanecem inalterados\b[^.]{0,310}\bo local de atuacao\b', clause)
@@ -200,6 +235,10 @@ def amended_names(original, documents, abbreviation, *, audit=None, original_row
             rows = merge_vacancy_rows(rows,vacancy_rows(pages,abbreviation,partial=True),codes)
             current = sorted({city for city,_ in rows.values()})
             original_changed = True
+        elif city := revised_campus(text):
+            current = [city]
+            rows = {}
+            original_changed |= current != original
         elif city := replacement_city(text, abbreviation):
             current = [city]
             rows = {}

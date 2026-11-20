@@ -13,9 +13,21 @@ _PARTIAL_ANNEX = re.compile(r'(?:substituicao|republicacao) parcial do anexo i [
 _ROW = re.compile(r'^ {0,12}(\d{1,3}) {2,}\S')
 _HOURS = re.compile(r'\b\d{1,3} +(?:horas|h)\b', re.I)
 _TOTAL = re.compile(r'^\s*total\b(?: +-)* +(\d+)(?: +\d+){0,3}\s*$', re.I)
+_FOUR_COUNTS = re.compile(r' {2,}(\d{1,4}) +(\d{1,4}) +(\d{1,4}) +(\d{1,4})\s*$')
 _SUMMARY = re.compile(r'codigo nivel local vagas')
 _SUMMARY_ROW = re.compile(r"(\d{1,3}) (?:(?:[ivx]+)[ –-]+)?(?:mestre|doutor|especialista) "
                           r"([a-z][a-z '-]{1,79}?)(?:\s*/\s*([a-z]{2}))? (\d+)")
+_CAMPUS = re.compile(
+    r'\b\d+(?:\.\d+)*\.\s*lotacao:\s*as vagas (?:oferecidas|ofertadas) neste edital '
+    r'serao lotadas (?:na|no|em) [^.!?;:]{2,240}, no campus (?:de )?(?P<city>[a-z][a-z \x27-]{1,79})\.'
+)
+
+
+def campus_city(pages):
+    """Read an exclusive campus assignment for every vacancy in the opening."""
+    matches = {match['city'].strip() for match in _CAMPUS.finditer(' '.join(normalized(page) for page in pages))}
+    city = next(iter(matches)) if len(matches) == 1 else None
+    return city if city and ' ou ' not in city else None
 
 
 def _row_location(lines, index, abbreviation, *, floor=0):
@@ -31,8 +43,8 @@ def _row_location(lines, index, abbreviation, *, floor=0):
     return _city_cell(lines,start,end,index,floor,abbreviation,int(total[1]))
 
 
-def _city_cell(lines, start, end, index, floor, abbreviation, quantity):
-    value = normalized(' '.join(row[start:end].strip() for row in lines[max(floor,index-1):index+2]))
+def _city_cell(lines, start, end, index, floor, abbreviation, quantity, *, radius=1):
+    value = normalized(' '.join(row[start:end].strip() for row in lines[max(floor,index-radius):index+radius+1]))
     city = re.fullmatch(r"([a-z][a-z '-]{1,79}?)\s*/\s*([a-z])\s*([a-z])", value)
     if city is None or city[2]+city[3] != abbreviation.casefold() or ' ou ' in city[1]:
         return None
@@ -60,6 +72,31 @@ def _anchored_location(lines, index, abbreviation, bounds, floor):
     return _city_cell(lines,start,end,index,floor,abbreviation,int(quantity[1]))
 
 
+def _split_heading_location(lines, index, header, abbreviation):
+    location = re.search(r'\blocal\b', lines[header], re.I)
+    counts = _FOUR_COUNTS.search(lines[index])
+    if location is None or counts is None:
+        return None
+    start = max(0, location.start()-2)
+    end = counts.start(1)-1
+    total, pcd, pn, general = map(int, counts.groups())
+    if not 6 <= end-start <= 26 or total <= 0 or total != pcd+pn+general:
+        return None
+    return (_city_cell(lines,start,end,index,header+1,abbreviation,total)
+            or _city_cell(lines,start,end,index,header+1,abbreviation,total,radius=2))
+
+
+def _table_footer(lines, start):
+    for index in range(start,len(lines)):
+        if footer := _TOTAL.fullmatch(lines[index]):
+            return index, int(footer[1])
+        if (normalized(lines[index]) == 'tota' and index+2 < len(lines)
+                and normalized(lines[index+2]) == 'l' and (counts := _FOUR_COUNTS.search(lines[index+1]))
+                and not normalized(lines[index+1][:counts.start(1)]).strip('- ')):
+            return index, int(counts[1])
+    return None
+
+
 def vacancy_rows(pages, abbreviation, *, replacement=False, partial=False):
     """Read code, city and quantity from a complete or explicitly partial vacancy annex."""
     lines = [line for page in pages for line in page.splitlines()]
@@ -68,21 +105,22 @@ def vacancy_rows(pages, abbreviation, *, replacement=False, partial=False):
     if len(marks) != 1:
         return {}
     body = lines[marks[0]+1:marks[0]+401]
-    header = next((i for i, line in enumerate(body[:60]) if re.search(r'\blocal de\b', normalized(line))
-                   and 'carga' in normalized(' '.join(body[max(0,i-2):i+3]))
-                   and re.search(r'\b(?:codi|codig|codigo|cod\.)\b', normalized(' '.join(body[max(0,i-2):i+3])))), None)
+    header = next((i for i, line in enumerate(body[:60]) if re.search(r' {2,}local\b', line, re.I)
+                   and re.search(r'\bcarg(?:a)?\b',normalized(' '.join(body[max(0,i-3):i+4])))
+                   and re.search(r'\b(?:codi|codig|codigo|cod)\b', normalized(' '.join(body[max(0,i-3):i+4])))), None)
     if header is None:
         return {}
-    total = next(((i,m) for i,line in enumerate(body[header+1:],header+1) if (m:=_TOTAL.match(line))), None)
+    total = _table_footer(body, header+1)
     if total is None:
         return {}
-    end, footer = total
+    end, expected_total = total
     bounds = _header_location(body,header)
-    rows = [(int(match[1]), _anchored_location(body,i,abbreviation,bounds,header+1)) for i in range(header+1,end)
+    rows = [(int(match[1]), _anchored_location(body,i,abbreviation,bounds,header+1)
+             or _split_heading_location(body,i,header,abbreviation)) for i in range(header+1,end)
             if (match:=_ROW.match(body[i]))]
     codes = [code for code,_ in rows]
     if (not rows or len(set(codes)) != len(codes) or not partial and codes != list(range(1,len(rows)+1))
-            or any(not row for _,row in rows) or sum(row[1] for _,row in rows) != int(footer[1])):
+            or any(not row for _,row in rows) or sum(row[1] for _,row in rows) != expected_total):
         return {}
     return dict(rows)
 

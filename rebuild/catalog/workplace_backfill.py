@@ -12,28 +12,16 @@ from rebuild.blind.handoff_html import normalized
 from rebuild.catalog.act_delivery import publish_act
 from rebuild.catalog.edition_full_allocation import workplace_city_facts
 from rebuild.catalog.workplace_amendments import amended_names, linked_documents
-from rebuild.catalog.workplace_original import summary_cities, vacancy_rows
+from rebuild.catalog.workplace_original import campus_city, summary_cities, vacancy_rows
 from rebuild.events.act_snapshots import _head, _lock
 from rebuild.events.act_snapshots_evidence import act_key
 from rebuild.institutions.source import canonical, digest
 from rebuild.listings.range_content import _pdf_text
 
 
-_CAMPUS = re.compile(
-    r'\b\d+(?:\.\d+)*\.\s*lotacao:\s*as vagas (?:oferecidas|ofertadas) neste edital '
-    r'serao lotadas (?:na|no|em) [^.!?;:]{2,240}, no campus (?:de )?(?P<city>[a-z][a-z \x27-]{1,79})\.'
-)
 _MAX_PDF = 20 * 1024 * 1024
 _ANNEX = re.compile(r'^\s*anexo [ivxlcdm]+ [–—-] quadro geral de vagas\s*$')
 _CITY_CELL = re.compile(r'([a-z][a-z \x27-]{1,79}?)\s*/\s*([a-z]{2})(?=\s|$)\s*')
-
-
-def campus_city(pages):
-    """Read an exclusive, edital-wide campus assignment rather than a publisher address."""
-    text = ' '.join(normalized(page) for page in pages)
-    matches = {match['city'].strip() for match in _CAMPUS.finditer(text)}
-    city = next(iter(matches)) if len(matches) == 1 else None
-    return city if city and ' ou ' not in city else None
 
 
 def annex_cities(pages, abbreviation):
