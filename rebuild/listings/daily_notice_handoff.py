@@ -15,6 +15,8 @@ from rebuild.listings.range_http import issuer_contexts
 
 
 VERSION = 1
+NOTICE_VERSION = 3
+DIRECTORY_VERSION = 2
 BUDGET_SECONDS = 45
 
 
@@ -96,7 +98,7 @@ def _acquire(work, parent, identity, acquisition):
 
 def advance(work, receipt, policy, *, fetcher=None):
     """Acquire approved notice links once per exact daily export and policy version."""
-    identity = {**_identity(work, receipt, policy), 'version': 2}
+    identity = {**_identity(work, receipt, policy), 'version': NOTICE_VERSION}
 
     def acquisition(staged):
         summary = range_handoff.run(work, policy, staged, checkpoint=receipt['checkpoint_file'],
@@ -111,7 +113,8 @@ def advance(work, receipt, policy, *, fetcher=None):
 def advance_federal_directories(work, receipt, configuration, window, *, fetcher=None):
     """Acquire evidence independently from reviewed Federal institution roots."""
     window = tuple(stamp.isoformat() for stamp in window)
-    identity = {**_identity(work, receipt, configuration), 'root_id': receipt['root_id'], 'window': list(window)}
+    identity = {**_identity(work, receipt, configuration), 'version': DIRECTORY_VERSION,
+                'root_id': receipt['root_id'], 'window': list(window)}
 
     def acquisition(staged):
         _verify_federal_export(work / receipt['checkpoint_file'], receipt, window)

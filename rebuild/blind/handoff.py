@@ -9,6 +9,7 @@ from rebuild.blind.handoff_card import CTA, card_headings
 from rebuild.blind.handoff_charset import declared_charset, verify_meta
 from rebuild.blind.handoff_html import ListingHTML, normalized
 from rebuild.blind.handoff_identity import _document_evidence, _event_authority, _redirect_event_urls
+from rebuild.blind.handoff_parent_lead import opening_referral
 from rebuild.blind.handoff_pdf_limits import HTML_BYTES, INVOCATION_BYTES, RANGE_PDF_BYTES, reserve_task
 from rebuild.blind.handoff_transport import DIRECT_RECEIPT, validate_hops
 from rebuild.blind.handoff_trust import canonical_url, edge_allowed, scope_for, validate_policy
@@ -263,7 +264,7 @@ def _expand_html(receipt, task, state):
     if declared is not None:
         verify_meta(parser.nodes, declared)
     card = _organizer_card(parser, task, state)
-    useful = 0
+    useful, parents = 0, []
     for row in parser.rows(task['url']):
         if task['event'] and row['chrome']:
             continue
@@ -281,11 +282,19 @@ def _expand_html(receipt, task, state):
             state['gaps'].append({'url': task['url'], 'reason': 'Link budget exhausted', 'kind': 'bounded'})
             break
         try:
+            if task['event'] and task['issuer_bound']:
+                parent = opening_referral(row, receipt['url'], state['policy'])
+                if parent is not None and parent not in parents:
+                    parents.append(parent)
             useful += _follow_row(row, receipt, task, state)
         except ValueError as error:
             # Rejected source edges remain inspectable beside accepted records.
             state['gaps'].append({'url': row['href'], 'parent_url': task['url'],
                                   'reason': str(error), 'kind': 'blocked'})
+    if len(parents) == 1:
+        state.setdefault('parent_opening_referrals', {})[receipt['url']] = {
+            **parents[0], 'listing_url': receipt['url'], 'listing_sha256': receipt['sha256'],
+        }
     if state.get('directory'):
         from rebuild.blind.handoff_directory import frontier_priority
         state['queue'] = deque(sorted(state['queue'], key=lambda queued: frontier_priority(queued, state['window'])))
@@ -330,6 +339,7 @@ def _record_pdf(receipt, task, state):
 
 def _visit(task, state):
     url = task['url']
+    requests_before = state['requests']
     try:
         if url not in state['receipts']:
             if state['requests'] >= state['limits']['requests'] or state['bytes'] >= state['limits']['bytes']:
@@ -367,6 +377,14 @@ def _visit(task, state):
             raise
         if state.get('durable') and url not in state['receipts']:
             raise
+        if (state['directory'] and not state.get('durable') and isinstance(error, TimeoutError)
+                and url not in state['receipts'] and state['requests'] > requests_before
+                and url not in state['timeout_retries'] and state['requests'] < state['limits']['requests']
+                and state['bytes'] < state['limits']['bytes'] and time.monotonic() < state['deadline']):
+            # Let sibling links advance before spending one more attempt on the same verified URL.
+            state['timeout_retries'].add(url)
+            state['queue'].append(task)
+            return
         bounded = isinstance(error, TimeoutError) or 'byte limit' in str(error).lower()
         if task.get('document_id') and state['documents'][task['document_id']]['download_status'] != 'acquired':
             state['documents'][task['document_id']]['download_status'] = 'bounded' if bounded else 'blocked'
@@ -388,7 +406,7 @@ def _initial_state(notice, policy, window, limits, fetcher, directory):
     links = notice_urls(notice['text'])
     state = {'notice': notice, 'policy': policy, 'window': window, 'limits': limits,
              'fetcher': fetcher, 'terms': _event_terms(notice['text'], links, policy), 'queue': deque(),
-             'queued': set(), 'receipts': {}, 'documents': {}, 'edges': [], 'gaps': [],
+             'queued': set(), 'receipts': {}, 'documents': {}, 'edges': [], 'gaps': [], 'timeout_retries': set(),
              'directory': directory, 'requests': 0, 'bytes': 0, 'links': 0, 'deadline': time.monotonic() + limits['seconds']}
     if directory:
         links = [{'url': notice['url'], 'start': 0, 'end': len(notice['text']), 'text': notice['text'], 'error': None}]
@@ -422,6 +440,8 @@ def discover(notice, policy, window, *, fetcher=fetch, limits=None, directory=Fa
         'incomplete' if state['documents'] and state['gaps'] else 'blocked' if state['gaps'] else 'complete_supported_graph')
     return {'version': 1, 'status': status, 'notice': notice, 'window': list(window),
             'documents': list(state['documents'].values()), 'edges': state['edges'], 'gaps': state['gaps'],
+            **({'parent_opening_referrals': list(state['parent_opening_referrals'].values())}
+               if state.get('parent_opening_referrals') else {}),
             'acquired_documents': sum(document['download_status'] == 'acquired' for document in state['documents'].values()),
             'requests': state['requests'], 'reserved_bytes': state['bytes'],
             'receipts': {url: {key: value for key, value in receipt.items() if key not in ('raw', 'pdf_spool')}

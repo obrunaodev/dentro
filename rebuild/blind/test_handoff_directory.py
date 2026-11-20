@@ -62,6 +62,50 @@ class DirectoryTests(unittest.TestCase):
         self.assertEqual(result['status'], 'bounded')
         self.assertEqual([item['url'] for item in gaps], [ROOT, SCHOOL])
 
+    def test_discovered_directory_timeout_retries_inside_the_original_budget(self):
+        pages = {ROOT: f'<a href="{SCHOOL}">Instituto de Ciências</a>',
+                 SCHOOL: '<a href="edital">Concurso Público Edital 42/2032</a>',
+                 SCHOOL + 'edital': '<li>10/11/2032 <a href="aviso.pdf">Lista preliminar</a></li>',
+                 SCHOOL + 'aviso.pdf': b'%PDF-1.4\n%%EOF'}
+        notice = {'url': ROOT, 'sha256': receipt(ROOT, pages[ROOT])['sha256'], 'text': ROOT,
+                  'locator': {'source_kind': 'institution_directory'}}
+        for recover in (True, False):
+            attempts = []
+
+            def boundary(url, allowed, deadline, *, max_bytes):
+                attempts.append(url)
+                if url == SCHOOL and (attempts.count(url) == 1 or not recover):
+                    raise TimeoutError('publisher read timed out')
+                raw = pages[url]
+                return receipt(url, raw, 'application/pdf' if isinstance(raw, bytes) else 'text/html')
+
+            with self.subTest(recover=recover):
+                report, _ = discover(notice, POLICY, WINDOW, fetcher=boundary, directory=True)
+                self.assertEqual(attempts.count(SCHOOL), 2)
+                self.assertEqual(report['requests'], len(attempts))
+                self.assertEqual(bool(report['acquired_documents']), recover)
+                failures = [gap for gap in report['gaps'] if gap['reason'] == 'publisher read timed out']
+                self.assertEqual(len(failures), int(not recover))
+
+    def test_opening_referral_survives_the_notice_window_without_admission(self):
+        event = SCHOOL + 'event'
+        opening = '<li>04/08/2032 <a href="original.pdf">Edital de Concurso Público do Instituto Nº 007/2032</a></li>'
+        pages = {ROOT: f'<a href="{SCHOOL}">Instituto de Ciências</a>',
+                 SCHOOL: '<a href="event">Concurso Público Edital 7/2032</a>',
+                 event: opening + '<li>10/11/2032 <a href="aviso.pdf">Lista preliminar</a></li>',
+                 SCHOOL + 'aviso.pdf': b'%PDF-1.4 retained'}
+        report, requests = graph_run(pages)
+        self.assertEqual(report['parent_opening_referrals'], [{
+            'url': SCHOOL + 'original.pdf', 'published_on': '2032-08-04',
+            'declared_identifier': '7/2032', 'kind': 'opening_referral',
+            'listing_url': event, 'listing_sha256': receipt(event, pages[event])['sha256'],
+        }])
+        self.assertNotIn(SCHOOL + 'original.pdf', requests)
+        self.assertEqual(report['acquired_documents'], 1)
+        pages[event] += opening.replace('original.pdf', 'second.pdf')
+        disputed, _ = graph_run(pages)
+        self.assertNotIn('parent_opening_referrals', disputed)
+
     def _card(self, html):
         task = {'url': BANK, 'event': False}
         state = {'durable': True, 'policy': POLICY, 'terms': {'editions': {'7/2032'}, 'issuers': {'university'}}}
