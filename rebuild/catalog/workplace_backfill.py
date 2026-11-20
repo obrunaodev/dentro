@@ -11,6 +11,7 @@ from database import connect
 from rebuild.blind.handoff_html import normalized
 from rebuild.catalog.act_delivery import publish_act
 from rebuild.catalog.edition_full_allocation import workplace_city_facts
+from rebuild.catalog.workplace_amendments import amended_names, linked_documents
 from rebuild.events.act_snapshots import _head, _lock
 from rebuild.events.act_snapshots_evidence import act_key
 from rebuild.institutions.source import canonical, digest
@@ -19,7 +20,7 @@ from rebuild.listings.range_content import _pdf_text
 
 _CAMPUS = re.compile(
     r'\b\d+(?:\.\d+)*\.\s*lotacao:\s*as vagas (?:oferecidas|ofertadas) neste edital '
-    r'serao lotadas (?:na|no|em) [^.!?;:]{2,240}, no campus de (?P<city>[a-z][a-z \x27-]{1,79})\.'
+    r'serao lotadas (?:na|no|em) [^.!?;:]{2,240}, no campus (?:de )?(?P<city>[a-z][a-z \x27-]{1,79})\.'
 )
 _MAX_PDF = 20 * 1024 * 1024
 _ANNEX = re.compile(r'^\s*anexo [ivxlcdm]+ [–—-] quadro geral de vagas\s*$')
@@ -91,17 +92,26 @@ def _evidence(connection, snapshot, bodies, deadline):
     city = campus_city(pages)
     names = [city] if city else []
     method = 'explicit-campus'
+    abbreviation = connection.execute("""SELECT abbreviation FROM public.dentro_iaia_geography
+        WHERE level='uf' AND ibge_code=%s""", (uf,)).fetchone()
+    if not abbreviation or not abbreviation[0]:
+        return None, 'official_uf_unverified'
     if not names:
-        abbreviation = connection.execute("""SELECT abbreviation FROM public.dentro_iaia_geography
-            WHERE level='uf' AND ibge_code=%s""", (uf,)).fetchone()
-        names = annex_cities(pages, abbreviation[0]) if abbreviation and abbreviation[0] else []
+        names = annex_cities(pages, abbreviation[0])
         method = 'vacancy-annex'
+    supporting = []
+    if facts.get('department_index_url'):
+        documents, index_digest = linked_documents(opening, bodies, deadline)
+        names = amended_names(names, documents, abbreviation[0])
+        supporting = [index_digest, *[checksum for _, _, checksum, _ in documents]]
+    elif facts.get('retification_digest') or facts.get('specialty_table_digest'):
+        return None, 'official_amendment_index_unavailable'
     if not names or len(names) > 1 and facts.get('it_status') == 'eligible':
         return None, 'city_unverified'
     resolved = workplace_city_facts(connection, {'workplace_names':[{'uf':uf, 'name':name} for name in names]})
     if not resolved:
         return None, 'city_unverified'
-    provenance = digest(canonical([method, source['document_digest'], names, resolved]))
+    provenance = digest(canonical([method, source['document_digest'], names, resolved, supporting]))
     return {**opening, 'facts': {**facts, 'workplace_ufs':[uf], **resolved},
             'source': {**source, 'proof_id':provenance}}, None
 

@@ -2,6 +2,7 @@
 
 from unittest import TestCase
 
+from rebuild.catalog.workplace_amendments import amended_names, replacement_city
 from rebuild.catalog.workplace_backfill import annex_cities, campus_city
 
 
@@ -53,3 +54,24 @@ class AnnexCityTests(TestCase):
         ):
             with self.subTest(rows=rows):
                 self.assertEqual(annex_cities(['\n'.join(rows)], 'MG'), [])
+
+
+class AmendmentCityTests(TestCase):
+    def test_replacement_supersedes_opening_and_deadline_only_notice_keeps_it(self):
+        replacement = ('vi – fica substituido integralmente o anexo i – quadro geral de vagas. '
+                       'anexo a: local de atuacao: montes claros/mg.')
+        notice = ('i – fica reaberto, em carater excepcional, o prazo para apresentacao de impugnacao '
+                  'em razao das mudancas no quadro geral de vagas.')
+        documents = [('2026-10-02', 'retificacao', 'a', replacement),
+                     ('2026-10-03', 'retificacao', 'b', notice)]
+        self.assertEqual(amended_names(['sabara'], documents, 'MG'), ['montes claros'])
+        self.assertEqual(amended_names(['sabara'], documents + [
+            ('2026-10-04', 'ato de anulacao', 'c', 'i – fica anulado o sorteio de vagas.')], 'MG'), [])
+
+    def test_workplace_change_without_complete_replacement_clears_prior_result(self):
+        partial = 'i – fica alterada a lotacao do codigo 07. local de atuacao: sabara/mg.'
+        self.assertIsNone(replacement_city(partial, 'MG'))
+        self.assertEqual(amended_names(['montes claros'], [('2026-11-02','retificacao','a',partial)], 'MG'), [])
+        duplicate = ('i – fica substituido integralmente o anexo i. local de atuacao: sabara/mg. '
+                     'local de atuacao: montes claros/mg.')
+        self.assertIsNone(replacement_city(duplicate, 'MG'))
