@@ -68,7 +68,7 @@ def annex_cities(pages, abbreviation):
     return sorted(set(cities)) if cities and not values and codes == list(range(1, len(cities)+1)) else []
 
 
-def _evidence(connection, snapshot, bodies, deadline):
+def _evidence(connection, snapshot, bodies, deadline, contexts=None):
     editions = [act for act in snapshot['acts'] if act['identity']['kind'] == 'edital'
                 and act['lifecycle'] in ('edital_published', 'registration_open', 'registration_closed')]
     if len(editions) != 1:
@@ -100,12 +100,12 @@ def _evidence(connection, snapshot, bodies, deadline):
         names = annex_cities(pages, abbreviation[0])
         method = 'vacancy-annex'
     supporting = []
-    if facts.get('department_index_url'):
-        documents, index_digest = linked_documents(opening, bodies, deadline)
+    if facts.get('department_index_url') or facts.get('retification_digest') or facts.get('specialty_table_digest'):
+        documents, index_digest = linked_documents(opening, bodies, deadline, contexts=contexts)
         names = amended_names(names, documents, abbreviation[0])
+        if not names and documents and any(term in documents[-1][1] for term in ('anulacao', 'revogacao')):
+            return None, 'official_allocation_annulled'
         supporting = [index_digest, *[checksum for _, _, checksum, _ in documents]]
-    elif facts.get('retification_digest') or facts.get('specialty_table_digest'):
-        return None, 'official_amendment_index_unavailable'
     if not names or len(names) > 1 and facts.get('it_status') == 'eligible':
         return None, 'city_unverified'
     resolved = workplace_city_facts(connection, {'workplace_names':[{'uf':uf, 'name':name} for name in names]})
@@ -131,6 +131,7 @@ def main():
     """Audit or publish bounded backfill candidates identified by existing catalog IDs."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--bodies', type=Path, required=True)
+    parser.add_argument('--tls-issuers', type=Path)
     parser.add_argument('--apply', action='store_true')
     parser.add_argument('contests', nargs='+', type=UUID)
     options = parser.parse_args()
@@ -139,6 +140,8 @@ def main():
     deadline = monotonic() + 240
     with connect('iaia') as connection:
         connection.autocommit = True
+        from rebuild.listings.daily import _range_contexts
+        contexts = _range_contexts(connection, options.tls_issuers)
         for identifier in dict.fromkeys(options.contests):
             if monotonic() >= deadline:
                 raise TimeoutError('City backfill exceeded its total deadline')
@@ -146,7 +149,7 @@ def main():
             result = {'contest_id':str(identifier), 'status':'contest_unverified'}
             if snapshot:
                 try:
-                    evidence, reason = _evidence(connection, snapshot, options.bodies, deadline)
+                    evidence, reason = _evidence(connection, snapshot, options.bodies, deadline, contexts)
                 except (ValueError, OSError) as error:
                     evidence, reason = None, str(error)[:160]
                 result['status'] = reason or 'verified'

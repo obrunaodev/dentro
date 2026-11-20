@@ -2,7 +2,7 @@
 
 from unittest import TestCase
 
-from rebuild.catalog.workplace_amendments import amended_names, replacement_city
+from rebuild.catalog.workplace_amendments import amended_names, consolidated_cities, replacement_city
 from rebuild.catalog.workplace_backfill import annex_cities, campus_city
 
 
@@ -62,16 +62,46 @@ class AmendmentCityTests(TestCase):
                        'anexo a: local de atuacao: montes claros/mg.')
         notice = ('i – fica reaberto, em carater excepcional, o prazo para apresentacao de impugnacao '
                   'em razao das mudancas no quadro geral de vagas.')
-        documents = [('2026-10-02', 'retificacao', 'a', replacement),
-                     ('2026-10-03', 'retificacao', 'b', notice)]
+        documents = [('2026-10-02', 'retificacao', 'a', [replacement]),
+                     ('2026-10-03', 'retificacao', 'b', [notice])]
         self.assertEqual(amended_names(['sabara'], documents, 'MG'), ['montes claros'])
         self.assertEqual(amended_names(['sabara'], documents + [
-            ('2026-10-04', 'ato de anulacao', 'c', 'i – fica anulado o sorteio de vagas.')], 'MG'), [])
+            ('2026-10-04', 'ato de anulacao', 'c', ['i – fica anulado o sorteio de vagas.'])], 'MG'), [])
 
     def test_workplace_change_without_complete_replacement_clears_prior_result(self):
         partial = 'i – fica alterada a lotacao do codigo 07. local de atuacao: sabara/mg.'
         self.assertIsNone(replacement_city(partial, 'MG'))
-        self.assertEqual(amended_names(['montes claros'], [('2026-11-02','retificacao','a',partial)], 'MG'), [])
+        self.assertEqual(amended_names(['montes claros'], [('2026-11-02','retificacao','a',[partial])], 'MG'), [])
         duplicate = ('i – fica substituido integralmente o anexo i. local de atuacao: sabara/mg. '
                      'local de atuacao: montes claros/mg.')
         self.assertIsNone(replacement_city(duplicate, 'MG'))
+
+    def test_consolidated_table_requires_every_city_and_verified_totals(self):
+        table = ('QUADRO GERAL DE VAGAS CONSOLIDADO APÓS O SORTEIO PÚBLICO\n'
+                 '  01       Educação              40 horas        Almenara/MG       2  0  1  1\n'
+                 '  02       Educação              40 horas        Januária/MG       3  1  0  2\n'
+                 'Total        -                       -                -            5  1  1  3')
+        self.assertEqual(consolidated_cities([table], 'MG'), ['almenara','januaria'])
+        for broken in (table.replace('Januária/MG',''), table.replace('5  1  1  3','6  1  1  4'),
+                       table.replace('02       Educação','03       Educação')):
+            self.assertEqual(consolidated_cities([broken], 'MG'), [])
+        label = 'ato complementar – quadro geral de vagas consolidado'
+        explicit = 'iii – permanecem integralmente inalterados o anexo i – quadro geral de vagas.'
+        docs = [('2026-09-02',label,'a',[table]),('2026-10-03','retificacao','b',[explicit])]
+        self.assertEqual(amended_names([], docs, 'MG'), ['almenara','januaria'])
+        docs[-1] = ('2026-10-03','retificacao','c',[explicit+' iv – a lotação do código 02 passa a ser outro município.'])
+        self.assertEqual(amended_names([], docs, 'MG'), [])
+
+    def test_consolidated_location_column_can_wrap_around_the_numbered_row(self):
+        header = 'Código   Formação                  Carga       Local de       Total de'
+        location = header.index('Local')
+        table = [
+            'QUADRO GERAL DE VAGAS CONSOLIDADO APÓS O SORTEIO PÚBLICO',
+            header, ' '*location+'Atuação',
+            ' '*(location-2)+'Montes',
+            '  01     Letras'.ljust(location+2)+'Claros/MG'.ljust(17)+'2  0  1  1',
+            'Total  -  -  2  0  1  1',
+        ]
+        self.assertEqual(consolidated_cities(['\n'.join(table)], 'MG'), ['montes claros'])
+        table[3] = ' '*(location-2)+'Sabará/MG'
+        self.assertEqual(consolidated_cities(['\n'.join(table)], 'MG'), [])
