@@ -19,7 +19,7 @@ ARCHIVE = re.compile(r'\b(?:concursos? publicos?|concursos?|processos? seletivos
 EXCLUDE = re.compile(r'\b(?:licitacoes?|residencia|selecoes? internas?|concursos? de remo[cç][aã]o|premios?|'
                      r'literatur[ae]|literarios?|videos?|presepios?|arte contemporanea|'
                      r'fornecedores|contratos? de gestao|informacoes classificadas)\b')
-COLLECTION = re.compile(r'^(?:todos os |portal de )?(?:concursos?(?: publicos?)?(?: e (?:selecoes|editais|estagios|'
+COLLECTION = re.compile(r'^(?:todos os |portal (?:de )?)?(?:concursos?(?: publicos?)?(?: e (?:selecoes|editais|estagios|'
                         r'processos seletivos))?|processos? seletivos?(?: publicos?| e resultados)?|'
                         r'recrutamento e selecao|oportunidades de trabalho|'
                         r'diarios? (?:oficia(?:l|is)|eletronicos?|da justica|de contas)(?: (?:do|da|de) [\w ]+)?|'
@@ -29,6 +29,7 @@ DIRECTORY = {'acesso a informacao', 'transparencia', 'institucional', 'servidore
              'servidores (ou empregados publicos)'}
 MENU_NUMBER = re.compile(r'^\d{1,2}(?:\.\d{1,2})*(?:[.)-]?\s+|-\s*)')
 DOWNLOAD_PATH = re.compile(r'\.(?:pdf|docx?|xlsx?|pptx?|zip|png|jpe?g|gif)(?:/|$)', re.I)
+PAGE_LOOKUP = re.compile(r'page_id=[1-9][0-9]{0,11}')
 # Some publishers leave off the file extension on their download routes.
 DOWNLOAD_SIGNATURES = (b'%PDF-', b'PK\x03\x04', bytes.fromhex('d0cf11e0a1b11ae1'), b'\x89PNG\r\n\x1a\n')
 MAX_PAGES = 8
@@ -151,9 +152,16 @@ def _archive_edges(reader, response, scope, indexes):
     for node in reader.links:
         caption = MENU_NUMBER.sub('', normalized(' '.join(node['text'])))
         url = _owned_url(node['attrs'].get('href'), response.url, scope)
-        if not url or url == response.url or urlsplit(url).query:
+        if not url or url == response.url:
             continue
-        path = unquote(urlsplit(url).path)
+        parts = urlsplit(url)
+        collection = COLLECTION.fullmatch(caption)
+        # A numeric CMS page link can identify a collection on a dedicated origin.
+        # Path-scoped portals cannot establish the same ownership for opaque IDs.
+        if parts.query and (urlsplit(scope).path != '/' or not collection
+                            or not PAGE_LOOKUP.fullmatch(parts.query)):
+            continue
+        path = unquote(parts.path)
         if DOWNLOAD_PATH.search(path):
             continue
         path_words = normalized(path.replace('-', ' ').replace('_', ' ')).replace('/', ' ')
@@ -161,7 +169,7 @@ def _archive_edges(reader, response, scope, indexes):
             continue
         if url in indexes:
             priority = 0
-        elif COLLECTION.fullmatch(caption):
+        elif collection:
             priority = 1
         elif ARCHIVE.search(caption) or ARCHIVE.search(path_words):
             priority = 2
@@ -186,8 +194,18 @@ def _dated_leads(reader, response, scope, window):
                    'kind': 'institution_archive_lead', 'date_origin': 'component_publication_time'}
 
 
-def _is_collection(reader):
+def _is_collection(reader, url):
+    parts = urlsplit(url)
+    slug = normalized(unquote(parts.path.rstrip('/').rsplit('/', 1)[-1]).replace('-', ' ').replace('_', ' '))
+    title_allowed = (COLLECTION.fullmatch(slug) or slug == 'concursos selecoes'
+                     or PAGE_LOOKUP.fullmatch(parts.query))
     for node in reader.nodes:
+        if title_allowed and node['tag'] == 'title' and any(parent['tag'] == 'head' for parent in node['parents']):
+            # Some collections use styled blocks for the visible title and a
+            # shared document title. Only use it on a collection-shaped route.
+            labels = re.split(r'\s+[|–—-]\s+', normalized(' '.join(node['text'])))
+            if COLLECTION.fullmatch(labels[0]) or COLLECTION.fullmatch(labels[-1]):
+                return True
         if node['tag'] not in ('h1', 'h2'):
             continue
         if any(parent['tag'] in ('nav', 'header', 'footer', 'aside') for parent in node['parents']):
@@ -212,7 +230,7 @@ def _inspect_member_page(response, scope, window, evidence, indexes, leads):
         items = _dated_leads(reader, response, scope, window)
     for item in items:
         leads[item['url'], item['date']] = item
-    if _is_collection(reader) or response.url in indexes:
+    if _is_collection(reader, response.url) or response.url in indexes:
         evidence['archive_urls'].append(response.url)
     return _archive_edges(reader, response, scope, indexes)
 

@@ -155,6 +155,42 @@ class MemberArchiveTests(TestCase):
         self.assertEqual(result['archive_coverage'][0]['archive_urls'], [ARCHIVE, recruitment])
         self.assertEqual([gap['reason'] for gap in result['gaps']], ['member_archive_window_unqualified'])
 
+    def test_cms_page_link_and_portal_heading_discover_archive_without_proving_dates(self):
+        home = 'https://instituicao.example.gov.br/'
+        archive = home + '?page_id=483'
+        profile = {**PROFILE, 'hosts': ['instituicao.example.gov.br']}
+        self.responses = {
+            home: ('<a href="?page_id=483">Concursos e Seleções</a>'
+                   '<a href="?page_id=484">Concurso de Artigos Científicos</a>'
+                   '<a href="?page_id=485&amp;redirect=1">Concursos</a>'
+                   '<a href="https://other.gov.br/?page_id=486">Concursos</a>').encode(),
+            archive: ('<html><head><title>Concursos e Seleções – Instituição</title></head>'
+                      '<body><h1>Instituição</h1></body></html>').encode(),
+        }
+        result = scan_member(home, (DAY, DAY), self._fetch(home, profile), profile)
+        self.assertEqual(self.calls, [home, archive])
+        self.assertEqual(result['archive_coverage'][0]['archive_urls'], [archive])
+        self.assertEqual(result['gaps'][-1]['reason'], 'member_archive_window_unqualified')
+
+    def test_query_only_lookup_cannot_claim_a_shared_portal_member(self):
+        self.responses = {SEED: b'<a href="?page_id=483">Concursos</a>'}
+        result = scan_member(SEED, (DAY, DAY), self._fetch(SEED, PROFILE), PROFILE)
+        self.assertEqual(self.calls, [SEED])
+        self.assertEqual(result['archive_coverage'][0]['archive_urls'], [])
+
+    def test_title_can_identify_a_collection_but_inline_svg_title_cannot(self):
+        certificate = SEED + '/certidao-aprovacao-concurso'
+        title = '<head><title>Instituição | Portal Concursos e Seleções</title></head>'
+        self.responses = {
+            SEED: (f'<a href="{ARCHIVE}">Concursos</a><a href="{certificate}">Certidão de concurso</a>'
+                   '<svg><title>Concursos</title></svg>').encode(),
+            ARCHIVE: (title + '<body><div>Portal Concursos e Seleções</div></body>').encode(),
+            certificate: (title + '<body><h1>Certidão de aprovação em concurso</h1></body>').encode(),
+        }
+        result = scan_member(SEED, (DAY, DAY), self._fetch(SEED, PROFILE), PROFILE)
+        self.assertIn(certificate, self.calls)
+        self.assertEqual(result['archive_coverage'][0]['archive_urls'], [ARCHIVE])
+
     def test_reviewed_index_qualifies_only_its_own_window_and_keeps_secondary_gap(self):
         profile = {**PROFILE, 'member_discovery': {**RULE, 'publication_indexes': {ARCHIVE: INDEX_RULE}}}
         self.responses = {SEED: f'<a href="{ARCHIVE}">Publicações</a>'.encode()}
