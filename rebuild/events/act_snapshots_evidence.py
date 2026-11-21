@@ -3,6 +3,7 @@
 from datetime import date
 import re
 
+from rebuild.events.lifecycle_document_scope import is_amendment, is_opening
 from rebuild.events.historical_it_evidence import validate_history_it
 from rebuild.events.homologation_scope import homologation_scope
 from rebuild.institutions.source import canonical, digest, source_url
@@ -14,6 +15,7 @@ LIFECYCLES = (
 IT_STATUSES = ('unresolved', 'eligible', 'ineligible')
 UFS = frozenset('11 12 13 14 15 16 17 21 22 23 24 25 26 27 28 29 31 32 33 35 41 42 43 50 51 52 53'.split())
 HEX = r'[0-9a-f]{64}'
+MAX_ROLE_WORKPLACES = 256
 
 
 def _fields(value, expected):
@@ -89,15 +91,15 @@ def _facts(value):
 
 
 def _role_workplaces(rows, evidence):
-    if evidence['identity']['kind'] not in ('edital', 'retificacao'):
+    if not (is_opening(evidence) or is_amendment(evidence)):
         raise ValueError('Workplaces require current opening or amendment evidence')
-    if not isinstance(rows, list) or not 1 <= len(rows) <= 100:
+    if not isinstance(rows, list) or not 1 <= len(rows) <= MAX_ROLE_WORKPLACES:
         raise ValueError('Expected bounded role workplace rows')
     cities = evidence['facts'].get('workplace_cities') or []
     seen = set()
     for row in rows:
         _fields(row, 'code title it city')
-        _pattern(row['code'], r'[1-9][0-9]{0,3}')
+        _pattern(row['code'], r'(?:[1-9][0-9]{0,3}|title-[a-f0-9]{64})')
         _text(row['title'], 160)
         _pattern(row['city'], r'[0-9]{7}')
         key = row['code'], row['city']

@@ -4,6 +4,7 @@ COPY rebuild/catalog/*.py /opt/catalog/
 COPY rebuild/catalog/pilot.json /opt/catalog/pilot.json
 COPY rebuild/catalog/synthetic.json /opt/catalog/synthetic.json
 COPY rebuild/events/act_snapshots_evidence.py /opt/catalog/rebuild/events/act_snapshots_evidence.py
+COPY rebuild/events/lifecycle_document_scope.py /opt/catalog/rebuild/events/lifecycle_document_scope.py
 COPY rebuild/events/historical_it_evidence.py /opt/catalog/rebuild/events/historical_it_evidence.py
 COPY rebuild/events/gazette_correction.py /opt/catalog/rebuild/events/gazette_correction.py
 COPY rebuild/institutions/source.py /opt/catalog/rebuild/institutions/source.py

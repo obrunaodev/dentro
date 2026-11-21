@@ -19,20 +19,29 @@ def approved_passage(connection, contest, digest, page, start):
     """Load one bounded passage from the current linked and indexed dossier."""
     return connection.execute("""SELECT substring(u.text_content FROM %s FOR %s)
         FROM public.dentro_iaia_dossier_queue q
-        JOIN LATERAL (
-            SELECT s.observation,s.state FROM public.dentro_iaia_dossier_inventory_scan s
-            WHERE (s.contest_id,s.generation)=(q.contest_id,q.generation)
-            ORDER BY s.observation DESC LIMIT 1
-        ) current_scan ON current_scan.state IN ('complete','partial')
-        JOIN public.dentro_iaia_dossier_inventory_attachment a
-          ON (a.contest_id,a.generation,a.observation)=(q.contest_id,q.generation,current_scan.observation)
-        JOIN public.dentro_iaia_dossier_extraction_unit u USING (content_digest)
-        WHERE q.contest_id=%s AND a.state='acquired' AND u.state='indexed'
-          AND u.content_digest=%s AND u.unit=%s
+        JOIN public.dentro_iaia_dossier_extraction_unit u
+          ON u.content_digest=%s AND u.unit=%s AND u.state='indexed'
+        WHERE q.contest_id=%s AND (
+            EXISTS (SELECT 1 FROM public.dentro_iaia_dossier_inventory_origin o
+                JOIN public.dentro_iaia_official_act_snapshot signed
+                  ON (signed.contest_id,signed.revision)=(q.contest_id,q.act_revision)
+                CROSS JOIN LATERAL jsonb_array_elements(signed.snapshot->'acts') act
+                WHERE (o.contest_id,o.generation,o.content_digest)=(q.contest_id,q.generation,u.content_digest)
+                  AND (o.source_url,o.content_digest)=(act->'source'->>'url',act->'source'->>'document_digest'))
+            OR EXISTS (
+                SELECT 1 FROM public.dentro_iaia_dossier_inventory_attachment a
+                JOIN LATERAL (
+                    SELECT s.observation,s.state FROM public.dentro_iaia_dossier_inventory_scan s
+                    WHERE (s.contest_id,s.generation)=(q.contest_id,q.generation)
+                    ORDER BY s.observation DESC LIMIT 1
+                ) current_scan ON current_scan.state IN ('complete','partial')
+                WHERE (a.contest_id,a.generation,a.observation,a.content_digest)=
+                      (q.contest_id,q.generation,current_scan.observation,u.content_digest)
+                  AND a.state='acquired'))
           AND (q.act_revision IS NULL OR q.act_revision=(
             SELECT max(s.revision) FROM public.dentro_iaia_official_act_snapshot s
             WHERE s.contest_id=q.contest_id))
-        LIMIT 1""", (start, _MAX_TEXT, contest, digest, page)).fetchone()
+        LIMIT 1""", (start, _MAX_TEXT, digest, page, contest)).fetchone()
 
 
 def model_quote(text, question):

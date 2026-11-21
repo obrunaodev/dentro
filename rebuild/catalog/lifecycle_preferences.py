@@ -1,10 +1,7 @@
 """Match a contest's documented career, sphere and territory to saved preferences."""
 
 
-import re
-
-
-_AMENDMENT = re.compile(r'\b(?:retifica[cç][aã]o|republica[cç][aã]o|errata)\b', re.I)
+from rebuild.events.lifecycle_document_scope import is_amendment, is_opening
 
 
 def _scope(beneficiary, scopes):
@@ -27,9 +24,7 @@ def lotation_match(payload, cities, *, career_filtered):
                 return 'confirmed'
             break
         # An opening or rectification without allocation proof supersedes older evidence.
-        identity = act['identity']
-        if (identity['kind'].casefold() in ('edital', 'retificacao', 'retificação', 'errata')
-                or _AMENDMENT.search(identity['identifier'])):
+        if is_opening(act) or is_amendment(act):
             break
     ufs = payload['workplace_ufs']
     return 'excluded' if ufs and not {city[:2] for city in selected}.intersection(ufs) else 'unresolved'
