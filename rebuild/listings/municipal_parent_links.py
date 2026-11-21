@@ -68,3 +68,52 @@ def resolve_municipal_parents(citations, archives, bodies, window):
         results.append({**citation, 'parent': parent if parent['published_on'] <= ref[0] else None,
                         'attachment_verified': ref in links and parent['published_on'] <= ref[0]})
     return results
+
+
+def resolve_retained_run(checkpoints):
+    """Join verified archive and Diário checkpoints using the same run and window."""
+    from .range_handoff import MAX_CHECKPOINT_LINE, _checkpoint
+
+    archives, citations = [], {}
+    scope = None
+    with checkpoints.open('rb') as stream:
+        while line := stream.readline(MAX_CHECKPOINT_LINE + 1):
+            if len(line) > MAX_CHECKPOINT_LINE:
+                raise ValueError('Municipal checkpoint exceeds the receipt size limit')
+            entry, window = _checkpoint(line)
+            payload = entry['result']
+            retained = [item for item in payload.get('archive_coverage', ())
+                        if item.get('kind') == 'pbh-recruitment']
+            notices = [act for act in payload.get('publications', ())
+                       if act.get('opening_citation') and DOM_ACT.fullmatch(act['url'])]
+            if not retained and not notices:
+                continue
+            current = entry['run_id'], window
+            if scope is not None and scope != current:
+                raise ValueError('Municipal checkpoints must share one run and date range')
+            scope = current
+            archives.extend(retained)
+            for act in notices:
+                notice = {**act['opening_citation'], 'source_url': act['url'], 'published_on': act['date']}
+                previous = citations.setdefault(act['url'], notice)
+                if previous != notice:
+                    raise ValueError('Municipal Diário checkpoints disagree on the same act')
+    if scope is None:
+        raise ValueError('No municipal evidence found in date-range checkpoints')
+    return resolve_municipal_parents(citations.values(), archives, checkpoints.parent / 'bodies', scope[1])
+
+
+def main():
+    """Print verified historical parent evidence for a date-range crawler run."""
+    import argparse
+    import json
+    from pathlib import Path
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('checkpoints', type=Path)
+    args = parser.parse_args()
+    print(json.dumps(resolve_retained_run(args.checkpoints), ensure_ascii=False, indent=2))
+
+
+if __name__ == '__main__':
+    main()
