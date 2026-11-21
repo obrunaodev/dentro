@@ -7,7 +7,7 @@ from rebuild.blind.handoff_html import normalized
 from .range_archive import read_archive_html
 from .range_handoff import _body
 from .range_http import MAX_RESPONSE, Response
-from .range_pbh_recruitment import DOM_ACT, HOME, _attachments, _children, _detail_date, _text
+from .range_pbh_recruitment import DOM_ACT, HOME, _attachment_rows, _attachments, _children, _detail_date, _stamp, _text
 
 
 _OPENING = re.compile(
@@ -27,6 +27,20 @@ def _identity(title):
     return before or after, int(number), int(year)
 
 
+def _closure(reader, status, window):
+    if status != 'Homologado':
+        return None
+    matches = set()
+    for cells in _attachment_rows(reader):
+        if len(cells) != 4 or normalized(_text(cells[0])) != 'homologacao':
+            continue
+        day = _stamp(_text(cells[-1]))
+        for anchor in _children(reader, 'a[href]', cells[1]):
+            if DOM_ACT.fullmatch(url := anchor['attrs']['href']) and window[0] <= day <= window[1]:
+                matches.add((day.isoformat(), url))
+    return next(iter(matches)) if len(matches) == 1 else None
+
+
 def _openings(archive, bodies, window):
     for page in archive['pages']:
         url = page['url']
@@ -42,9 +56,10 @@ def _openings(archive, bodies, window):
         if published.isoformat() != page['publication_date']:
             raise ValueError('Municipal opening publication date differs from checkpoint')
         _, _, _, attachments = _attachments(reader, response, archive['modality'], page['issuer_route'], window)
+        status = next((field.partition(':')[2].strip() for field in fields if field.startswith('SITUAÇÃO:')), None)
         yield identities.pop(), {
             'url': url, 'published_on': published.isoformat(), 'sha256': page['sha256'],
-            'status': next((field.partition(':')[2].strip() for field in fields if field.startswith('SITUAÇÃO:')), None),
+            'status': status, 'closure': _closure(reader, status, (published, window[1])),
         }, {(row['date'], attachment) for row in attachments for attachment in row['attachment_urls']}
 
 
@@ -70,7 +85,7 @@ def resolve_municipal_parents(citations, archives, bodies, window):
     return results
 
 
-def resolve_retained_run(checkpoints):
+def resolve_retained_run(checkpoints, *, publication_evidence=False):
     """Join verified archive and Diário checkpoints using the same run and window."""
     from .range_handoff import MAX_CHECKPOINT_LINE, _checkpoint
 
@@ -95,6 +110,16 @@ def resolve_retained_run(checkpoints):
             archives.extend(retained)
             for act in notices:
                 notice = {**act['opening_citation'], 'source_url': act['url'], 'published_on': act['date']}
+                if publication_evidence:
+                    matches = {req['sha256'] for req in payload['requests']
+                               if req['url'] == act['listing_url'] and req['status'] == 200}
+                    if len(matches) != 1:
+                        raise ValueError('Official municipal summary receipt is missing or ambiguous')
+                    sha, = matches
+                    _body(checkpoints.parent.resolve() / 'bodies', sha, MAX_RESPONSE)
+                    pdfs = [e['pdf_sha256'] for e in payload['editions'] if e['id'] == act['edition_id']
+                            and e['url'] == act['listing_url'] and 'pdf_sha256' in e]
+                    notice.update(title=act['title'], sha256=sha, edition_pdf=pdfs[0] if len(pdfs) == 1 else None)
                 previous = citations.setdefault(act['url'], notice)
                 if previous != notice:
                     raise ValueError('Municipal Diário checkpoints disagree on the same act')
