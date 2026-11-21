@@ -13,6 +13,7 @@ from rebuild.events.lifecycle_document_scope import is_amendment, is_opening
 from rebuild.institutions.source import canonical, digest
 from rebuild.listings.dossier_municipal_workplace import municipal_roles, revision_pages
 from rebuild.listings.dossier_campus import resolve_department_places
+from rebuild.listings.dossier_signature_scope import signed_amendment_prefix
 from rebuild.listings.dossier_signed_documents import current, documents
 from rebuild.listings.range_prior_edital import _confirmed_it, _vocabulary
 
@@ -113,6 +114,10 @@ def _indexed(connection, contest, generation, act):
             WHERE content_digest=%s''', (checksum,)).fetchone()
         if state is not None and state[0] == 'pending':
             raise ExtractionPending(checksum)
+    if is_amendment(act) and rows and len(rows) == rows[0][3]:
+        prefix = signed_amendment_prefix(rows, act['identity']['identifier'])
+        if prefix:
+            return prefix
     if any(state in ('pending', 'cpu_failed') for _, state, _, _ in rows):
         raise ExtractionPending(checksum)
     if not rows or len(rows) != rows[0][3] or any(state not in ('indexed', 'blank') for _, state, _, _ in rows):
