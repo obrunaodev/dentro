@@ -66,3 +66,32 @@ Local de exercício: Cidade Nova – MG
             select_annexes(Listing([*records,(latest,'/conflict.pdf')]),event,[1])
         with self.assertRaisesRegex(ValueError, 'coverage is incomplete'):
             select_annexes(Listing(records),event,[1,2])
+
+
+    def test_reads_wrapped_plural_places_and_padded_vacancy_codes(self):
+        opening = 'Anexo I, que contempla o bloco temático 1'
+        annex = """(B1-01- A) - Agência Exemplo
+Cargo: Analista de Sistemas
+Locais de exercício: Cidade Nova –
+    MG ou Cidade Sul-MG
+(B1-01- B) - Agência Exemplo
+Cargo: Analista
+Local de exercício: Cidade Nova-MG Cidade Sul-MG
+(B1-01-C) - Agência Exemplo
+Cargo: Analista
+Local de exercício: Cidade Nova – CN
+(B1-01-D) - Agência Exemplo
+Cargo: Analista
+Local de exercício: Cidade Nova – SP
+(B1-01-E) - Agência Exemplo
+Cargo: Analista
+Locais de exercício: Cidade Nova – MG e Cidade de Cidade Sul-MG
+"""
+        geography = [('3100001','Cidade Nova','MG'), ('3100002','Cidade Sul','MG'),
+                     ('3500001','Outra Cidade','SP')]
+        rows, held, gaps = reconcile_workplaces(opening,{1:annex},geography)
+        self.assertEqual(gaps, [])
+        self.assertEqual(held, ['B1-01-D'])
+        self.assertEqual({code:[row['city'] for row in result] for code,result in rows.items()}, {
+            'B1-01-A':['3100001','3100002'], 'B1-01-B':['3100001','3100002'], 'B1-01-C':['3100001'],
+            'B1-01-E':['3100001','3100002']})

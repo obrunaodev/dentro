@@ -12,7 +12,9 @@ from rebuild.listings.range_prior_edital import _confirmed_it, _vocabulary
 
 _CITY = re.compile(r"([a-z][a-z .'’-]{1,79}?)\s*[/–—-]\s*([a-z]{2})")
 _UNIT_PREFIX = re.compile(r'^(?:administracao central|superintendencia [a-z ./-]+?)\s+[-–—]\s+')
+_JOINED = re.compile(r'([/–—-]\s*[a-z]{2})\s+(?=[a-z][a-z .’\x27-]+\s*[/–—-]\s*[a-z]{2}\b)')
 _OPTIONS = re.compile(r'[,;]|\s+ou\s+')
+_CONJUNCTION = re.compile(r'([/–—-]\s*[a-z]{2})\s+e\s+')
 _SPECIALTY = re.compile(r'\s+[-–—]\s+(?:especialidade|area(?: de atuacao)?):\s*')
 
 
@@ -72,9 +74,21 @@ def _cities(evidence, geography):
     if len(evidence) != 1:
         return []
     places = set()
-    for option in _OPTIONS.split(normalized(evidence[0]).rstrip('.')):
+    text = _CONJUNCTION.sub(r'\1;', normalized(evidence[0]).rstrip('.'))
+    # A missing delimiter is only recoverable when both sides still have complete city/UF cells.
+    if not _OPTIONS.search(text):
+        whole = _CITY.fullmatch(text)
+        if whole and (whole[1], whole[2]) not in geography:
+            text = _JOINED.sub(r'\1;', text)
+    for option in _OPTIONS.split(text):
         match = _CITY.fullmatch(_UNIT_PREFIX.sub('', option.strip()))
         codes = geography.get((match[1],match[2]), ()) if match else ()
+        if not codes and match and match[1].startswith('cidade de '):
+            codes = geography.get((match[1].removeprefix('cidade de '), match[2]), ())
+        # Some documents print the city's initials where the UF would normally go.
+        if not codes and match and match[2] == ''.join(word[0] for word in match[1].split()):
+            if not any(uf == match[2] for _, uf in geography):
+                codes = {code for (name, _), values in geography.items() if name == match[1] for code in values}
         if len(codes) != 1:
             return []
         places.update(codes)

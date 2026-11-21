@@ -55,6 +55,8 @@ def opening_inventory(opening, annexes, *, include_workplaces=False):
         gaps.append('opening_block_scope_unverified')
     allocations = {}
     for block, text in sorted(annexes.items()):
+        # Poppler sometimes pads the suffix to align it with a separate PDF cell.
+        text = re.sub(r'(\(B[1-9][0-9]*-[0-9]{2,4}-)[ \t]+(?=[A-Z]{1,4}\))', r'\1', text)
         details = list(_DETAIL.finditer(text))
         tables = _allocation_tables(text,block)
         groups = list(_DETAIL_GROUP.finditer(text))
@@ -87,7 +89,9 @@ def opening_inventory(opening, annexes, *, include_workplaces=False):
             if include_workplaces:
                 detail = text[row.end():end]
                 allocations[code]['workplaces'] = re.findall(
-                    r'^ *Local de exerc[ií]cio:[ 	]*([^\n]+)', detail, re.M|re.I)
+                    r'^ *Loca(?:l|is) de exerc[ií]cio:[ \t]*([^\n]+'
+                    r'(?:\n[ \t]+(?=[A-Z]{2}(?:[.;,]|[ \t]+ou\b))[^\n]+)?)',
+                    detail, re.M|re.I)
                 specialties = re.findall(r'^ *Especialidade:[ 	]*([^\n]+)', detail, re.M|re.I)
                 allocations[code]['specialty'] = specialties[0].strip() if len(specialties) == 1 else None
     return allocations, gaps
