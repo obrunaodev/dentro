@@ -11,6 +11,7 @@ from rebuild.events.act_snapshots import _lock
 from rebuild.events.act_snapshots_evidence import MAX_ROLE_WORKPLACES, act_key
 from rebuild.events.lifecycle_document_scope import is_amendment, is_opening
 from rebuild.institutions.source import canonical, digest
+from rebuild.listings.dossier_campus import resolve_campus
 from rebuild.listings.dossier_signed_documents import current, documents
 from rebuild.listings.range_prior_edital import _confirmed_it, _vocabulary
 
@@ -115,13 +116,17 @@ def _indexed(connection, contest, generation, act):
         raise ExtractionPending(checksum)
     if not rows or len(rows) != rows[0][3] or any(state not in ('indexed', 'blank') for _, state, _, _ in rows):
         raise ValueError('Signed document has unresolved extraction pages: ' + checksum)
-    return '\n'.join(text for _, state, text, _ in rows if state == 'indexed')
+    return [text for _, state, text, _ in rows if state == 'indexed']
 
 
-def _findings(connection, opening, amendments):
+def _findings(connection, opening, amendments, *, campus=None):
     roles = _locations(opening)
-    for amendment in amendments:
-        _apply_amendment(roles, amendment)
+    if campus and not roles:
+        title, name, abbreviation = campus
+        roles = {normalized(title): (title, {(name, abbreviation)})}
+    else:
+        for amendment in amendments:
+            _apply_amendment(roles, amendment)
     vocabulary, _ = _vocabulary()
     geography = connection.execute('''SELECT city.name,uf.abbreviation,city.ibge_code
         FROM public.dentro_iaia_geography city JOIN public.dentro_iaia_geography uf
@@ -150,7 +155,24 @@ def reconcile(connection, contest, *, apply=False, generation_expected=None):
     if len(openings) != 1 or any(act not in signed for act in openings + amendments):
         raise ValueError('Expected one signed PDF opening and a complete signed amendment set')
     sources = [_indexed(connection, contest, generation, act) for act in openings + amendments]
-    facts = _findings(connection, sources[0], sources[1:])
+    original = '\n'.join(sources[0])
+    changes = ['\n'.join(pages) for pages in sources[1:]]
+    campus = None
+    if (amendments and snapshot['beneficiary']['level'] in ('state','municipal')
+            and not _locations(original)):
+        chain = amendments[-1]['facts'].get('campus_chain', {})
+        if (chain.get('count') != len(amendments)
+                or chain.get('digest') != digest(canonical(
+                    [act['source']['document_digest'] for act in amendments]))):
+            raise ValueError('Official campus amendment inventory is not qualified')
+        uf = snapshot['beneficiary']['jurisdiction_uf']
+        place = connection.execute("SELECT abbreviation FROM dentro_iaia_geography WHERE level='uf' AND ibge_code=%s",
+                                   (uf,)).fetchone() if uf else None
+        resolved = resolve_campus(sources[0], [(act['identity']['identifier'], pages)
+                                  for act, pages in zip(amendments, sources[1:], strict=True)])
+        if place and resolved:
+            campus = (*resolved, place[0])
+    facts = _findings(connection, original, changes, campus=campus)
     if not 1 <= len(facts) <= MAX_ROLE_WORKPLACES:
         raise ValueError('No bounded role workplace findings')
     result = {'role_workplaces':facts, 'documents':len(sources)}
@@ -159,8 +181,8 @@ def reconcile(connection, contest, *, apply=False, generation_expected=None):
     target = (amendments or openings)[-1]
     facts_by_act = {**target['facts'], 'workplace_cities':sorted({row['city'] for row in facts}),
                     'role_workplaces':facts, 'role_workplace_evidence':digest(canonical(
-                        [(act_key(act['identity']),act['source']['document_digest'],digest(text.encode()))
-                         for act, text in zip(openings + amendments, sources, strict=True)]))}
+                        [(act_key(act['identity']),act['source']['document_digest'],digest('\n'.join(pages).encode()))
+                         for act, pages in zip(openings + amendments, sources, strict=True)]))}
     if any(row['it'] for row in facts):
         facts_by_act['it_status'] = 'eligible'
     with connection.transaction():

@@ -26,12 +26,14 @@ def _signing_date(pages, institution, department, serial, year, number, version)
         faculty = (rf'{name} [-–] {alias} concurso publico de provas e titulos para provimento de '
                    r'cargos da carreira de professor de educacao superior')
         masthead = rf'(?:{masthead}|{faculty})'
+    declaration = (rf'(?:a 1[ªa] retificacao do|a retificacao do) {edition}' if number == '1'
+                   else rf'a {number}[ªa] retificacao do {edition}')
     if (not re.match(rf'{government} {masthead}\b', first)
             or not any(title.fullmatch(line) for line in headings)
             or not re.search(rf'\b{re.escape(department)} {title.pattern}\b', first)
-            or not re.search(rf'\btorna publica a {number}[ªa] retificacao do {edition}\b', first)):
+            or not re.search(rf'\btorna publica {declaration}\b', first)):
         raise SourceFailure('ongoing_department_amendment_identity_unverified')
-    signature = re.compile(rf'\breitoria da {name} [-–] {alias}, em montes claros/mg, aos ({_DATE})\.')
+    signature = re.compile(rf'\breitoria da {name} [-–] {alias}, em [a-z .\'-]+/[a-z]{{2}}, (?:aos|em) ({_DATE})\.')
     signed = {stamp for page in pages_text for match in signature.finditer(page) for stamp in dates(match[1])}
     if len(signed) != 1:
         raise SourceFailure('ongoing_department_amendment_signature_unverified')
