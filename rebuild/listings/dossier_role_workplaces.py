@@ -23,6 +23,13 @@ _LOCATION_CHANGE = re.compile(r'\b(?:lotacao|locais? (?:das vagas|de trabalho|de
                               r'localidades? (?:de exercicio|de lotacao)|vagas destinadas ao municipio)\b')
 
 
+class ExtractionPending(ValueError):
+    """Distinguish an active CPU extraction from a terminal evidence gap."""
+
+    def __init__(self, checksum):
+        super().__init__('Extraction still pending: ' + checksum)
+
+
 def _locations(text):
     roles = list(_ROLE.finditer(text))
     found = {}
@@ -55,6 +62,37 @@ def _amended_roles(text):
     return {normalized(role[1]) for role in _ROLE.finditer(text)}
 
 
+def _apply_amendment(roles, text):
+    try:
+        affected = _amended_roles(text)
+    except ValueError:
+        # A location change is safe only when the exact old and new role blocks are explicit.
+        sections = re.split(r'(?im)^\s*(onde se l[eê]|leia-se):\s*$', text)
+        if (len(sections) != 5 or normalized(sections[1]) != 'onde se le'
+                or normalized(sections[3]) != 'leia-se' or not _KEEP.search(normalized(sections[4]))):
+            raise
+        old, new = sections[2], sections[4]
+        unchanged = re.search(r'(?im)^\s*(?:os )?demais itens .*permanecem (?:mantidos|inalterados)[.]?\s*$', new)
+        if unchanged is None:
+            raise
+        new = new[:unchanged.start()]
+        # Reject compound amendments we cannot map completely to the same role blocks.
+        if any(not (_ROLE.fullmatch(line) or _PLACE.fullmatch(line))
+               for section in (old, new) for line in section.splitlines() if line.strip()):
+            raise
+        before, after = _locations(old), _locations(new)
+        if (not before or before.keys() != after.keys()
+                or any(len(_ROLE.findall(section)) != len(before)
+                       or len(_PLACE.findall(section)) != len(before)
+                       for section in (old, new))
+                or any(roles.get(key, (None, None))[1] != before[key][1] for key in before)):
+            raise
+        roles.update(after)
+    else:
+        for key in affected:
+            roles.pop(key, None)
+
+
 def _indexed(connection, contest, generation, act):
     checksum = act['source']['document_digest']
     rows = connection.execute('''WITH pages AS (
@@ -68,6 +106,13 @@ def _indexed(connection, contest, generation, act):
         )
     ) SELECT unit,state,text_content,unit_count FROM pages
       WHERE coalesce(bytes,0)<=2000000 ORDER BY unit''', (checksum, contest, generation, act['source']['url'])).fetchall()
+    if not rows:
+        state = connection.execute('''SELECT state FROM public.dentro_iaia_dossier_extraction_document
+            WHERE content_digest=%s''', (checksum,)).fetchone()
+        if state is not None and state[0] == 'pending':
+            raise ExtractionPending(checksum)
+    if any(state in ('pending', 'cpu_failed') for _, state, _, _ in rows):
+        raise ExtractionPending(checksum)
     if not rows or len(rows) != rows[0][3] or any(state not in ('indexed', 'blank') for _, state, _, _ in rows):
         raise ValueError('Signed document has unresolved extraction pages: ' + checksum)
     return '\n'.join(text for _, state, text, _ in rows if state == 'indexed')
@@ -75,7 +120,8 @@ def _indexed(connection, contest, generation, act):
 
 def _findings(connection, opening, amendments):
     roles = _locations(opening)
-    changed = set().union(*(_amended_roles(text) for text in amendments))
+    for amendment in amendments:
+        _apply_amendment(roles, amendment)
     vocabulary, _ = _vocabulary()
     geography = connection.execute('''SELECT city.name,uf.abbreviation,city.ibge_code
         FROM public.dentro_iaia_geography city JOIN public.dentro_iaia_geography uf
@@ -85,7 +131,7 @@ def _findings(connection, opening, amendments):
         names.setdefault((normalized(name), abbr), set()).add(code)
     facts = []
     for key, (title, places) in roles.items():
-        if key in changed or any(len(names.get(place, ())) != 1 for place in places):
+        if any(len(names.get(place, ())) != 1 for place in places):
             continue
         it_role = _confirmed_it(title, None, vocabulary)
         facts.extend({'code': 'title-' + digest(key.encode()), 'title': title, 'city':next(iter(names[place])),
@@ -93,9 +139,11 @@ def _findings(connection, opening, amendments):
     return facts
 
 
-def reconcile(connection, contest, *, apply=False):
+def reconcile(connection, contest, *, apply=False, generation_expected=None):
     """Build facts only when every known amendment was validated against the same signed revision."""
     generation, snapshot = current(connection, contest)
+    if generation_expected is not None and generation != generation_expected:
+        raise ValueError('Dossier changed before role assessment')
     signed = documents(snapshot)
     openings = [act for act in snapshot['acts'] if is_opening(act)]
     amendments = [act for act in snapshot['acts'] if is_amendment(act)]

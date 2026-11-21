@@ -15,3 +15,12 @@ services:
     volumes:
       - ${DENTRO_RECHECK_EVIDENCE:?set the dedicated evidence directory}:/evidence:ro
     command: [rebuild.catalog.act_intake, --bodies, /evidence/bodies, --interval, "30"]
+  dossier-daily:
+    extends:
+      file: compose.yaml
+      service: source-dou-intake
+    command: [rebuild.listings.dossier_daily, --artifacts, /artifacts/signed-dossier, --interval, "30"]
+    cpus: 1.0
+    mem_limit: 768m
+    volumes:
+      - ${DENTRO_EDITION_ARTIFACTS:?set the dedicated complete-edital evidence directory}:/artifacts

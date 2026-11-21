@@ -56,15 +56,24 @@ def _enroll(connection, contest, before, source, size):
             VALUES (%s,'pdf') ON CONFLICT DO NOTHING''', (checksum,))
 
 
-def enroll(connection, contest, storage, artifacts, *, network=None):
+def enroll(connection, contest, storage, artifacts, *, network=None, seconds=150, generation_expected=None):
     """Verify exact PDF bytes before giving them to the regular CPU extraction queue."""
     before = current(connection, contest)
+    if generation_expected is not None and before[0] != generation_expected:
+        raise ValueError('Dossier changed before acquisition')
+    deadline = monotonic() + seconds
     for act in documents(before[1]):
         source = act['source']
         checksum = source['document_digest']
+        if connection.execute('''SELECT 1 FROM public.dentro_iaia_dossier_inventory_origin
+            WHERE (contest_id,generation,source_url,content_digest)=(%s,%s,%s,%s) LIMIT 1''',
+            (contest, before[0], source['url'], checksum)).fetchone():
+            yield act_key(act['identity']), checksum
+            continue
+        if monotonic() >= deadline:
+            raise TimeoutError('Signed dossier acquisition slice expired')
         raw = storage.read(checksum)
         if raw is None:
-            deadline = monotonic() + 60
             fetch = EventFetch(source['url'], artifacts, deadline, network=network)
             response = fetch(source['url'], limit=MAX_REVIEWED_PDF_BYTES)
             if response.url != source['url'] or digest(response.raw) != checksum:
