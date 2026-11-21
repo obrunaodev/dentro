@@ -1,0 +1,68 @@
+from unittest import TestCase
+
+from rebuild.listings.collective_workplaces import catalog_witnesses, reconcile_workplaces
+
+
+class CollectiveWorkplaceTests(TestCase):
+    def test_matches_current_code_role_and_city_without_using_exam_location(self):
+        opening = 'Anexo I, que contempla o bloco temático 1'
+        annex = '''(B1-01-A) - Agência Exemplo
+Cargo: Analista
+Especialidade: Tecnologia da Informação
+Local de exercício: Cidade Nova – MG ou Cidade Sul/MG
+
+(B1-01-B) - Agência Exemplo
+Cargo: Analista
+Especialidade: Auditoria
+Local de exercício: Administração Central – Cidade Nova – MG
+
+(B1-01-C) - Agência Exemplo
+Cargo: Analista
+Local de prova: Cidade Sul/MG
+Local de exercício: Cidade Nova – MG ou nos Estados
+'''
+        geography = [('3100001','Cidade Nova','MG'), ('3100002','Cidade Sul','MG')]
+        rows, held, gaps = reconcile_workplaces(opening,{1:annex},geography)
+        self.assertEqual(gaps, [])
+        self.assertEqual(held, ['B1-01-C'])
+        self.assertEqual([(row['city'],row['it']) for row in rows['B1-01-A']],
+                         [('3100001',True), ('3100002',True)])
+        self.assertEqual([(row['city'],row['it']) for row in rows['B1-01-B']], [('3100001',False)])
+        self.assertEqual(len(catalog_witnesses({**rows,'B1-01-D':rows['B1-01-A']})), 3)
+
+    def test_holds_conflicting_location_and_ambiguous_ibge_name(self):
+        opening = 'Anexo I, que contempla o bloco temático 1'
+        annex = '''(B1-01-A) - Agência Exemplo
+Cargo: Analista
+Local de exercício: Cidade Nova – MG
+Local de exercício: Cidade Sul – MG
+(B1-01-B) - Agência Exemplo
+Cargo: Analista
+Local de exercício: Cidade Nova – MG
+'''
+        rows, held, _ = reconcile_workplaces(opening,{1:annex},
+            [('3100001','Cidade Nova','MG'),('3100002','Cidade Nova','MG')])
+        self.assertEqual(rows, {})
+        self.assertEqual(held, ['B1-01-A','B1-01-B'])
+
+    def test_selects_only_one_latest_opening_annex_and_excludes_results(self):
+        from rebuild.listings.collective_workplaces import select_annexes
+
+        class Listing:
+            def __init__(self, rows):
+                self.captions = rows
+
+            def rows(self, _):
+                return [{'chrome':False,'caption':caption,'href':href,'date':'2025-06-30'}
+                        for caption, href in self.captions]
+
+        event = 'https://banca.gov.br/concurso'
+        latest = 'Anexo I – Bloco Temático 1: Geral (retificado em 21/11/2025)'
+        records = [('Anexo I – Bloco Temático 1: Geral','/opening.pdf'),
+                   ('Resultado final – Anexo I – Bloco Temático 1','/results.pdf'),
+                   (latest,'/current.pdf')]
+        self.assertEqual(select_annexes(Listing(records),event,[1]), {1:'https://banca.gov.br/current.pdf'})
+        with self.assertRaisesRegex(ValueError, 'Conflicting official annexes'):
+            select_annexes(Listing([*records,(latest,'/conflict.pdf')]),event,[1])
+        with self.assertRaisesRegex(ValueError, 'coverage is incomplete'):
+            select_annexes(Listing(records),event,[1,2])

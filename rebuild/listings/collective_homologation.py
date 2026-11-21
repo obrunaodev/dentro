@@ -47,7 +47,7 @@ def _allocation_tables(text, block):
     return {code:next(iter(names)) for code,names in result.items() if len(names)==1}
 
 
-def opening_inventory(opening, annexes):
+def opening_inventory(opening, annexes, *, include_workplaces=False):
     """Build an allocation universe from the opening annexes and report exact ownership conflicts."""
     expected = {int(number) for number in _BLOCK.findall(normalized(opening[:16000]))}
     gaps = [f'opening_block_unverified:{block}' for block in sorted(expected ^ set(annexes))]
@@ -84,6 +84,12 @@ def opening_inventory(opening, annexes):
             segment = text[row.end():min(end,row.end()+500)]
             title = re.search(r'^ *Cargo:\s*(.+)', segment,re.M)
             allocations[code] = {'organ':institution,'role':title[1].strip() if title else None,'block':block}
+            if include_workplaces:
+                detail = text[row.end():end]
+                allocations[code]['workplaces'] = re.findall(
+                    r'^ *Local de exerc[ií]cio:[ 	]*([^\n]+)', detail, re.M|re.I)
+                specialties = re.findall(r'^ *Especialidade:[ 	]*([^\n]+)', detail, re.M|re.I)
+                allocations[code]['specialty'] = specialties[0].strip() if len(specialties) == 1 else None
     return allocations, gaps
 
 
