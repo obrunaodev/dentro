@@ -59,7 +59,8 @@ def _print_roles(pages):
     if len(annex) != 1:
         return set()
     lines = [line.strip() for line in annex[0].splitlines() if line.strip()]
-    if not lines or _words(lines[0]) != 'cargo efetivo a ser provido na pbh licenciatura equivalente da pnd':
+    if not lines or not re.fullmatch(r'cargo efetivo a ser provido (?:na|no) [a-z0-9 ]{2,60} '
+                                     r'licenciatura equivalente da pnd', _words(lines[0])):
         return set()
     roles = []
     for line in lines[1:]:

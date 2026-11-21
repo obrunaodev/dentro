@@ -44,9 +44,9 @@ class SignedDossierTests(TestCase):
         with self.assertRaisesRegex(ValueError, 'Repeated opening role'):
             _locations(_OPENING + _OPENING)
 
-    def test_signed_acts_include_pdf_amendments_but_skip_other_notices(self):
+    def test_signed_acts_include_extensionless_openings_but_skip_other_notices(self):
         opening = opening_snapshot()['acts'][0]
-        original = {**opening, 'source': {**opening['source'], 'url': 'https://orgao.gov.br/edital.pdf?lang=pt'}}
+        original = {**opening, 'source': {**opening['source'], 'url': 'https://orgao.gov.br/download?file=123'}}
         amendment = {**original, 'identity': {**original['identity'], 'kind': 'publicacao',
                      'identifier': '2ª Retificação'}, 'lifecycle': None}
         result = {**amendment, 'identity': {**amendment['identity'], 'identifier': 'Resultado'}}
@@ -66,7 +66,7 @@ class SignedDossierTests(TestCase):
         pdf = b'%PDF-fixture'
         checksum = digest(pdf)
         act = opening_snapshot()['acts'][0]
-        act['source'].update(url='https://orgao.gov.br/edital.pdf', document_digest=checksum)
+        act['source'].update(url='https://orgao.gov.br/download?file=123', document_digest=checksum)
         with psycopg.connect(dsn, autocommit=True) as db, db.transaction(force_rollback=True):
             contest = publish_act(db, act)['contest_id']
             storage = SimpleNamespace(read=lambda _: pdf)

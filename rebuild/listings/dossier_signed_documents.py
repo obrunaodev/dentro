@@ -4,7 +4,6 @@ import argparse
 import json
 from pathlib import Path
 from time import monotonic
-from urllib.parse import urlsplit
 from uuid import UUID
 
 from rebuild.catalog import lifecycle_wire, wire
@@ -16,10 +15,13 @@ from rebuild.events.lifecycle_document_scope import is_amendment, is_opening
 from rebuild.evidence.spool import MAX_REVIEWED_PDF_BYTES
 
 
+class NonPdfSignedDocument(ValueError):
+    """Identify a verified signed representation whose bytes are outside the PDF lane."""
+
+
 def documents(snapshot):
     """Read the opening and amendments already bound to this contest by signed intake."""
-    return [act for act in snapshot['acts'] if (is_opening(act) or is_amendment(act))
-            and urlsplit(act['source']['url']).path.lower().endswith('.pdf')]
+    return [act for act in snapshot['acts'] if is_opening(act) or is_amendment(act)]
 
 
 def current(connection, contest, *, lock=False):
@@ -78,10 +80,14 @@ def enroll(connection, contest, storage, artifacts, *, network=None, seconds=150
             response = fetch(source['url'], limit=MAX_REVIEWED_PDF_BYTES)
             if response.url != source['url'] or digest(response.raw) != checksum:
                 raise ValueError('Signed PDF locator or content changed')
-            _persist(response, 'pdf', storage, deadline)
             raw = response.raw
-        if not raw.startswith(b'%PDF-') or digest(raw) != checksum:
+            if not raw.startswith(b'%PDF-'):
+                raise NonPdfSignedDocument('Signed representation is outside the PDF lane')
+            _persist(response, 'pdf', storage, deadline)
+        if digest(raw) != checksum:
             raise ValueError('Stored signed PDF did not verify')
+        if not raw.startswith(b'%PDF-'):
+            raise NonPdfSignedDocument('Signed representation is outside the PDF lane')
         _enroll(connection, contest, before, source, len(raw))
         yield act_key(act['identity']), checksum
 

@@ -9,7 +9,7 @@ from time import sleep
 from rebuild.evidence.storage import StorageError
 from rebuild.listings.dossier_extraction import Worker
 from rebuild.listings.dossier_role_workplaces import ExtractionPending, reconcile
-from rebuild.listings.dossier_signed_documents import enroll
+from rebuild.listings.dossier_signed_documents import NonPdfSignedDocument, enroll
 
 
 _TABLE = 'public.dentro_iaia_signed_dossier_daily'
@@ -25,8 +25,7 @@ def _next(connection):
         WHERE EXISTS (
             SELECT 1 FROM jsonb_array_elements(s.snapshot->'acts') act
             WHERE lower(act->'identity'->>'kind')='edital'
-              AND act->>'lifecycle' IN ('edital_published','registration_open','registration_closed')
-              AND (act->'source'->>'url') ~* '[.]pdf([?]|$)')
+              AND act->>'lifecycle' IN ('edital_published','registration_open','registration_closed'))
           AND NOT EXISTS (SELECT 1 FROM {_TABLE} j WHERE (j.contest_id,j.generation)=(q.contest_id,q.generation))
         ORDER BY q.contest_id LIMIT 8 ON CONFLICT DO NOTHING""")
     return connection.execute(f"""SELECT j.contest_id,j.generation,j.state,j.attempts
@@ -53,17 +52,18 @@ def _advance(connection, job, storage, artifacts):
             with TemporaryDirectory(dir=artifacts) as work:
                 list(enroll(connection, contest, storage, Path(work), generation_expected=generation))
         except (OSError, ValueError, StorageError) as error:
-            state = 'held' if attempts == 3 else 'pending'
+            state = 'held' if isinstance(error, NonPdfSignedDocument) or attempts == 3 else 'pending'
             _save(connection, job, state, issue=str(error)[:240], delay_seconds=delay)
             return state
         _save(connection, job, 'extracting')
         return 'extracting'
     try:
-        outcome = reconcile(connection, contest, apply=True, generation_expected=generation)
+        outcome = reconcile(connection, contest, apply=True, generation_expected=generation,
+                            municipal_input=(storage, artifacts))
     except ExtractionPending as error:
         _save(connection, job, 'extracting', issue=str(error)[:240])
         return 'extracting'
-    except ValueError as error:
+    except (OSError, ValueError, StorageError) as error:
         _save(connection, job, 'held', issue=str(error)[:240])
         return 'held'
     publication = outcome['publication']

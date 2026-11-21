@@ -11,6 +11,7 @@ from rebuild.events.act_snapshots import _lock
 from rebuild.events.act_snapshots_evidence import MAX_ROLE_WORKPLACES, act_key
 from rebuild.events.lifecycle_document_scope import is_amendment, is_opening
 from rebuild.institutions.source import canonical, digest
+from rebuild.listings.dossier_municipal_workplace import municipal_roles, revision_pages
 from rebuild.listings.dossier_campus import resolve_department_places
 from rebuild.listings.dossier_signed_documents import current, documents
 from rebuild.listings.range_prior_edital import _confirmed_it, _vocabulary
@@ -144,7 +145,7 @@ def _findings(connection, opening, amendments, *, campus=None):
     return facts
 
 
-def reconcile(connection, contest, *, apply=False, generation_expected=None):
+def reconcile(connection, contest, *, apply=False, generation_expected=None, municipal_input=None):
     """Build facts only when every known amendment was validated against the same signed revision."""
     generation, snapshot = current(connection, contest)
     if generation_expected is not None and generation != generation_expected:
@@ -175,6 +176,21 @@ def reconcile(connection, contest, *, apply=False, generation_expected=None):
             if resolved:
                 campus = (*resolved, place[0])
     facts = _findings(connection, original, changes, campus=campus)
+    municipal_digest = None
+    beneficiary = snapshot['beneficiary']
+    if not facts and municipal_input and not amendments and beneficiary['level']=='municipal':
+        city = beneficiary['jurisdiction_city']
+        if city and openings[0]['facts'].get('it_role_inventory'):
+            locality = connection.execute("SELECT name FROM dentro_iaia_geography WHERE level='locality' AND ibge_code=%s",
+                                          (city,)).fetchone()
+            if locality:
+                revised = revision_pages(openings[0], *municipal_input)
+                titles = municipal_roles(openings[0],sources[0],revised,locality[0]) if revised else None
+                if titles:
+                    vocabulary, _ = _vocabulary()
+                    facts = [{'code':'title-'+digest(normalized(title).encode()),'title':title,'city':city,
+                              'it':_confirmed_it(title,None,vocabulary)} for title in titles]
+                    municipal_digest = openings[0]['facts']['it_role_inventory']['revision_digest']
     if not 1 <= len(facts) <= MAX_ROLE_WORKPLACES:
         raise ValueError('No bounded role workplace findings')
     result = {'role_workplaces':facts, 'documents':len(sources)}
@@ -184,7 +200,8 @@ def reconcile(connection, contest, *, apply=False, generation_expected=None):
     facts_by_act = {**target['facts'], 'workplace_cities':sorted({row['city'] for row in facts}),
                     'role_workplaces':facts, 'role_workplace_evidence':digest(canonical(
                         [(act_key(act['identity']),act['source']['document_digest'],digest('\n'.join(pages).encode()))
-                         for act, pages in zip(openings + amendments, sources, strict=True)]))}
+                         for act, pages in zip(openings + amendments, sources, strict=True)]
+                        + ([municipal_digest] if municipal_digest else [])))}
     if any(row['it'] for row in facts):
         facts_by_act['it_status'] = 'eligible'
     with connection.transaction():
