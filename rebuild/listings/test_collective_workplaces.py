@@ -111,3 +111,31 @@ Local de exercício: Cidade Sul
             corroborated_cities={'B1-01-A':{'cidade sul':'MG'}})
         self.assertEqual(held, ['B1-01-B'])
         self.assertEqual([row['city'] for row in rows['B1-01-A']], ['3100001','3100002'])
+
+    def test_keeps_undistributed_workplaces_pending_and_uses_verified_aliases(self):
+        opening = 'Anexo I, que contempla o bloco temático 1'
+        annex = """(B1-01-A) - Museu Exemplo
+Cargo: Museólogo
+Locais de exercício: Bairro Antigo/RJ,
+    Cidade Nova/RJ e Cidade Sul/RJ
+(B1-01-B) - Ministério Exemplo
+Cargo: Engenheiro
+Local de exercício: 1 vaga em cada estado, perfazendo o total de 26. As vagas restantes, total 34, lotadas em Cidade Nova-
+    RJ.
+(B1-01-C) - Ministério Exemplo
+Cargo: Engenheiro
+Local de exercício: Cidade Nova – RJ ou nos Estados.
+"""
+        geography = [('3300001','Cidade Nova','RJ'), ('3300002','Cidade Sul','RJ'),
+                     ('3300003','Cidade do Museu','RJ')]
+        rows, held, gaps = reconcile_workplaces(opening,{1:annex},geography,
+            corroborated_cities={'B1-01-A':{'bairro antigo/rj':('Cidade do Museu','RJ')}})
+        self.assertEqual(gaps, [])
+        self.assertEqual(held, ['B1-01-B','B1-01-C'])
+        self.assertEqual([row['city'] for row in rows['B1-01-A']], ['3300001','3300002','3300003'])
+        self.assertEqual([row['city'] for row in rows['B1-01-B']], ['3300001'])
+        self.assertNotIn('B1-01-C', rows)
+        display_rows = {'B1-01-A':[{**rows['B1-01-A'][0], 'title':'B1-01-A — Museólogo — Acervo'}]}
+        self.assertEqual(catalog_witnesses(display_rows, compact_titles=True)[0]['title'],
+                         'B1-01-A — Museólogo')
+        self.assertTrue(display_rows['B1-01-A'][0]['title'].endswith(' — Acervo'))

@@ -90,7 +90,8 @@ def opening_inventory(opening, annexes, *, include_workplaces=False):
                 detail = text[row.end():end]
                 allocations[code]['workplaces'] = re.findall(
                     r'^ *Loca(?:l|is) de exerc[ií]cio:[ \t]*([^\n]+'
-                    r'(?:\n[ \t]+(?=[A-Z]{2}(?:[.;,]|[ \t]+ou\b))[^\n]+)?)',
+                    r'(?:(?<=,)\n[ \t]+[^\n:]+|'
+                    r'\n[ \t]+(?=[A-Z]{2}(?:[.;,]|[ \t]+ou\b))[^\n]+)?)',
                     detail, re.M|re.I)
                 specialties = re.findall(r'^ *Especialidade:[ 	]*([^\n]+)', detail, re.M|re.I)
                 allocations[code]['specialty'] = specialties[0].strip() if len(specialties) == 1 else None

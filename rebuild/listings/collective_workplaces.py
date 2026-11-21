@@ -14,6 +14,10 @@ _CITY = re.compile(r"([a-z][a-z .'’-]{1,79}?)\s*[/–—-]\s*([a-z]{2})")
 _UNIT_PREFIX = re.compile(r'^(?:administracao central|superintendencia [a-z ./-]+?)\s+[-–—]\s+')
 _JOINED = re.compile(r'([/–—-]\s*[a-z]{2})\s+(?=[a-z][a-z .’\x27-]+\s*[/–—-]\s*[a-z]{2}\b)')
 _OPTIONS = re.compile(r'[,;]|\s+ou\s+')
+_PARTIAL = re.compile(
+    r'1 vaga em cada estado, perfazendo o total de [1-9]\d*\. '
+    r'as vagas restantes, total [1-9]\d*, lotadas em (.+)'
+)
 _COUNT = re.compile(r'\s*\(\d+ vagas?\)')
 _CONJUNCTION = re.compile(r'([/–—-]\s*[a-z]{2})\s+e\s+')
 _SPECIALTY = re.compile(r'\s+[-–—]\s+(?:especialidade|area(?: de atuacao)?):\s*')
@@ -48,7 +52,7 @@ def select_annexes(listing, event, expected_blocks):
     return latest
 
 def reconcile_workplaces(opening, annexes, geography, *, corroborated_cities=None):
-    """Return matches keyed by the printed vacancy code, and held codes with incomplete evidence."""
+    """Return confirmed city rows and held codes, including codes with a partial allocation."""
     inventory, gaps = opening_inventory(opening, annexes, include_workplaces=True)
     names = {}
     for code, name, uf in geography:
@@ -59,8 +63,14 @@ def reconcile_workplaces(opening, annexes, geography, *, corroborated_cities=Non
         title, evidence = item['role'], item.get('workplaces', [])
         corroborated = corroborated_cities.get(code, {}) if corroborated_cities else {}
         cities = _cities(evidence, names, corroborated)
-        if not title or not cities:
+        if not cities:
             held.append(code)
+            split = _PARTIAL.fullmatch(normalized(evidence[0]).rstrip('.')) if len(evidence) == 1 else None
+            if split and _CITY.fullmatch(split[1]):
+                cities = _cities([split[1]], names, corroborated)
+        if not title or not cities:
+            if code not in held:
+                held.append(code)
             continue
         base, *specialty = _SPECIALTY.split(normalized(title), maxsplit=1)
         specialization = specialty[0] if specialty else item.get('specialty')
@@ -86,7 +96,11 @@ def _cities(evidence, geography, corroborated):
         option = _UNIT_PREFIX.sub('', option.strip())
         match = _CITY.fullmatch(option)
         codes = geography.get((match[1],match[2]), ()) if match else geography.get(
-            (option, normalized(corroborated.get(option, ''))), ())
+            (option, normalized(corroborated[option]) if isinstance(corroborated.get(option), str) else ''), ())
+        alias = corroborated.get(option)
+        if (not codes and match and isinstance(alias, (tuple, list)) and len(alias) == 2
+                and normalized(alias[1]) == match[2]):
+            codes = geography.get((normalized(alias[0]), match[2]), ())
         if not codes and match and match[1].startswith('cidade de '):
             codes = geography.get((match[1].removeprefix('cidade de '), match[2]), ())
         # Some documents print the city's initials where the UF would normally go.
@@ -99,10 +113,13 @@ def _cities(evidence, geography, corroborated):
     return sorted(places)
 
 
-def catalog_witnesses(rows):
+def catalog_witnesses(rows, *, compact_titles=False):
     """Project one verified vacancy per city and career match into the bounded catalog."""
     witnesses = {}
     for code in sorted(rows):
         for row in rows[code]:
+            if compact_titles:
+                # The audit retains the complete title and specialty for every vacancy code.
+                row = {**row, 'title':' — '.join(row['title'].split(' — ')[:2])}
             witnesses.setdefault((row['city'], row['it']), row)
     return list(witnesses.values())
