@@ -139,3 +139,22 @@ Local de exercício: Cidade Nova – RJ ou nos Estados.
         self.assertEqual(catalog_witnesses(display_rows, compact_titles=True)[0]['title'],
                          'B1-01-A — Museólogo')
         self.assertTrue(display_rows['B1-01-A'][0]['title'].endswith(' — Acervo'))
+
+    def test_requires_complete_official_capital_index_for_explicit_capitals_clause(self):
+        opening = 'Anexo I, que contempla o bloco temático 1'
+        annex = """(B1-01-A) - Ministério Exemplo
+Cargo: Analista
+Local de exercício: Cidade Nova-MG e em todas as capitais das Unidades da Federação.
+(B1-01-B) - Ministério Exemplo
+Cargo: Analista
+Local de exercício: Cidade Nova-MG ou nos Estados.
+"""
+        geography = [('3100001','Cidade Nova','MG'),('3300001','Capital Sul','RJ'),
+                     ('3300002','Outra Cidade','RJ')]
+        rows, held, _ = reconcile_workplaces(opening,{1:annex},geography,
+            capitals={'MG':'Cidade Nova','RJ':'Capital Sul'})
+        self.assertEqual(held, ['B1-01-B'])
+        self.assertEqual([r['city'] for r in rows['B1-01-A']], ['3100001','3300001'])
+        self.assertEqual(catalog_witnesses(rows,codes_only=True)[0]['title'], 'B1-01-A')
+        self.assertEqual(reconcile_workplaces(opening,{1:annex},geography,
+            capitals={'MG':'Cidade Nova'})[0], {})

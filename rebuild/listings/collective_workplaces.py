@@ -14,6 +14,7 @@ _CITY = re.compile(r"([a-z][a-z .'’-]{1,79}?)\s*[/–—-]\s*([a-z]{2})")
 _UNIT_PREFIX = re.compile(r'^(?:administracao central|superintendencia [a-z ./-]+?)\s+[-–—]\s+')
 _JOINED = re.compile(r'([/–—-]\s*[a-z]{2})\s+(?=[a-z][a-z .’\x27-]+\s*[/–—-]\s*[a-z]{2}\b)')
 _OPTIONS = re.compile(r'[,;]|\s+ou\s+')
+_ALL_CAPITALS = re.compile(r'(.+?) e em todas (?:as )?capitais das unidades da federacao')
 _PARTIAL = re.compile(
     r'1 vaga em cada estado, perfazendo o total de [1-9]\d*\. '
     r'as vagas restantes, total [1-9]\d*, lotadas em (.+)'
@@ -51,18 +52,25 @@ def select_annexes(listing, event, expected_blocks):
         latest[block] = urls[0]
     return latest
 
-def reconcile_workplaces(opening, annexes, geography, *, corroborated_cities=None):
+def reconcile_workplaces(opening, annexes, geography, *, corroborated_cities=None, capitals=None):
     """Return confirmed city rows and held codes, including codes with a partial allocation."""
     inventory, gaps = opening_inventory(opening, annexes, include_workplaces=True)
     names = {}
     for code, name, uf in geography:
         names.setdefault((normalized(name), normalized(uf)), set()).add(code)
+    capital_codes = _capital_codes(names, capitals) if capitals else []
     vocabulary, _ = _vocabulary()
     rows, held = {}, []
     for code, item in sorted(inventory.items()):
         title, evidence = item['role'], item.get('workplaces', [])
         corroborated = corroborated_cities.get(code, {}) if corroborated_cities else {}
         cities = _cities(evidence, names, corroborated)
+        if not cities and capital_codes and len(evidence) == 1:
+            clause = _ALL_CAPITALS.fullmatch(normalized(evidence[0]).rstrip('.'))
+            if clause:
+                named = _cities([clause[1]], names, corroborated)
+                if named and set(named) <= set(capital_codes):
+                    cities = capital_codes
         if not cities:
             held.append(code)
             split = _PARTIAL.fullmatch(normalized(evidence[0]).rstrip('.')) if len(evidence) == 1 else None
@@ -81,6 +89,15 @@ def reconcile_workplaces(opening, annexes, geography, *, corroborated_cities=Non
                        'city':city,'it':it} for city in cities]
     return rows, held, gaps
 
+
+
+def _capital_codes(geography, capitals):
+    """Require a complete, unique official capital index across the geography's UFs."""
+    by_uf = {normalized(uf): normalized(name) for uf, name in capitals.items()}
+    if by_uf.keys() != {uf for _, uf in geography}:
+        return []
+    codes = [geography.get((name, uf), ()) for uf, name in by_uf.items()]
+    return sorted(next(iter(code)) for code in codes) if all(len(code) == 1 for code in codes) else []
 
 def _cities(evidence, geography, corroborated):
     if len(evidence) != 1:
@@ -113,12 +130,14 @@ def _cities(evidence, geography, corroborated):
     return sorted(places)
 
 
-def catalog_witnesses(rows, *, compact_titles=False):
+def catalog_witnesses(rows, *, compact_titles=False, codes_only=False):
     """Project one verified vacancy per city and career match into the bounded catalog."""
     witnesses = {}
     for code in sorted(rows):
         for row in rows[code]:
-            if compact_titles:
+            if codes_only:
+                row = {**row, 'title':code}
+            elif compact_titles:
                 # The audit retains the complete title and specialty for every vacancy code.
                 row = {**row, 'title':' — '.join(row['title'].split(' — ')[:2])}
             witnesses.setdefault((row['city'], row['it']), row)
