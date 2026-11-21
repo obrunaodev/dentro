@@ -9,7 +9,7 @@ from rebuild.blind.handoff_html import dates, normalized
 from rebuild.events.act_snapshots_evidence import act_key
 from rebuild.institutions.source import canonical, digest
 from .act_delivery import publish_act
-from .edition_full_allocation import career_label, derive_allocation, workplace_city_facts
+from .edition_full_allocation import career_label, derive_allocation, reviewed_workplace_facts
 from .edition_opening_policy import _agency_key
 
 
@@ -314,6 +314,6 @@ def link_opening(connection, work, decision, issuer_name, existing_contest):
     if connection.execute('''SELECT 1 FROM public.dentro_iaia_daily_edition_outbox
         WHERE contest_id=%s''', (contest,)).fetchone():
         return 'authorization_multiple_opening_allocations', contest
-    cities = workplace_city_facts(connection, link.get('allocation', {}))
+    cities = reviewed_workplace_facts(connection, link.get('allocation', {}), decision['role'])
     result = publish_act(connection, opening_evidence(work, decision, authority, city_facts=cities), contest_id=contest)
     return result.get('reason') if result['status'] == 'pending' else None, contest

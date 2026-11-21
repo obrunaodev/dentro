@@ -1,6 +1,12 @@
 """Match a contest's documented career, sphere and territory to saved preferences."""
 
 
+import re
+
+
+_AMENDMENT = re.compile(r'\b(?:retifica[cç][aã]o|republica[cç][aã]o|errata)\b', re.I)
+
+
 def _scope(beneficiary, scopes):
     level, power = (beneficiary[key] for key in ('level', 'power'))
     if not scopes:
@@ -12,21 +18,21 @@ def _scope(beneficiary, scopes):
 
 
 def lotation_match(payload, cities, *, career_filtered):
-    """Match exact published workplaces and keep missing city evidence unresolved."""
-    workplaces = None
-    it_scope = False
-    for act in payload['acts']:
-        facts = act['facts']
-        if 'workplace_cities' in facts or 'workplace_ufs' in facts:
-            workplaces = facts.get('workplace_cities')
-            it_scope = facts.get('it_status') == 'eligible'
-    if workplaces:
-        announced, selected = set(workplaces), set(cities)
-        if not announced & selected:
-            return 'excluded'
-        return 'unresolved' if career_filtered and not it_scope and not announced <= selected else 'confirmed'
+    """Require a municipality tied to the selected career's current vacancy."""
+    selected = set(cities)
+    for act in reversed(payload['acts']):
+        if 'role_workplaces' in act['facts']:
+            rows = act['facts']['role_workplaces']
+            if any(row['city'] in selected and (not career_filtered or row['it']) for row in rows):
+                return 'confirmed'
+            break
+        # An opening or rectification without allocation proof supersedes older evidence.
+        identity = act['identity']
+        if (identity['kind'].casefold() in ('edital', 'retificacao', 'retificação', 'errata')
+                or _AMENDMENT.search(identity['identifier'])):
+            break
     ufs = payload['workplace_ufs']
-    return 'excluded' if ufs and not {city[:2] for city in cities}.intersection(ufs) else 'unresolved'
+    return 'excluded' if ufs and not {city[:2] for city in selected}.intersection(ufs) else 'unresolved'
 
 
 def _territory(beneficiary, workplace_ufs, states, *, career_filtered):

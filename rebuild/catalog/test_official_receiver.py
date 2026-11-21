@@ -343,6 +343,35 @@ class OfficialReceiverTests(unittest.TestCase):
             self.assertEqual((broad['history_it'], broad['it_status']), ([citation], 'ineligible'))
             self.assertNotIn('career', broad['pending'])
 
+    def test_workplace_filter_uses_only_current_role_city_facts(self):
+        cities = [('3110301', 'Caldas'), ('3304201', 'Resende')]
+        with connect('vps') as connection:
+            for code, name in cities:
+                connection.execute("""INSERT INTO dentro_app_preference_geography
+                    (geography_id,level,ibge_code,name,kind,parent_id,snapshot_digest,source_checked_at,source_url)
+                    VALUES (%s,'locality',%s,%s,'municipality',%s,%s,clock_timestamp(),%s)
+                    ON CONFLICT DO NOTHING""",
+                    ('ibge:locality:' + code, code, name, 'ibge:uf:' + code[:2], 'a' * 64,
+                     'https://servicodados.ibge.gov.br/api/v1/localidades/municipios'))
+        payload = opening_snapshot(contest_id=self.contest)
+        payload['workplace_ufs'] = ['31', '33']
+        act = payload['acts'][0]
+        act['facts'].update(workplace_ufs=payload['workplace_ufs'], workplace_cities=[code for code, _ in cities])
+        updated = json.loads(json.dumps(payload))
+        updated['revision'] = 2
+        updated['acts'][0]['facts']['role_workplaces'] = [
+            {'code': '1', 'title': 'Analista de Sistemas', 'city': '3304201', 'it': True},
+            {'code': '2', 'title': 'Engenheiro de Minas', 'city': '3110301', 'it': False},
+        ]
+        base = '/api/catalog/concursos?limit=100&lotacao='
+        with _running_api(self.directory, self.token, enable=True, preview=True, pilot=True) as port:
+            self.assertEqual(_deliver(port, _envelope(payload, self.sequence, LIFECYCLE_VERSION))[0], 200)
+            self.assertNotIn(self.contest, _contest_ids(port, base + '3110301&area=todas'))
+            self.assertEqual(_deliver(port, _envelope(updated, self.sequence + 1, LIFECYCLE_VERSION))[0], 200)
+            self.assertIn(self.contest, _contest_ids(port, base + '3304201'))
+            self.assertNotIn(self.contest, _contest_ids(port, base + '3110301'))
+            self.assertIn(self.contest, _contest_ids(port, base + '3110301&area=todas'))
+
     def test_scope_bound_availability_withholds_both_area_filters_without_fabricating_history(self):
         payload = opening_snapshot(contest_id=self.contest)
         opening = payload['acts'][0]

@@ -123,16 +123,53 @@ class LifecyclePreferencesTests(unittest.TestCase):
         self.assertEqual(lotation_match(data, ['3106200'], career_filtered=True), 'unresolved')
         self.assertEqual(lotation_match(data, ['3550308'], career_filtered=True), 'excluded')
         data['acts'][0]['facts']['workplace_cities'] = ['3106200']
-        self.assertEqual(lotation_match(data, ['3106200'], career_filtered=True), 'confirmed')
-        self.assertEqual(lotation_match(data, ['3106705'], career_filtered=True), 'excluded')
-        data['acts'][0]['facts']['workplace_cities'].append('3106705')
         self.assertEqual(lotation_match(data, ['3106200'], career_filtered=True), 'unresolved')
-        self.assertEqual(lotation_match(data, ['3106200'], career_filtered=False), 'confirmed')
+        self.assertEqual(lotation_match(data, ['3106200'], career_filtered=False), 'unresolved')
         lifecycle_wire.validate_payload(data)
         for invalid in (['3550308'], ['3106200', '3106200'], ['Belo Horizonte']):
             data['acts'][0]['facts']['workplace_cities'] = invalid
             with self.assertRaises(wire.ContractError):
                 lifecycle_wire.validate_payload(data)
+
+    def test_bacen_history_cannot_confirm_current_brasilia(self):
+        data = snapshot()
+        data['acts'][0]['facts']['history_it'] = [historical_it_fixture()]
+        self.assertEqual(lotation_match(data, ['5300108'], career_filtered=True), 'unresolved')
+
+    def test_trt3_jurisdiction_is_not_city_of_lotacao(self):
+        data = snapshot()
+        data['beneficiary']['jurisdiction_uf'] = '31'
+        for city in ('3550308', '3106200'):
+            self.assertEqual(lotation_match(data, [city], career_filtered=False), 'unresolved')
+
+    def test_inb_ti_vacancy_matches_resende_but_not_other_roles_in_caldas(self):
+        data = snapshot()
+        opening = data['acts'][0]
+        opening['identity']['kind'] = 'edital'
+        data['lifecycle'] = opening['lifecycle'] = 'edital_published'
+        data['workplace_ufs'] = ['31', '33']
+        opening['facts'] = {
+            'workplace_ufs': data['workplace_ufs'],
+            'workplace_cities': ['3304201', '3110301'],
+            'role_workplaces': [
+                {'code': '1', 'title': 'Analista de Sistemas', 'city': '3304201', 'it': True},
+                {'code': '2', 'title': 'Engenheiro de Minas', 'city': '3110301', 'it': False},
+            ],
+        }
+        lifecycle_wire.validate_payload(data)
+        self.assertEqual(lotation_match(data, ['3304201'], career_filtered=True), 'confirmed')
+        self.assertEqual(lotation_match(data, ['3110301'], career_filtered=True), 'unresolved')
+        self.assertEqual(lotation_match(data, ['3110301'], career_filtered=False), 'confirmed')
+        amendment = {**opening, 'identity': {**opening['identity'], 'kind': 'retificacao'},
+                     'lifecycle': None, 'facts': {}}
+        data['acts'].append(amendment)
+        self.assertEqual(lotation_match(data, ['3304201'], career_filtered=True), 'unresolved')
+        amendment['identity'].update(kind='publicacao', identifier='2ª Retificação')
+        self.assertEqual(lotation_match(data, ['3304201'], career_filtered=True), 'unresolved')
+        data['acts'].pop()
+        opening['facts']['role_workplaces'][0]['city'] = '5300108'
+        with self.assertRaises(wire.ContractError):
+            lifecycle_wire.validate_payload(data)
 
     def test_unresolved_workplace_and_specialty_do_not_match_confirmed_view(self):
         data = snapshot()

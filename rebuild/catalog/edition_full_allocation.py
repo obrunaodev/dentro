@@ -110,3 +110,14 @@ def workplace_city_facts(connection, allocation):
             return {}
         cities.update(matches)
     return {'workplace_cities': sorted(cities)} if len(cities) <= 100 else {}
+
+
+def reviewed_workplace_facts(connection, allocation, role):
+    """Preserve the exact reviewed offering alongside its IBGE municipalities."""
+    facts = workplace_city_facts(connection, allocation)
+    if facts and role:
+        facts['role_workplaces'] = [
+            {'code': str(role['code']), 'title': role['title'], 'city': city,
+             'it': allocation['it_status'] == 'eligible'} for city in facts['workplace_cities']
+        ]
+    return facts

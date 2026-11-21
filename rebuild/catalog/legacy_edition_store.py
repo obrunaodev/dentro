@@ -8,7 +8,7 @@ from rebuild.institutions.source import canonical, digest
 from rebuild.listings import daily_edition_store as intake
 from rebuild.listings.dossier_queue import enroll_edition
 from .edition_authorization_link import authorization_issue, authorization_scope_digest, cited_authorization
-from .edition_full_allocation import workplace_city_facts
+from .edition_full_allocation import reviewed_workplace_facts
 from .edition_opening_policy import _NUMBER, _agency_key
 from .official_catalog_wire import validate_envelope
 from .reviewed_reference_scope import lock_reference_scope
@@ -118,7 +118,7 @@ def ready_recovery(connection, authorization):
     lock_reference_scope(connection, contest)
     allocation = proof['evidence']['authorization_link']['allocation']
     return {'contest_id': contest, 'proof': proof, 'bound': bound, 'candidate': candidate,
-            'city_facts': workplace_city_facts(connection, allocation)}
+            'city_facts': reviewed_workplace_facts(connection, allocation, bound[1]['offering'])}
 
 
 def opening_from_recovery(prepared, authorization):

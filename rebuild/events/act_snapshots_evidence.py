@@ -88,6 +88,24 @@ def _facts(value):
         raise ValueError('Expected distinct official workplace municipalities')
 
 
+def _role_workplaces(rows, evidence):
+    if evidence['identity']['kind'] not in ('edital', 'retificacao'):
+        raise ValueError('Workplaces require current opening or amendment evidence')
+    if not isinstance(rows, list) or not 1 <= len(rows) <= 100:
+        raise ValueError('Expected bounded role workplace rows')
+    cities = evidence['facts'].get('workplace_cities') or []
+    seen = set()
+    for row in rows:
+        _fields(row, 'code title it city')
+        _pattern(row['code'], r'[1-9][0-9]{0,3}')
+        _text(row['title'], 160)
+        _pattern(row['city'], r'[0-9]{7}')
+        key = row['code'], row['city']
+        if type(row['it']) is not bool or row['city'] not in cities or key in seen:
+            raise ValueError('Invalid or repeated role workplace')
+        seen.add(key)
+
+
 def _organizer(value):
     stage = value.get('stage') if isinstance(value, dict) else None
     if stage not in ('organizer_selected', 'contract_signed'):
@@ -186,6 +204,8 @@ def validate_evidence(evidence):
     _pattern(source['proof_id'], HEX)
     facts = evidence['facts']
     _facts(facts)
+    if 'role_workplaces' in facts:
+        _role_workplaces(facts['role_workplaces'], evidence)
     clause = facts.get('official_clause')
     if (evidence['lifecycle'] == 'finalized' and isinstance(clause, str)
             and homologation_scope(clause) == 'partial'):

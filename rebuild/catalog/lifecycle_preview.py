@@ -96,11 +96,8 @@ def _present(row, preferences, territories, *, all_areas, cities=()):
     location = None
     if cities:
         location = lotation_match(payload, cities, career_filtered=not all_areas and bool(preferences['careers']))
-        if location == 'excluded':
+        if location != 'confirmed':
             return None
-        if location == 'unresolved':
-            match = 'unresolved'
-            pending = [*pending, 'lotation']
     show_reader = reader_enabled()
     history = [{'act_id': act_key(act['identity']), 'kind': act['identity']['kind'],
                 'identifier': act['identity']['identifier'],
