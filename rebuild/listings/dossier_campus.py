@@ -33,3 +33,28 @@ def resolve_campus(opening_pages, amendments):
         elif not preserves_location('\n'.join(pages)):
             raise ValueError('Campus assignment is unresolved after amendment')
     return names.pop().strip(), city
+
+
+def resolve_department_places(opening_pages, amendments, abbreviation):
+    """Bind verified complete vacancy tables to the one named career in an approved opening."""
+    from rebuild.catalog.workplace_amendments import amended_names
+    from rebuild.catalog.workplace_original import vacancy_rows
+
+    names = set(_ROLE.findall('\n'.join(opening_pages)))
+    if len(names) != 1:
+        return None
+    rows = vacancy_rows(opening_pages, abbreviation)
+    if campus_city(opening_pages) and not rows:
+        resolved = resolve_campus(opening_pages, amendments)
+        return (resolved[0], [resolved[1]]) if resolved else None
+    if not rows:
+        return None
+    documents = []
+    for expected, (identifier, pages) in enumerate(amendments, 1):
+        number = _ORDINAL.search(identifier)
+        if number is None or int(number[1]) != expected:
+            raise ValueError('Vacancy amendment sequence does not start at one or has a gap')
+        documents.append((expected, f'{expected}ª retificacao', None, pages))
+    cities = amended_names(sorted({city for city, _ in rows.values()}),
+                           documents, abbreviation, original_rows=rows)
+    return (names.pop().strip(), cities) if cities else None

@@ -72,15 +72,17 @@ def _read(response, limit, deadline):
     return bytes(body)
 
 
-def issuer_contexts(path, hosts):
+def issuer_contexts(path, hosts, *, selected_only=False):
     """Load reviewed missing intermediates for named hosts without adding trust anchors."""
     if not 0 < path.stat().st_size <= 16384:
         raise ValueError('Invalid issuer configuration size')
     rules = json.loads(path.read_bytes())
-    if not isinstance(rules, dict) or set(rules) - set(hosts):
+    if not isinstance(rules, dict) or (not selected_only and set(rules) - set(hosts)):
         raise ValueError('TLS issuers must belong to configured source hosts')
     contexts = {}
     for host, rule in rules.items():
+        if host not in hosts:
+            continue
         name = rule.get('file')
         if not isinstance(name, str) or not re.fullmatch(r'[A-Za-z0-9_.-]+\.der', name):
             raise ValueError('Named issuer certificate file required')

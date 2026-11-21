@@ -11,7 +11,7 @@ from rebuild.events.act_snapshots import _lock
 from rebuild.events.act_snapshots_evidence import MAX_ROLE_WORKPLACES, act_key
 from rebuild.events.lifecycle_document_scope import is_amendment, is_opening
 from rebuild.institutions.source import canonical, digest
-from rebuild.listings.dossier_campus import resolve_campus
+from rebuild.listings.dossier_campus import resolve_department_places
 from rebuild.listings.dossier_signed_documents import current, documents
 from rebuild.listings.range_prior_edital import _confirmed_it, _vocabulary
 
@@ -122,8 +122,8 @@ def _indexed(connection, contest, generation, act):
 def _findings(connection, opening, amendments, *, campus=None):
     roles = _locations(opening)
     if campus and not roles:
-        title, name, abbreviation = campus
-        roles = {normalized(title): (title, {(name, abbreviation)})}
+        title, names, abbreviation = campus
+        roles = {normalized(title): (title, {(name, abbreviation) for name in names})}
     else:
         for amendment in amendments:
             _apply_amendment(roles, amendment)
@@ -168,10 +168,12 @@ def reconcile(connection, contest, *, apply=False, generation_expected=None):
         uf = snapshot['beneficiary']['jurisdiction_uf']
         place = connection.execute("SELECT abbreviation FROM dentro_iaia_geography WHERE level='uf' AND ibge_code=%s",
                                    (uf,)).fetchone() if uf else None
-        resolved = resolve_campus(sources[0], [(act['identity']['identifier'], pages)
-                                  for act, pages in zip(amendments, sources[1:], strict=True)])
-        if place and resolved:
-            campus = (*resolved, place[0])
+        if place:
+            pairs = [(act['identity']['identifier'], pages)
+                     for act, pages in zip(amendments, sources[1:], strict=True)]
+            resolved = resolve_department_places(sources[0], pairs, place[0])
+            if resolved:
+                campus = (*resolved, place[0])
     facts = _findings(connection, original, changes, campus=campus)
     if not 1 <= len(facts) <= MAX_ROLE_WORKPLACES:
         raise ValueError('No bounded role workplace findings')

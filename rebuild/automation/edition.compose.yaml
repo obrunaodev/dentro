@@ -24,3 +24,10 @@ services:
     mem_limit: 768m
     volumes:
       - ${DENTRO_EDITION_ARTIFACTS:?set the dedicated complete-edital evidence directory}:/artifacts
+  dossier-department-chain:
+    extends:
+      file: compose.yaml
+      service: source-recheck
+    command: [rebuild.listings.dossier_department_chain, --artifacts, /artifacts/department-chain, --tls-issuers, /inputs/issuers.json, --interval, "10"]
+    volumes:
+      - ${DENTRO_EDITION_ARTIFACTS:?set the dedicated complete-edital evidence directory}:/artifacts
