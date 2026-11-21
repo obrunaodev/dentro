@@ -34,15 +34,18 @@ class MunicipalHistoryDeliveryTest(TestCase):
         with TemporaryDirectory() as temp, psycopg.connect(os.environ['DENTRO_TEST_OFFICIAL_ACT_DSN'],
                                                             autocommit=True) as connection:
             with connection.transaction(force_rollback=True):
-                args = (connection, [notice], '3106200', Path(temp))
+                sibling = {**notice, 'source_url': 'https://example.gov.br/other-notice'}
+                args = (connection, [notice, sibling], '3106200', Path(temp))
                 dry, = deliver(*args, dry_run=True)['dossiers']
                 first, = deliver(*args)['dossiers']
                 self.assertNotEqual(dry['contest_id'], first['contest_id'])
-                self.assertEqual([r['status'] for r in first['results']], ['queued'] * 3)
+                self.assertEqual([r['status'] for r in first['results']], ['queued'] * 4)
                 for result in first['results']:
                     payload = _entry(connection, result['sequence']).message['payload']
                     self.assertEqual(payload['lifecycle'], 'finalized')
+                self.assertEqual({act['source']['url'] for act in payload['acts'] if act['lifecycle'] is None},
+                                 {notice['source_url'], sibling['source_url']})
                 again, = deliver(*args)['dossiers']
                 self.assertEqual(again['contest_id'], first['contest_id'])
-                self.assertEqual([r['status'] for r in again['results']], ['replayed'] * 3)
+                self.assertEqual([r['status'] for r in again['results']], ['replayed'] * 4)
                 self.assertEqual({r['sequence'] for r in again['results']}, {first['results'][-1]['sequence']})

@@ -14,7 +14,7 @@ from rebuild.listings.municipal_parent_links import resolve_retained_run
 from rebuild.listings.range_content import _pdf_text
 from rebuild.listings.range_handoff import _body
 from rebuild.listings.range_http import MAX_RESPONSE
-from .notice_delivery import _DryRun, _result, _send
+from .notice_delivery import _current_head, _DryRun, _result, _send
 
 
 def _printed_citations(pages):
@@ -73,6 +73,22 @@ def _batch(rows, city, bodies, cache):
     return (close, opening, *links) if links else None
 
 
+def _notice_identities(head, announcements):
+    stored = (head or {}).get('acts', ())
+    by_url = {act['source']['url']: act['identity'] for act in stored}
+    used = {act_key(act['identity']) for act in stored}
+    for act in announcements:
+        url, key = act['source']['url'], act['identity']
+        if url in by_url:
+            key = by_url[url]
+        elif act_key(key) in used:
+            # The DOM native ID distinguishes separate postings with the same caption and date.
+            suffix = f" (DOM {url.rsplit('/', 1)[-1]})"
+            key = {**key, 'identifier': key['identifier'][:200 - len(suffix)].rstrip() + suffix}
+        used.add(act_key(key))
+        yield {**act, 'identity': key}
+
+
 def deliver(connection, rows, city, bodies, *, dry_run=False):
     """Queue each dossier as historical from its first emitted revision."""
     cache, outcomes = {}, []
@@ -86,7 +102,8 @@ def deliver(connection, rows, city, bodies, *, dry_run=False):
                     _lock(connection, evidence_key)
                 first = publish_first(connection, close, opening)
                 contest = first['contest_id']
-                links = [_send(connection, act, contest) for act in (opening, *announcements)]
+                notices = _notice_identities(_current_head(connection, contest), announcements)
+                links = [_send(connection, act, contest) for act in (opening, *notices)]
                 outcomes.append(dict(contest_id=contest, opening=opening['identity']['identifier'],
                                      notices=[act['source']['url'] for act in announcements],
                                      results=[first, *links]))
