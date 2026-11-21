@@ -93,3 +93,28 @@ class CampusDossierTests(TestCase):
                          '2026-05-03')
         with self.assertRaisesRegex(ValueError, 'identity_unverified'):
             _signing_date([page], profile, 'departamento de historia', '5', '2026', '3', 2)
+
+    def test_consolidation_scope_and_signed_parent(self):
+        from rebuild.listings.dossier_vacancy_acts import _operation, _signed
+
+        operation, _, heading, published = _operation(
+            'ato complementar - edital 5 - quadro geral de vagas consolidado apos o sorteio publico '
+            '- publicado em 2 de setembro de 2026', '5', '2026')
+        opening = {'identity':{'identifier':'5/2026'}}
+        profile = {'government_heading':'Governo do Estado', 'name':'Universidade Estadual Exemplo'}
+        page = ('Governo do Estado\nUniversidade Estadual Exemplo\nDepartamento de História\n'
+                'EDITAL Nº 05/2026\nResultado do sorteio público e divulgação do quadro geral de vagas consolidado.\n'
+                'A autoridade divulga o Quadro Geral de Vagas Consolidado.\nCidade/MG, 1º de setembro de 2026.')
+        self.assertEqual(published, '2026-09-02')
+        self.assertEqual(_signed([page], opening, profile, 'departamento de historia', heading, operation),
+                         '2026-09-01')
+        with self.assertRaisesRegex(ValueError, 'identity'):
+            _signed([page.replace('05/2026','06/2026')], opening, profile, 'departamento de historia', heading, operation)
+
+    def test_quota_consolidation_can_leave_the_signed_city_in_force(self):
+        from rebuild.listings.dossier_campus import resolve_department_places
+
+        consolidation = ('1/2026 - Ato complementar do quadro de vagas', [
+            'O sorteio não altera os códigos, as cargas horárias ou os locais de atuação.'])
+        self.assertEqual(resolve_department_places(self.opening, [self.first, consolidation, self.second], 'MG'),
+                         ('Professor de Educação Superior', ['campus novo']))

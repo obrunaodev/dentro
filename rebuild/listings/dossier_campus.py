@@ -44,17 +44,30 @@ def resolve_department_places(opening_pages, amendments, abbreviation):
     if len(names) != 1:
         return None
     rows = vacancy_rows(opening_pages, abbreviation)
-    if campus_city(opening_pages) and not rows:
-        resolved = resolve_campus(opening_pages, amendments)
-        return (resolved[0], [resolved[1]]) if resolved else None
-    if not rows:
+    campus = campus_city(opening_pages)
+    if not rows and not campus:
         return None
-    documents = []
-    for expected, (identifier, pages) in enumerate(amendments, 1):
-        number = _ORDINAL.search(identifier)
-        if number is None or int(number[1]) != expected:
-            raise ValueError('Vacancy amendment sequence does not start at one or has a gap')
-        documents.append((expected, f'{expected}ª retificacao', None, pages))
-    cities = amended_names(sorted({city for city, _ in rows.values()}),
-                           documents, abbreviation, original_rows=rows)
+    documents, numbered = [], []
+    for sequence, (identifier, pages) in enumerate(amendments, 1):
+        operation = normalized(identifier)
+        if 'ato complementar do quadro de vagas' in operation:
+            text = ' '.join(normalized(page) for page in pages)
+            if re.search(r'nao (?:altera|modifica)\b[^.;]{1,340}locais de atuacao', text):
+                continue
+            label = 'quadro geral de vagas consolidado apos o sorteio publico'
+        elif 'anulacao do sorteio de vagas' in operation:
+            label = 'anulacao do sorteio de vagas'
+        else:
+            numbered.append((identifier,pages))
+            expected = len(numbered)
+            number = _ORDINAL.search(identifier)
+            if number is None or int(number[1]) != expected:
+                raise ValueError('Vacancy amendment sequence does not start at one or has a gap')
+            label = f'{expected}ª retificacao'
+        documents.append((sequence,label,None,pages))
+    if campus and not rows and len(documents) == len(numbered):
+        resolved = resolve_campus(opening_pages, numbered)
+        return (resolved[0], [resolved[1]]) if resolved else None
+    original = sorted({city for city, _ in rows.values()}) or [campus]
+    cities = amended_names(original, documents, abbreviation, original_rows=rows)
     return (names.pop().strip(), cities) if cities else None

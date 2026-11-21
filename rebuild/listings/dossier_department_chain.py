@@ -17,6 +17,7 @@ from rebuild.events.act_snapshots import _lock
 from rebuild.events.act_snapshots_evidence import act_key
 from rebuild.events.lifecycle_document_scope import is_amendment, is_opening
 from rebuild.listings.dossier_signed_documents import current
+from rebuild.listings.dossier_vacancy_acts import qualify_operation
 from rebuild.listings.pilot_schedule import PROFILES
 from rebuild.listings.range_department_amendments import _ROW, read_amendments
 from rebuild.listings.range_department_roster import DepartmentOpening, _member_notice
@@ -46,8 +47,8 @@ def qualify(opening, artifacts, *, tls_issuers=None):
     _, checksum = _pdf(fetch, member, url, deadline)
     if checksum != opening['source']['document_digest']:
         raise ValueError('Department opening differs from the signed PDF')
-    if any(re.search(r'\b(?:anulacao|revogacao|ato complementar)\b', label) for _, label in related):
-        raise ValueError('Department index contains an additional operative act')
+    operative = [(link, label) for link, label in related
+                 if re.search(r'\b(?:anulacao|revogacao|ato complementar)\b', label)]
     rows = [_ROW.fullmatch(label) for _, label in related if re.match(r'^\d+[ªa] retificacao\b', label)]
     if any(row is None or row[2] != serial or row[3] not in (None, year) for row in rows):
         raise ValueError('Department index includes an unresolved amendment row')
@@ -59,7 +60,13 @@ def qualify(opening, artifacts, *, tls_issuers=None):
                     (date.fromisoformat(day), today), today, deadline, version=2)
     if result['gaps'] or len(result['official_acts']) != len(numbers):
         raise ValueError('Department amendment coverage incomplete: '+json.dumps(result['gaps'], ensure_ascii=False))
-    ordered = sorted(result['official_acts'], key=lambda evidence:evidence['published_on'])
+    if len(numbers) + len(operative) > 18:
+        raise ValueError('Official vacancy-table chain exceeds the acquisition budget')
+    acts = result['official_acts'] + [qualify_operation(fetch, member, opening, profile['institution'],
+                                     full, url, label, deadline) for url, label in operative]
+    ordered = sorted(acts, key=lambda evidence:(evidence['published_on'],evidence['identity']['signed_on']))
+    if len({(act['published_on'],act['identity']['signed_on']) for act in ordered}) != len(ordered):
+        raise ValueError('Official vacancy-table publication order is ambiguous')
     if not ordered:
         return ordered
     last = ordered[-1]

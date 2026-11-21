@@ -23,12 +23,15 @@ def _signing_date(pages, institution, department, serial, year, number, version)
     headings = [normalized(line) for line in pages[0].splitlines()[:22]]
     masthead = rf'edital de concurso publico da {name} [-–] {alias}'
     if version == 2:
-        faculty = (rf'{name} [-–] {alias} concurso publico de provas e titulos para provimento de '
-                   r'cargos da carreira de professor de educacao superior')
+        faculty = (rf'{name} [-–] {alias} concurso publico de provas e titulos para '
+                   r'(?:(?:provimento de cargos (?:da|na) carreira de )?professor de educacao superior)')
         masthead = rf'(?:{masthead}|{faculty})'
     # The numbered masthead and official index carry the ordinal when the declaration omits it.
     ordinal = rf'(?:{number}[ªa] )?' if version == 2 or number == '1' else rf'{number}[ªa] '
     declaration = rf'a {ordinal}retificacao do {edition}'
+    if version == 2:
+        contest = rf'a {number}[ªa] retificacao do concurso publico de provas e titulos .{{1,240}}{re.escape(department)}'
+        declaration = rf'(?:{declaration}|{contest})'
     if (not re.match(rf'{government} {masthead}\b', first)
             or not any(title.fullmatch(line) for line in headings)
             or not re.search(rf'\b{re.escape(department)} {title.pattern}\b', first)

@@ -9,7 +9,7 @@ _AMENDMENT = re.compile(r'\b(?:retifica[cç][aã]o|republica[cç][aã]o|errata)\
 def is_amendment(act):
     """Recognize corrections even when the publisher tags them as a generic publication."""
     identity = act['identity']
-    return (identity['kind'].casefold() in ('retificacao', 'retificação', 'errata', 'republicacao', 'republicação')
+    return (identity['kind'].casefold() in ('retificacao', 'retificação', 'errata', 'republicacao', 'republicação', 'vacancy_table')
             or bool(_AMENDMENT.search(identity['identifier'])))
 
 
