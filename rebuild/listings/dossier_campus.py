@@ -37,9 +37,9 @@ def resolve_campus(opening_pages, amendments):
 
 def resolve_department_places(opening_pages, amendments, abbreviation):
     """Bind verified complete vacancy tables to the one named career in an approved opening."""
-    from rebuild.catalog.workplace_amendments import amended_names
+    from rebuild.catalog.workplace_amendments import _replacement_clause, amended_names
     from rebuild.catalog.workplace_original import vacancy_rows
-    from rebuild.catalog.workplace_table_proofs import compact_rows, replacement_uniform_rows
+    from rebuild.catalog.workplace_table_proofs import campus_column_rows, compact_rows, replacement_uniform_rows
 
     names = set(_ROLE.findall('\n'.join(opening_pages)))
     if len(names) != 1:
@@ -65,8 +65,17 @@ def resolve_department_places(opening_pages, amendments, abbreviation):
             if number is None or int(number[1]) != expected:
                 raise ValueError('Vacancy amendment sequence does not start at one or has a gap')
             label = f'{expected}ª retificacao'
-        if number is not None and (reset := replacement_uniform_rows(pages, abbreviation)):
-            replacement = (reset, len(documents)+1)
+        if number is not None:
+            text = ' '.join(normalized(page) for page in pages)
+            reset = replacement_uniform_rows(pages, abbreviation)
+            if not reset and _replacement_clause(text):
+                retired = re.findall(r'\bfica excluido o codigo (\d{1,3})\b',text[:12000])
+                expected = sorted(set(rows)-set(map(int,retired))) if retired else None
+                reset = vacancy_rows(pages, abbreviation, replacement=True, expected_codes=expected)
+                if not reset and campus and not retired:
+                    reset = campus_column_rows(pages, campus)
+            if reset:
+                replacement = (reset, len(documents)+1)
         documents.append((sequence,label,None,pages))
     if replacement:
         rows, start = replacement

@@ -108,7 +108,7 @@ def _stated_total_footer(body, pages, header):
     return (ends[0], next(iter(stated))) if ends and len(stated)==1 else None
 
 
-def vacancy_rows(pages, abbreviation, *, replacement=False, partial=False):
+def vacancy_rows(pages, abbreviation, *, replacement=False, partial=False, expected_codes=None):
     """Read code, city and quantity from a complete or explicitly partial vacancy annex."""
     lines = [line for page in pages for line in page.splitlines()]
     titles = (_PARTIAL_ANNEX,) if partial else (_REPLACEMENT_ANNEX, _ANNEX) if replacement else (_ANNEX,)
@@ -134,7 +134,7 @@ def vacancy_rows(pages, abbreviation, *, replacement=False, partial=False):
              or _split_heading_location(body,i,header,abbreviation)) for i in range(header+1,end)
             if (match:=_ROW.match(body[i]))]
     codes = [code for code,_ in rows]
-    if (not rows or len(set(codes)) != len(codes) or not partial and codes != list(range(1,len(rows)+1))
+    if (not rows or len(set(codes)) != len(codes) or not partial and codes != (list(range(1,len(rows)+1)) if expected_codes is None else expected_codes)
             or any(not row for _,row in rows) or sum(row[1] for _,row in rows) != expected_total):
         return {}
     return dict(rows)

@@ -110,6 +110,9 @@ class CampusDossierTests(TestCase):
                          '2026-09-01')
         with self.assertRaisesRegex(ValueError, 'identity'):
             _signed([page.replace('05/2026','06/2026')], opening, profile, 'departamento de historia', heading, operation)
+        alias_page = page.replace('Departamento de História','Departamento de Letras e do Teatro')
+        self.assertEqual(_signed([alias_page], opening, profile, 'departamento de letras e teatro',
+                                 heading, operation), '2026-09-01')
 
     def test_quota_consolidation_can_leave_the_signed_city_in_force(self):
         from rebuild.listings.dossier_campus import resolve_department_places
@@ -158,3 +161,49 @@ class CampusDossierTests(TestCase):
         self.assertTrue(qualification_rows(section, 'MG', current))
         self.assertFalse(qualification_rows(section.replace(new,new.splitlines()[0]),'MG',current))
         self.assertFalse(qualification_rows(section.replace(new,new.replace('Cidade B','Cidade C')),'MG',current))
+
+    def test_campus_only_column_rejects_another_city_or_incorrect_total(self):
+        from rebuild.catalog.workplace_table_proofs import campus_column_rows
+
+        before = [
+            'ANEXO I – QUADRO GERAL DE VAGAS',
+            f'{"Código Perfil Carga":40}{"Local de":16}{"Total":8}Vagas',
+            f'{" 01  Perfil 40":40}{"Cidade Nova":16}{"2":8}0',
+            f'{" 02  Perfil 40":40}{"Cidade Nova":16}{"1":8}0',
+            'Total  3  0  0  3',
+        ]
+        page = '\n'.join(before)
+        self.assertEqual(campus_column_rows([page], 'cidade nova'), {1:('cidade nova',2),2:('cidade nova',1)})
+        self.assertEqual(campus_column_rows([page.replace('Cidade Nova','Cidade Velha')], 'cidade nova'), {})
+        self.assertEqual(campus_column_rows([page.replace('Total  3','Total  4')], 'cidade nova'), {})
+
+    def test_explicitly_retired_code_does_not_require_renumbering(self):
+        from rebuild.catalog.workplace_original import vacancy_rows
+
+        page = ('ANEXO I – QUADRO GERAL DE VAGAS\n'
+                'Código Cargo    Carga       Local de      Total\n'
+                '02  Perfil  40 horas  Cidade A/MG  2\n\n'
+                '03  Perfil  40 horas  Cidade B/MG  1\n\n'
+                'Total    3    0    0    3')
+        self.assertEqual(vacancy_rows([page], 'MG', replacement=True), {})
+        self.assertEqual(vacancy_rows([page], 'MG', replacement=True, expected_codes=[2,3]),
+                         {2:('cidade a',2),3:('cidade b',1)})
+        self.assertEqual(vacancy_rows([page], 'MG', replacement=True, expected_codes=[1,2,3]), {})
+
+    def test_annulment_accepts_signed_infinitive_clause_and_rejects_wrong_scope(self):
+        from rebuild.listings.dossier_vacancy_acts import _operation, _signed
+
+        operation, _, heading, _ = _operation(
+            'ato administrativo de anulacao de sorteio de vagas - edital 5 - publicado em 2 de maio de 2026',
+            '5','2026')
+        opening = {'identity':{'identifier':'5/2026'}}
+        profile = {'government_heading':'Governo do Estado', 'name':'Universidade Estadual Exemplo'}
+        page = ('Governo do Estado\nUniversidade Estadual Exemplo\nDepartamento de História\n'
+                'EDITAL Nº 05/2026\nATO ADMINISTRATIVO DE ANULAÇÃO DO SORTEIO PÚBLICO\n'
+                'Art. 1º ANULAR o resultado consolidado do sorteio público realizado ontem.\n'
+                'Cidade/MG, 1º de maio de 2026.')
+        self.assertEqual(_signed([page], opening, profile, 'departamento de historia', heading, operation),
+                         '2026-05-01')
+        with self.assertRaisesRegex(ValueError, 'operative'):
+            _signed([page.replace('resultado consolidado do sorteio público','edital')],
+                    opening,profile,'departamento de historia',heading,operation)

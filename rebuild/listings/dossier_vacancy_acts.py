@@ -5,14 +5,14 @@ import re
 from rebuild.blind.handoff_html import dates, normalized
 from rebuild.institutions.source import canonical, digest
 from rebuild.listings.range_http import SourceFailure
-from rebuild.listings.range_unimontes_active import _pdf
+from rebuild.listings.range_unimontes_active import _department, _pdf
 
 
 _OPERATIONS = {
     'ato complementar': ('consolidated', 'Ato complementar do quadro de vagas',
                           r'resultado do sorteio publico e divulgacao do quadro geral de vagas consolidado'),
     'ato administrativo de anulacao de sorteio de vagas': (
-        'annulment', 'Anulação do sorteio de vagas', r'ato administrativo de anulacao do resultado do sorteio'),
+        'annulment', 'Anulação do sorteio de vagas', r'ato administrativo de anulacao (?:do resultado )?do sorteio'),
 }
 _INDEX = re.compile(r'^(.*?)\s*[-–—]\s*edital\s+0*(\d+)(?:/(20\d{2}))?\s*[-–—]\s*(.*)$')
 
@@ -36,15 +36,16 @@ def _signed(pages, opening, institution, department, heading, operation):
     first = normalized(pages[0][:12000])
     masthead = re.escape(normalized(institution['government_heading']))
     owned = normalized(institution['name'])
+    names = {_department(line) for line in pages[0].splitlines()[:22]}
     edition = rf'edital n[º°o.]?\s*0*{serial}/{year}'
     if (not re.match(masthead, first) or owned not in first[:700]
             or not re.search(rf'\b{edition}\b', first[:1000])
             or not re.search(heading, first[:1800])
-            or not (department in first[:1800] or department.removeprefix('departamento de ') in first[:1800])):
+            or _department(department) not in names):
         raise SourceFailure('Unverified printed vacancy-table act identity')
     text = ' '.join(normalized(page) for page in pages)
     operative = (r'\bdivulga o quadro geral de vagas consolidado\b' if operation == 'consolidated'
-                 else r'\bfica anulado o resultado do sorteio publico\b')
+                 else r'\b(?:fica anulado|anular) o resultado (?:consolidado )?do sorteio publico\b')
     if not re.search(operative, text):
         raise SourceFailure('Missing operative vacancy-table clause')
     signed = {stamp for match in re.finditer(r'\b[a-z .\'-]+/[a-z]{2},\s*(?:(?:aos|em)\s+)?'

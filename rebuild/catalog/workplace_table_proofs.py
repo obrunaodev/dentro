@@ -109,3 +109,32 @@ def qualification_rows(section, uf, current):
             return False
         tables.append(dict(entries))
     return tables[0] == tables[1]
+
+
+def campus_column_rows(pages, campus):
+    """Verify an entire table of unqualified cities against the opening's exclusive campus."""
+    lines = [line for page in pages for line in page.splitlines()]
+    starts = [index for index,line in enumerate(lines) if _ANNEX.fullmatch(normalized(line))]
+    if len(starts) != 1:
+        return {}
+    table = lines[starts[0]+1:starts[0]+140]
+    headers = [(i,m) for i,line in enumerate(table) if (m:=re.search(
+        r'(?P<city>Local de)\s+(?P<total>Total)\s+(?P<quota>Vagas)',line,re.I))
+        and re.match(r'^\s*Código\b',line,re.I)]
+    if len(headers) != 1:
+        return {}
+    start,header=headers[0]
+    city,total,quota = (header.start(key) for key in ('city','total','quota'))
+    rows = {}
+    for line in table[start+1:]:
+        if footer := _TOTAL.fullmatch(line):
+            return rows if (list(rows)==list(range(1,len(rows)+1))
+                            and sum(qty for _,qty in rows.values())==int(footer[1])) else {}
+        if match := _ROW.match(line):
+            code = int(match[1])
+            qty = line[total-2:quota-2].strip()
+            place = normalized(line[city-2:total-2])
+            if not qty.isdigit() or not int(qty) or place != campus or code in rows:
+                return {}
+            rows[code] = (place,int(qty))
+    return {}

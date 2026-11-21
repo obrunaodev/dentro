@@ -30,7 +30,7 @@ def qualify(opening, artifacts, *, tls_issuers=None):
     profiles = json.loads(PROFILES.read_bytes())['profiles'].values()
     owned = [profile for profile in profiles if profile.get('institution', {}).get('institution_id')
              == opening['identity']['issuer_id'] and profile.get('protocol') == 'dated-registration-roster']
-    if len(owned) != 1 or not opening['facts'].get('department_index_url'):
+    if len(owned) != 1 or not opening['facts'].get('department'):
         raise ValueError('Expected one approved department directory')
     profile, = owned
     host = urlsplit(opening['source']['url']).hostname
@@ -117,7 +117,9 @@ def _due(connection):
           ON (s.contest_id,s.revision)=(q.contest_id,q.act_revision)
         WHERE s.snapshot->>'lifecycle' NOT IN ('cancelled','finalized')
           AND EXISTS (SELECT 1 FROM jsonb_array_elements(s.snapshot->'acts') a
-            WHERE a->'identity'->>'kind'='edital' AND a->'facts' ? 'department_index_url')
+            WHERE a->'identity'->>'kind'='edital' AND (
+                a->'facts' ? 'department_index_url'
+                OR (a->'facts' ? 'department' AND a->'facts' ? 'retification_digest')))
         ON CONFLICT DO NOTHING""")
     return connection.execute(f"""SELECT r.contest_id FROM {_RECHECK} r
         JOIN public.dentro_iaia_dossier_queue q USING (contest_id)

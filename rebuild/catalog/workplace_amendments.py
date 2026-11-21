@@ -70,7 +70,8 @@ _UNCHANGED_LOCATION = re.compile(r'\bsem alteracao\b[^.;]{0,160}\bda lotacao\b')
 
 def _replacement_clause(text):
     scope = text[:25000]
-    return _REPLACE.search(scope) or _ANNEX_REFERENCE.search(scope)
+    return (_REPLACE.search(scope) or _ANNEX_REFERENCE.search(scope)
+            or re.search(r'\bquadro geral de vagas integralmente substituido pelo anexo [a-z] desta \d+[ªa] retificacao',scope))
 
 
 def revised_campus(text):
