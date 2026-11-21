@@ -14,6 +14,7 @@ _CITY = re.compile(r"([a-z][a-z .'’-]{1,79}?)\s*[/–—-]\s*([a-z]{2})")
 _UNIT_PREFIX = re.compile(r'^(?:administracao central|superintendencia [a-z ./-]+?)\s+[-–—]\s+')
 _JOINED = re.compile(r'([/–—-]\s*[a-z]{2})\s+(?=[a-z][a-z .’\x27-]+\s*[/–—-]\s*[a-z]{2}\b)')
 _OPTIONS = re.compile(r'[,;]|\s+ou\s+')
+_COUNT = re.compile(r'\s*\(\d+ vagas?\)')
 _CONJUNCTION = re.compile(r'([/–—-]\s*[a-z]{2})\s+e\s+')
 _SPECIALTY = re.compile(r'\s+[-–—]\s+(?:especialidade|area(?: de atuacao)?):\s*')
 
@@ -46,7 +47,7 @@ def select_annexes(listing, event, expected_blocks):
         latest[block] = urls[0]
     return latest
 
-def reconcile_workplaces(opening, annexes, geography):
+def reconcile_workplaces(opening, annexes, geography, *, corroborated_cities=None):
     """Return matches keyed by the printed vacancy code, and held codes with incomplete evidence."""
     inventory, gaps = opening_inventory(opening, annexes, include_workplaces=True)
     names = {}
@@ -56,7 +57,8 @@ def reconcile_workplaces(opening, annexes, geography):
     rows, held = {}, []
     for code, item in sorted(inventory.items()):
         title, evidence = item['role'], item.get('workplaces', [])
-        cities = _cities(evidence, names)
+        corroborated = corroborated_cities.get(code, {}) if corroborated_cities else {}
+        cities = _cities(evidence, names, corroborated)
         if not title or not cities:
             held.append(code)
             continue
@@ -70,19 +72,21 @@ def reconcile_workplaces(opening, annexes, geography):
     return rows, held, gaps
 
 
-def _cities(evidence, geography):
+def _cities(evidence, geography, corroborated):
     if len(evidence) != 1:
         return []
     places = set()
-    text = _CONJUNCTION.sub(r'\1;', normalized(evidence[0]).rstrip('.'))
+    text = _CONJUNCTION.sub(r'\1;', _COUNT.sub('', normalized(evidence[0]).rstrip('.')))
     # A missing delimiter is only recoverable when both sides still have complete city/UF cells.
     if not _OPTIONS.search(text):
         whole = _CITY.fullmatch(text)
         if whole and (whole[1], whole[2]) not in geography:
             text = _JOINED.sub(r'\1;', text)
     for option in _OPTIONS.split(text):
-        match = _CITY.fullmatch(_UNIT_PREFIX.sub('', option.strip()))
-        codes = geography.get((match[1],match[2]), ()) if match else ()
+        option = _UNIT_PREFIX.sub('', option.strip())
+        match = _CITY.fullmatch(option)
+        codes = geography.get((match[1],match[2]), ()) if match else geography.get(
+            (option, normalized(corroborated.get(option, ''))), ())
         if not codes and match and match[1].startswith('cidade de '):
             codes = geography.get((match[1].removeprefix('cidade de '), match[2]), ())
         # Some documents print the city's initials where the UF would normally go.

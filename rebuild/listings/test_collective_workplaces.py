@@ -95,3 +95,19 @@ Locais de exercício: Cidade Nova – MG e Cidade de Cidade Sul-MG
         self.assertEqual({code:[row['city'] for row in result] for code,result in rows.items()}, {
             'B1-01-A':['3100001','3100002'], 'B1-01-B':['3100001','3100002'], 'B1-01-C':['3100001'],
             'B1-01-E':['3100001','3100002']})
+
+
+    def test_corroboration_resolves_city_without_uf_only_for_exact_code(self):
+        opening = 'Anexo I, que contempla o bloco temático 1'
+        annex = """(B1-01-A) - Agência Exemplo
+Cargo: Analista
+Locais de exercício: Cidade Nova-MG (5 vagas) e Cidade Sul (2 vagas)
+(B1-01-B) - Agência Exemplo
+Cargo: Analista
+Local de exercício: Cidade Sul
+"""
+        geography = [('3100001','Cidade Nova','MG'), ('3100002','Cidade Sul','MG')]
+        rows, held, _ = reconcile_workplaces(opening, {1:annex}, geography,
+            corroborated_cities={'B1-01-A':{'cidade sul':'MG'}})
+        self.assertEqual(held, ['B1-01-B'])
+        self.assertEqual([row['city'] for row in rows['B1-01-A']], ['3100001','3100002'])
