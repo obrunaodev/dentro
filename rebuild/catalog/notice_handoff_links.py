@@ -5,6 +5,7 @@ import json
 import re
 
 from rebuild.blind.handoff import _StaticHandoffHTML
+from rebuild.blind.handoff_html import ListingHTML
 from rebuild.blind.handoff_pdf_limits import HTML_BYTES
 from rebuild.blind.handoff_parent_lead import opening_referral
 from rebuild.blind.handoff_trust import canonical_url, edge_allowed, validate_policy
@@ -68,6 +69,41 @@ def verify_handoff_links(connection, blobs, policy, referral, opening_pdf, candi
     declared = referral['declared_identifier']
     if declared is not None and declared != _edition(parent):
         return {'status':'held', 'reason':'opening_identifier_mismatch'}
+    return {**parent, **verified_notice_rows(blobs, referral, candidates, rows, policy=policy,
+                                             html=_body(blobs, referral['listing_sha256'], HTML_BYTES))}
+
+
+def component_download(html, ref, pdf_url, policy):
+    """Return the native document ID for title and download links in one source component."""
+    listing = ref['listing_url']
+    edge_allowed(policy, listing, pdf_url)
+    links = ListingHTML(html.decode('utf-8')).links
+    components = {ref['url']: set(), pdf_url: set()}
+    identifiers = {}
+    for link in links:
+        try:
+            target = canonical_url(link['attrs']['href'], listing)
+        except ValueError:
+            continue
+        for parent in link['parents']:
+            if 'docman_document' not in parent['attrs'].get('class', '').split():
+                continue
+            component = id(parent)
+            if target in components:
+                components[target].add(component)
+            if value := link['attrs'].get('data-id'):
+                identifiers.setdefault(component, set()).add(value)
+    matches = components[ref['url']] & components[pdf_url]
+    if len(matches) == 1:
+        ids = identifiers.get(matches.pop(), set())
+        if len(ids) == 1 and re.fullmatch(r'[0-9]{1,20}', value := ids.pop()):
+            return value
+    return None
+
+
+def verified_notice_rows(blobs, referral, candidates, rows, *, policy, html):
+    """Verify dated notices and their retained PDFs against the exact event HTML."""
+    listing = referral['listing_url']
     linked = {}
     for item in candidates:
         source, day = item['official_url'], item['publication_date']
@@ -76,16 +112,20 @@ def verify_handoff_links(connection, blobs, policy, referral, opening_pdf, candi
         origins = [origin for origin in item['listing_origins']
                    if origin['listing_url'] == listing and origin['listing_sha256'] == referral['listing_sha256']
                    and (source, origin['listing_row'], day) in rows and source == origin['official_url']]
-        attachments = [file for file in item['attachments'] if file['status'] == 'acquired' and file['url'] == source]
+        if not origins:
+            continue
+        attachments = [file for file in item['attachments'] if file['status'] == 'acquired'
+                       and (file['url'] == source or component_download(
+                           html, {'listing_url':listing, 'url':source}, file['url'], policy))]
         if origins and len(attachments) == 1:
             checksum = _pdf(blobs, attachments[0])
             captions = {title for origin in origins for title in rows[source,origin['listing_row'],day]}
             if len(captions) != 1:
                 return {'status':'held', 'reason':'conflicting_notice_caption'}
-            value = {'source_url':source, 'published_on':day, 'sha256':checksum, 'title':captions.pop()}
+            value = {'source_url':attachments[0]['url'], 'published_on':day, 'sha256':checksum, 'title':captions.pop()}
             if linked.setdefault(item['publication_id'], value) != value:
                 return {'status':'held', 'reason':'conflicting_notice_identity'}
-    return {**parent, 'verified_notice_links':list(linked.values())}
+    return {'verified_notice_links':list(linked.values())}
 
 
 def _read_artifact(path, maximum):
