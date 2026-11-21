@@ -158,3 +158,26 @@ Local de exercício: Cidade Nova-MG ou nos Estados.
         self.assertEqual(catalog_witnesses(rows,codes_only=True)[0]['title'], 'B1-01-A')
         self.assertEqual(reconcile_workplaces(opening,{1:annex},geography,
             capitals={'MG':'Cidade Nova'})[0], {})
+
+    def test_regional_rows_are_specific_to_the_role_and_keep_the_code_partial(self):
+        opening = 'Anexo I, que contempla o bloco temático 1'
+        annex = """(B1-01-A) - Agência Exemplo
+Cargo: Analista
+Especialidade: Serviço Social
+Local de exercício: Unidades vinculadas à Superintendência Regional Norte/Centro-Oeste
+(B1-01-B) - Agência Exemplo
+Cargo: Analista
+Especialidade: Fisioterapia
+Local de exercício: Unidades vinculadas à Superintendência Regional Norte/Centro-Oeste
+"""
+        geography = [('3100001','Cidade Nova','MG'),('3100002','Cidade Sul','MG')]
+        choices = [
+            ('Agência Exemplo','Analista','Serviço Social','Norte / Centro Oeste','Cidade Nova','MG'),
+            ('Outra Agência','Analista','Fisioterapia','Norte/Centro-Oeste','Cidade Sul','MG'),
+            ('Agência Exemplo','Analista','Fisioterapia','Nordeste','Cidade Sul','MG'),
+        ]
+        rows, held, gaps = reconcile_workplaces(opening,{1:annex},geography,regional_choices=choices)
+        self.assertEqual(gaps, [])
+        self.assertEqual(held, ['B1-01-A','B1-01-B'])
+        self.assertEqual(list(rows), ['B1-01-A'])
+        self.assertEqual([r['city'] for r in rows['B1-01-A']], ['3100001'])

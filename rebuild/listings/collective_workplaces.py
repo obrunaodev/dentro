@@ -52,13 +52,20 @@ def select_annexes(listing, event, expected_blocks):
         latest[block] = urls[0]
     return latest
 
-def reconcile_workplaces(opening, annexes, geography, *, corroborated_cities=None, capitals=None):
+_REGIONAL = re.compile(
+    r'unidades vinculadas a superintendencia regional ([a-z /-]+?)(?: \(.*\))?'
+)
+
+
+def reconcile_workplaces(opening, annexes, geography, *, corroborated_cities=None, capitals=None,
+                         regional_choices=()):
     """Return confirmed city rows and held codes, including codes with a partial allocation."""
     inventory, gaps = opening_inventory(opening, annexes, include_workplaces=True)
     names = {}
     for code, name, uf in geography:
         names.setdefault((normalized(name), normalized(uf)), set()).add(code)
     capital_codes = _capital_codes(names, capitals) if capitals else []
+    regional = _regional_cities(regional_choices, names)
     vocabulary, _ = _vocabulary()
     rows, held = {}, []
     for code, item in sorted(inventory.items()):
@@ -76,6 +83,9 @@ def reconcile_workplaces(opening, annexes, geography, *, corroborated_cities=Non
             split = _PARTIAL.fullmatch(normalized(evidence[0]).rstrip('.')) if len(evidence) == 1 else None
             if split and _CITY.fullmatch(split[1]):
                 cities = _cities([split[1]], names, corroborated)
+            scope = _REGIONAL.fullmatch(normalized(evidence[0]).rstrip('.')) if len(evidence) == 1 else None
+            if scope and title and item.get('specialty'):
+                cities = sorted(regional.get(_regional_key(item['organ'], title, item['specialty'], scope[1]), ()))
         if not title or not cities:
             if code not in held:
                 held.append(code)
@@ -90,6 +100,21 @@ def reconcile_workplaces(opening, annexes, geography, *, corroborated_cities=Non
     return rows, held, gaps
 
 
+
+
+def _regional_key(issuer, role, specialty, region):
+    region = re.sub(r'[^a-z0-9]+', ' ', normalized(region)).strip()
+    return normalized(issuer), normalized(role), normalized(specialty), region
+
+
+def _regional_cities(choices, geography):
+    """Index verified vacancy-choice rows by issuer, role, specialty and region."""
+    verified = {}
+    for issuer, role, specialty, region, city, uf in choices:
+        codes = geography.get((normalized(city), normalized(uf)), ())
+        if len(codes) == 1:
+            verified.setdefault(_regional_key(issuer, role, specialty, region), set()).update(codes)
+    return verified
 
 def _capital_codes(geography, capitals):
     """Require a complete, unique official capital index across the geography's UFs."""
