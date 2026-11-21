@@ -39,17 +39,18 @@ def resolve_department_places(opening_pages, amendments, abbreviation):
     """Bind verified complete vacancy tables to the one named career in an approved opening."""
     from rebuild.catalog.workplace_amendments import amended_names
     from rebuild.catalog.workplace_original import vacancy_rows
+    from rebuild.catalog.workplace_table_proofs import compact_rows, replacement_uniform_rows
 
     names = set(_ROLE.findall('\n'.join(opening_pages)))
     if len(names) != 1:
         return None
-    rows = vacancy_rows(opening_pages, abbreviation)
+    rows = compact_rows(opening_pages, abbreviation) or vacancy_rows(opening_pages, abbreviation)
     campus = campus_city(opening_pages)
-    if not rows and not campus:
-        return None
+    replacement = None
     documents, numbered = [], []
     for sequence, (identifier, pages) in enumerate(amendments, 1):
         operation = normalized(identifier)
+        number = None
         if 'ato complementar do quadro de vagas' in operation:
             text = ' '.join(normalized(page) for page in pages)
             if re.search(r'nao (?:altera|modifica)\b[^.;]{1,340}locais de atuacao', text):
@@ -64,7 +65,14 @@ def resolve_department_places(opening_pages, amendments, abbreviation):
             if number is None or int(number[1]) != expected:
                 raise ValueError('Vacancy amendment sequence does not start at one or has a gap')
             label = f'{expected}ª retificacao'
+        if number is not None and (reset := replacement_uniform_rows(pages, abbreviation)):
+            replacement = (reset, len(documents)+1)
         documents.append((sequence,label,None,pages))
+    if replacement:
+        rows, start = replacement
+        documents = documents[start:]
+    if not rows and not campus:
+        return None
     if campus and not rows and len(documents) == len(numbered):
         resolved = resolve_campus(opening_pages, numbered)
         return (resolved[0], [resolved[1]]) if resolved else None

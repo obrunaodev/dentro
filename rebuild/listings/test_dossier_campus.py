@@ -118,3 +118,43 @@ class CampusDossierTests(TestCase):
             'O sorteio não altera os códigos, as cargas horárias ou os locais de atuação.'])
         self.assertEqual(resolve_department_places(self.opening, [self.first, consolidation, self.second], 'MG'),
                          ('Professor de Educação Superior', ['campus novo']))
+
+    def test_compact_table_requires_original_codes_and_total(self):
+        from rebuild.catalog.workplace_table_proofs import compact_rows
+
+        page = ('ANEXO I – QUADRO GERAL DE VAGAS\n 01  Perfil A\n 02  Perfil B\n'
+                'Total  3  0  0  3\nCódigo Nível de ingresso Local de atuação Total de vagas\n'
+                '01 VI - Doutor Cidade A/MG 1\n02 IV - Mestre Cidade B/MG 2\nTotal 3')
+        expected = {1:('cidade a',1), 2:('cidade b',2)}
+        self.assertEqual(compact_rows([page], 'MG'), expected)
+        self.assertEqual(compact_rows([page.replace('02  Perfil B','03  Perfil B')],'MG'), {})
+        self.assertEqual(compact_rows([page.replace('Total 3','Total 4')],'MG'), {})
+
+    def test_replacement_checks_wrapped_place_and_code_totals(self):
+        from rebuild.catalog.workplace_table_proofs import replacement_uniform_rows
+
+        lines = [
+            'Fica substituído integralmente o Anexo I pelo Anexo A desta 2ª Retificação, com '
+            '2 (duas) vagas distribuídas entre 1 (um) códigos, todos com lotação em Cidade Nova/MG, integralmente.',
+            'NOVA REDAÇÃO INTEGRAL DO ANEXO I – QUADRO GERAL DE VAGAS',
+            f'{"Código descrição":30}{"Lotação":12}{"Vagas":9}PcD PN AC',
+            f'{"":30}Cidade',
+            f'{" 01":42}  2',
+            f'{"":30}Nova/MG',
+            f'{" TOTAL":42}  2',
+        ]
+        page = '\n'.join(lines)
+        self.assertEqual(replacement_uniform_rows([page], 'MG'), {1:('cidade nova',2)})
+        self.assertEqual(replacement_uniform_rows([page.replace(lines[-2],lines[-2].replace('Nova/MG','Velha/MG'))], 'MG'), {})
+
+    def test_qualification_rows_reject_an_omitted_or_moved_vacancy(self):
+        from rebuild.catalog.workplace_table_proofs import qualification_rows
+
+        header = 'Ficam alteradas a formação acadêmica para os códigos 01 e 02.'
+        old = ' 01  Perfil  40 horas  Cidade A/MG  1\n\n 02  Perfil  40 horas  Cidade B/MG  2'
+        new = old.replace('Perfil','Qualificação')
+        section = f'{header}\nONDE SE LÊ:\n{old}\nLEIA-SE:\n{new}'
+        current = {1:('cidade a',1),2:('cidade b',2)}
+        self.assertTrue(qualification_rows(section, 'MG', current))
+        self.assertFalse(qualification_rows(section.replace(new,new.splitlines()[0]),'MG',current))
+        self.assertFalse(qualification_rows(section.replace(new,new.replace('Cidade B','Cidade C')),'MG',current))

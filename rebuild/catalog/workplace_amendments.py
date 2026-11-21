@@ -7,6 +7,7 @@ from urllib.parse import urlsplit
 
 from rebuild.blind.handoff_html import dates, normalized
 from rebuild.catalog.workplace_original import _row_location, campus_city, vacancy_rows
+from rebuild.catalog.workplace_table_proofs import qualification_rows
 from rebuild.institutions.source import digest
 from rebuild.listings.range_department_roster import _member_notice, roster_members
 from rebuild.listings.pilot_schedule import PROFILES
@@ -119,6 +120,8 @@ def preserves_location(text):
         if (_QUALIFICATION_ONLY.match(clause) and _UNCHANGED_LOCATION.search(clause)
                 and not _PLACE_WORD.search(_UNCHANGED_LOCATION.sub('',clause))):
             continue
+        if re.match(r'^no anexo ii, conteudo programatico e temas das provas, fica alterado o item \d+ da bibliografia', clause) and not _LOCATION_ACTION.search(clause):
+            continue
         if (_ACADEMIC_PROFILE.search(clause) and not _PLACE_WORD.search(clause)
                 and re.search(r'\b(?:fica acrescentada.{0,100}a indicacao|sem alteracao dos requisitos)\b',clause)):
             continue
@@ -213,6 +216,17 @@ def merge_vacancy_rows(current, patch, expected):
     return current | patch
 
 
+def _preserves_qualification_tables(pages, abbreviation, rows):
+    parts = re.split(r'(?m)^([IVXLCDM]+ *[–—-] *)', '\n'.join(pages))
+    found = False
+    for index in range(2,len(parts),2):
+        title = normalized(parts[index][:2000].split('ONDE SE LÊ',1)[0])
+        if _QUALIFICATION_ONLY.match(title) and qualification_rows(parts[index], abbreviation, rows):
+            parts[index] = 'No Anexo I, ficam alterados os requisitos de formação acadêmica.\n'
+            found = True
+    return found and preserves_location(''.join(parts))
+
+
 def amended_names(original, documents, abbreviation, *, audit=None, original_rows=None):
     """Resolve the current vacancy evidence through replacements, partial changes and explicit restorations."""
     current = original
@@ -256,7 +270,7 @@ def amended_names(original, documents, abbreviation, *, audit=None, original_row
         elif 'quadro geral de vagas consolidado' in label:
             current, rows = _consolidated_workplaces(pages, abbreviation)
             original_changed |= bool(current and current != original)
-        elif not preserves_location('\n'.join(pages)):
+        elif not (preserves_location('\n'.join(pages)) or _preserves_qualification_tables(pages,abbreviation,rows)):
             current = []
             rows = {}
             original_changed |= bool(_LOCATION_ACTION.search(text) or _LOCATION_SUBJECT.search(text)
