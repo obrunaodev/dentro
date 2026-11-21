@@ -16,7 +16,7 @@ from .notice_parent import resolve_reviewed_parent
 
 def _listing_rows(raw, listing_url, policy):
     rows = _StaticHandoffHTML(raw.decode('utf-8')).rows(listing_url)
-    attached, opening = set(), []
+    attached, opening = {}, []
     for row in rows:
         if row['chrome'] or row['next'] or not row['date'] or row['ambiguous_date'] or row['date_error']:
             continue
@@ -29,7 +29,7 @@ def _listing_rows(raw, listing_url, policy):
         if parent is not None and parent not in opening:
             opening.append(parent)
         if target['kind'] != 'restricted':
-            attached.add((source, row['row'], row['date']))
+            attached.setdefault((source, row['row'], row['date']), set()).add(row['caption'])
     return opening, attached
 
 
@@ -79,7 +79,10 @@ def verify_handoff_links(connection, blobs, policy, referral, opening_pdf, candi
         attachments = [file for file in item['attachments'] if file['status'] == 'acquired' and file['url'] == source]
         if origins and len(attachments) == 1:
             checksum = _pdf(blobs, attachments[0])
-            value = {'source_url':source, 'published_on':day, 'sha256':checksum}
+            captions = {title for origin in origins for title in rows[source,origin['listing_row'],day]}
+            if len(captions) != 1:
+                return {'status':'held', 'reason':'conflicting_notice_caption'}
+            value = {'source_url':source, 'published_on':day, 'sha256':checksum, 'title':captions.pop()}
             if linked.setdefault(item['publication_id'], value) != value:
                 return {'status':'held', 'reason':'conflicting_notice_identity'}
     return {**parent, 'verified_notice_links':list(linked.values())}

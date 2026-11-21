@@ -76,7 +76,7 @@ def resolve_reviewed_parent(connection, opening_url, opening_digest):
 
 
 def main():
-    """Check a locally retained official opening without creating a catalog entry."""
+    """Verify retained opening evidence and optionally queue its reviewed notices."""
     from rebuild.listings.runner import connect
 
     parser = argparse.ArgumentParser(description=__doc__)
@@ -84,9 +84,15 @@ def main():
     parser.add_argument('--pdf', type=Path, required=True)
     parser.add_argument('--handoff', type=Path)
     parser.add_argument('--policy', type=Path)
+    parser.add_argument('--publish', action='store_true')
+    parser.add_argument('--dry-run', action='store_true')
+    parser.add_argument('--reviewed-ongoing-source')
     args = parser.parse_args()
     if (args.handoff is None) != (args.policy is None):
         parser.error('Supply the handoff directory and source policy together')
+    if (args.publish and args.handoff is None
+            or (args.reviewed_ongoing_source or args.dry_run) and not args.publish):
+        parser.error('Publishing requires replayed handoff evidence and explicit legacy status review')
     with args.pdf.open('rb') as source:
         raw = source.read(MAX_REVIEWED_PDF_BYTES + 1)
     if len(raw) > MAX_REVIEWED_PDF_BYTES:
@@ -100,6 +106,11 @@ def main():
             from .notice_handoff_links import verify_retained_handoff
 
             result = verify_retained_handoff(connection, args.handoff, args.policy, args.url, raw)
+        if args.publish:
+            from .notice_delivery import publish_reviewed_notices
+
+            result = publish_reviewed_notices(connection, result, args.url, digest(raw),
+                                              allow_initial=args.reviewed_ongoing_source, dry_run=args.dry_run)
         print(json.dumps(result, ensure_ascii=False))
 
 

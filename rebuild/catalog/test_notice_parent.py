@@ -9,6 +9,7 @@ from uuid import uuid4
 import psycopg
 
 from rebuild.catalog.act_delivery import publish_act
+from rebuild.catalog.notice_delivery import publish_reviewed_notices
 from rebuild.catalog.notice_handoff_links import verify_handoff_links
 from rebuild.catalog.notice_parent import resolve_reviewed_parent
 from rebuild.events.test_act_snapshots import evidence
@@ -34,10 +35,24 @@ class NoticeParentTests(unittest.TestCase):
         parent = resolve_reviewed_parent(self.connection, self.source['url'], self.source['document_digest'])
         self.assertEqual(parent, {'status':'resolved', 'contest_id':opening['contest_id'],
                                   'opening_identity':self.opening['identity']})
+        binding = {**parent, 'verified_notice_links': [{
+            'title':'Publish a candidate update', 'published_on':'2026-08-12',
+            'source_url':'https://example.gov.br/notice.pdf','sha256':'a'*64,
+        }]}
+        preview = publish_reviewed_notices(self.connection, binding, self.source['url'],
+                                            self.source['document_digest'], dry_run=True)
+        self.assertEqual(preview['status'], 'dry_run')
+        after_preview, = self.connection.execute('''SELECT max(revision)
+            FROM public.dentro_iaia_official_act_snapshot WHERE contest_id=%s''', (opening['contest_id'],)).fetchone()
+        self.assertEqual(after_preview, 2)
+        published = publish_reviewed_notices(self.connection,binding,self.source['url'],self.source['document_digest'])
+        self.assertEqual(published['notices'][0]['contest_id'],opening['contest_id'])
+        repeated = publish_reviewed_notices(self.connection,binding,self.source['url'],self.source['document_digest'])
+        self.assertEqual(repeated['notices'][0],published['notices'][0] | {'status':'replayed'})
         snapshot, = self.connection.execute("""SELECT snapshot FROM public.dentro_iaia_official_act_snapshot
             WHERE contest_id=%s ORDER BY revision DESC LIMIT 1""", (opening['contest_id'],)).fetchone()
         self.assertEqual(snapshot['lifecycle'], 'finalized')
-        self.assertEqual(snapshot['revision'], 2)
+        self.assertEqual(snapshot['revision'], 3)
 
     def test_digest_and_unique_parent_are_required(self):
         publish_act(self.connection, self.opening)
@@ -75,7 +90,7 @@ class NoticeParentTests(unittest.TestCase):
                      'attachments':[{'status':'acquired','url':notice,'sha256':digest(body)}]}
         result = verify_handoff_links(self.connection,directory,policy,proof,opening_pdf,[candidate,candidate])
         self.assertEqual(result['verified_notice_links'],
-                         [{'source_url':notice,'published_on':'2026-07-02','sha256':digest(body)}])
+                         [{'source_url':notice,'published_on':'2026-07-02','sha256':digest(body),'title':'Lista preliminar'}])
         invalid = candidate | {'publication_date':'2026-07-03'}
         self.assertEqual(verify_handoff_links(self.connection,directory,policy,proof,opening_pdf,[invalid])[
             'verified_notice_links'], [])
