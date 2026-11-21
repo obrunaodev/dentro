@@ -1,6 +1,7 @@
 """Exercise role scope and replay of exact signed PDFs into the existing page queue."""
 
 import os
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest import TestCase
 
@@ -61,7 +62,7 @@ class SignedDossierTests(TestCase):
         from pathlib import Path
         from rebuild.catalog.act_delivery import publish_act
         from rebuild.listings.dossier_analysis import approved_passage
-        from rebuild.listings.dossier_signed_documents import enroll
+        from rebuild.listings.dossier_signed_documents import enroll, recover_pdf
 
         pdf = b'%PDF-fixture'
         checksum = digest(pdf)
@@ -69,7 +70,17 @@ class SignedDossierTests(TestCase):
         act['source'].update(url='https://orgao.gov.br/download?file=123', document_digest=checksum)
         with psycopg.connect(dsn, autocommit=True) as db, db.transaction(force_rollback=True):
             contest = publish_act(db, act)['contest_id']
-            storage = SimpleNamespace(read=lambda _: pdf)
+            writes = []
+            storage = SimpleNamespace(read=lambda _: pdf, ensure=writes.append)
+            with TemporaryDirectory() as directory:
+                replacement = Path(directory, 'copy.pdf')
+                replacement.write_bytes(b'%PDF-wrong')
+                with self.assertRaisesRegex(ValueError, 'does not match'):
+                    recover_pdf(db, contest, storage, replacement)
+                self.assertEqual(writes, [])
+                replacement.write_bytes(pdf)
+                self.assertEqual(recover_pdf(db, contest, storage, replacement), checksum)
+                self.assertEqual(writes, [pdf])
             for _ in range(2):
                 self.assertEqual([value for _, value in enroll(db, contest, storage, Path('.'))], [checksum])
             self.assertEqual(db.execute('SELECT count(*) FROM dentro_iaia_dossier_inventory_origin '

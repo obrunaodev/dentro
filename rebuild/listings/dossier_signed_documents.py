@@ -12,7 +12,7 @@ from rebuild.institutions.source import digest
 from rebuild.listings.dossier_event_discovery import EventFetch
 from rebuild.listings.dossier_inventory import _persist
 from rebuild.events.lifecycle_document_scope import is_amendment, is_opening
-from rebuild.evidence.spool import MAX_REVIEWED_PDF_BYTES
+from rebuild.evidence.spool import MAX_PUBLIC_PDF_BYTES, MAX_REVIEWED_PDF_BYTES
 
 
 class NonPdfSignedDocument(ValueError):
@@ -92,6 +92,25 @@ def enroll(connection, contest, storage, artifacts, *, network=None, seconds=150
         yield act_key(act['identity']), checksum
 
 
+
+def recover_pdf(connection, contest, storage, pdf):
+    """Enroll a recovered PDF only when it matches a document in the current signed snapshot."""
+    before = current(connection, contest)
+    with pdf.open('rb') as stream:
+        raw = stream.read(MAX_PUBLIC_PDF_BYTES + 1)
+    if not raw.startswith(b'%PDF-') or len(raw) > MAX_PUBLIC_PDF_BYTES:
+        raise ValueError('Recovered file must be a bounded PDF')
+    checksum = digest(raw)
+    matching = [act for act in documents(before[1]) if act['source']['document_digest'] == checksum]
+    if not matching:
+        raise ValueError('Recovered PDF does not match a current signed document')
+    storage.ensure(raw)
+    with connection.transaction():
+        for act in matching:
+            _enroll(connection, contest, before, act['source'], len(raw))
+    return checksum
+
+
 def main():
     """Enroll one current dossier without requiring a supported organizer inventory."""
     from rebuild.listings.runner import configured_public_storage, connect
@@ -99,10 +118,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('contest', type=UUID)
     parser.add_argument('--artifacts', type=Path, required=True)
+    parser.add_argument('--recover-pdf', type=Path, help='Enroll a copy matching an existing signed PDF digest')
     args = parser.parse_args()
     args.artifacts.mkdir(parents=True, exist_ok=True)
     with connect() as connection:
-        for key, checksum in enroll(connection, args.contest, configured_public_storage(), args.artifacts):
+        storage = configured_public_storage()
+        if args.recover_pdf is not None:
+            print(json.dumps({'digest': recover_pdf(connection, args.contest, storage, args.recover_pdf)}))
+            return
+        for key, checksum in enroll(connection, args.contest, storage, args.artifacts):
             print(json.dumps({'act_key': key, 'digest': checksum}), flush=True)
 
 
