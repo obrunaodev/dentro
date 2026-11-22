@@ -1,6 +1,18 @@
 {
   "version": 1,
   "profiles": {
+    "df-sinj-dodf": {
+      "adapter": "sinj",
+      "hosts": ["www.sinj.df.gov.br"],
+      "journal": "DODF",
+      "masthead": "Brasília - DF"
+    },
+    "sp-clic-executive": {
+      "adapter": "portal",
+      "protocol": "clic-contest-index",
+      "hosts": ["clic.prefeitura.sp.gov.br"],
+      "index_caption": "Concursos Recentes."
+    },
     "federal-central-bank-contests": {
       "adapter": "portal",
       "protocol": "official-organizer-contract-tail",

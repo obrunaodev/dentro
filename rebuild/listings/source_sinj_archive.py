@@ -1,5 +1,5 @@
 """Qualify an edition through the public SINJ directory and its advertised data feed."""
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 import json
 import re
 from urllib.parse import urlencode, urlsplit
@@ -32,9 +32,9 @@ def _launch(html, directory, source):
     return canonical_url(listing[0],directory), canonical_url(downloads[0],directory), keys.pop()
 
 
-def _edition(data, source, today):
+def _editions(data, source, first, last):
     results = json.loads(data)['hits']
-    if type(results['total']) is not int or not 1 <= results['total'] == len(results['hits']) <= 300:
+    if type(results['total']) is not int or not 0 <= results['total'] == len(results['hits']) <= 300:
         raise ValueError('sinj_archive_month_incomplete')
     choices = {}
     for hit in results['hits']:
@@ -42,14 +42,24 @@ def _edition(data, source, today):
         if row['nm_tipo_fonte'] != source:
             raise ValueError('sinj_archive_mixed_journals')
         day = datetime.strptime(row['dt_assinatura'],'%d/%m/%Y').date()
-        if row['nm_tipo_edicao'] != 'Normal' or day > today or (day.year,day.month) != (today.year,today.month):
+        if not first <= day <= last:
             continue
         number = row['nr_diario']
         files = [item['arquivo_diario'] for item in row.get('arquivos',())] or [row['ar_diario']]
+        kind = row['nm_tipo_edicao']
+        marker = 'integra' if kind == 'Normal' else 'edicao extra' if kind == 'Extra' else None
         full = {str(UUID(item['id_file'])) for item in files
-                if item.get('id_file') and 'integra' in normalized(item.get('filename') or '')}
-        if type(number) is int and number > 0 and len(full) == 1:
-            choices.setdefault(day,set()).add((number,full.pop()))
+                if marker and item.get('id_file') and marker in normalized(item.get('filename') or '')}
+        if type(number) is not int or number < 1 or len(full) != 1:
+            raise ValueError('sinj_archive_edition_file_unqualified')
+        choices.setdefault(day,set()).add((number,full.pop(),kind))
+    return choices
+
+
+def _edition(data, source, today):
+    choices = {day: {(number,key) for number,key,kind in entries if kind == 'Normal'}
+               for day,entries in _editions(data,source,today.replace(day=1),today).items()}
+    choices = {day: entries for day,entries in choices.items() if entries}
     if not choices or len(choices[max(choices)]) != 1:
         raise ValueError('sinj_archive_edition_ambiguous')
     day = max(choices)
@@ -57,26 +67,63 @@ def _edition(data, source, today):
     return day,number,identity
 
 
-def qualify(config, evidence_dir, deadline, fetch, *, today=None, extract=_pdf_text):
-    """Fetch a dynamically listed current edition and verify its printed date and number."""
-    today = date.today() if today is None else today
-    directory, source = config['url'], config['journal']
+def _directory(config, fetch, deadline):
+    directory = config['url']
     raw = _body(directory,fetch,deadline)
-    listing, download, key = _launch(raw.decode('utf-8'),directory,source)
+    listing, download, key = _launch(raw.decode('utf-8'),directory,config['journal'])
     if any(urlsplit(url).netloc != urlsplit(directory).netloc for url in (listing,download)):
         raise ValueError('sinj_archive_authority_changed')
-    index = listing+'?'+urlencode(dict(iDisplayStart=0,iDisplayLength=300,tipo_pesquisa='diretorio_diario',
-                                      ch_tipo_fonte=key,ano=today.year,mes=today.month))
-    rows = _body(index,fetch,deadline)
-    day,number,identity = _edition(rows,source,today)
+    return raw, listing, download, key
+
+
+def _index(listing, key, day):
+    return listing+'?'+urlencode(dict(iDisplayStart=0,iDisplayLength=300,tipo_pesquisa='diretorio_diario',
+                                     ch_tipo_fonte=key,ano=day.year,mes=day.month))
+
+
+def _edition_pages(config, evidence_dir, deadline, fetch, day, number, identity, download, extract):
+    """Read one advertised edition and retain the bytes only after confirming its cover."""
     url = download+'?'+urlencode({'id_file':identity})
     pdf = _body(url,fetch,deadline)
-    cover = normalized(extract(pdf,deadline)[0][:14000])
+    pages = extract(pdf,deadline)
+    cover = normalized(pages[0][:14000])
     if (normalized(config['masthead']) not in cover
             or not re.search(rf'\bn[º°o]\s*{number}\b',cover)
             or not re.search(r'\b0?'+re.escape(normalized(portuguese_date(day)))+r'\b',cover)):
         raise ValueError('sinj_archive_edition_cover_mismatch')
-    return {'directory':directory,'directory_sha256':retain(evidence_dir,raw),
-            'month_index':index,'index_sha256':retain(evidence_dir,rows),
-            'edition_url':url,'edition_sha256':retain(evidence_dir,pdf),
-            'number':number,'date':day.isoformat()}
+    return {'edition_url':url,'edition_sha256':retain(evidence_dir,pdf),
+            'number':number,'date':day.isoformat()}, pages
+
+
+def scan(config, evidence_dir, deadline, fetch, window, *, extract=_pdf_text):
+    """Read exact-window editions, preserving extras and withholding mismatched PDFs."""
+    first,last = window
+    if not timedelta(0) <= last-first <= timedelta(days=6):
+        raise ValueError('SINJ scan requires a window of at most seven days')
+    raw,listing,download,key = _directory(config,fetch,deadline)
+    directory_hash = retain(evidence_dir,raw)
+    months = sorted({(first+timedelta(days=i)).replace(day=1) for i in range((last-first).days+1)})
+    for month in months:
+        index = _index(listing,key,month)
+        rows = _body(index,fetch,deadline)
+        index_hash = retain(evidence_dir,rows)
+        for day,entries in sorted(_editions(rows,config['journal'],first,last).items()):
+            if day.replace(day=1) != month:
+                raise ValueError('sinj_archive_edition_outside_month')
+            for number,identity,kind in sorted(entries):
+                evidence = {'directory':config['url'],'directory_sha256':directory_hash,
+                            'month_index':index,'index_sha256':index_hash,'edition_type':kind}
+                proof,pages = _edition_pages(config,evidence_dir,deadline,fetch,day,number,identity,download,extract)
+                yield {**evidence,**proof}, pages
+
+
+def qualify(config, evidence_dir, deadline, fetch, *, today=None, extract=_pdf_text):
+    """Fetch a dynamically listed current edition and verify its printed date and number."""
+    today = date.today() if today is None else today
+    raw,listing,download,key = _directory(config,fetch,deadline)
+    index = _index(listing,key,today)
+    rows = _body(index,fetch,deadline)
+    day,number,identity = _edition(rows,config['journal'],today)
+    proof,_ = _edition_pages(config,evidence_dir,deadline,fetch,day,number,identity,download,extract)
+    return {'directory':config['url'],'directory_sha256':retain(evidence_dir,raw),
+            'month_index':index,'index_sha256':retain(evidence_dir,rows),**proof}

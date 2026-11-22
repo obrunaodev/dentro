@@ -1,5 +1,7 @@
 {
   "scope_bindings": {
+    "df_state": [{"level": "state", "uf": "53"}],
+    "sp_municipal": [{"level": "municipal", "uf": "35", "city": "3550308"}],
     "federal": [{"level": "federal"}],
     "federal_and_mg": [{"level": "federal"}, {"level": "state", "uf": "31"}],
     "federal_and_mg_oversight": [{"level": "federal"}, {"level": "state", "uf": "31"}],
@@ -14,6 +16,20 @@
     "publisher": ["executive", "legislative", "judiciary", "independent"]
   },
   "roots": [
+    {
+      "id": "df-sinj-dodf",
+      "url": "https://www.sinj.df.gov.br/sinj/PesquisarDiretorioDiario.aspx",
+      "kind": "publication_directory",
+      "scope": "df_state",
+      "branch": "publisher"
+    },
+    {
+      "id": "sp-clic-executive",
+      "url": "https://clic.prefeitura.sp.gov.br/concursos",
+      "kind": "institution_portal",
+      "scope": "sp_municipal",
+      "branch": "executive"
+    },
     {
       "id": "federal-central-bank-contests",
       "url": "https://www.bcb.gov.br/api/paginasite/sitebcb/acessoinformacao/concursospublicos",

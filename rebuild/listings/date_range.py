@@ -21,7 +21,7 @@ from rebuild.listings.runner import connect
 
 KINDS = frozenset({'geographic_directory', 'institution_directory', 'institution_directory_portal',
                    'institution_portal', 'publication_directory', 'publication_discovery_service'})
-ADAPTERS = frozenset({'dou', 'mg-jornal', 'dom', 'portal', 'geography'})
+ADAPTERS = frozenset({'dou', 'mg-jornal', 'dom', 'portal', 'geography', 'sinj'})
 
 
 def _bounded_json(path):
@@ -86,6 +86,10 @@ def _scan_day(adapter, root, day, window, fetch, profile, deadline, anchors=()):
         return {'editions': [], 'publications': [], 'gaps': [], 'registry_rows': len(rows)}
     if adapter == 'portal':
         return _scan_portal(root, window, fetch, profile, deadline, anchors)
+    if adapter == 'sinj':
+        from rebuild.listings.range_verified_routes import scan_sinj
+
+        return scan_sinj(root, day, fetch, profile, deadline)
     if adapter == 'dou':
         from rebuild.listings.range_dou import scan_day
         from rebuild.listings.range_dou_authorizations import capture_authorizations
@@ -155,6 +159,10 @@ def _portal_inventory(root, window, fetch, profile, deadline, anchors=()):
     from rebuild.listings.range_archive import inspect_archive
 
     protocol = profile.get('protocol')
+    if protocol == 'clic-contest-index':
+        from rebuild.listings.range_verified_routes import scan_clic
+
+        return scan_clic(root, fetch, profile, deadline)
     if protocol == 'collective-official-dossier':
         from rebuild.listings.range_collective_dossier import scan
         return scan(root, window, fetch, profile, deadline)
