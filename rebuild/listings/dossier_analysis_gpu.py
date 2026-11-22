@@ -60,7 +60,12 @@ def _infer(request):
         guard.start()
         try:
             _ready(process)
-            result = review(request['evidence'], request['question'])
+            if request.get('task') == 'source_recheck':
+                from rebuild.listings.source_recheck_advice import advise
+
+                result = advise(request['reference_url'],request['html'].encode(),request['kind'])
+            else:
+                result = review(request['evidence'], request['question'])
             if held.is_set():
                 raise RuntimeError('GPU headroom changed during analysis')
             return result
@@ -76,7 +81,7 @@ def _infer(request):
 
 def main():
     """Read one exported passage on stdin and release GPU memory after analysis."""
-    request = json.loads(sys.stdin.buffer.read(32_768))
+    request = json.loads(sys.stdin.buffer.read(20 * 1024 * 1024))
     if not Path(_MODEL).is_file():
         raise ValueError('Pinned Qwen weights were not mounted')
     with gpu_lease('/gpu-admission', timeout=120, device=1):
