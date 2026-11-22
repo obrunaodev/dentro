@@ -1,0 +1,60 @@
+"""Validate original SINJ editions and deliver their explicit authorizations."""
+import argparse
+from datetime import date
+import json
+from pathlib import Path
+from time import monotonic
+
+from rebuild.catalog.act_delivery import publish_act
+from rebuild.events.act_snapshots_evidence import validate_evidence
+from rebuild.listings import sinj_authorizations, source_sinj_archive
+from rebuild.listings.date_range import _bounded_json, roots_and_profiles
+from rebuild.listings.pilot_schedule import ROOTS, PROFILES
+from rebuild.listings.range_http import MAX_RESPONSE, OfficialFetch
+from rebuild.listings.runner import connect
+
+
+def acquire(root_id, day, work, *, registry=ROOTS, profiles=PROFILES):
+    """Read one reviewed regional journal from its directory and retain the original bytes."""
+    root,url,profile = roots_and_profiles(registry,profiles,[root_id])[0]
+    scopes = _bounded_json(registry)['scope_bindings'][root['scope']]
+    if profile['adapter'] != 'sinj' or len(scopes) != 1 or scopes[0]['level'] != 'state':
+        raise ValueError('Expected a reviewed state SINJ reader')
+    territory = dict(level='state',power='executive',jurisdiction_uf=scopes[0]['uf'],jurisdiction_city=None)
+    deadline = monotonic()+100
+    fetch = OfficialFetch(url,profile,work,deadline)
+
+    def request(target, _deadline):
+        return fetch(target,parent=None if target == url else url,limit=MAX_RESPONSE)
+
+    config = dict(url=url,journal=profile['journal'],masthead=profile['masthead'])
+    records = {}
+    for proof,pages in source_sinj_archive.scan(config,work,deadline,request,(day,day)):
+        for record in sinj_authorizations.collect(proof,pages,territory):
+            key,_ = validate_evidence(record)
+            if key in records and records[key] != record:
+                raise ValueError('Conflicting authorization evidence in one publication day')
+            records[key] = record
+    return list(records.values())
+
+
+def main():
+    """Acquire fresh evidence on every invocation and optionally publish it."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--root',required=True)
+    parser.add_argument('--day',required=True,type=date.fromisoformat)
+    parser.add_argument('--work',required=True,type=Path)
+    parser.add_argument('--publish',action='store_true')
+    args = parser.parse_args()
+    args.work.mkdir(parents=True,exist_ok=True)
+    records = acquire(args.root,args.day,args.work)
+    if not args.publish:
+        print(json.dumps(records,ensure_ascii=False))
+        return
+    with connect() as db:
+        print(json.dumps([{**publish_act(db,record),'identifier':record['identity']['identifier']}
+                          for record in records]))
+
+
+if __name__ == '__main__':
+    main()

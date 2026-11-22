@@ -50,6 +50,11 @@ def _editions(data, source, first, last):
         marker = 'integra' if kind == 'Normal' else 'edicao extra' if kind == 'Extra' else None
         full = {str(UUID(item['id_file'])) for item in files
                 if marker and item.get('id_file') and marker in normalized(item.get('filename') or '')}
+        # Some regular editions advertise a generic filename for the sole complete file.
+        if (not full and kind == 'Normal' and len(files) == 1
+                and row.get('secao_diario') == '1, 2 e 3' and not row.get('st_suplemento')
+                and files[0].get('id_file')):
+            full.add(str(UUID(files[0]['id_file'])))
         if type(number) is not int or number < 1 or len(full) != 1:
             raise ValueError('sinj_archive_edition_file_unqualified')
         choices.setdefault(day,set()).add((number,full.pop(),kind))
