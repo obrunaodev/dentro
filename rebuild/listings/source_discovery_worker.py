@@ -125,9 +125,20 @@ def _read_root(rule, evidence_dir, deadline, fetch):
         target, endpoints = _publisher(targets,evidence_dir,deadline,fetch)
     except (OSError, ValueError) as error:
         return routes, str(error)[:240]
+    issue = None if all(endpoint.get('sha256') for endpoint in endpoints) else 'publisher_endpoint_unqualified'
+    if archive := rule.get('archive'):
+        from rebuild.listings.source_sinj_archive import qualify
+
+        try:
+            host = urlsplit(archive['url']).hostname
+            if not any(re.search(r'https?://'+re.escape(host)+r'(?:/|$)',part) for part in directory.text):
+                raise ValueError('official_archive_referral_missing')
+            proof['archive'] = qualify(archive,evidence_dir,deadline,fetch)
+            issue = None
+        except (KeyError, OSError, ValueError) as error:
+            issue = str(error)[:240]
     routes.append(('diario',target,rule['scopes'],
                    {**proof,'citation':rule['publisher_caption'],'endpoints':endpoints}))
-    issue = None if all(endpoint.get('sha256') for endpoint in endpoints) else 'publisher_endpoint_unqualified'
     return routes, issue
 
 

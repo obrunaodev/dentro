@@ -9,6 +9,12 @@
       "publisher_caption": "Diário Oficial Cidade de São Paulo"
     },
     {
+      "url": "https://clic.prefeitura.sp.gov.br/concursos",
+      "scopes": ["municipal:executive:35:3550308"],
+      "authority_marker": "página de concursos públicos na Prefeitura de São Paulo",
+      "organization_scopes": ["municipal:executive:35:3550308"]
+    },
+    {
       "url": "https://www.df.gov.br/",
       "scopes": ["state:executive:53:-"],
       "authority_marker": "Governo do Distrito Federal",
@@ -19,7 +25,12 @@
       "scopes": ["state:executive:53:-"],
       "authority_marker": "Pesquisa e Acesso à Legislação e ao DODF",
       "organization_scopes": [],
-      "publisher_caption": "Diário Oficial"
+      "publisher_caption": "Diário Oficial",
+      "archive": {
+        "url": "https://www.sinj.df.gov.br/sinj/PesquisarDiretorioDiario.aspx",
+        "journal": "DODF",
+        "masthead": "Brasília - DF"
+      }
     }
   ]
 }
