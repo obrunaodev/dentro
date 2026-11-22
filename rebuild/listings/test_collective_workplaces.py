@@ -181,3 +181,5 @@ Local de exercício: Unidades vinculadas à Superintendência Regional Norte/Cen
         self.assertEqual(held, ['B1-01-A','B1-01-B'])
         self.assertEqual(list(rows), ['B1-01-A'])
         self.assertEqual([r['city'] for r in rows['B1-01-A']], ['3100001'])
+        self.assertEqual((rows['B1-01-A'][0]['specialty'],rows['B1-01-A'][0]['region']),
+                         ('Serviço Social','norte/centro-oeste'))

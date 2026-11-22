@@ -72,6 +72,7 @@ def reconcile_workplaces(opening, annexes, geography, *, corroborated_cities=Non
         title, evidence = item['role'], item.get('workplaces', [])
         corroborated = corroborated_cities.get(code, {}) if corroborated_cities else {}
         cities = _cities(evidence, names, corroborated)
+        regional_facts = {}
         if not cities and capital_codes and len(evidence) == 1:
             clause = _ALL_CAPITALS.fullmatch(normalized(evidence[0]).rstrip('.'))
             if clause:
@@ -86,6 +87,7 @@ def reconcile_workplaces(opening, annexes, geography, *, corroborated_cities=Non
             scope = _REGIONAL.fullmatch(normalized(evidence[0]).rstrip('.')) if len(evidence) == 1 else None
             if scope and title and item.get('specialty'):
                 cities = sorted(regional.get(_regional_key(item['organ'], title, item['specialty'], scope[1]), ()))
+                regional_facts = {'specialty':item['specialty'], 'region':scope[1]}
         if not title or not cities:
             if code not in held:
                 held.append(code)
@@ -96,7 +98,7 @@ def reconcile_workplaces(opening, annexes, geography, *, corroborated_cities=Non
         if not specialty and specialization:
             title = f'{title} — {specialization}'
         rows[code] = [{'code':'title-'+digest(code.encode()), 'title':f'{code} — {title}',
-                       'city':city,'it':it} for city in cities]
+                       'city':city,'it':it,**regional_facts} for city in cities]
     return rows, held, gaps
 
 

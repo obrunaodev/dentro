@@ -228,3 +228,27 @@ class LifecyclePreferencesTests(unittest.TestCase):
         self.assertEqual(preference_match(data, self.preferences, all_areas=True), ('confirmed', []))
         self.preferences['states'].append({'uf': '33', 'cities': []})
         self.assertEqual(preference_match(data, self.preferences), ('confirmed', []))
+
+    def test_large_role_workplace_payload_keeps_region_and_specialty(self):
+        from rebuild.events.act_snapshots_evidence import validate_evidence
+
+        data = snapshot()
+        act = data['acts'][0]
+        act['lifecycle'] = data['lifecycle'] = 'edital_published'
+        act['identity']['kind'] = 'edital'
+        cities = [f'31{i:05d}' for i in range(1, 151)]
+        rows = [{'code':'1','title':'Analista do Seguro Social','city':city,'it':False,
+                 'specialty':'Serviço Social','region':'Sudeste II'} for city in cities]
+        act['facts'] = {'workplace_cities':cities,'role_workplaces':rows}
+        self.assertGreater(len(wire.canonical(act)), 16384)
+        projected = lifecycle_wire.public_snapshot(data)
+        self.assertEqual(projected['acts'][0]['facts']['role_workplaces'], rows)
+        self.assertEqual(lotation_match(projected, [cities[-1]], career_filtered=False), 'confirmed')
+        self.assertNotEqual(lotation_match(projected, [cities[-1]], career_filtered=True), 'confirmed')
+        for invalid in (
+            {**act['facts'], 'workplace_cities':[*cities,'3199999']},
+            {**act['facts'], 'unrelated':'x' * 17000},
+            {**act['facts'], 'role_workplaces':[{k:v for k,v in rows[0].items() if k!='region'},*rows[1:]]},
+        ):
+            with self.assertRaises(ValueError):
+                validate_evidence({**act,'facts':invalid})

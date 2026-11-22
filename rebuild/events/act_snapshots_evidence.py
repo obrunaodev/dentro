@@ -16,6 +16,8 @@ IT_STATUSES = ('unresolved', 'eligible', 'ineligible')
 UFS = frozenset('11 12 13 14 15 16 17 21 22 23 24 25 26 27 28 29 31 32 33 35 41 42 43 50 51 52 53'.split())
 HEX = r'[0-9a-f]{64}'
 MAX_ROLE_WORKPLACES = 256
+MAX_ACT_BYTES = 16 * 1024
+MAX_WORKPLACE_ACT_BYTES = 48 * 1024
 
 
 def _fields(value, expected):
@@ -82,7 +84,8 @@ def _facts(value):
                             or len(set(ufs)) != len(ufs)):
         raise ValueError('Expected distinct official workplace UFs')
     cities = value.get('workplace_cities')
-    if cities is not None and (not isinstance(cities, list) or not 1 <= len(cities) <= 100
+    city_limit = MAX_ROLE_WORKPLACES if 'role_workplaces' in value else 100
+    if cities is not None and (not isinstance(cities, list) or not 1 <= len(cities) <= city_limit
                                or any(not isinstance(city, str) or not re.fullmatch(r'[0-9]{7}', city)
                                       or city[:2] not in UFS or ufs is not None and city[:2] not in ufs
                                       for city in cities)
@@ -98,7 +101,12 @@ def _role_workplaces(rows, evidence):
     cities = evidence['facts'].get('workplace_cities') or []
     seen = set()
     for row in rows:
-        _fields(row, 'code title it city')
+        if isinstance(row, dict) and ('specialty' in row or 'region' in row):
+            _fields(row, 'code title it city specialty region')
+            _text(row['specialty'], 120)
+            _text(row['region'], 120)
+        else:
+            _fields(row, 'code title it city')
         _pattern(row['code'], r'(?:[1-9][0-9]{0,3}|title-[a-f0-9]{64})')
         _text(row['title'], 160)
         _pattern(row['city'], r'[0-9]{7}')
@@ -106,6 +114,8 @@ def _role_workplaces(rows, evidence):
         if type(row['it']) is not bool or row['city'] not in cities or key in seen:
             raise ValueError('Invalid or repeated role workplace')
         seen.add(key)
+    if len(cities) > 100 and set(cities) != {row['city'] for row in rows}:
+        raise ValueError('Expanded workplace municipalities require role evidence for every city')
 
 
 def _organizer(value):
@@ -231,7 +241,11 @@ def validate_evidence(evidence):
         rows = validate_history_it(facts['history_it'])
         if evidence['lifecycle'] != 'authorized' or any(row['exam_year'] > authorized_year for row in rows):
             raise ValueError('Historical IT roles require a subsequent authorized contest')
-    if len(canonical(evidence)) > 16384:
+    # Keep the original budget for unrelated evidence even in a large workplace act.
+    without_workplaces = {k:v for k,v in facts.items() if k not in ('role_workplaces','workplace_cities')}
+    limit = MAX_WORKPLACE_ACT_BYTES if 'role_workplaces' in facts else MAX_ACT_BYTES
+    if (len(canonical(evidence)) > limit
+            or len(canonical({**evidence, 'facts':without_workplaces})) > MAX_ACT_BYTES):
         raise ValueError('Official act evidence exceeds the retained size limit')
     return key, refs
 
