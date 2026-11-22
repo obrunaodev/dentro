@@ -62,9 +62,14 @@ def _finish_locked(connection, job, before, proof):
         (state, proof.get('issue'), job.contest_id, job.generation, job.token))
     if result.rowcount != 1:
         return 'held'
+    checksum = digest(canonical(proof))
     connection.execute('''INSERT INTO public.dentro_iaia_dossier_event_resolution
         (contest_id,generation,attempt,proof,proof_digest) VALUES (%s,%s,%s,%s,%s)''',
-        (job.contest_id, job.generation, job.attempts, Jsonb(proof), digest(canonical(proof))))
+        (job.contest_id, job.generation, job.attempts, Jsonb(proof), checksum))
+    if resolved and before[1] is not None:
+        from rebuild.listings.source_url_registry import record_dossier_event
+
+        record_dossier_event(connection,before[1],proof['event'],job.generation,job.attempts,checksum)
     return state
 
 

@@ -7,6 +7,7 @@ from psycopg.types.json import Jsonb
 from rebuild.institutions.source import canonical, digest
 from rebuild.listings.date_range import _bounded_json, roots_and_profiles
 from rebuild.listings.store import boundary
+from rebuild.listings import source_url_registry
 
 ACTIVE_READERS = {'institution-active-index', 'annual-official-authorizations', 'dated-registration-roster'}
 SCOPE_PATTERN = r'(?:federal|state|municipal):(?:executive|legislative|judiciary|independent):(?:-|[0-9]{2}):(?:-|[0-9]{7})'
@@ -89,8 +90,11 @@ def activate(connection, rows, registry, profiles, today):
             scheduled = {entry[0]['id']: _schedule(connection, entry, today) for entry in routes}
             if 'busy' in scheduled.values():
                 break
+            known, missing = source_url_registry.reuse_and_queue(connection,scope,today)
             result = {'scope': scope, 'roots': scheduled,
-                      'status': 'configured_scope' if scheduled else 'official_roots_unqualified'}
+                      'status': 'configured_scope' if scheduled or known else 'official_roots_unqualified',
+                      'known_routes': [{'kind':kind,'url':url} for kind,url,_ in known],
+                      'discovery_pending': missing}
             connection.execute('INSERT INTO public.dentro_iaia_scope_activation VALUES (%s,%s,%s)',
                                (sequence,scope,Jsonb(result)))
             results.append(result)

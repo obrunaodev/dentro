@@ -1,0 +1,123 @@
+"""Retain official route observations and enqueue shared coverage gaps."""
+from psycopg.types.json import Jsonb
+
+from rebuild.blind.handoff_trust import scope_for
+from rebuild.institutions.source import canonical, digest, source_url
+from rebuild.listings.date_range import _bounded_json
+from rebuild.listings.range_store import previous
+
+
+KINDS = ('diario', 'orgao', 'banca')
+
+
+def scopes_for(root, policy):
+    """Expand reviewed geographic and branch bindings into public demand keys."""
+    return sorted({':'.join((location['level'], power, location.get('uf','-'), location.get('city','-')))
+                   for location in policy['scope_bindings'].get(root['scope'], ())
+                   for power in policy['branch_bindings'].get(root['branch'], ())})
+
+
+def _beneficiary_scope(beneficiary):
+    level, power = beneficiary['level'], beneficiary['power']
+    uf, city = beneficiary['jurisdiction_uf'], beneficiary['jurisdiction_city']
+    if (not power or level == 'state' and not uf or level == 'municipal' and not city
+            or level not in ('federal','state','municipal')):
+        return None
+    return ':'.join((level,power,uf or '-',city or '-'))
+
+
+def _record(connection, scopes, kind, key, day, url, evidence):
+    source_url(url)
+    checksum = digest(canonical(evidence))
+    with connection.transaction():
+        connection.execute('SELECT pg_advisory_xact_lock(1313093)')
+        for scope in scopes:
+            connection.execute('''INSERT INTO public.dentro_iaia_official_source_history
+                (scope,kind,route_key,evidence_sha256,observed_on,url,evidence)
+                VALUES (%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING''',
+                (scope,kind,key,checksum,day,url,Jsonb(evidence)))
+            connection.execute('''UPDATE public.dentro_iaia_official_source_discovery SET state='verified'
+                WHERE scope=%s AND kind=%s AND state='pending' ''', (scope,kind))
+
+
+def record_checkpoint(connection, registry, target, run_id, day):
+    """Record a reviewed root only after its exact reader checkpoint verifies it."""
+    root, url, profile = (target[k] for k in ('root','url','profile'))
+    policy = _bounded_json(registry)
+    if (root | {'url':url}) not in policy['roots']:
+        return
+    saved = previous(connection,run_id,root['id'],day)
+    if saved is None:
+        return
+    attempt, expected, checksum, payload = saved
+    if (expected != digest(canonical([root,url,profile,day.isoformat()]))
+            or payload['root'] != root or payload['root_url'] != url
+            or payload['adapter'] != profile['adapter']
+            or payload['state'] not in ('checked','empty')):
+        return
+    if not any(row.get('url') == url and row.get('status') == 200 and row.get('sha256')
+               for row in payload.get('requests',())):
+        return
+    kind = 'diario' if profile['adapter'] in ('dou','dom','mg-jornal') else 'orgao'
+    if kind == 'orgao' and root['kind'] not in ('institution_portal','institution_directory_portal'):
+        return
+    proof = {'checkpoint':checksum, 'run_id':run_id, 'attempt':attempt,
+             'target':{k:target[k] for k in ('root','url','profile')}}
+    _record(connection,scopes_for(root,policy),kind,root['id'],day,url,proof)
+
+
+def record_event(connection, registry, root, day, handoff_policy, delivery, artifact_id):
+    """Record event routes only from the exact signed opening resolver."""
+    scopes = scopes_for(root,_bounded_json(registry))
+    for outcome in delivery.get('attempts',()):
+        if not (outcome['status'] == 'published'
+                or outcome['status'] == 'resolved' and outcome.get('opening_identity')):
+            continue
+        url = outcome['event_url']
+        kind = {'institution':'orgao','organizer':'banca'}.get(scope_for(handoff_policy,url)['kind'])
+        if kind is None:
+            continue
+        contest = outcome['contest_id']
+        row = connection.execute('''SELECT snapshot->'beneficiary' FROM public.dentro_iaia_official_act_snapshot
+            WHERE contest_id=%s ORDER BY revision DESC LIMIT 1''',(contest,)).fetchone()
+        if row is None:
+            continue
+        beneficiary, = row
+        scope = _beneficiary_scope(beneficiary)
+        if scope not in scopes:
+            continue
+        proof = {'artifact_id':artifact_id, 'contest_id':contest, 'opening_url':outcome['opening_url']}
+        _record(connection,[scope],kind,contest+':'+digest(url.encode()),day,url,proof)
+
+
+def record_dossier_event(connection, snapshot, event, generation, attempt, proof_digest):
+    """Register the exact organizer event after its signed dossier proof commits."""
+    scope = _beneficiary_scope(snapshot['beneficiary'])
+    if scope is None:
+        return
+    day, = connection.execute("SELECT (clock_timestamp() AT TIME ZONE 'America/Sao_Paulo')::date").fetchone()
+    contest = snapshot['contest_id']
+    proof = {'contest_id':contest, 'generation':generation, 'attempt':attempt, 'proof_digest':proof_digest}
+    key = contest+':'+digest(canonical([event['organizer'],event['id']]))
+    _record(connection,[scope],'banca',key,day,event['url'],proof)
+
+
+def current(connection, scope):
+    """Return the latest verified observation for each route in the exact scope."""
+    return connection.execute('''SELECT DISTINCT ON (kind,route_key) kind,url,evidence
+        FROM public.dentro_iaia_official_source_history WHERE scope=%s
+        ORDER BY kind,route_key,observed_on DESC,recorded_at DESC,evidence_sha256 DESC''',(scope,)).fetchall()
+
+
+def reuse_and_queue(connection, scope, today):
+    """Return verified routes and coalesce gaps under the same lock used by verification."""
+    with connection.transaction():
+        connection.execute('SELECT pg_advisory_xact_lock(1313093)')
+        known = current(connection,scope)
+        kinds = {kind for kind, _, _ in known}
+        missing = [kind for kind in KINDS if kind not in kinds]
+        for kind in missing:
+            connection.execute('''INSERT INTO public.dentro_iaia_official_source_discovery
+                (scope,kind,requested_on) VALUES (%s,%s,%s) ON CONFLICT (scope,kind) DO NOTHING''',
+                (scope,kind,today))
+    return known, missing

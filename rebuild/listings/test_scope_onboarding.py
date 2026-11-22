@@ -12,6 +12,9 @@ from rebuild.accounts.scope_demand import demands
 from rebuild.listings import daily
 from rebuild.listings.pilot_schedule import PROFILES, ROOTS
 from rebuild.listings.scope_onboarding import activate, resolve
+from rebuild.institutions.source import canonical, digest
+from rebuild.listings.range_store import commit
+from rebuild.listings.source_url_registry import current, record_checkpoint, record_dossier_event
 
 
 class ScopePlanTests(unittest.TestCase):
@@ -39,6 +42,51 @@ class ScopePlanTests(unittest.TestCase):
 
 @unittest.skipUnless(os.getenv('DENTRO_TEST_SCOPE_DSN'), 'Fresh isolated iaia database required')
 class ScopeActivationTests(unittest.TestCase):
+    def test_added_city_reuses_verified_publisher_and_queues_other_routes(self):
+        scope = 'municipal:executive:31:3106200'
+        other = 'municipal:executive:31:3118601'
+        entry, = [entry for entry in resolve(scope, ROOTS, PROFILES) if entry[2]['adapter']=='dom']
+        root,url,profile = entry
+        target = dict(root=root,url=url,profile=profile)
+        today = date(2026,11,20)
+        with psycopg.connect(os.environ['DENTRO_TEST_SCOPE_DSN'], autocommit=True) as connection:
+            for configured, _, _ in resolve(scope, ROOTS, PROFILES):
+                self.addCleanup(self._cleanup, configured['id'], [dict(scope=scope),dict(scope=other)])
+            for index in range(2):
+                day = today + timedelta(days=index)
+                run = digest(canonical(['registry fixture',day.isoformat()]))
+                payload = dict(root=root,root_url=url,adapter='dom',state='checked',
+                               requests=[dict(url=url,status=200,sha256='a'*64)])
+                commit(connection,run,root['id'],day,1,
+                       digest(canonical([*entry,day.isoformat()])),payload)
+                record_checkpoint(connection,ROOTS,target,run,day)
+                record_checkpoint(connection,ROOTS,target,run,day)
+            self.assertEqual([(kind, route) for kind,route,_ in current(connection,scope)], [('diario',url)])
+            self.assertEqual(connection.execute('''SELECT count(*) FROM dentro_iaia_official_source_history
+                WHERE scope=%s AND kind='diario' ''',(scope,)).fetchone(), (2,))
+            rows = [dict(sequence=1,scope=scope),dict(sequence=2,scope=other)]
+            observed = activate(connection,rows,ROOTS,PROFILES,today)
+            self.assertEqual(observed[0]['known_routes'],[dict(kind='diario',url=url)])
+            self.assertEqual(observed[0]['discovery_pending'],['orgao','banca'])
+            self.assertEqual(observed[1]['discovery_pending'],['diario','orgao','banca'])
+            self.assertEqual(activate(connection,rows,ROOTS,PROFILES,today),[])
+            self.assertEqual(connection.execute('SELECT count(*) FROM dentro_iaia_official_source_discovery'
+                ' WHERE scope=ANY(%s)',([scope,other],)).fetchone(),(5,))
+            snapshot = {'contest_id':str(uuid4()), 'beneficiary':{'level':'municipal','power':'executive',
+                        'jurisdiction_uf':'31','jurisdiction_city':'3106200'}}
+            event = {'organizer':'fixture','id':'8','url':'https://example.org/concursos/8'}
+            record_dossier_event(connection,snapshot,event,1,1,'b'*64)
+            self.assertEqual(connection.execute('''SELECT state FROM dentro_iaia_official_source_discovery
+                WHERE scope=%s AND kind='banca' ''',(scope,)).fetchone(), ('verified',))
+            self.assertEqual({kind for kind,_,_ in current(connection,scope)},{'diario','banca'})
+            replacement = event | {'url':'https://example.org/novo-evento/8'}
+            record_dossier_event(connection,snapshot,replacement,2,1,'c'*64)
+            self.assertEqual([url for kind,url,_ in current(connection,scope) if kind=='banca'],
+                             [replacement['url']])
+            self.assertEqual(connection.execute('''SELECT count(*) FROM dentro_iaia_official_source_history
+                WHERE scope=%s AND kind='banca' ''',(scope,)).fetchone(), (2,))
+            self.assertEqual(current(connection,other),[])
+
     def test_shared_initial_archive_finishes_before_incremental_check(self):
         root_id = 'scope-fixture-' + uuid4().hex
         registry = {'scope_bindings': {'sample': [{'level': 'state', 'uf': '31'}]},
@@ -86,6 +134,9 @@ class ScopeActivationTests(unittest.TestCase):
     def _cleanup(self, root_id, rows):
         with psycopg.connect(os.environ['DENTRO_TEST_SCOPE_DSN'], autocommit=True) as connection:
             with connection.transaction():
+                for table in ('official_source_history','official_source_discovery'):
+                    connection.execute(f'DELETE FROM dentro_iaia_{table} WHERE scope=ANY(%s)',
+                                       ([item['scope'] for item in rows],))
                 connection.execute('DELETE FROM dentro_iaia_scope_activation WHERE scope=ANY(%s)',
                                    ([item['scope'] for item in rows],))
                 for table in ('source_recheck_observation', 'source_recheck_schedule'):

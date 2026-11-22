@@ -101,6 +101,10 @@ def _acquire_handoffs(connection, root, profile, window, work, receipt, notice_p
                     raise ValueError('Notice artifact lies outside the acquisition directory')
                 delivery = deliver_handoff(connection, artifact, notice_policy)
                 notice_event_recheck.register(connection, root['id'], artifact, delivery)
+                from rebuild.listings.pilot_schedule import ROOTS
+                from rebuild.listings.source_url_registry import record_event
+
+                record_event(connection, ROOTS, root, window[1], notice_policy, delivery, handoff['artifact_dir'])
                 receipt['notice_delivery'] = delivery
             except (KeyError, OSError, ValueError) as error:
                 receipt['notice_delivery'] = {'status': 'blocked', 'reason': str(error)[:240]}
@@ -148,6 +152,10 @@ def _range_dispatch(connection, job, work, observer, tls_issuers, notice_policy=
         return 'pending', receipt, _retry_in(1)
     if result['retries_pending']:
         return 'pending', dict(receipt, phase='retry'), _retry_in(60)
+    from rebuild.listings.pilot_schedule import ROOTS
+    from rebuild.listings.source_url_registry import record_checkpoint
+
+    record_checkpoint(connection, ROOTS, job.target, result['run_id'], window[1])
     if profile.get('gazette_root'):
         from rebuild.listings import authority_rechecks, pilot_schedule
 
