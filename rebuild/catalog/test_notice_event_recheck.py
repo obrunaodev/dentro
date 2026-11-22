@@ -28,7 +28,8 @@ class EventRecheckTests(TestCase):
 
     def test_rechecks_event_without_new_diario_and_replays(self):
         opening_url, notice_url = ROOT+'opening.pdf', ROOT+'notice.pdf'
-        opening_pdf = b'%PDF-1.4 original\n%%EOF'
+        # Database tests share a schema. A unique original keeps this fixture's parent unambiguous.
+        opening_pdf = b'%PDF-1.4 ' + uuid4().hex.encode() + b'\n%%EOF'
         self.source.update(url=opening_url, document_digest=digest(opening_pdf))
         first = publish_act(self.connection, self.opening)
         work = Path(self.enterContext(TemporaryDirectory()))
@@ -58,6 +59,7 @@ class EventRecheckTests(TestCase):
         args = (work, POLICY)
         outcome = advance(self.connection, 'official-test-root', (date(2026,11,18),)*2, *args, fetcher=fetch)
         self.assertIn('attempts', outcome, outcome)
+        self.assertIn('notices', outcome['attempts'][0], outcome)
         self.assertEqual(outcome['attempts'][0]['notices'][0]['status'], 'queued')
         self.assertNotIn(NOTICE['url'], requested)
         self.assertIsNone(advance(self.connection, 'official-test-root', (date(2026,11,18),)*2,

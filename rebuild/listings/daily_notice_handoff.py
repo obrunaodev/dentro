@@ -16,7 +16,7 @@ from rebuild.listings.range_http import issuer_contexts
 
 VERSION = 1
 NOTICE_VERSION = 3
-DIRECTORY_VERSION = 2
+DIRECTORY_VERSION = 3
 BUDGET_SECONDS = 45
 
 
@@ -110,7 +110,7 @@ def advance(work, receipt, policy, *, fetcher=None):
     return _acquire(work, 'notice-handoffs', identity, acquisition)
 
 
-def advance_federal_directories(work, receipt, configuration, window, *, fetcher=None):
+def advance_federal_directories(work, receipt, configuration, window, *, fetcher=None, connection=None):
     """Acquire evidence independently from reviewed Federal institution roots."""
     window = tuple(stamp.isoformat() for stamp in window)
     identity = {**_identity(work, receipt, configuration), 'version': DIRECTORY_VERSION,
@@ -120,7 +120,17 @@ def advance_federal_directories(work, receipt, configuration, window, *, fetcher
         _verify_federal_export(work / receipt['checkpoint_file'], receipt, window)
         return run_directories(configuration, staged, window, fetcher=fetcher, seconds=BUDGET_SECONDS)
 
-    return _acquire(work, 'institution-handoffs', identity, acquisition)
+    result = _acquire(work, 'institution-handoffs', identity, acquisition)
+    if connection is None:
+        return result
+    from rebuild.catalog.daily_notice_delivery import deliver_handoff
+
+    # Re-enter signed intake on replay so a crash after acquisition cannot strand a notice.
+    artifact = (work / result['artifact_dir']).resolve()
+    if not artifact.is_relative_to((work / 'institution-handoffs').resolve()):
+        raise ValueError('Federal directory handoff lies outside its evidence directory')
+    delivery = deliver_handoff(connection, artifact, configuration['policy'], fetcher=fetcher)
+    return {**result, 'signed_delivery': delivery}
 
 
 def _verify_federal_export(checkpoint, receipt, window):

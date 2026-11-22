@@ -14,6 +14,19 @@ import time
 import re
 
 
+def _seed(root, policy, boundary, deadline):
+    url = root['url']
+    for attempt in range(2):
+        try:
+            receipt = boundary(url, [url], deadline, max_bytes=DEFAULT_LIMITS['response_bytes'])
+        except TimeoutError:
+            if attempt or deadline - time.monotonic() < 1:
+                raise
+        else:
+            _accepted_receipt(receipt, url, DEFAULT_LIMITS['response_bytes'], policy)
+            return receipt
+
+
 def validate_configuration(configuration):
     """Require reviewed, scope-bound directory roots with traceable provenance."""
     if not isinstance(configuration, dict) or set(configuration) != {'policy', 'roots'}:
@@ -56,9 +69,7 @@ def run_directories(configuration, output, window, *, fetcher=None, seconds=None
             gaps.append({'url': root['url'], 'kind': 'bounded', 'reason': 'Shared directory deadline exhausted'})
             continue
         try:
-            receipt = boundary(root['url'], [root['url']], limit,
-                               max_bytes=DEFAULT_LIMITS['response_bytes'])
-            _accepted_receipt(receipt, root['url'], DEFAULT_LIMITS['response_bytes'], policy)
+            receipt = _seed(root, policy, boundary, limit)
         except (OSError, ValueError) as error:
             gaps.append({'url': root['url'], 'reason': str(error), 'kind': 'blocked'})
             continue

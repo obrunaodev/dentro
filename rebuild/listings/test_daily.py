@@ -492,6 +492,7 @@ class DailyTests(unittest.TestCase):
         self.assertEqual((result['schedule_key'], result['state']), (key, 'complete'))
         acquisition = result['result']['institution_acquisition']
         self.assertEqual(acquisition['additional_candidates'], 0)
+        self.assertEqual(acquisition['signed_delivery'], {'referrals': 0, 'attempts': [], 'unprocessed': 0})
         self.assertEqual(acquisition['run_id'], result['result']['run_id'])
         self.assertEqual(requests, [directory_root])
         self.assertEqual(self.connection.execute('''SELECT result->'institution_acquisition'

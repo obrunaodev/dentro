@@ -51,7 +51,8 @@ def deliver_handoff(connection, handoff, policy, *, fetcher=None, expected=None)
             pdf = _opening_pdf(ref, policy, fetcher, deadline)
             parent = verify_handoff_links(connection, (handoff/'blobs').resolve(), policy, ref, pdf, candidates)
             signed = parent.get('opening_identity') and parent['status'] == 'resolved'
-            if expected is not None and (not signed or parent['contest_id'] != expected[0]):
+            if expected is not None and parent['status'] == 'resolved' and (
+                    not signed or parent['contest_id'] != expected[0]):
                 parent = {'status': 'held', 'reason': 'verified_event_opening_changed'}
             elif signed and parent.get('verified_notice_links'):
                 parent = publish_reviewed_notices(connection, parent, url, digest(pdf))

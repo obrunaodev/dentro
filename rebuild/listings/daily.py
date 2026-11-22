@@ -119,7 +119,7 @@ def _acquire_handoffs(connection, root, profile, window, work, receipt, notice_p
     if (federal_directories is not None and profile['adapter'] == 'dou'
             and root['id'] == 'federal-publication-discovery'):
         try:
-            handoff = federal_directories(work, receipt, window=window)
+            handoff = federal_directories(work, receipt, window=window, connection=connection)
         except (KeyError, OSError, ValueError) as error:
             handoff = {'status': 'blocked', 'reason': str(error)[:240]}
         # Directory fanout is separate evidence and cannot certify the DOU observation.

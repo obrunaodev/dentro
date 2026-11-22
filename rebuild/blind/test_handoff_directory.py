@@ -41,6 +41,28 @@ def graph_run(pages, policy=POLICY):
 
 
 class DirectoryTests(unittest.TestCase):
+    def test_seed_timeout_retries_the_same_official_root(self):
+        config = {'policy': POLICY, 'roots': [{
+            'url': ROOT, 'lane': 'federal', 'provenance_url': ROOT,
+            'provenance_sha256': '0' * 64, 'reason': 'Reviewed institution directory',
+        }]}
+        calls = []
+
+        def boundary(url, allowed, deadline, *, max_bytes):
+            calls.append((url, allowed, deadline))
+            if len(calls) == 1:
+                raise TimeoutError('Temporary directory timeout')
+            return receipt(url, '<p>Official directory</p>')
+
+        with tempfile.TemporaryDirectory() as scratch:
+            output = Path(scratch) / 'audit'
+            result = run_directories(config, output, WINDOW, fetcher=boundary)
+            gaps = json.loads((output / 'handoff.json').read_bytes())['input_gaps']
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(calls[0], calls[1])
+        self.assertEqual(result['reports'], 1)
+        self.assertEqual(gaps, [])
+
     def test_directory_deadline_is_shared_across_reviewed_roots(self):
         config = {'policy': POLICY, 'roots': [
             {'url': root, 'lane': 'federal', 'provenance_url': ROOT, 'provenance_sha256': '0' * 64,
