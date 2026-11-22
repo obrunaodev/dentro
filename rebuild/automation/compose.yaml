@@ -93,6 +93,16 @@ services:
     volumes: ["${DENTRO_RELEASE_ROOT:?set the clean release checkout}:/opt/dentro:ro"]
     secrets: [database_password, transfer_token]
     networks: [iaia_database, catalog_transfer]
+  source-scope-discovery:
+    <<: *worker
+    profiles: [scope-onboarding]
+    command: [rebuild.listings.source_discovery_worker, --work, /evidence, --interval, "60"]
+    environment: *iaia-env
+    volumes:
+      - ${DENTRO_RELEASE_ROOT:?set the clean release checkout}:/opt/dentro:ro
+      - ${DENTRO_RECHECK_EVIDENCE:?set the dedicated evidence directory}:/evidence
+    secrets: [database_password]
+    networks: [iaia_database, source_egress]
 
 secrets:
   database_password:

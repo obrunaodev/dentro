@@ -1,0 +1,61 @@
+"""Verify evidence-backed shared publisher enrollment and replay in PostgreSQL."""
+from datetime import date
+import json
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest import TestCase, skipUnless
+
+import psycopg
+
+from rebuild.institutions.source import digest
+from rebuild.listings.range_http import Response
+from rebuild.listings.source_discovery_worker import run_one
+from rebuild.listings.source_url_registry import _record, current, reuse_and_queue
+
+
+@skipUnless(os.getenv('DENTRO_TEST_DISCOVERY_DSN'), 'Isolated migrated database required')
+class SourceDiscoveryTests(TestCase):
+    def test_verified_shared_publisher_replay_and_ambiguous_link(self):
+        scopes = ['municipal:executive:31:3106200','municipal:legislative:31:3106200']
+        root, publisher = 'https://camara.example.gov.br/', 'https://diario.example.gov.br/'
+        html = ('<h1>Câmara Exemplo</h1><a href="'+publisher+'">Diário Oficial</a>').encode()
+        rule = {'url':root, 'scopes':scopes, 'organization_scopes':scopes[1:],
+                'authority_marker':'Câmara Exemplo','publisher_caption':'Diário Oficial'}
+        with (TemporaryDirectory() as temporary,
+              psycopg.connect(os.environ['DENTRO_TEST_DISCOVERY_DSN'],autocommit=True) as connection,
+              connection.transaction(force_rollback=True)):
+            work = Path(temporary)
+            registry = work/'diretorios.json'
+            registry.write_text(json.dumps({'version':1,'roots':[rule]}))
+            pages = {root: html,publisher:'<h1>Diário Oficial</h1>'.encode()}
+            calls = []
+
+            def fetch(url, deadline):
+                calls.append(url)
+                return Response(url,pages[url],200,{'content-type':'text/html'})
+
+            for scope in scopes:
+                reuse_and_queue(connection,scope,date(2026,11,22))
+            self.assertEqual(run_one(connection,work,registry=registry,fetcher=fetch)['routes'],2)
+            self.assertEqual(calls,[root,publisher])
+            self.assertTrue((work/'source-discovery-bodies'/digest(html)).is_file())
+            for scope in scopes:
+                self.assertIn(('diario',publisher),[(kind,url) for kind,url,_ in current(connection,scope)])
+            connection.execute('UPDATE dentro_iaia_source_discovery_attempt SET next_attempt=clock_timestamp()')
+            run_one(connection,work,registry=registry,fetcher=fetch)
+            self.assertEqual(connection.execute('SELECT count(*) FROM dentro_iaia_official_publisher'
+                ' WHERE url=%s',(publisher,)).fetchone(),(1,))
+            self.assertEqual(connection.execute('SELECT count(*) FROM dentro_iaia_official_source_history'
+                ' WHERE url=%s',(publisher,)).fetchone(),(2,))
+            _record(connection,scopes,'diario','another-official-citation',
+                    date(2026,11,22),publisher,{'independent_fixture_citation':True})
+            for scope in scopes:
+                self.assertEqual(sum((kind,url)==('diario',publisher)
+                                     for kind,url,_ in current(connection,scope)),1)
+            pages[root] += b'<a href="https://other.example.gov.br/">Diario Oficial</a>'
+            calls.clear()
+            connection.execute('UPDATE dentro_iaia_source_discovery_attempt SET next_attempt=clock_timestamp()')
+            result = run_one(connection,work,registry=registry,fetcher=fetch)
+            self.assertIn('publisher_link_missing_or_ambiguous',result['issues'])
+            self.assertEqual(calls,[root])

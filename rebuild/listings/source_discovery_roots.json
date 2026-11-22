@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "roots": [
+    {
+      "url": "https://www.saopaulo.sp.leg.br/documentacao/produtos-e-servicos/links-de-interesse/",
+      "scopes": ["municipal:executive:35:3550308", "municipal:legislative:35:3550308"],
+      "authority_marker": "Câmara Municipal de São Paulo",
+      "organization_scopes": ["municipal:legislative:35:3550308"],
+      "publisher_caption": "Diário Oficial Cidade de São Paulo"
+    },
+    {
+      "url": "https://www.df.gov.br/",
+      "scopes": ["state:executive:53:-"],
+      "authority_marker": "Governo do Distrito Federal",
+      "organization_scopes": ["state:executive:53:-"]
+    },
+    {
+      "url": "https://www.economia.df.gov.br/diario-oficial-e-legislacao",
+      "scopes": ["state:executive:53:-"],
+      "authority_marker": "Pesquisa e Acesso à Legislação e ao DODF",
+      "organization_scopes": [],
+      "publisher_caption": "Diário Oficial"
+    }
+  ]
+}

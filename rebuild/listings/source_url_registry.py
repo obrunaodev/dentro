@@ -31,6 +31,9 @@ def _record(connection, scopes, kind, key, day, url, evidence):
     checksum = digest(canonical(evidence))
     with connection.transaction():
         connection.execute('SELECT pg_advisory_xact_lock(1313093)')
+        if kind == 'diario' and scopes:
+            connection.execute('INSERT INTO public.dentro_iaia_official_publisher (url) VALUES (%s)'
+                               ' ON CONFLICT DO NOTHING',(url,))
         for scope in scopes:
             connection.execute('''INSERT INTO public.dentro_iaia_official_source_history
                 (scope,kind,route_key,evidence_sha256,observed_on,url,evidence)
@@ -104,9 +107,12 @@ def record_dossier_event(connection, snapshot, event, generation, attempt, proof
 
 def current(connection, scope):
     """Return the latest verified observation for each route in the exact scope."""
-    return connection.execute('''SELECT DISTINCT ON (kind,route_key) kind,url,evidence
+    return connection.execute('''WITH latest AS (
+        SELECT DISTINCT ON (kind,route_key) kind,url,evidence,observed_on,recorded_at,evidence_sha256
         FROM public.dentro_iaia_official_source_history WHERE scope=%s
-        ORDER BY kind,route_key,observed_on DESC,recorded_at DESC,evidence_sha256 DESC''',(scope,)).fetchall()
+        ORDER BY kind,route_key,observed_on DESC,recorded_at DESC,evidence_sha256 DESC
+    ) SELECT DISTINCT ON (kind,url) kind,url,evidence FROM latest
+      ORDER BY kind,url,observed_on DESC,recorded_at DESC,evidence_sha256 DESC''',(scope,)).fetchall()
 
 
 def reuse_and_queue(connection, scope, today):
