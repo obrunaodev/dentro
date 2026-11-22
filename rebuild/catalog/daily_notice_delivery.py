@@ -1,0 +1,57 @@
+"""Replay settled official handoffs into the signed notice outbox."""
+
+import json
+from time import monotonic
+
+from rebuild.blind.handoff import _validated_size
+from rebuild.blind.handoff_transport import scoped_fetcher
+from rebuild.blind.handoff_trust import edge_allowed
+from rebuild.evidence.spool import MAX_REVIEWED_PDF_BYTES
+from rebuild.institutions.source import digest
+from .notice_delivery import publish_reviewed_notices
+from .notice_handoff_links import _read_artifact, verify_handoff_links
+
+
+def _opening_pdf(ref, policy, fetcher, deadline):
+    url = ref['url']
+    edge_allowed(policy, ref['listing_url'], url)
+    receipt = fetcher(url, [url], deadline, max_bytes=MAX_REVIEWED_PDF_BYTES,
+                      stream_pdf=True, redirects='direct')
+    spool = receipt.get('pdf_spool')
+    try:
+        _validated_size(receipt, url, MAX_REVIEWED_PDF_BYTES, policy, stream_pdf=True, redirects='direct')
+        if receipt['content_type'] != 'application/pdf':
+            raise ValueError('Exact opening PDF required')
+        raw = b''.join(spool.chunks(deadline)) if spool else receipt['raw']
+        if not raw.startswith(b'%PDF-') or b'%%EOF' not in raw[-1024:]:
+            raise ValueError('Complete opening PDF required')
+        return raw
+    finally:
+        if spool:
+            spool.close()
+
+
+def deliver_handoff(connection, handoff, policy, *, fetcher=None):
+    """Verify bounded event referrals and publish only to existing signed openings."""
+    report = json.loads(_read_artifact(handoff/'handoff.json', 8 * 1024 * 1024))
+    candidates = [json.loads(line) for line in _read_artifact(
+        handoff/'candidates.jsonl', 8 * 1024 * 1024).splitlines() if line]
+    referrals = {json.dumps(ref, sort_keys=True) for branch in report['reports']
+                 for ref in branch.get('parent_opening_referrals', ())}
+    fetcher = scoped_fetcher(policy) if fetcher is None else fetcher
+    deadline = monotonic() + 30
+    results = []
+    for item in sorted(referrals)[:8]:
+        ref = json.loads(item)
+        if monotonic() >= deadline:
+            break
+        url = ref['url']
+        try:
+            pdf = _opening_pdf(ref, policy, fetcher, deadline)
+            parent = verify_handoff_links(connection, (handoff/'blobs').resolve(), policy, ref, pdf, candidates)
+            if parent.get('opening_identity') and parent.get('verified_notice_links'):
+                parent = publish_reviewed_notices(connection, parent, url, digest(pdf))
+            results.append({'opening_url': url, **parent})
+        except (OSError, ValueError) as error:
+            results.append({'opening_url': url, 'status': 'held', 'reason': str(error)[:240]})
+    return {'referrals': len(referrals), 'attempts': results, 'unprocessed': len(referrals)-len(results)}

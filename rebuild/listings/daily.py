@@ -81,7 +81,7 @@ def _mg_edition_dispatch(connection, job, root, window, work, observation, tls_i
     return 'incomplete', receipt, None
 
 
-def _acquire_handoffs(root, profile, window, work, receipt, notice_policy, federal_directories):
+def _acquire_handoffs(connection, root, profile, window, work, receipt, notice_policy, federal_directories):
     from rebuild.listings import daily_notice_handoff
 
     if notice_policy is not None and profile['adapter'] == 'mg-jornal':
@@ -90,7 +90,20 @@ def _acquire_handoffs(root, profile, window, work, receipt, notice_policy, feder
         except (KeyError, OSError, ValueError) as error:
             handoff = {'status': 'blocked', 'reason': str(error)[:240]}
         receipt['notice_acquisition'] = handoff
-        return handoff['status'] not in ('complete_supported_graph', 'no_scoped_notice')
+        if handoff['status'] not in ('blocked', 'no_scoped_notice') and handoff.get('artifact_dir'):
+            from rebuild.catalog.daily_notice_delivery import deliver_handoff
+
+            try:
+                artifact = (work / handoff['artifact_dir']).resolve()
+                if not artifact.is_relative_to((work / 'notice-handoffs').resolve()):
+                    raise ValueError('Notice artifact lies outside the acquisition directory')
+                receipt['notice_delivery'] = deliver_handoff(connection, artifact, notice_policy)
+            except (KeyError, OSError, ValueError) as error:
+                receipt['notice_delivery'] = {'status': 'blocked', 'reason': str(error)[:240]}
+        delivery = receipt.get('notice_delivery', {})
+        return (handoff['status'] not in ('complete_supported_graph', 'no_scoped_notice')
+                or delivery.get('status') == 'blocked' or delivery.get('unprocessed', 0) > 0
+                or any(a['status'] == 'held' for a in delivery.get('attempts', ())))
     if (federal_directories is not None and profile['adapter'] == 'dou'
             and root['id'] == 'federal-publication-discovery'):
         try:
@@ -157,7 +170,8 @@ def _range_dispatch(connection, job, work, observer, tls_issuers, notice_policy=
             receipt['mg_member_routes'] = scheduled_mg_routes(connection, job.day, work)
         if related['state'] != 'complete':
             return 'incomplete', receipt, None
-    acquisition_incomplete = _acquire_handoffs(root, profile, window, work, receipt, notice_policy, federal_directories)
+    acquisition_incomplete = _acquire_handoffs(connection, root, profile, window, work, receipt,
+                                               notice_policy, federal_directories)
     incomplete = states.get('partial') or states.get('blocked') or acquisition_incomplete
     return ('incomplete' if incomplete else 'complete'), receipt, None
 

@@ -52,10 +52,21 @@ def _lock_batch(connection, opening, contest, links):
     _lock(connection, contest)
 
 
-def _send_links(connection, opening, contest, links):
+def _send_links(connection, opening, contest, links, *, existing=()):
+    posted = {(act['source']['url'], act['published_on']): act
+              for act in existing}
     outcomes = []
     for link in sorted(links, key=lambda row: (row['published_on'], row['source_url'])):
-        outcomes.append(_send(connection, _notice(opening, link), contest))
+        key = link['source_url'], link['published_on']
+        act = _notice(opening, link)
+        if key in posted:
+            if posted[key]['source']['document_digest'] != link['sha256']:
+                raise _Held('notice_source_changed')
+            if posted[key]['identity'] != act['identity']:
+                outcomes.append({'status':'already_present', 'contest_id':contest, 'source_url':key[0]})
+                continue
+        outcomes.append(_send(connection, act, contest))
+        posted[key] = act
     return outcomes
 
 
@@ -126,7 +137,7 @@ def _publish_current(connection, binding, source, dry_run):
             raise _Held('current_opening_changed')
         if (opening['source']['url'], opening['source']['document_digest']) != source:
             raise _Held('current_opening_source_changed')
-        notices = _send_links(connection, opening, contest, links)
+        notices = _send_links(connection, opening, contest, links, existing=head['acts'])
         return _result({'status':'published','contest_id':contest,'notices':notices}, dry_run)
 
 

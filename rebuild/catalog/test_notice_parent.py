@@ -1,5 +1,6 @@
 """Check bounded opening resolution against the real catalog and PostgreSQL fixtures."""
 
+import json
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -9,6 +10,7 @@ from uuid import uuid4
 import psycopg
 
 from rebuild.catalog.act_delivery import publish_act
+from rebuild.catalog.daily_notice_delivery import deliver_handoff
 from rebuild.catalog.notice_delivery import publish_reviewed_notices
 from rebuild.catalog.notice_handoff_links import verify_handoff_links
 from rebuild.catalog.notice_parent import resolve_reviewed_parent
@@ -71,7 +73,9 @@ class NoticeParentTests(unittest.TestCase):
         self.opening['identity']['identifier'] = '7/2026'
         self.source['document_digest'] = digest(opening_pdf)
         publish_act(self.connection, self.opening)
-        directory = Path(self.enterContext(TemporaryDirectory()))
+        handoff = Path(self.enterContext(TemporaryDirectory()))
+        directory = handoff / 'blobs'
+        directory.mkdir()
         listing = 'https://example.gov.br/event'
         notice = 'https://example.gov.br/progress.pdf'
         policy = {'version':1, 'scopes':[{'id':'authority','url':'https://example.gov.br/','kind':'institution'}],
@@ -94,3 +98,22 @@ class NoticeParentTests(unittest.TestCase):
         invalid = candidate | {'publication_date':'2026-07-03'}
         self.assertEqual(verify_handoff_links(self.connection,directory,policy,proof,opening_pdf,[invalid])[
             'verified_notice_links'], [])
+        (handoff / 'handoff.json').write_text(json.dumps({'reports':[{'parent_opening_referrals':[proof]}]}))
+        (handoff / 'candidates.jsonl').write_text(json.dumps(candidate))
+
+        def fetch(url, allowed, _deadline, **options):
+            self.assertEqual((url, allowed), (self.source['url'], [self.source['url']]))
+            self.assertEqual(options['redirects'], 'direct')
+            return {'requested_url':url, 'url':url, 'hops':[{'url':url,'status':200}],
+                    'raw':opening_pdf, 'sha256':digest(opening_pdf), 'content_type':'application/pdf'}
+
+        result = deliver_handoff(self.connection, handoff, policy, fetcher=fetch)
+        self.assertEqual(result['attempts'][0]['notices'][0]['status'], 'queued')
+        repeated = deliver_handoff(self.connection, handoff, policy, fetcher=fetch)
+        self.assertEqual(repeated['attempts'][0]['notices'][0]['status'], 'replayed')
+        current = repeated['attempts'][0]
+        renamed = {**current, 'status':'resolved', 'opening_identity':self.opening['identity'],
+                   'verified_notice_links':[{'source_url':notice, 'published_on':'2026-07-02',
+                                             'sha256':digest(body), 'title':'Renamed listing caption'}]}
+        output = publish_reviewed_notices(self.connection, renamed, self.source['url'], digest(opening_pdf))
+        self.assertEqual(output['notices'][0]['status'], 'already_present')
