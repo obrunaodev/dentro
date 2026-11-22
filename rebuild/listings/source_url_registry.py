@@ -61,12 +61,13 @@ def record_checkpoint(connection, registry, target, run_id, day):
     if not any(row.get('url') == url and row.get('status') == 200 and row.get('sha256')
                for row in payload.get('requests',())):
         return
-    kind = 'diario' if profile['adapter'] in ('dou','dom','mg-jornal') else 'orgao'
+    kind = 'diario' if profile['adapter'] in ('dou','dom','mg-jornal','sinj') else 'orgao'
     if kind == 'orgao' and root['kind'] not in ('institution_portal','institution_directory_portal'):
         return
     proof = {'checkpoint':checksum, 'run_id':run_id, 'attempt':attempt,
              'target':{k:target[k] for k in ('root','url','profile')}}
     _record(connection,scopes_for(root,policy),kind,root['id'],day,url,proof)
+    return True
 
 
 def record_event(connection, registry, root, day, handoff_policy, delivery, artifact_id):
