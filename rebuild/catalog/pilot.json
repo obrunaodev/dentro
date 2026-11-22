@@ -11,15 +11,15 @@
       "level": "state",
       "powers": ["executive", "legislative", "judiciary", "independent"],
       "label": "Estadual",
-      "description": "Minas Gerais",
-      "territories": [{"uf": "31", "cities": []}]
+      "description": "Minas Gerais e Distrito Federal",
+      "territories": [{"uf": "31", "cities": []}, {"uf": "53", "cities": []}]
     },
     {
       "level": "municipal",
       "powers": ["executive", "legislative"],
       "label": "Municipal",
-      "description": "Belo Horizonte",
-      "territories": [{"uf": "31", "cities": ["3106200"]}]
+      "description": "Belo Horizonte e São Paulo",
+      "territories": [{"uf": "31", "cities": ["3106200"]}, {"uf": "35", "cities": ["3550308"]}]
     }
   ],
   "career": {"id": "ti", "label": "Área", "description": "Tecnologia da informação"}
