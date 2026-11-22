@@ -56,15 +56,30 @@ def capture_choice_annex(day, edition, numbers, heading, regions, *, deadline, f
     return receipts, choice_units(pages, regions)
 
 
-def exact_agency_cities(issuer, units, geography):
-    """Resolve agency labels that exactly identify a single IBGE municipality."""
+def _agency_key(name):
+    return re.sub(r'\s*[-–—]\s*', ' ', normalized(name)).strip()
+
+
+def exact_agency_cities(issuer, units, geography, *, directory=()):
+    """Resolve APS labels using reviewed (region, agency, city, UF) directory rows."""
     places = {}
+    municipalities = {}
     for _, city, uf in geography:
         places.setdefault(normalized(city), set()).add((city, uf))
+        municipalities.setdefault((normalized(city), normalized(uf)), set()).add((city, uf))
+    agencies = {}
+    for region, agency, city, uf in directory:
+        key = _agency_key(agency)
+        found = municipalities.get((normalized(city), normalized(uf)), ())
+        hits = agencies.setdefault(key, {}).setdefault(normalized(region), set())
+        # A conflicting or invalid directory row must block the municipality fallback.
+        hits.update(found or (None,))
     result = set()
     for role, specialty, region, agency in units:
-        hits = places.get(normalized(agency), ())
-        if len(hits) == 1:
+        registered = agencies.get(_agency_key(agency))
+        hits = (places.get(normalized(agency), ()) if registered is None
+                else registered.get(normalized(region), ()))
+        if len(hits) == 1 and None not in hits:
             city, uf = next(iter(hits))
             result.add((issuer, role, specialty, region, city, uf))
     return sorted(result)

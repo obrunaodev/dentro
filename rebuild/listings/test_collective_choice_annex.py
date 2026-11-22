@@ -57,3 +57,23 @@ ANALISTA COM FORMAÇÃO EM SERVIÇO SOCIAL
         geography = [('1','Cidade Nova','SC'),('2','Cidade Igual','SC'),('3','Cidade Igual','RS')]
         self.assertEqual(exact_agency_cities('Agência Exemplo',units,geography),
             [('Agência Exemplo','Analista','Fisioterapia','Sul','Cidade Nova','SC')])
+
+    def test_directory_requires_unambiguous_exact_agency_in_printed_region(self):
+        from rebuild.listings.collective_choice_annex import exact_agency_cities
+
+        geography = [('1', 'Cidade Igual', 'SC'), ('2', 'Cidade Igual', 'RS'),
+                     ('3', 'Cidade Nova', 'SC')]
+        directory = [('Sul', 'Cidade Igual – Centro', 'Cidade Igual', 'SC'),
+                     ('Sul', 'Cidade Igual', 'Cidade Igual', 'SC'),
+                     ('Sul', 'Cidade Igual', 'Cidade Igual', 'RS'),
+                     ('Sudeste', 'Cidade Nova', 'Cidade Nova', 'SC'),
+                     ('Sul', 'Cidade Nova', 'Cidade Inexistente', 'SC')]
+        units = [('Analista', 'Fisioterapia', region, agency) for region, agency in [
+            ('Sul', 'Cidade Igual-Centro'), ('Norte', 'Cidade Igual-Centro'),
+            ('Sul', 'Cidade Igual'), ('Sul', 'Cidade Nova'), ('Sul', 'Cidade Igual Norte'),
+            ('Sul', 'A definir')]]
+        units.append(('Analista', 'Serviço Social', 'Sul', 'Cidade Igual - Centro'))
+        self.assertEqual(exact_agency_cities('INSS', units, geography, directory=directory), [
+            ('INSS', 'Analista', 'Fisioterapia', 'Sul', 'Cidade Igual', 'SC'),
+            ('INSS', 'Analista', 'Serviço Social', 'Sul', 'Cidade Igual', 'SC'),
+        ])
