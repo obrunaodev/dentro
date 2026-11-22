@@ -36,3 +36,35 @@ def choice_units(pages, regions):
             elif text.startswith('* considerando'):
                 state = 'outside'
     return sorted(result)
+
+
+def capture_choice_annex(day, edition, numbers, heading, regions, *, deadline, fetcher):
+    """Read an allocation only from consecutive pages fetched directly from the official DOU."""
+    from rebuild.listings.range_dou_pages import MAX_PAGES, capture_page
+
+    if (not 1 <= len(numbers) <= MAX_PAGES or numbers[0] < 1
+            or tuple(numbers) != tuple(range(numbers[0], numbers[0] + len(numbers)))):
+        raise ValueError('Consecutive official allocation pages are required')
+    receipts, pages = [], []
+    for number in numbers:
+        receipt, text = capture_page(day, edition, number, deadline, fetcher)
+        receipts.append(receipt)
+        pages.append(text)
+    expected = normalized(heading)
+    if not expected or sum(normalized(line) == expected for line in pages[0].splitlines()) != 1:
+        raise ValueError('Opening page does not identify the expected allocation notice')
+    return receipts, choice_units(pages, regions)
+
+
+def exact_agency_cities(issuer, units, geography):
+    """Resolve agency labels that exactly identify a single IBGE municipality."""
+    places = {}
+    for _, city, uf in geography:
+        places.setdefault(normalized(city), set()).add((city, uf))
+    result = set()
+    for role, specialty, region, agency in units:
+        hits = places.get(normalized(agency), ())
+        if len(hits) == 1:
+            city, uf = next(iter(hits))
+            result.add((issuer, role, specialty, region, city, uf))
+    return sorted(result)

@@ -29,3 +29,31 @@ ANALISTA COM FORMAÇÃO EM SERVIÇO SOCIAL
             ('analista', 'fisioterapia', 'sudeste i', 'cidade d'),
             ('analista', 'servico social', 'sudeste ii', 'cidade c'),
         ])
+
+    def test_refuses_matching_page_codes_from_an_unofficial_response(self):
+        from datetime import date
+        from time import monotonic
+        from rebuild.institutions.source import digest
+        from rebuild.listings.collective_choice_annex import capture_choice_annex
+
+        def mirrored(url, _allowed, _deadline, **_options):
+            raw = b'%PDF-1.7\n05302026092900114'
+            return {'requested_url':url, 'url':'https://example.org/reproduction.pdf',
+                    'hops':[{'url':url,'status':302}], 'raw':raw,
+                    'content_type':'application/pdf', 'sha256':digest(raw)}
+
+        with self.assertRaisesRegex(ValueError, 'exact direct DOU PDF'):
+            capture_choice_annex(date(2026,9,29),184,[114,115],'Edital nº 12',[],
+                                 deadline=monotonic()+5,fetcher=mirrored)
+        with self.assertRaisesRegex(ValueError, 'Consecutive official'):
+            capture_choice_annex(date(2026,9,29),184,[114,116],'Edital nº 12',[],
+                                 deadline=monotonic()+5,fetcher=mirrored)
+
+    def test_city_lookup_leaves_homonyms_and_agency_aliases_unresolved(self):
+        from rebuild.listings.collective_choice_annex import exact_agency_cities
+
+        units = [('Analista','Fisioterapia','Sul',name)
+                 for name in ('Cidade Nova','Cidade Nova Centro','Cidade Igual')]
+        geography = [('1','Cidade Nova','SC'),('2','Cidade Igual','SC'),('3','Cidade Igual','RS')]
+        self.assertEqual(exact_agency_cities('Agência Exemplo',units,geography),
+            [('Agência Exemplo','Analista','Fisioterapia','Sul','Cidade Nova','SC')])
