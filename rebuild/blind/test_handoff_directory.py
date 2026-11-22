@@ -41,6 +41,36 @@ def graph_run(pages, policy=POLICY):
 
 
 class DirectoryTests(unittest.TestCase):
+    def test_directory_accepts_explicit_latin1_and_rejects_conflicting_meta(self):
+        html = ('<meta charset="iso-8859-1"><h1>Concurso Público Edital Nº 42/2032</h1>'
+                '<p><a href="aviso.pdf">Resultado definitivo</a> Publicação: 10/11/2032</p>')
+        root = {**receipt(ROOT,html.encode('iso-8859-1'),'text/html'),
+                'http_content_type':'text/html; charset=iso-8859-1'}
+        notice = {'url':ROOT,'sha256':root['sha256'],'text':ROOT,'locator':{'source_kind':'institution_directory'}}
+
+        def fetch(url, *_args, **_kwargs):
+            return root if url == ROOT else receipt(url,b'%PDF-1.4\n%%EOF','application/pdf')
+
+        report,_ = discover(notice,POLICY,WINDOW,fetcher=fetch,directory=True)
+        self.assertEqual(report['acquired_documents'],1)
+        root['http_content_type'] = 'text/html; charset=utf-8'
+        report,_ = discover(notice,POLICY,WINDOW,fetcher=fetch,directory=True)
+        self.assertEqual(report['acquired_documents'],0)
+
+    def test_event_root_reads_dated_file_icon_without_borrowing_other_dates(self):
+        pages = {
+            ROOT: ('<h1>Concurso Público Edital Nº 42/2032</h1><table>'
+                   '<tr><td>Resultado definitivo</td><td><a href="aviso.pdf"><img alt="PDF"></a></td>'
+                   '<td>Publicação: 10/11/2032. Validade: 15/12/2032.</td></tr></table>'),
+            ROOT+'aviso.pdf': b'%PDF-1.4\n%%EOF',
+        }
+        report, requested = graph_run(pages)
+        self.assertIn(ROOT+'aviso.pdf',requested)
+        document, = report['documents']
+        self.assertEqual(document['publication_date'],'2032-11-10')
+        self.assertIn('Resultado definitivo',document['listing_origins'][0]['listing_row'])
+        self.assertEqual(document['download_status'],'acquired')
+
     def test_seed_timeout_retries_the_same_official_root(self):
         config = {'policy': POLICY, 'roots': [{
             'url': ROOT, 'lane': 'federal', 'provenance_url': ROOT,

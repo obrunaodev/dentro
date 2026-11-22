@@ -6,6 +6,19 @@ from rebuild.blind.handoff_html import normalized
 NAVIGATION = r'^(?:folder\s+)?(?:concursos?\b|processos? seletivos?\b|trabalhe\b|unidades de ensino\b|departamentos?\b|instituto\b|faculdade\b|escola\b)'
 
 
+def event_heading(parser):
+    """Recognize a verified recruitment page that serves as its own event root."""
+    headings = set()
+    for node in parser.nodes:
+        if node['tag'] not in ('h1','h2','h3'):
+            continue
+        title = normalized(' '.join(node['text']))
+        if (re.search(r'\bconcurso\b',title) and re.search(r'\bedital\s+n[ºo.°]*\s*\d+/20\d\d\b',title)
+                and not re.search(r'\b(?:retificacao|resultado|convocacao|processo seletivo)\b',title)):
+            headings.add(title)
+    return len(headings) == 1
+
+
 def directory_edge(row, task, target, window):
     """Learn event identity only from an institution's own outgoing publication row."""
     if task['event'] or target['kind'] not in ('institution', 'organizer'):

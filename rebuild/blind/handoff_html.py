@@ -6,6 +6,12 @@ import unicodedata
 from urllib.parse import urljoin
 
 
+_PUBLICATION_STAMP = re.compile(
+    r'\b(?:publicacao\s*:\s*|publicad[oa]\s+n[oa]\s+'
+    r'(?:dou|dom|doe|diario oficial)\s+(?:de\s+)?)'
+    r'(\d{2}/\d{2}/\d{4}|\d{4}-\d{2}-\d{2})\b')
+
+
 def normalized(value):
     """Normalize accents and whitespace for source-caption comparisons."""
     if not isinstance(value, str) or len(value) > 100000:
@@ -121,6 +127,10 @@ class ListingHTML(HTMLParser):
         """Yield links with only a unique date in their own row or direct caption."""
         if base_url is not None and not isinstance(base_url, str):
             raise ValueError('Source base URL string required')
+        first_cells = {}
+        for node in self.nodes:
+            if node['tag'] == 'td' and node['parents'] and node['parents'][-1]['tag'] == 'tr':
+                first_cells.setdefault(id(node['parents'][-1]),node)
         for link in self.links:
             caption = ' '.join(' '.join(link['text']).split())
             row = caption
@@ -130,6 +140,11 @@ class ListingHTML(HTMLParser):
                         or parent['tag'] == 'div' and (set(classes) & {'row', 'document', 'item', 'publicacao', 'arquivo'}
                             or any(re.match(r'(?:files?|documents?|publications?)(?:-|$)', name) for name in classes))):
                     row = ' '.join(' '.join(parent['text']).split())
+                    # File-icon links in a table carry their label in the first cell.
+                    if parent['tag'] == 'tr' and not caption:
+                        cell = first_cells.get(id(parent))
+                        if cell and not any(ancestor is cell for ancestor in link['parents']):
+                            caption = ' '.join(' '.join(cell['text']).split())
                     break
             evidence = self._component_evidence(link, base_url)
             if evidence is None:
@@ -142,7 +157,12 @@ class ListingHTML(HTMLParser):
                 stamps, error = set(), 'Publication date unavailable; component supplies only non-publication time'
             else:
                 try:
-                    stamps, error = ({date.fromisoformat(value).isoformat() for value in published} if published else dates(row)), None
+                    explicit = _PUBLICATION_STAMP.findall(normalized(row)) if not published else []
+                    stamps = ({date.fromisoformat(value).isoformat() for value in published}
+                              if published else dates(' '.join(explicit) if explicit else row))
+                    error = None
+                    if explicit:
+                        date_origin = 'row_publication_label'
                 except ValueError:
                     stamps, error = set(), 'Invalid calendar date in attachment row'
             yield {'href': link['attrs']['href'], 'caption': caption, 'row': row[:4000],

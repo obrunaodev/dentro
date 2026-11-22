@@ -257,12 +257,18 @@ def _organizer_card(parser, task, state):
 def _expand_html(receipt, task, state):
     task = {**task, 'url': receipt['url']}
     declared = None
-    if (state.get('durable') and task.get('kind') == 'event' and 'http_content_type' in receipt
-            and scope_for(state['policy'], task['url'])['kind'] == 'organizer'):
+    if ('http_content_type' in receipt and (state.get('directory')
+            or state.get('durable') and task.get('kind') == 'event'
+            and scope_for(state['policy'], task['url'])['kind'] == 'organizer')):
         declared = declared_charset(receipt['http_content_type'])
     parser = _StaticHandoffHTML(receipt['raw'].decode(declared or 'utf-8'))
     if declared is not None:
         verify_meta(parser.nodes, declared)
+    if state.get('directory') and not task['event']:
+        from rebuild.blind.handoff_directory import event_heading
+
+        if event_heading(parser):
+            task = {**task,'event':True,'event_urls':(task['url'],)}
     card = _organizer_card(parser, task, state)
     useful, parents = 0, []
     for row in parser.rows(task['url']):

@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from rebuild.blind.handoff_html import ListingHTML, normalized
+from rebuild.blind.handoff_html import normalized
 from rebuild.blind.handoff_trust import canonical_url
 from rebuild.institutions.source import digest
 from rebuild.listings.range_http import MAX_RESPONSE, MIB, SourceFailure, retain
@@ -101,8 +101,11 @@ def inspect_edition(edition, fetch, store, deadline, decoder):
     return matches, gaps, evidence
 
 
-def _portal_links(raw, parent, window, hosts):
-    reader = ListingHTML(raw.decode('utf-8', errors='replace'))
+def _portal_links(response, window, hosts):
+    from rebuild.listings.range_archive import read_archive_html
+
+    reader = read_archive_html(response)
+    parent = response.url
     for row in reader.rows(parent):
         if not row['caption'] or not PUBLICATION.search(normalized(row['caption'])):
             continue
@@ -134,7 +137,7 @@ def inspect_portal(root, window, fetch):
             response = fetch(url, parent=parent)
             if not response.raw.lstrip().startswith(b'<'):
                 raise SourceFailure('unsupported_portal_representation')
-            for target, evidence in _portal_links(response.raw, response.url, window, fetch.hosts):
+            for target, evidence in _portal_links(response, window, fetch.hosts):
                 if evidence is not None:
                     matches[(target, evidence['date'])] = evidence
                 if depth < 2 and target not in visited and evidence is None and len(queued) < PORTAL_LIMIT:
