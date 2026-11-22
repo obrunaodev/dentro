@@ -85,6 +85,8 @@ def _acquire_handoffs(connection, root, profile, window, work, receipt, notice_p
     from rebuild.listings import daily_notice_handoff
 
     if notice_policy is not None and profile['adapter'] == 'mg-jornal':
+        from rebuild.listings import notice_event_recheck
+
         try:
             handoff = daily_notice_handoff.advance(work, receipt, notice_policy)
         except (KeyError, OSError, ValueError) as error:
@@ -97,13 +99,19 @@ def _acquire_handoffs(connection, root, profile, window, work, receipt, notice_p
                 artifact = (work / handoff['artifact_dir']).resolve()
                 if not artifact.is_relative_to((work / 'notice-handoffs').resolve()):
                     raise ValueError('Notice artifact lies outside the acquisition directory')
-                receipt['notice_delivery'] = deliver_handoff(connection, artifact, notice_policy)
+                delivery = deliver_handoff(connection, artifact, notice_policy)
+                notice_event_recheck.register(connection, root['id'], artifact, delivery)
+                receipt['notice_delivery'] = delivery
             except (KeyError, OSError, ValueError) as error:
                 receipt['notice_delivery'] = {'status': 'blocked', 'reason': str(error)[:240]}
         delivery = receipt.get('notice_delivery', {})
+        followup = notice_event_recheck.advance(connection, root['id'], window, work, notice_policy)
+        if followup is not None:
+            receipt['notice_event_recheck'] = followup
         return (handoff['status'] not in ('complete_supported_graph', 'no_scoped_notice')
                 or delivery.get('status') == 'blocked' or delivery.get('unprocessed', 0) > 0
-                or any(a['status'] == 'held' for a in delivery.get('attempts', ())))
+                or any(a['status'] == 'held' for a in delivery.get('attempts', ()))
+                or followup is not None and not followup['verified'])
     if (federal_directories is not None and profile['adapter'] == 'dou'
             and root['id'] == 'federal-publication-discovery'):
         try:

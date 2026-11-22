@@ -31,13 +31,14 @@ def _opening_pdf(ref, policy, fetcher, deadline):
             spool.close()
 
 
-def deliver_handoff(connection, handoff, policy, *, fetcher=None):
+def deliver_handoff(connection, handoff, policy, *, fetcher=None, expected=None):
     """Verify bounded event referrals and publish only to existing signed openings."""
     report = json.loads(_read_artifact(handoff/'handoff.json', 8 * 1024 * 1024))
     candidates = [json.loads(line) for line in _read_artifact(
         handoff/'candidates.jsonl', 8 * 1024 * 1024).splitlines() if line]
     referrals = {json.dumps(ref, sort_keys=True) for branch in report['reports']
-                 for ref in branch.get('parent_opening_referrals', ())}
+                 for ref in branch.get('parent_opening_referrals', ())
+                 if expected is None or ref['listing_url'] == expected[1]}
     fetcher = scoped_fetcher(policy) if fetcher is None else fetcher
     deadline = monotonic() + 30
     results = []
@@ -49,9 +50,12 @@ def deliver_handoff(connection, handoff, policy, *, fetcher=None):
         try:
             pdf = _opening_pdf(ref, policy, fetcher, deadline)
             parent = verify_handoff_links(connection, (handoff/'blobs').resolve(), policy, ref, pdf, candidates)
-            if parent.get('opening_identity') and parent.get('verified_notice_links'):
+            signed = parent.get('opening_identity') and parent['status'] == 'resolved'
+            if expected is not None and (not signed or parent['contest_id'] != expected[0]):
+                parent = {'status': 'held', 'reason': 'verified_event_opening_changed'}
+            elif signed and parent.get('verified_notice_links'):
                 parent = publish_reviewed_notices(connection, parent, url, digest(pdf))
-            results.append({'opening_url': url, **parent})
+            results.append({'opening_url': url, 'event_url': ref['listing_url'], **parent})
         except (OSError, ValueError) as error:
             results.append({'opening_url': url, 'status': 'held', 'reason': str(error)[:240]})
     return {'referrals': len(referrals), 'attempts': results, 'unprocessed': len(referrals)-len(results)}
