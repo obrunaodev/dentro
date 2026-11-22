@@ -103,6 +103,17 @@ services:
       - ${DENTRO_RECHECK_EVIDENCE:?set the dedicated evidence directory}:/evidence
     secrets: [database_password]
     networks: [iaia_database, source_egress]
+  deepseek-source-scout:
+    <<: *worker
+    profiles: [deepseek-scout]
+    command: [rebuild.listings.deepseek_scout, --key-file, /scout-credentials/api-key, --work, /evidence]
+    environment: *iaia-env
+    volumes:
+      - ${DENTRO_RELEASE_ROOT:?set the clean release checkout}:/opt/dentro:ro
+      - ${DENTRO_DEEPSEEK_CREDENTIAL_DIR:-/nonexistent/dentro-deepseek}:/scout-credentials:ro
+      - ${DENTRO_DEEPSEEK_EVIDENCE:-/nonexistent/dentro-deepseek-evidence}:/evidence
+    secrets: [database_password]
+    networks: [iaia_database, source_egress]
 
 secrets:
   database_password:
