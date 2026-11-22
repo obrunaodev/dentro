@@ -10,7 +10,8 @@
     "sp-clic-executive": {
       "adapter": "portal",
       "protocol": "clic-contest-index",
-      "hosts": ["clic.prefeitura.sp.gov.br"],
+      "hosts": ["clic.prefeitura.sp.gov.br", "documento.vunesp.com.br", "diariooficial.prefeitura.sp.gov.br"],
+      "opening_hosts": ["documento.vunesp.com.br", "diariooficial.prefeitura.sp.gov.br"],
       "index_caption": "Concursos Recentes."
     },
     "federal-central-bank-contests": {
