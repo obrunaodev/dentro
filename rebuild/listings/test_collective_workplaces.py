@@ -183,3 +183,32 @@ Local de exercício: Unidades vinculadas à Superintendência Regional Norte/Cen
         self.assertEqual([r['city'] for r in rows['B1-01-A']], ['3100001'])
         self.assertEqual((rows['B1-01-A'][0]['specialty'],rows['B1-01-A'][0]['region']),
                          ('Serviço Social','norte/centro-oeste'))
+
+    def test_same_region_agency_homonym_stays_held_after_appointment_replay(self):
+        from rebuild.listings.collective_choice_annex import exact_agency_cities
+
+        issuer = 'Instituto Exemplo'
+        opening = 'Anexo I, que contempla o bloco temático 1'
+        annex = f"""(B1-01-A) - {issuer}
+Cargo: Analista
+Especialidade: Serviço Social
+Local de exercício: Unidades vinculadas à Superintendência Regional Nordeste
+"""
+        geography = [('2100001', 'Cidade Igual', 'MA'), ('2500001', 'Cidade Igual', 'PB')]
+        directory = [('Nordeste', 'Cidade Igual', 'Cidade Igual', uf) for uf in ('MA', 'PB')]
+        directory += [('Nordeste', 'Cidade Igual - Unidade Sede', 'Cidade Igual', 'MA')]
+        ambiguous = ('Analista', 'Serviço Social', 'Nordeste', 'Cidade Igual')
+        different_scope = [
+            ('Analista', 'Fisioterapia', 'Nordeste', 'Cidade Igual - Unidade Sede'),
+            ('Analista', 'Serviço Social', 'Sul', 'Cidade Igual - Unidade Sede'),
+        ]
+        units = [ambiguous, ambiguous, *different_scope]
+        choices = exact_agency_cities(issuer, units, geography, directory=directory)
+        self.assertEqual(reconcile_workplaces(opening, {1: annex}, geography,
+                                             regional_choices=choices), ({}, ['B1-01-A'], []))
+        exact = (*ambiguous[:3], 'Cidade Igual - Unidade Sede')
+        choices = exact_agency_cities(issuer, [*units, exact, exact], geography, directory=directory)
+        rows, held, gaps = reconcile_workplaces(opening, {1: annex}, geography, regional_choices=choices)
+        self.assertEqual((held, gaps), (['B1-01-A'], []))
+        self.assertEqual([(r['city'], r['specialty'], r['region']) for r in rows['B1-01-A']],
+                         [('2100001', 'Serviço Social', 'nordeste')])
