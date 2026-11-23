@@ -23,6 +23,19 @@
       ]
     },
     {
+      "id": "agata",
+      "name": "Instituto de Desenvolvimento Social Ágata",
+      "evidence": [
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "PA",
+          "issuer": "Prefeitura de Curionópolis",
+          "contest": "Contrato 20260137, Edital 001/2026",
+          "url": "https://curionopolis.pa.gov.br/informacoes-adicionais-sobre-os-demais-atos-dos-concursos-publicos-e-selecoes-publicas/"
+        }
+      ]
+    },
+    {
       "id": "aguia",
       "name": "Águia Instituto de Desenvolvimento Educacional e Social",
       "documented_contact_domain": "institutoaguia.org.br",
@@ -151,6 +164,19 @@
       ]
     },
     {
+      "id": "consulpam",
+      "name": "Instituto Consulpam",
+      "evidence": [
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "CE",
+          "issuer": "Prefeitura de Catunda",
+          "contest": "Contrato 202406190007/2024",
+          "url": "https://www.catunda.ce.gov.br/transparencia/contratos/7c28448a-c323-45b6-a9c9-21b6297ddf6b/"
+        }
+      ]
+    },
+    {
       "id": "consulplan",
       "name": "Instituto Consulplan",
       "evidence": [
@@ -271,6 +297,19 @@
       ],
       "known_public_route": "https://conhecimento.fgv.br/concursos",
       "route_kind": "public_site"
+    },
+    {
+      "id": "fucap",
+      "name": "Instituto de Estudos, Pesquisa e Projetos (FUCAP)",
+      "evidence": [
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "SC",
+          "issuer": "Prefeitura de São Pedro de Alcântara",
+          "contest": "Contrato 180/2026",
+          "url": "https://static.dom.sc.gov.br/?id=8572252&r=site%2FatoView"
+        }
+      ]
     },
     {
       "id": "fumarc",
@@ -394,6 +433,13 @@
           "kind": "official_market_research",
           "issuer": "SEPLAD do Pará",
           "url": "https://www.seplad.pa.gov.br/2021/06/14/seplad-avanca-em-escolha-da-banca-organizadora-do-concurso-publico-da-sefa/"
+        },
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "SP",
+          "issuer": "Prefeitura de Votorantim",
+          "contest": "Contrato 21/2024",
+          "url": "https://www.votorantim.sp.gov.br/portal/contrato/736"
         }
       ]
     },
@@ -528,6 +574,22 @@
       ]
     },
     {
+      "id": "jcm",
+      "name": "JCM Consultoria Municipal Ltda.",
+      "evidence": [
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "MG",
+          "issuer": "Prefeitura de Pedro Teixeira",
+          "contest": "Concurso Público 001/2026, retificação 02",
+          "url": "https://www.pedroteixeira.mg.gov.br/wp-content/uploads/2026/10/Retificacao-02-ao-Edital-Concurso-Publico-001-2026-PM-Pedro-Teixeira-MG.pdf"
+        }
+      ],
+      "known_public_route": "https://www.jcmconcursos.com.br/",
+      "route_kind": "public_site",
+      "route_referral_url": "https://www.pedroteixeira.mg.gov.br/wp-content/uploads/2026/10/Retificacao-02-ao-Edital-Concurso-Publico-001-2026-PM-Pedro-Teixeira-MG.pdf"
+    },
+    {
       "id": "legalle",
       "name": "Instituto Legalle",
       "evidence": [
@@ -643,6 +705,42 @@
           "issuer": "Prefeitura de Porto dos Gaúchos",
           "contest": "Contrato 078/2025",
           "url": "https://diariooficial.portodosgauchos.mt.gov.br/publicacoes/1038/"
+        }
+      ]
+    },
+    {
+      "id": "tupy",
+      "name": "Instituto Tupy",
+      "evidence": [
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "SC",
+          "issuer": "Prefeitura de Joinville",
+          "contest": "Contrato 122/2025",
+          "url": "https://wwwold.joinville.sc.gov.br/public/portaladm/pdf/jornal/771190f5992d8a2a5607ab134ea92b16.pdf"
+        },
+        {
+          "kind": "official_contest_record",
+          "issuer": "Prefeitura de Ituporanga",
+          "contest": "Concurso Público 003/2023, magistério",
+          "jurisdiction": "SC",
+          "url": "https://ituporanga.sc.gov.br/dados/edital/edital-de-concurso-publico-003-2023-magisterio-2226.pdf"
+        }
+      ],
+      "known_public_route": "https://portal.institutotupy.com.br/edital/index/abertos",
+      "route_kind": "public_site",
+      "route_referral_url": "https://www.ituporanga.sc.gov.br/pagina/view/6?slug=concurso-publico-2026"
+    },
+    {
+      "id": "unicampo",
+      "name": "Instituto Unicampo de Desenvolvimento Acadêmico, Científico e Social",
+      "evidence": [
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "PR",
+          "issuer": "Prefeitura de Rio Bonito do Iguaçu",
+          "contest": "Contrato 119/2025, apostilamento",
+          "url": "https://riobonito.pr.gov.br/uploads/files/Primeiro_Termo_Apostilamento_4177_20260406090028.pdf"
         }
       ]
     },

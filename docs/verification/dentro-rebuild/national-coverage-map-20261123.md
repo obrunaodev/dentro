@@ -42,3 +42,11 @@ The banca inventory now includes **43 organizer identities**. Forty-two have con
 Read the seed through `python3 -B -m rebuild.inventory.organizers`, or pass `--host www.vunesp.com.br` to match an exact organizer hostname. The reader keeps event links separate from general sites and retains access holds. These are research inputs to discovery. They carry no permission to fetch arbitrary URLs, activate a source, or apply a known banca to another concurso. The live crawler has no new automatic import from this artifact.
 
 No national completeness percentage is available. The official records establish nationwide sampling and those individual assignments. Unidentified local organizers, historical name variants, in-house commissions and unobserved contracts remain open. Expansion can reconcile the official PNCP contract corpus with Diários, órgão editais and known banca event pages.
+
+## Organizer discovery integration
+
+The inventory contains 49 organizers with documented contest evidence. This pass added Consulpam, Tupy, FUCAP, Unicampo, Ágata and JCM from contracts or editais and verified the previous IBAM research lead against a signed-contract listing. Twelve organizer URLs are available as site or event leads.
+
+The iaia scout reads the inventory for banca work. It recognizes exact event links and contest links already observed on an official root, and gives the model a name hint when a search result matches an exact inventory hostname. It keeps new organizers discoverable through the existing search. Directly seeding a queue with every organizer URL would sever the link to the contest being investigated. The official edital and referral verifier is still required before the worker records evidence.
+
+Fifteen regressions passed in an isolated container on iaia. A live read from the official São Paulo page found SMGE2304 through the inventory-assisted path and retained a verified official edital digest through the existing 403 fallback. No production service or queue was changed.

@@ -145,3 +145,29 @@ class DeepSeekScoutTests(TestCase):
                     self.assertEqual(receipt['candidate_http_status'], 403)
                     self.assertEqual((Path(temp) / receipt['edital_sha256']).read_bytes(), official)
                     self.assertNotIn('candidate_sha256', receipt)
+
+    def test_registry_link_is_a_lead_and_needs_own_edital(self):
+        event = 'https://www.vunesp.com.br/SMGE2304'
+        lookalike = 'https://www.vunesp.com.br.example.org/SMGE2304'
+
+        def fetch(url, deadline):
+            self.assertEqual(url, ROOT)
+            return Response(ROOT, (f'<a href="{event}">Vunesp</a>'
+                                   f'<a href="{lookalike}">Vunesp</a>').encode(), 200, {})
+
+        self.assertEqual(go_options(ROOT, 'banca', fetch), [{'url': event, 'title': 'Vunesp'}])
+        with TemporaryDirectory() as work:
+            self.assertEqual(verify(ROOT, event, Path(work), fetch, kind='banca')['status'], 'held')
+
+    def test_search_ranking_identifies_inventory_hosts_without_adding_urls(self):
+        candidate = 'https://www.avalia.org.br/concursos/example'
+
+        def provider(key, path, payload):
+            if path.endswith('/search'):
+                return {'results': [{'url': candidate}]}
+            options = json.loads(payload['messages'][-1]['content'])['options']
+            self.assertEqual([row['url'] for row in options], [candidate])
+            self.assertEqual(options[0]['organizer_leads'], ['Instituto Avalia de Inovação em Avaliação e Seleção'])
+            return {'choices': [{'message': {'content': '{"index": 0}'}}]}
+
+        self.assertEqual(scout('fixture', ROOT, 'banca', provider), candidate)
