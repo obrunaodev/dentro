@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 import re
 from time import monotonic, sleep
+from uuid import uuid4
+from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from psycopg import OperationalError
@@ -34,6 +36,62 @@ def api(key, path, payload):
     if len(raw)>262144:
         raise ValueError('DeepSeek response exceeds byte budget')
     return json.loads(raw)
+
+
+_GO_ENDPOINT = 'https://opencode.ai/inference/go/openai/v1/chat/completions'
+_ROUTE_CUES = {
+    'orgao': r'concurso|edita(?:l|is)|sele[çc][ãa]o',
+    'diario': r'di[áa]rio|di[aá]rios|edi[çc][õo]es',
+    'banca': r'\bbanca\b|organizadora|examinadora',
+}
+
+
+def go_options(reference, kind, fetch=_fetch):
+    """Collect bounded, labeled links from the verified authority page."""
+    page = fetch(reference, monotonic()+20)
+    if page.status != 200 or page.url != reference:
+        return []
+    options = {}
+    for link in ListingHTML(page.raw.decode('utf-8')).links:
+        try:
+            url = _official(canonical_url(link['attrs']['href'], reference))
+        except (TypeError, ValueError):
+            continue
+        title = ' '.join(link['text'])[:200]
+        if url != reference and re.search(_ROUTE_CUES[kind], title+' '+urlsplit(url).path, re.I):
+            options[url] = {'url': url, 'title': title}
+        if len(options) == 5:
+            break
+    return list(options.values())
+
+
+def go_provider(reference, kind):
+    """Use official links for candidates and OpenCode Go for ranking."""
+    session = 'ses_'+uuid4().hex
+
+    def request(key, path, payload):
+        if path == '/v1/tools/search':
+            return {'results': go_options(reference, kind)}
+        body = {**payload, 'model': 'deepseek-v4.1-flash', 'max_tokens': 350}
+        body.pop('thinking', None)
+        headers = {'Authorization': 'Bearer '+key, 'Content-Type': 'application/json',
+                   'User-Agent': 'Dentro-Source-Scout/1.0', 'x-opencode-session': session}
+        with build_opener(_NoRedirect()).open(
+            Request(_GO_ENDPOINT, json.dumps(body).encode(), headers), timeout=25
+        ) as response:
+            raw = response.read(262145)
+        if len(raw) > 262144:
+            raise ValueError('OpenCode Go response exceeds byte budget')
+        return json.loads(raw)
+
+    return request
+
+
+def credential_matches(key, provider):
+    """Keep OpenCode credentials on the OpenCode API."""
+    return bool(re.fullmatch(r'[A-Za-z0-9_-]{12,256}', key)) and (
+        key.startswith('oc_sk_') == (provider == 'opencode-go')
+    )
 
 
 def scout(key, reference, kind, provider=api):
@@ -103,14 +161,15 @@ def claim(db):
             ON CONFLICT DO NOTHING RETURNING scope,kind,day,reference_url""",(day,day,day)).fetchone()
 
 
-def run_once(db, key, work):
+def run_once(db, key, work, provider_name='deepseek'):
     """Run the scout and record verifier evidence without activating a source."""
     job = claim(db)
     if job is None:
         return {'status':'idle'}
     scope,kind,day,reference = job
     try:
-        candidate = scout(key,reference,kind)
+        provider = go_provider(reference, kind) if provider_name == 'opencode-go' else api
+        candidate = scout(key,reference,kind,provider)
         result = {'status':'unresolved'} if candidate is None else {'candidate':candidate,
                                                                     **verify(reference,candidate,work)}
     except (KeyError, IndexError, OSError, TypeError, ValueError) as error:
@@ -125,6 +184,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--key-file',required=True,type=Path)
     parser.add_argument('--work',required=True,type=Path)
+    parser.add_argument('--provider', choices=('deepseek', 'opencode-go'), default='deepseek')
     parser.add_argument('--once',action='store_true')
     args = parser.parse_args()
     while True:
@@ -132,12 +192,12 @@ def main():
             key = args.key_file.read_text().strip()
         except OSError:
             key = ''
-        if not re.fullmatch(r'[A-Za-z0-9_-]{12,256}',key):
+        if not credential_matches(key, args.provider):
             result = {'status':'awaiting_credential'}
         else:
             try:
                 with connect() as db:
-                    result = run_once(db,key,args.work)
+                    result = run_once(db,key,args.work,args.provider)
             except OperationalError:
                 result = {'status':'database_unavailable'}
         print(json.dumps(result),flush=True)
