@@ -17,7 +17,7 @@ from rebuild.listings.range_http import retain
 from rebuild.listings.runner import connect
 from rebuild.listings.source_discovery_worker import _fetch
 from rebuild.listings.source_scout import _official
-from rebuild.listings.scout_organizer import referrals
+from rebuild.listings.scout_organizer import edital_corroborates, referrals
 
 TABLE = 'public.dentro_iaia_deepseek_scout'
 
@@ -162,19 +162,42 @@ def organizer_receipt(reference, work, fetch=_fetch, *, candidate=None):
     """Verify a live organizer event using a first-party edital referral."""
     deadline = monotonic()+25
     known = fetch(reference, deadline)
+    evidence = []
+    seen = set()
     for edital, organizer, chain in referrals(reference, known, fetch, deadline):
-        if candidate is not None and candidate != organizer:
+        if (edital, organizer) in seen or (candidate is not None and candidate != organizer):
             continue
-        try:
-            found = fetch(organizer, deadline)
-        except (OSError, ValueError):
-            continue
-        if found.status == 200 and found.url == organizer and found.raw:
-            return {'status': 'evidence_ready', 'candidate': organizer, 'edital_url': edital,
-                    'official_chain': [{'url': page.url, 'sha256': retain(work, page.raw)}
-                                       for page in chain],
-                    'candidate_sha256': retain(work, found.raw)}
+        seen.add((edital, organizer))
+        proof = organizer_endpoint(edital, organizer, work, fetch, deadline)
+        if proof is not None:
+            evidence.append({'status': 'evidence_ready', 'candidate': organizer, 'edital_url': edital,
+                             'official_chain': [{'url': page.url, 'sha256': retain(work, page.raw)}
+                                                for page in chain],
+                             **proof})
+        if len(seen) == 6 or (candidate is not None and evidence):
+            break
+    if evidence:
+        return {**evidence[0], **({'other_referrals': evidence[1:]} if len(evidence) > 1 else {})}
     return {'status': 'held', 'reason': 'organizer_edital_referral_unverified'}
+
+
+def organizer_endpoint(edital, organizer, work, fetch, deadline):
+    """Retain the event or independent official edital evidence after a 403."""
+    try:
+        found = fetch(organizer, deadline)
+        if found.url != organizer:
+            return None
+        if found.status == 200 and found.raw:
+            return {'candidate_sha256': retain(work, found.raw)}
+        if found.status != 403:
+            return None
+        official = fetch(_official(edital), deadline)
+        if official.url == edital and edital_corroborates(official, organizer):
+            return {'verification': 'official_edital_referral', 'candidate_http_status': 403,
+                    'edital_sha256': retain(work, official.raw)}
+    except (OSError, ValueError):
+        return None
+    return None
 
 
 def verify(reference, proposal, work, fetch=_fetch, *, kind=None):

@@ -119,3 +119,29 @@ class DeepSeekScoutTests(TestCase):
             return Response(url, body if url == ROOT else b'', 200 if url == ROOT else 404, {})
 
         self.assertEqual(verify(ROOT, organizer, Path('.'), fetch, kind='banca')['status'], 'held')
+
+    def test_blocked_event_requires_the_linked_official_edital_to_corroborate(self):
+        organizer = 'https://organizer.example.org/event-1'
+        edital = 'https://diario.example.gov.br/opening'
+        body = (f'<article><a href="{edital}">Edital de abertura</a>'
+                f'<a href="{organizer}">Banca organizadora</a></article>').encode()
+        official = '<p>Inscrição <a href="https://organizer.example.org/">aqui</a></p>'.encode('latin-1')
+        responses = {
+            ROOT: Response(ROOT, body, 200, {}),
+            organizer: Response(organizer, b'', 403, {}),
+        }
+
+        def fetch(url, deadline):
+            return responses[url]
+
+        with TemporaryDirectory() as temp:
+            for source, status in ((official, 'evidence_ready'),
+                                   (b'<a href="https://other.example.org/">Outra banca</a>', 'held')):
+                responses[edital] = Response(edital, source, 200,
+                                             {'content-type': 'text/html; charset=ISO-8859-1'})
+                receipt = verify(ROOT, organizer, Path(temp), fetch, kind='banca')
+                self.assertEqual(receipt['status'], status)
+                if status == 'evidence_ready':
+                    self.assertEqual(receipt['candidate_http_status'], 403)
+                    self.assertEqual((Path(temp) / receipt['edital_sha256']).read_bytes(), official)
+                    self.assertNotIn('candidate_sha256', receipt)

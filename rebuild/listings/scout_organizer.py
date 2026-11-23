@@ -1,5 +1,6 @@
 """Bind organizer referrals to the edital in the same official notice or table row."""
 from collections import defaultdict, deque
+from html.parser import HTMLParser
 import re
 from urllib.parse import urlsplit
 
@@ -110,3 +111,32 @@ def referrals(reference, known, fetch, deadline):
                     and _NOTICE.search(_text(link)+' '+parts.path)):
                 pending.append((target, path, depth+1))
                 seen.add(target)
+
+class _OrganizerHostLink(HTMLParser):
+    def __init__(self, base, host):
+        super().__init__()
+        self.base, self.host, self.found = base, host, False
+
+    def handle_starttag(self, tag, attrs):
+        if tag != 'a' or self.found:
+            return
+        try:
+            target = canonical_url(dict(attrs).get('href'), self.base)
+        except ValueError:
+            return
+        self.found = urlsplit(target).hostname == self.host
+
+
+def edital_corroborates(page, organizer):
+    """Check that the exact linked edital also refers to the organizer's host."""
+    content_type = page.headers.get('content-type', '')
+    if page.status != 200 or not content_type.lower().startswith('text/html'):
+        return False
+    charset = re.search(r'charset=["\']?([\w-]+)', content_type, re.I)
+    encoding = charset[1].lower() if charset else 'utf-8'
+    if encoding not in ('utf-8', 'iso-8859-1', 'windows-1252'):
+        return False
+    parser = _OrganizerHostLink(page.url, urlsplit(organizer).hostname)
+    parser.feed(page.raw.decode(encoding, errors='replace'))
+    parser.close()
+    return parser.found
