@@ -23,7 +23,7 @@ def _matches(snapshot, notice, territory):
                 and re.search(r'(?<!\w)' + re.escape(employer) + r'(?!\w)', notice['opening_context']))
 
 
-def deliver(db, notice, territory):
+def deliver(db, notice, territory, *, recovered=None):
     """Attach a neutral notice once, withholding it when the original cannot be resolved uniquely."""
     with db.transaction():
         _lock(db, 'sinj-followup:' + notice['opening_signed_on'] + ':' + notice['opening_number'])
@@ -35,6 +35,8 @@ def deliver(db, notice, territory):
                   WHERE h.contest_id=s.contest_id AND h.revision>s.revision)
             ORDER BY s.contest_id LIMIT 101""", (pattern, Jsonb(territory))).fetchall()
         matches = [snapshot for snapshot, in rows if _matches(snapshot, notice, territory)]
+        if recovered is not None and not rows:
+            return _admit_with_notice(db, recovered, notice, territory)
         if len(rows) > 100 or len(matches) != 1:
             return {'status': 'held', 'reason': 'opening_reference_missing_or_ambiguous'}
         snapshot, = matches
@@ -54,3 +56,22 @@ def deliver(db, notice, territory):
         if head != (snapshot['revision'],):
             return {'status': 'held', 'reason': 'opening_changed_before_delivery'}
         return publish_act(db, act, contest_id=snapshot['contest_id'])
+
+
+def _admit_with_notice(db, opening, notice, territory):
+    if not _matches({'beneficiary': opening['beneficiary'], 'acts': [opening]}, notice, territory):
+        return {'status': 'held', 'reason': 'recovered_opening_not_bound'}
+    employer = opening['beneficiary']['name']
+    if db.execute("""SELECT 1 FROM dentro_iaia_official_act_snapshot s
+        WHERE s.snapshot->'beneficiary' @> %s AND lower(s.snapshot#>>'{beneficiary,name}')=lower(%s)
+          AND EXISTS (SELECT 1 FROM jsonb_array_elements(s.snapshot->'acts') a
+                      WHERE a->>'lifecycle' IN ('authorized','preparatory'))
+        LIMIT 1""", (Jsonb(territory), employer)).fetchone():
+        return {'status': 'held', 'reason': 'existing_authorization_requires_reconciliation'}
+    root = publish_act(db, opening)
+    if root['status'] != 'queued':
+        raise ValueError('Recovered opening could not be published')
+    linked = deliver(db, notice, territory)
+    if linked.get('contest_id') != root['contest_id'] or linked['status'] != 'queued':
+        raise ValueError('Recovered opening and follow-up could not be committed together')
+    return linked

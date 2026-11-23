@@ -35,7 +35,6 @@ class FollowupDeliveryTests(TestCase):
 
         import psycopg
 
-        from rebuild.catalog.act_delivery import publish_act
         from rebuild.catalog.sinj_followup_delivery import deliver
         from rebuild.events.test_act_snapshots import evidence
 
@@ -45,16 +44,19 @@ class FollowupDeliveryTests(TestCase):
         scope = {'level': 'state', 'power': 'executive', 'jurisdiction_uf': '53', 'jurisdiction_city': None}
         name = 'Authority ' + uuid4().hex
         notice = dict(identifier='123/2026', signed_on='2026-11-17', published_on='2026-11-18',
-                      opening_number='3/2025', opening_signed_on='2025-01-31',
+                      opening_number='3/2025', opening_signed_on='2025-01-30',
                       opening_context=name.lower(), edition_url='https://publisher.example.gov.br/issue',
                       edition_sha256='a' * 64, proof_id='b' * 64)
         with psycopg.connect(dsn, autocommit=True) as db:
             self.assertEqual(deliver(db, notice, scope)['status'], 'held')
             act = evidence(uuid4().hex, stage='edital_published')
-            act['identity'].update(kind='edital', identifier='03/2025', signed_on='2025-01-31')
+            act['identity'].update(kind='edital', identifier='03/2025', signed_on='2025-01-30')
             act['beneficiary'].update(**scope, name=name)
-            contest = publish_act(db, act)['contest_id']
-            first, second = deliver(db, notice, scope), deliver(db, notice, scope)
+            bad = {**act, 'beneficiary': {**act['beneficiary'], 'name': 'Unrelated employer'}}
+            self.assertEqual(deliver(db, notice, scope, recovered=bad)['reason'], 'recovered_opening_not_bound')
+            first = deliver(db, notice, scope, recovered=act)
+            contest = first['contest_id']
+            second = deliver(db, notice, scope, recovered=act)
             self.assertEqual((first['status'], second['status']), ('queued', 'replayed'))
             self.assertEqual(first['contest_id'], contest)
             self.assertEqual(first['sequence'], second['sequence'])
@@ -62,3 +64,23 @@ class FollowupDeliveryTests(TestCase):
                 WHERE contest_id=%s ORDER BY revision DESC LIMIT 1""", (contest,)).fetchone()
             self.assertEqual(snapshot['lifecycle'], 'edital_published')
             self.assertEqual(len(snapshot['acts']), 2)
+
+
+class ParentRecoveryTests(TestCase):
+    def test_employer_scope_excludes_subunit_and_ambiguity(self):
+        from rebuild.listings.sinj_parent_opening import _employer
+
+        context = 'departamento de gestao da autoridade publica do distrito'
+        employer = 'AUTORIDADE PÚBLICA DO DISTRITO'
+        subunit = 'DEPARTAMENTO DE GESTÃO'
+        self.assertEqual(_employer(employer + '\n' + subunit, context), employer)
+        self.assertIsNone(_employer(employer + '\nOUTRA AUTORIDADE', context + ' e outra autoridade'))
+
+    def test_old_or_terminal_notice_does_not_start_backtracking(self):
+        from datetime import date
+        from rebuild.listings.sinj_parent_opening import recover
+
+        notice = {'opening_signed_on': '2025-01-31', 'published_on': '2026-11-18',
+                  'opening_context': 'homologacao do resultado final'}
+        self.assertIsNone(recover(notice, {}, date(2026, 11, 23), self.fail))
+        self.assertIsNone(recover({**notice, 'opening_context': 'convocacao'}, {}, date(2026, 12, 20), self.fail))
