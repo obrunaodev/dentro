@@ -1,0 +1,30 @@
+# Nationwide source map bootstrap
+
+The November 23, 2026 capture reconciles the current IBGE locality IDs with the existing Dentro source export. It creates one inventory row for each of the 5,571 statistical localities, including 5,569 ordinary municipalities and the two special locality records. It also inventories all 27 federative units and the federal scope.
+
+| Measured item | Count |
+| --- | ---: |
+| Existing source records retained with a URL and provenance | 3,019 |
+| Ordinary municipalities with a legacy Diário candidate | 2,514 |
+| Official directory links for municipal institutions | 1,603 |
+| Municipalities with one or more official directory links | 1,244 |
+| Ordinary municipalities with neither a directory link from these captures nor a legacy Diário candidate | 2,154 |
+| Scoped route records exported from the live verified history | 24 |
+| Newly verified publishers | 0 |
+
+The new directory links come from three official sources. The Paraná government supplied 546 links across 397 municipalities. ALESP supplied 623 São Paulo prefeitura links. The TCE-PI API supplied 434 Prefeitura and Câmara links across 224 municipalities. Names are matched within the UF and the TCE-PI rows are matched by IBGE code. The map retains the official directory URL and byte digest. Presence in a directory identifies a lead for the institution website. Publisher qualification still requires evidence that a particular Diário publishes for that institution.
+
+The live history export contains 15 Diário and nine órgão route records across 15 scopes. These are existing history observations, with dates and evidence digests. The map retains legacy research candidates separately. Both sets are limited to the authority and scope represented by their original evidence.
+
+The map is a seed inventory. It has no complete count of indirect employers and no nationwide banca directory, and it makes no claim about continuous coverage of archive dates. The municipal gaps are explicit. Ordinary municipalities carry their expected institution families, while Brasília and Fernando de Noronha use the existing special-locality classifications. No production import or scheduling change was made. All source collection and reconciliation for this export used official directory captures, deterministic processing and a read-only export from iaia.
+
+## Reproduce the export
+
+Extract `rebuild/inventory/national-coverage-inputs.tar.gz` into an empty directory and run:
+
+```sh
+python3 -B tools/build_national_coverage.py /path/to/captures \
+  backend/reference_data/official_sources.json /path/to/national-coverage-map.json.gz
+```
+
+Two builds produced byte-identical output. Checks confirmed a unique row per IBGE locality, all 27 UFs, two special locality records, valid source references and SHA-256 fields on all 24 existing verified-route records.
