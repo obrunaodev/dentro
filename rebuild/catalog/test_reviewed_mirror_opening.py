@@ -1,15 +1,18 @@
 """Exercise mirrored Diário proof and signed notice replay."""
 
 import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest import TestCase, skipUnless
 from uuid import uuid4
 
 import psycopg
 
 from .delivery_outbox import _entry
-from .notice_handoff_links import component_download
+from .notice_handoff_links import component_download, opening_download
 from .reviewed_mirror_opening import _verify_printed, deliver
 from rebuild.events.test_act_snapshots import evidence
+from rebuild.institutions.source import digest
 
 
 class PrintedMirrorTest(TestCase):
@@ -22,6 +25,19 @@ class PrintedMirrorTest(TestCase):
         ref = {'url':root + 'opening', 'listing_url':root + 'concursos'}
         self.assertEqual(component_download(html, ref, root + 'download', policy), '5')
         self.assertIsNone(component_download(html, ref, root + 'other', policy))
+
+    def test_discover_download_without_binding_neighboring_row(self):
+        root = 'https://example.gov.br/'
+        policy = {'version': 1, 'scopes': [{'id': 'directory', 'url': root, 'kind': 'institution'}], 'edges': []}
+        html = (b'<div class="docman_document"><a href="/opening">Edital</a>'
+                b'<a data-id="10" href="/opening-download">Download</a></div>'
+                b'<div class="docman_document"><a data-id="11" href="/different">Other</a></div>')
+        with TemporaryDirectory() as work:
+            blobs = Path(work)
+            sha = digest(html)
+            (blobs / sha).write_bytes(html)
+            ref = {'url': root + 'opening', 'listing_url': root + 'concursos', 'listing_sha256': sha}
+            self.assertEqual(opening_download(blobs, ref, policy), root + 'opening-download')
 
     def test_rejects_wrong_edition_locator_and_neighboring_edital(self):
         review = dict(signed_on='2026-05-13', published_on='2026-05-14', edition='90', page='8',

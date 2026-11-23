@@ -9,11 +9,10 @@ from rebuild.blind.handoff_trust import edge_allowed
 from rebuild.evidence.spool import MAX_REVIEWED_PDF_BYTES
 from rebuild.institutions.source import digest
 from .notice_delivery import publish_reviewed_notices
-from .notice_handoff_links import _read_artifact, verify_handoff_links
+from .notice_handoff_links import _read_artifact, opening_download, verify_handoff_links
 
 
-def _opening_pdf(ref, policy, fetcher, deadline):
-    url = ref['url']
+def _opening_pdf(ref, url, policy, fetcher, deadline):
     edge_allowed(policy, ref['listing_url'], url)
     receipt = fetcher(url, [url], deadline, max_bytes=MAX_REVIEWED_PDF_BYTES,
                       stream_pdf=True, redirects='direct')
@@ -48,15 +47,17 @@ def deliver_handoff(connection, handoff, policy, *, fetcher=None, expected=None)
             break
         url = ref['url']
         try:
-            pdf = _opening_pdf(ref, policy, fetcher, deadline)
-            parent = verify_handoff_links(connection, (handoff/'blobs').resolve(), policy, ref, pdf, candidates)
+            blobs = (handoff/'blobs').resolve()
+            url = opening_download(blobs, ref, policy)
+            pdf = _opening_pdf(ref, url, policy, fetcher, deadline)
+            parent = verify_handoff_links(connection, blobs, policy, ref, pdf, candidates, opening_pdf_url=url)
             signed = parent.get('opening_identity') and parent['status'] == 'resolved'
             if expected is not None and parent['status'] == 'resolved' and (
                     not signed or parent['contest_id'] != expected[0]):
                 parent = {'status': 'held', 'reason': 'verified_event_opening_changed'}
             elif signed and parent.get('verified_notice_links'):
                 parent = publish_reviewed_notices(connection, parent, url, digest(pdf))
-            results.append({'opening_url': url, 'event_url': ref['listing_url'], **parent})
+            results.append({'opening_url': ref['url'], 'event_url': ref['listing_url'], **parent})
         except (OSError, ValueError) as error:
-            results.append({'opening_url': url, 'status': 'held', 'reason': str(error)[:240]})
+            results.append({'opening_url': ref['url'], 'status': 'held', 'reason': str(error)[:240]})
     return {'referrals': len(referrals), 'attempts': results, 'unprocessed': len(referrals)-len(results)}

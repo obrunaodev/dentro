@@ -39,7 +39,7 @@ class NoticeParentTests(unittest.TestCase):
                                   'opening_identity':self.opening['identity']})
         binding = {**parent, 'verified_notice_links': [{
             'title':'Publish a candidate update', 'published_on':'2026-08-12',
-            'source_url':'https://example.gov.br/notice.pdf','sha256':'a'*64,
+            'source_url':'https://example.gov.br/notice.pdf','sha256':digest(uuid4().bytes),
         }]}
         preview = publish_reviewed_notices(self.connection, binding, self.source['url'],
                                             self.source['document_digest'], dry_run=True)
@@ -80,23 +80,29 @@ class NoticeParentTests(unittest.TestCase):
         notice = 'https://example.gov.br/progress.pdf'
         policy = {'version':1, 'scopes':[{'id':'authority','url':'https://example.gov.br/','kind':'institution'}],
                   'edges':[]}
-        html = ('<li>01/07/2026 <a href="' + self.source['url'] + '">Edital Nº 7/2026</a></li>'
-                '<li>02/07/2026 <a href="' + notice + '">Lista preliminar</a></li>').encode()
+        landing = listing + '/opening'
+        html = (f'<div class="docman_document" itemtype="https://schema.org/CreativeWork">'
+                f'<a href="{landing}"><span itemprop="name">Edital Nº 7/2026</span></a>'
+                f'<time itemprop="datePublished" datetime="2026-07-01">01/07/2026</time>'
+                f'<a data-id="7" href="{self.source["url"]}">Baixar</a></div>'
+                f'<li>02/07/2026 <a href="{notice}">Lista preliminar</a></li>').encode()
         (directory / digest(html)).write_bytes(html)
         body = b'%PDF-1.4 notice\n%%EOF'
         (directory / digest(body)).write_bytes(body)
         proof = {'listing_url':listing, 'listing_sha256':digest(html),
-                 'kind':'opening_referral', 'url':self.source['url'],
+                 'kind':'opening_referral', 'url':landing,
                  'published_on':'2026-07-01', 'declared_identifier':'7/2026'}
         candidate = {'official_url':notice, 'publication_id':'r1', 'publication_date':'2026-07-02',
                      'listing_origins':[{'listing_url':listing,'listing_sha256':digest(html),
                                          'listing_row':'02/07/2026 Lista preliminar','official_url':notice}],
                      'attachments':[{'status':'acquired','url':notice,'sha256':digest(body)}]}
-        result = verify_handoff_links(self.connection,directory,policy,proof,opening_pdf,[candidate,candidate])
+        result = verify_handoff_links(self.connection,directory,policy,proof,opening_pdf,[candidate,candidate],
+                                      opening_pdf_url=self.source['url'])
         self.assertEqual(result['verified_notice_links'],
                          [{'source_url':notice,'published_on':'2026-07-02','sha256':digest(body),'title':'Lista preliminar'}])
         invalid = candidate | {'publication_date':'2026-07-03'}
-        self.assertEqual(verify_handoff_links(self.connection,directory,policy,proof,opening_pdf,[invalid])[
+        self.assertEqual(verify_handoff_links(self.connection,directory,policy,proof,opening_pdf,[invalid],
+                                             opening_pdf_url=self.source['url'])[
             'verified_notice_links'], [])
         (handoff / 'handoff.json').write_text(json.dumps({'reports':[{'parent_opening_referrals':[proof]}]}))
         (handoff / 'candidates.jsonl').write_text(json.dumps(candidate))
@@ -109,6 +115,7 @@ class NoticeParentTests(unittest.TestCase):
 
         result = deliver_handoff(self.connection, handoff, policy, fetcher=fetch)
         self.assertEqual(result['attempts'][0]['notices'][0]['status'], 'queued')
+        self.assertEqual(result['attempts'][0]['opening_url'], landing)
         repeated = deliver_handoff(self.connection, handoff, policy, fetcher=fetch)
         self.assertEqual(repeated['attempts'][0]['notices'][0]['status'], 'replayed')
         current = repeated['attempts'][0]

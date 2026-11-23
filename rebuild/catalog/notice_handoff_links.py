@@ -56,43 +56,67 @@ def _edition(parent):
     return None
 
 
-def verify_handoff_links(connection, blobs, policy, referral, opening_pdf, candidates):
+def verify_handoff_links(connection, blobs, policy, referral, opening_pdf, candidates, *, opening_pdf_url=None):
     """Resolve exact same-listing acquired notices without publishing a lifecycle update."""
     listing = referral['listing_url']
-    opening, rows = _listing_rows(_body(blobs, referral['listing_sha256'], HTML_BYTES), listing, policy)
+    html = _body(blobs, referral['listing_sha256'], HTML_BYTES)
+    opening, rows = _listing_rows(html, listing, policy)
     pointer = {key: value for key, value in referral.items() if key not in ('listing_url', 'listing_sha256')}
     if opening != [pointer]:
         return {'status':'held', 'reason':'opening_referral_unverified'}
-    parent = resolve_reviewed_parent(connection, referral['url'], digest(opening_pdf))
+    source = opening_pdf_url if opening_pdf_url is not None else referral['url']
+    if source != referral['url'] and component_download(html, referral, source, policy) is None:
+        return {'status':'held', 'reason':'opening_download_unverified'}
+    parent = resolve_reviewed_parent(connection, source, digest(opening_pdf))
     if parent['status'] != 'resolved':
         return parent
     declared = referral['declared_identifier']
     if declared is not None and declared != _edition(parent):
         return {'status':'held', 'reason':'opening_identifier_mismatch'}
     return {**parent, **verified_notice_rows(blobs, referral, candidates, rows, policy=policy,
-                                             html=_body(blobs, referral['listing_sha256'], HTML_BYTES))}
+                                             html=html)}
+
+
+def _document_components(html, listing):
+    for link in ListingHTML(html.decode('utf-8')).links:
+        try:
+            target = canonical_url(link['attrs']['href'], listing)
+        except ValueError:
+            continue
+        for parent in link['parents']:
+            if 'docman_document' in parent['attrs'].get('class', '').split():
+                yield id(parent), target, link['attrs']
+
+
+def opening_download(blobs, referral, policy):
+    """Select a unique download from the DOCman component containing the opening."""
+    listing = referral['listing_url']
+    html = _body(blobs, referral['listing_sha256'], HTML_BYTES)
+    entries = tuple(_document_components(html, listing))
+    source = referral['url']
+    owners = {key for key, url, _ in entries if url == source}
+    proposed = {url for key, url, attrs in entries if key in owners and url != source
+                and (attrs.get('data-id') or 'docman_download__button' in attrs.get('class', '').split())}
+    if len(proposed) > 1:
+        raise ValueError('Opening component lists multiple downloads')
+    if proposed:
+        download, = proposed
+        if component_download(html, referral, download, policy):
+            return download
+    return source
 
 
 def component_download(html, ref, pdf_url, policy):
     """Return the native document ID for title and download links in one source component."""
     listing = ref['listing_url']
     edge_allowed(policy, listing, pdf_url)
-    links = ListingHTML(html.decode('utf-8')).links
     components = {ref['url']: set(), pdf_url: set()}
     identifiers = {}
-    for link in links:
-        try:
-            target = canonical_url(link['attrs']['href'], listing)
-        except ValueError:
-            continue
-        for parent in link['parents']:
-            if 'docman_document' not in parent['attrs'].get('class', '').split():
-                continue
-            component = id(parent)
-            if target in components:
-                components[target].add(component)
-            if value := link['attrs'].get('data-id'):
-                identifiers.setdefault(component, set()).add(value)
+    for component, target, attrs in _document_components(html, listing):
+        if target in components:
+            components[target].add(component)
+        if value := attrs.get('data-id'):
+            identifiers.setdefault(component, set()).add(value)
     matches = components[ref['url']] & components[pdf_url]
     if len(matches) == 1:
         ids = identifiers.get(matches.pop(), set())
