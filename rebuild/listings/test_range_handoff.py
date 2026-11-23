@@ -62,6 +62,28 @@ class RangeHandoffTests(unittest.TestCase):
         (self.work / 'checkpoints.jsonl').write_bytes(canonical(entry) + b'\n')
         return extracted
 
+    def test_daily_portal_receipts_fit_inside_weekly_export(self):
+        self.seed('Unrelated text.')
+        path = self.work / 'checkpoints.jsonl'
+        weekly = path.read_bytes()
+        portal = json.loads(weekly)
+        payload = portal['result']
+        payload.update(root={'id': 'legislature', 'scope': 'test-lane'}, adapter='portal',
+                       window=[DAY, DAY], publications=[], editions=[], attachments=[], requests=[])
+        portal['receipt_digest'] = digest(canonical(payload))
+        path.write_bytes(canonical(portal) + b'\n' + weekly)
+        self.assertEqual(run(self.work, POLICY, self.output, fetcher=self.read)['window'], WINDOW)
+
+        for day, run_id, reason in (
+            ('2026-11-16', portal['run_id'], 'outside the publication window'),
+            (DAY, 'c' * 64, 'mix runs'),
+        ):
+            payload.update(day=day, window=[day, day])
+            portal.update(run_id=run_id, receipt_digest=digest(canonical(payload)))
+            path.write_bytes(weekly + canonical(portal) + b'\n')
+            with self.assertRaisesRegex(ValueError, reason):
+                run(self.work, POLICY, self.work.parent / 'rejected', fetcher=self.read)
+
     def read(self, url, allowed, deadline, *, max_bytes):
         self.calls.append(url)
         assert allowed == [url]

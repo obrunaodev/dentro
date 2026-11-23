@@ -154,6 +154,7 @@ def _inputs(work, policy, maximum, deadline, checkpoint, expected_run_id):
     bodies = (work / 'bodies').resolve()
     notices, gaps, seen, checkpoints = [], [], set(), set()
     run_id = window = None
+    daily_portal_dates = set()
     deferred = dropped = 0
 
     def input_gap(gap):
@@ -170,12 +171,20 @@ def _inputs(work, policy, maximum, deadline, checkpoint, expected_run_id):
             entry, dates = _checkpoint(line)
             if expected_run_id is not None and entry['run_id'] != expected_run_id:
                 raise ValueError('Date-range checkpoint belongs to a different run')
-            day_root = (entry['result']['day'], entry['result']['root']['id'])
+            payload = entry['result']
+            day_root = (payload['day'], payload['root']['id'])
             if run_id is None:
-                run_id, window = entry['run_id'], dates
-            if entry['run_id'] != run_id or dates != window or day_root in checkpoints:
-                raise ValueError('Date-range checkpoints mix runs, windows, or duplicate root dates')
+                run_id = entry['run_id']
+            if entry['run_id'] != run_id or day_root in checkpoints:
+                raise ValueError('Date-range checkpoints mix runs or duplicate root dates')
             checkpoints.add(day_root)
+            # Daily institutional readers retain the date they actually queried.
+            if payload.get('adapter') == 'portal' and dates == (payload['day'],) * 2:
+                daily_portal_dates.add(payload['day'])
+            elif window is None:
+                window = dates
+            elif dates != window:
+                raise ValueError('Date-range checkpoints mix publication windows')
             for notice in _checkpoint_notices(entry, bodies, policy, deadline, input_gap):
                 loc = notice['locator']
                 identity = (notice['url'], notice['sha256'], loc['page'], loc['text_start'])
@@ -189,6 +198,10 @@ def _inputs(work, policy, maximum, deadline, checkpoint, expected_run_id):
                 break
     if run_id is None:
         raise ValueError('No date-range checkpoints to inspect')
+    if window is None:
+        window = min(daily_portal_dates), max(daily_portal_dates)
+    if any(not window[0] <= day <= window[1] for day in daily_portal_dates):
+        raise ValueError('Daily portal checkpoint lies outside the publication window')
     return run_id, window, notices, deferred, gaps, dropped
 
 
