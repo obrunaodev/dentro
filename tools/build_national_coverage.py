@@ -6,7 +6,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import re
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urljoin, urlsplit
 
 from build_reference_data import Links, folded
 
@@ -14,6 +14,7 @@ UPSTREAMS = {
     'ibge.json': 'https://servicodados.ibge.gov.br/api/v1/localidades/municipios?orderBy=nome',
     'pr.html': 'https://www.parana.pr.gov.br/Pagina/Sites-das-Prefeituras-e-Camaras-Municipais',
     'alesp.html': 'https://www.al.sp.gov.br/documentacao/links-de-interesse/',
+    'ciga.html': 'https://static.dom.sc.gov.br/?r=site%2Fpage&view=entidades',
     'pi.json': 'https://sistemas.tce.pi.gov.br/api/portaldacidadania/prefeituras',
 }
 MUNICIPAL_FAMILIES = ('executive', 'legislative', 'indirect', 'independent')
@@ -61,6 +62,39 @@ def directory_rows(inputs, municipalities):
             yield 'pi.json', code, branch, item.get(field)
 
 
+def ciga_entities(raw, municipalities):
+    """Read publisher-reported entities, retaining native IDs without inferring jurisdiction."""
+    def key(name):
+        return re.sub(r'[^a-z0-9]+', ' ', folded(name)).strip()
+
+    names = {key(name): code for code, uf, name in municipalities if uf == 'SC'}
+    groups = re.findall(r'<h2>(.*?)</h2>\s*<ul class="entidades-publicadoras">(.*?)</ul>',
+                        raw.decode(), flags=re.S)
+    entities = defaultdict(list)
+    seen = set()
+    for heading, contents in groups:
+        headings = html_links(heading)
+        label = headings[0][1] if len(headings) == 1 else heading.strip()
+        code = names.get(key(label))
+        if not code and label in ('Associações de Municípios', 'Consórcios Municipais'):
+            code = label
+        if not code:
+            raise ValueError('CIGA directory municipality does not match IBGE')
+        for href, label in html_links(contents):
+            url = urljoin(UPSTREAMS['ciga.html'], href)
+            parts = urlsplit(url)
+            params = parse_qs(parts.query)
+            ids = params.get('codigoEntidade', ())
+            if (parts.netloc != urlsplit(UPSTREAMS['ciga.html']).netloc or len(ids) != 1
+                    or not ids[0].isdigit() or not label or (code, ids[0]) in seen):
+                raise ValueError('Unexpected CIGA publisher identity')
+            seen.add((code, ids[0]))
+            entities[code].append({'provider_id': ids[0], 'entity': label, 'url': url})
+    if not entities:
+        raise ValueError('CIGA publisher directory returned no municipality groups')
+    return entities
+
+
 def public_link(value):
     if not isinstance(value, str):
         return False
@@ -99,10 +133,13 @@ def build(inputs, legacy, verified_routes):
                  if item['level'] == 'locality'}
     if not districts <= set(old):
         raise ValueError('IBGE special-locality classification is missing')
+    publisher_groups = ciga_entities(inputs['ciga.html'], rows)
+    nonmunicipal = {key: publisher_groups.pop(key) for key in list(publisher_groups) if not key.isdigit()}
     municipalities = [dict(ibge_id=code, uf=uf, name=name,
                            expected_families=[] if code in districts else MUNICIPAL_FAMILIES,
                            municipal_status='special_locality' if code in districts else 'unresolved',
                            institution_leads=dict(leads.get(code, {})),
+                           publisher_reported_entities=publisher_groups.get(code, []),
                            existing_source_ids=sorted(sources['municipal', uf, code]))
                       for code, uf, name in rows]
     states = [dict(ibge_id=str(row['id']), uf=row['sigla'], name=row['nome'],
@@ -119,12 +156,17 @@ def build(inputs, legacy, verified_routes):
                         'ordinary_municipalities_without_directory_leads': len(rows) - len(districts | set(leads)),
                         'ordinary_municipalities_without_either_lead': len(rows) - len(districts | set(leads) | gazettes),
                         'directory_leads_by_uf': dict(sorted(Counter(uf for code, uf, _ in rows if code in leads).items())),
+                        'municipalities_with_ciga_publisher_evidence': len(publisher_groups),
+                        'ciga_publisher_entity_rows': sum(map(len, publisher_groups.values())),
+                        'ordinary_municipalities_without_any_mapped_lead':
+                            len(rows) - len(districts | set(leads) | gazettes | set(publisher_groups)),
                         'verified_new_publishers': 0,
                         'existing_verified_route_records': len(verified_routes)},
             'federal': {'expected_families': STATE_FAMILIES,
                         'existing_source_ids': sorted(sources['federal', None, None])},
             'states': states, 'municipalities': municipalities,
             'verified_route_snapshot': verified_routes,
+            'ciga_other_publisher_entities': nonmunicipal,
             'legacy_sources': {source['id']: {key: source[key] for key in ('url', 'kind', 'branch', 'provenance_url')}
                                for source in legacy['sources']}}
 

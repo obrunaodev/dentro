@@ -1,0 +1,246 @@
+{
+  "schema_version": 1,
+  "researched_on": "2026-11-23",
+  "coverage": "open",
+  "organizers": [
+    {
+      "id": "access",
+      "name": "Instituto ACCESS",
+      "documented_contact_domain": "access.org.br",
+      "evidence": [
+        {
+          "kind": "official_market_research",
+          "issuer": "Polícia Federal",
+          "url": "https://www.gov.br/pf/pt-br/assuntos/licitacoes/2025/diretoria-de-administracao-e-logistica-policial-dlog/dispensas-de-licitacao/dispensa-de-licitacao-no-182-2025-cgad-dlog-uasg-200334/sei_08200-005959_2025_53.pdf/%40%40download/file"
+        },
+        {
+          "kind": "official_contest_record",
+          "issuer": "Prefeitura de Engenheiro Paulo de Frontin (RJ)",
+          "contest": "Concurso Público 01/2026",
+          "url": "https://paulodefrontin.rj.gov.br/concursos/concurso-publico-01-2026/"
+        }
+      ]
+    },
+    {
+      "id": "aguia",
+      "name": "Águia Instituto de Desenvolvimento Educacional e Social",
+      "documented_contact_domain": "institutoaguia.org.br",
+      "evidence": [
+        {
+          "kind": "official_market_research",
+          "issuer": "Polícia Federal",
+          "url": "https://www.gov.br/pf/pt-br/assuntos/licitacoes/2025/diretoria-de-administracao-e-logistica-policial-dlog/dispensas-de-licitacao/dispensa-de-licitacao-no-182-2025-cgad-dlog-uasg-200334/sei_08200-005959_2025_53.pdf/%40%40download/file"
+        }
+      ]
+    },
+    {
+      "id": "aocp",
+      "name": "Instituto AOCP",
+      "documented_contact_domain": "institutoaocp.org.br",
+      "evidence": [
+        {
+          "kind": "official_market_research",
+          "issuer": "Polícia Federal",
+          "url": "https://www.gov.br/pf/pt-br/assuntos/licitacoes/2025/diretoria-de-administracao-e-logistica-policial-dlog/dispensas-de-licitacao/dispensa-de-licitacao-no-182-2025-cgad-dlog-uasg-200334/sei_08200-005959_2025_53.pdf/%40%40download/file"
+        },
+        {
+          "kind": "official_contest_record",
+          "issuer": "Prefeitura de Juazeiro (BA)",
+          "contest": "Contrato 518/2026",
+          "url": "https://www.juazeiro.ba.gov.br/prefeitura-contrata-instituto-aocp-para-organizar-o-concurso-publico-de-provas-e-titulos-do-municipio-de-juazeiro/"
+        }
+      ]
+    },
+    {
+      "id": "cebraspe",
+      "name": "Cebraspe",
+      "documented_contact_domain": "cebraspe.org.br",
+      "evidence": [
+        {
+          "kind": "official_market_research",
+          "issuer": "Polícia Federal",
+          "url": "https://www.gov.br/pf/pt-br/assuntos/licitacoes/2025/diretoria-de-administracao-e-logistica-policial-dlog/dispensas-de-licitacao/dispensa-de-licitacao-no-182-2025-cgad-dlog-uasg-200334/sei_08200-005959_2025_53.pdf/%40%40download/file"
+        },
+        {
+          "kind": "official_contest_record",
+          "issuer": "Controladoria-Geral da União",
+          "contest": "Concurso público CGU",
+          "url": "https://www.gov.br/cgu/pt-br/acesso-a-informacao/concursos"
+        }
+      ],
+      "known_public_route": "https://www.cebraspe.org.br/concursos/"
+    },
+    {
+      "id": "cesgranrio",
+      "name": "Fundação Cesgranrio",
+      "documented_contact_domain": "cesgranrio.org.br",
+      "evidence": [
+        {
+          "kind": "official_market_research",
+          "issuer": "Polícia Federal",
+          "url": "https://www.gov.br/pf/pt-br/assuntos/licitacoes/2025/diretoria-de-administracao-e-logistica-policial-dlog/dispensas-de-licitacao/dispensa-de-licitacao-no-182-2025-cgad-dlog-uasg-200334/sei_08200-005959_2025_53.pdf/%40%40download/file"
+        }
+      ]
+    },
+    {
+      "id": "consulplan",
+      "name": "Instituto Consulplan",
+      "evidence": [
+        {
+          "kind": "official_contest_record",
+          "issuer": "Prefeitura de Potirendaba (SP)",
+          "contest": "Contrato 45/2026",
+          "url": "https://www.potirendaba.sp.gov.br/portal/contrato/1863"
+        }
+      ]
+    },
+    {
+      "id": "fcc",
+      "name": "Fundação Carlos Chagas",
+      "documented_contact_domain": "fcc.org.br",
+      "evidence": [
+        {
+          "kind": "official_market_research",
+          "issuer": "Polícia Federal",
+          "url": "https://www.gov.br/pf/pt-br/assuntos/licitacoes/2025/diretoria-de-administracao-e-logistica-policial-dlog/dispensas-de-licitacao/dispensa-de-licitacao-no-182-2025-cgad-dlog-uasg-200334/sei_08200-005959_2025_53.pdf/%40%40download/file"
+        },
+        {
+          "kind": "official_contest_record",
+          "issuer": "Tribunal de Justiça do Ceará",
+          "contest": "Concurso público TJCE",
+          "url": "https://www.tjce.jus.br/noticias/fundacao-carlos-chagas-fcc-e-a-banca-escolhida-para-concurso-do-tjce/"
+        }
+      ],
+      "known_public_route": "https://www.concursosfcc.com.br/"
+    },
+    {
+      "id": "fgv",
+      "name": "Fundação Getulio Vargas",
+      "documented_contact_domain": "fgv.br",
+      "evidence": [
+        {
+          "kind": "official_market_research",
+          "issuer": "Polícia Federal",
+          "url": "https://www.gov.br/pf/pt-br/assuntos/licitacoes/2025/diretoria-de-administracao-e-logistica-policial-dlog/dispensas-de-licitacao/dispensa-de-licitacao-no-182-2025-cgad-dlog-uasg-200334/sei_08200-005959_2025_53.pdf/%40%40download/file"
+        },
+        {
+          "kind": "official_contest_record",
+          "issuer": "Banco Central do Brasil",
+          "contest": "Auditor e Técnico, autorização 2026",
+          "url": "https://www.bcb.gov.br/acessoinformacao/concursospublicos"
+        }
+      ],
+      "known_public_route": "https://conhecimento.fgv.br/concursos"
+    },
+    {
+      "id": "fundep",
+      "name": "Fundep",
+      "evidence": [
+        {
+          "kind": "official_contest_record",
+          "issuer": "Fundep",
+          "contest": "EMATER-MG Edital 01/2026",
+          "url": "https://fundep.selecao.net.br/informacoes/71/"
+        }
+      ],
+      "known_public_route": "https://fundep.selecao.net.br/informacoes/71/"
+    },
+    {
+      "id": "iades",
+      "name": "Instituto Americano de Desenvolvimento",
+      "documented_contact_domain": "iamericano.org.br",
+      "evidence": [
+        {
+          "kind": "official_market_research",
+          "issuer": "Polícia Federal",
+          "url": "https://www.gov.br/pf/pt-br/assuntos/licitacoes/2025/diretoria-de-administracao-e-logistica-policial-dlog/dispensas-de-licitacao/dispensa-de-licitacao-no-182-2025-cgad-dlog-uasg-200334/sei_08200-005959_2025_53.pdf/%40%40download/file"
+        }
+      ]
+    },
+    {
+      "id": "ibfc",
+      "name": "Instituto Brasileiro de Formação e Capacitação",
+      "documented_contact_domain": "ibfc.org.br",
+      "evidence": [
+        {
+          "kind": "official_market_research",
+          "issuer": "Polícia Federal",
+          "url": "https://www.gov.br/pf/pt-br/assuntos/licitacoes/2025/diretoria-de-administracao-e-logistica-policial-dlog/dispensas-de-licitacao/dispensa-de-licitacao-no-182-2025-cgad-dlog-uasg-200334/sei_08200-005959_2025_53.pdf/%40%40download/file"
+        },
+        {
+          "kind": "official_contest_record",
+          "issuer": "Governo do Estado da Bahia",
+          "contest": "Polícia Civil da Bahia, concurso de 2022",
+          "url": "https://www.ba.gov.br/comunicacao/2022/03/noticias/governo-define-banca-organizadora-para-o-concurso-da-policia-civil-da-bahia-2"
+        }
+      ]
+    },
+    {
+      "id": "ibgp",
+      "name": "IBGP",
+      "evidence": [
+        {
+          "kind": "official_contest_record",
+          "issuer": "Prefeitura de Belo Horizonte",
+          "contest": "HOB Edital 01/2026",
+          "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/concurso-publico-01-2026"
+        }
+      ]
+    },
+    {
+      "id": "nosso-rumo",
+      "name": "Instituto Nosso Rumo",
+      "documented_contact_domain": "nossorumo.org.br",
+      "evidence": [
+        {
+          "kind": "official_market_research",
+          "issuer": "Polícia Federal",
+          "url": "https://www.gov.br/pf/pt-br/assuntos/licitacoes/2025/diretoria-de-administracao-e-logistica-policial-dlog/dispensas-de-licitacao/dispensa-de-licitacao-no-182-2025-cgad-dlog-uasg-200334/sei_08200-005959_2025_53.pdf/%40%40download/file"
+        }
+      ]
+    },
+    {
+      "id": "quadrix",
+      "name": "Instituto Quadrix",
+      "evidence": [
+        {
+          "kind": "official_contest_record",
+          "issuer": "Conselho Federal de Enfermagem",
+          "contest": "Concurso público Cofen",
+          "url": "https://www.cofen.gov.br/cofen-confirma-instituto-quadrix-como-banca-organizadora-de-novo-concurso-publico/"
+        }
+      ]
+    },
+    {
+      "id": "selecon",
+      "name": "Instituto Selecon",
+      "documented_contact_domain": "selecon.org.br",
+      "evidence": [
+        {
+          "kind": "official_market_research",
+          "issuer": "Polícia Federal",
+          "url": "https://www.gov.br/pf/pt-br/assuntos/licitacoes/2025/diretoria-de-administracao-e-logistica-policial-dlog/dispensas-de-licitacao/dispensa-de-licitacao-no-182-2025-cgad-dlog-uasg-200334/sei_08200-005959_2025_53.pdf/%40%40download/file"
+        }
+      ]
+    },
+    {
+      "id": "vunesp",
+      "name": "Fundação Vunesp",
+      "documented_contact_domain": "vunesp.com.br",
+      "evidence": [
+        {
+          "kind": "official_market_research",
+          "issuer": "Polícia Federal",
+          "url": "https://www.gov.br/pf/pt-br/assuntos/licitacoes/2025/diretoria-de-administracao-e-logistica-policial-dlog/dispensas-de-licitacao/dispensa-de-licitacao-no-182-2025-cgad-dlog-uasg-200334/sei_08200-005959_2025_53.pdf/%40%40download/file"
+        },
+        {
+          "kind": "official_contest_record",
+          "issuer": "Tribunal de Contas do Estado de São Paulo",
+          "contest": "Concurso público TCESP 2026",
+          "url": "https://www.tce.sp.gov.br/6524-tcesp-anuncia-contratacao-banca-para-realizacao-concurso-publico"
+        }
+      ],
+      "known_public_route": "https://www.vunesp.com.br/SMGE2304"
+    }
+  ]
+}

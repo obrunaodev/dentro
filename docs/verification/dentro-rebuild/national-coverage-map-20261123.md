@@ -28,3 +28,9 @@ python3 -B tools/build_national_coverage.py /path/to/captures \
 ```
 
 Two builds produced byte-identical output. Checks confirmed a unique row per IBGE locality, all 27 UFs, two special locality records, valid source references and SHA-256 fields on all 24 existing verified-route records.
+
+## Shared publisher and organizer expansion
+
+The expanded capture adds the [CIGA Diário entity directory](https://static.dom.sc.gov.br/?r=site%2Fpage&view=entidades). It maps 945 publisher-reported entities to all 295 Santa Catarina localities and preserves the 96 entries in the separate association and consortium sections with their native identifiers. It leaves the 96 entries unassigned to individual municipalities. This proves the publisher reports the relationships. It does not qualify a dated archive reader or establish exclusive legal publication authority. With this evidence included, 1,860 ordinary municipalities still have no mapped lead, down from 2,154 in the first capture.
+
+The [nationwide banca seed list](../../../rebuild/inventory/national-organizer-seeds.json) records 16 distinct organizations. Eleven have exact official contest evidence. The other five are named in the Polícia Federal procurement market study, retained as discovery leads. Contact domains printed in the study carry no automatic website or contest qualification. An organizer assignment remains tied to its individual concurso and stated role scope. The national count of bancas remains unknown, so no completeness percentage is reported.
