@@ -11,8 +11,50 @@ from rebuild.listings.dossier_event_authority import opening_act
 from rebuild.listings.source_url_registry import _beneficiary_scope, _record
 
 
+# Only the monitoring tag's correlation IDs vary per request. Every other byte,
+# including the tag URL, other attributes and edital markup, remains significant.
+_MONITOR_IDS = re.compile(rb'(<script\b(?=[^<>]*\bsrc="[^"<>]*/ruxitagentjs_[^"<>]+")'
+                          rb'[^<>]*\bdata-dtconfig=")([^"<>]+)(")', re.I)
+
+
+def _without_request_ids(raw):
+    return _MONITOR_IDS.sub(lambda match: match[1] + re.sub(
+        rb'(?:(?<=\|)|^)(rid=RID_|rpid=)-?\d+(?=\||$)', rb'\g<1>', match[2]
+    ) + match[3], raw)
+
+
+def _retained_opening(work, checksum):
+    if not isinstance(checksum, str) or not re.fullmatch('[a-f0-9]{64}', checksum):
+        raise ValueError('Invalid retained opening digest')
+    path = (work / checksum).resolve()
+    if not path.is_relative_to(work.resolve()) or not 0 < path.stat().st_size <= 3 * 1024 * 1024:
+        raise ValueError('Invalid retained opening evidence')
+    return path.read_bytes()
+
+
+def _known_routes(db, scope, event, edital):
+    return db.execute("""SELECT DISTINCT evidence->>'contest_id', evidence->>'opening_sha256'
+        FROM public.dentro_iaia_official_source_history
+        WHERE scope=%s AND kind='banca' AND url=%s AND evidence->>'opening_url'=%s
+        ORDER BY 1,2 LIMIT 2""", (scope, event, edital)).fetchall()
+
+
+def _reviewed_capture(work, raw, routes, checksum):
+    if work is None or len(routes) != 1:
+        return checksum
+    saved = routes[0][1]
+    try:
+        prior = _retained_opening(work, saved)
+    except (OSError, ValueError):
+        return checksum
+    if (digest(prior) == saved and raw.lstrip().startswith(b'<') and prior.lstrip().startswith(b'<')
+            and _without_request_ids(raw) == _without_request_ids(prior)):
+        return saved
+    return checksum
+
+
 def bind_referral(db, scope, day, referral, fetch, *, work=None):
-    """Register a verified event only for the signed opening with the same URL and bytes."""
+    """Register a verified event only for the signed opening with the same URL and verified document."""
     if (referral.get('status') != 'evidence_ready' or not referral.get('official_chain')
             or not (referral.get('edital_sha256') or referral.get('candidate_sha256'))):
         return {'status': 'held', 'reason': 'organizer_evidence_required'}
@@ -20,23 +62,23 @@ def bind_referral(db, scope, day, referral, fetch, *, work=None):
     try:
         expected = referral.get('edital_sha256')
         if work is not None and expected is not None:
-            # Gazette HTML can change its request metadata between consecutive reads.
-            if not re.fullmatch('[a-f0-9]{64}', expected):
-                raise ValueError('Invalid retained opening digest')
-            path = (work / expected).resolve()
-            if not path.is_relative_to(work.resolve()) or not 0 < path.stat().st_size <= 3 * 1024 * 1024:
-                raise ValueError('Invalid retained opening evidence')
-            checksum = digest(path.read_bytes())
+            raw = _retained_opening(work, expected)
         else:
             body = fetch(edital, monotonic() + 12)
             if body.url != edital or body.status != 200 or not body.raw:
                 return {'status': 'held', 'reason': 'opening_source_unavailable'}
-            checksum = digest(body.raw)
+            raw = body.raw
+        checksum = digest(raw)
     except (OSError, ValueError):
         return {'status': 'held', 'reason': 'opening_source_unavailable'}
     if expected is not None and expected != checksum:
         return {'status': 'held', 'reason': 'opening_source_changed'}
     parent = resolve_reviewed_parent(db, edital, checksum)
+    if parent.get('reason') == 'opening_not_bound':
+        reviewed = _reviewed_capture(work, raw, _known_routes(db, scope, event, edital), checksum)
+        if reviewed != checksum:
+            checksum = reviewed
+            parent = resolve_reviewed_parent(db, edital, checksum)
     if not parent.get('opening_identity'):
         return {'status': 'held', 'reason': parent.get('reason', 'signed_opening_required')}
     contest = parent['contest_id']
@@ -53,6 +95,8 @@ def bind_referral(db, scope, day, referral, fetch, *, work=None):
                 or opening['identity'] != parent['opening_identity'] or opening['source']['url'] != edital
                 or opening['source']['document_digest'] != checksum):
             return {'status': 'held', 'reason': 'opening_scope_or_identity_changed'}
+        if (contest, checksum) in _known_routes(db, scope, event, edital):
+            return {'status': 'linked', 'contest_id': contest}
         proof = {'contest_id': contest, 'opening_url': edital, 'opening_sha256': checksum,
                  'official_chain': referral['official_chain'],
                  'organizer_evidence_sha256': referral.get('candidate_sha256') or referral['edital_sha256']}

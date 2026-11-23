@@ -74,3 +74,38 @@ class ScoutBancaIntakeTests(TestCase):
             path.write_bytes(b'changed')
             self.assertEqual(bind_referral(db, 'municipal:executive:35:3550308', date.today(),
                                            referral, self.fail, work=work)['reason'], 'opening_source_changed')
+
+    def test_daily_recheck_only_reuses_signed_opening_for_monitor_request_ids(self):
+        scope = 'municipal:executive:35:3550308'
+        key = uuid4().hex
+        edital = f'https://publisher.example.gov.br/{key}'
+        event = f'https://organizer.example.org/{key}'
+        raw = (b'<html><script src="/ruxitagentjs_abcd.js" '
+               b'data-dtconfig="rid=RID_10|rpid=-12|domain=example.gov.br"></script>'
+               b'<p>Opening: 10 positions</p></html>')
+        fresh = raw.replace(b'RID_10', b'RID_15').replace(b'-12', b'17')
+        with psycopg.connect(os.environ['DENTRO_TEST_OFFICIAL_ACT_DSN'], autocommit=True) as db, TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            act = evidence(key, stage='edital_published')
+            act['identity']['kind'] = 'edital'
+            act['beneficiary'].update(level='municipal', power='executive',
+                                      jurisdiction_uf='35', jurisdiction_city='3550308')
+            act['source'].update(url=edital, document_digest=digest(raw))
+            contest = publish_act(db, act)['contest_id']
+
+            def bind(body, candidate):
+                checksum = digest(body)
+                (work / checksum).write_bytes(body)
+                ref = {'edital_url': edital, 'candidate': candidate, 'status': 'evidence_ready',
+                       'official_chain': [{'sha256': checksum}], 'edital_sha256': checksum}
+                return bind_referral(db, scope, date.today(), ref, self.fail, work=work)
+
+            self.assertEqual(bind(raw, event), {'status': 'linked', 'contest_id': contest})
+            self.assertEqual(bind(fresh, event), {'status': 'linked', 'contest_id': contest})
+            self.assertEqual(bind(fresh, event + '-unrelated')['reason'], 'opening_not_bound')
+            self.assertEqual(bind(fresh.replace(b'10 positions', b'11 positions'), event)['reason'],
+                             'opening_not_bound')
+            self.assertEqual(bind(fresh.replace(b'example.gov.br', b'different.gov.br'), event)['reason'],
+                             'opening_not_bound')
+            self.assertEqual(db.execute('SELECT count(*) FROM dentro_iaia_official_source_history WHERE url=%s',
+                                        (event,)).fetchone(), (1,))
