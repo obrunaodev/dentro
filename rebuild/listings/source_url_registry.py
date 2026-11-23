@@ -43,6 +43,15 @@ def _record(connection, scopes, kind, key, day, url, evidence):
                 WHERE scope=%s AND kind=%s AND state='pending' ''', (scope,kind))
 
 
+def record_banca_binding(connection, scope, day, contest, checksum, referral):
+    """Retain a verified organizer route against its exact signed opening."""
+    event = referral['candidate']
+    proof = {'contest_id': contest, 'opening_url': referral['edital_url'], 'opening_sha256': checksum,
+             'official_chain': referral['official_chain'],
+             'organizer_evidence_sha256': referral.get('candidate_sha256') or referral['edital_sha256']}
+    _record(connection, [scope], 'banca', contest + ':' + digest(event.encode()), day, event, proof)
+
+
 def record_checkpoint(connection, registry, target, run_id, day):
     """Record a reviewed root only after its exact reader checkpoint verifies it."""
     root, url, profile = (target[k] for k in ('root','url','profile'))

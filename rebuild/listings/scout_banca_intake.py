@@ -8,7 +8,9 @@ from rebuild.catalog.notice_parent import resolve_reviewed_parent
 from rebuild.events.act_snapshots import _lock
 from rebuild.institutions.source import digest
 from rebuild.listings.dossier_event_authority import opening_act
-from rebuild.listings.source_url_registry import _beneficiary_scope, _record
+from rebuild.listings.scout_opening_admission import admit
+from rebuild.listings.range_http import retain
+from rebuild.listings.source_url_registry import _beneficiary_scope, record_banca_binding
 
 
 # Only the monitoring tag's correlation IDs vary per request. Every other byte,
@@ -53,7 +55,7 @@ def _reviewed_capture(work, raw, routes, checksum):
     return checksum
 
 
-def bind_referral(db, scope, day, referral, fetch, *, work=None):
+def bind_referral(db, scope, day, referral, fetch, *, work=None, reference=None):
     """Register a verified event only for the signed opening with the same URL and verified document."""
     if (referral.get('status') != 'evidence_ready' or not referral.get('official_chain')
             or not (referral.get('edital_sha256') or referral.get('candidate_sha256'))):
@@ -79,6 +81,12 @@ def bind_referral(db, scope, day, referral, fetch, *, work=None):
         if reviewed != checksum:
             checksum = reviewed
             parent = resolve_reviewed_parent(db, edital, checksum)
+    if parent.get('reason') == 'opening_not_bound' and reference is not None and work is not None:
+        retain(work, raw)
+        admission = admit(db, scope, day, reference, referral, raw, checksum)
+        if admission['status'] == 'held':
+            return admission
+        parent = resolve_reviewed_parent(db, edital, checksum)
     if not parent.get('opening_identity'):
         return {'status': 'held', 'reason': parent.get('reason', 'signed_opening_required')}
     contest = parent['contest_id']
@@ -97,10 +105,7 @@ def bind_referral(db, scope, day, referral, fetch, *, work=None):
             return {'status': 'held', 'reason': 'opening_scope_or_identity_changed'}
         if (contest, checksum) in _known_routes(db, scope, event, edital):
             return {'status': 'linked', 'contest_id': contest}
-        proof = {'contest_id': contest, 'opening_url': edital, 'opening_sha256': checksum,
-                 'official_chain': referral['official_chain'],
-                 'organizer_evidence_sha256': referral.get('candidate_sha256') or referral['edital_sha256']}
-        _record(db, [scope], 'banca', contest + ':' + digest(event.encode()), day, event, proof)
+        record_banca_binding(db, scope, day, contest, checksum, referral)
         return {'status': 'linked', 'contest_id': contest}
 
 
@@ -121,7 +126,7 @@ def advance(db, table, work, verify, fetch):
     current = verify(reference, work)
     candidates = [current, *current.get('other_referrals', [])] if current['status'] == 'evidence_ready' else []
     bindings = [{'candidate': ref['candidate'], 'edital_url': ref['edital_url'],
-                 **bind_referral(db, scope, day, ref, fetch, work=work)} for ref in candidates]
+                 **bind_referral(db, scope, day, ref, fetch, work=work, reference=reference)} for ref in candidates]
     if not bindings:
         bindings = [{'status': 'held', 'reason': current['reason']}]
     result = {**prior, 'catalog_checked_on': day.isoformat(), 'catalog_bindings': bindings}

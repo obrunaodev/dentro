@@ -1,5 +1,5 @@
 """Verify that organizer links resolve exactly one signed opening."""
-from datetime import date
+from datetime import date, timedelta
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -109,3 +109,51 @@ class ScoutBancaIntakeTests(TestCase):
                              'opening_not_bound')
             self.assertEqual(db.execute('SELECT count(*) FROM dentro_iaia_official_source_history WHERE url=%s',
                                         (event,)).fetchone(), (1,))
+
+    def test_unattended_intake_admits_once_with_current_original_and_trusted_root(self):
+        from psycopg.types.json import Jsonb
+
+        scope = 'state:executive:53:-'
+        root = 'https://issuer.example.gov.br/concursos'
+        edital = root + '/original'
+        organizer = 'https://organizer.example.org/' + uuid4().hex
+        today = date.today()
+        stamped = today.strftime('%d/%m/%Y')
+        start = (today + timedelta(days=1)).strftime('%d/%m/%Y')
+        end = (today + timedelta(days=20)).strftime('%d/%m/%Y')
+        raw = ('<title>Portal Documental - 90453212 - Edital de Concurso Público</title>'
+               f'<p>Documento: 90453212 Publicação: {stamped} SECRETARIA DE SERVIÇOS Teste</p>'
+               '<h1>EDITAL DE ABERTURA DE INSCRIÇÕES Nº 14/2026</h1>'
+               '<p>Concurso público sob a responsabilidade da Fundação Exemplo.</p>'
+               f'<p>Inscrições serão realizadas de {start} a {end}.</p>'
+               f'<p>Em {stamped}, às 10:12. Código verificador 90453212 e o código CRC 1234ABCD.</p>').encode('latin1')
+        checksum = digest(raw)
+        ref = {'edital_url': edital, 'candidate': organizer, 'status': 'evidence_ready',
+               'official_chain': [{'url': root, 'sha256': 'f' * 64}], 'edital_sha256': checksum}
+        with psycopg.connect(os.environ['DENTRO_TEST_OFFICIAL_ACT_DSN'], autocommit=True) as db, TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            (work / checksum).write_bytes(raw)
+            self.assertEqual(bind_referral(db, scope, today, ref, self.fail,
+                                           work=work, reference=root)['reason'],
+                             'opening_publisher_not_registered')
+            db.execute("""INSERT INTO dentro_iaia_official_source_history
+                (scope,kind,route_key,evidence_sha256,observed_on,url,evidence)
+                VALUES (%s,'orgao','opening-regression',%s,CURRENT_DATE,%s,'{}')""",
+                (scope, 'a' * 64, root))
+            table = 'pg_temp.opening_scout_receipt'
+            db.execute("""CREATE TEMP TABLE opening_scout_receipt
+                (scope text, kind text, day date, reference_url text, outcome jsonb)""")
+            db.execute(f"INSERT INTO {table} VALUES (%s,'banca',CURRENT_DATE,%s,%s)",
+                       (scope, root, Jsonb(ref)))
+            result = advance(db, table, work, lambda url, path: ref, self.fail)
+            binding, = result['bindings']
+            self.assertEqual(binding['status'], 'linked')
+            contest = binding['contest_id']
+            db.execute(f"""UPDATE {table} SET outcome=(outcome-'catalog_checked_on')
+                || %s""", (Jsonb({'catalog_bindings': [{'status': 'held'}]}),))
+            replay = advance(db, table, work, lambda url, path: ref, self.fail)
+            self.assertEqual(replay['bindings'], result['bindings'])
+            self.assertEqual(db.execute('SELECT count(*) FROM dentro_iaia_official_act_outbox WHERE contest_id=%s',
+                                        (contest,)).fetchone(), (2,))
+            self.assertEqual(db.execute('SELECT count(*) FROM dentro_iaia_official_source_history WHERE url=%s',
+                                        (organizer,)).fetchone(), (1,))
