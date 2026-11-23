@@ -83,7 +83,7 @@ def bind_referral(db, scope, day, referral, fetch, *, work=None, reference=None)
             parent = resolve_reviewed_parent(db, edital, checksum)
     if parent.get('reason') == 'opening_not_bound' and reference is not None and work is not None:
         retain(work, raw)
-        admission = admit(db, scope, day, reference, referral, raw, checksum)
+        admission = admit(db, scope, day, reference, referral, raw, checksum, work=work)
         if admission['status'] == 'held':
             return admission
         parent = resolve_reviewed_parent(db, edital, checksum)

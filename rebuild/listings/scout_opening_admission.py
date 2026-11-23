@@ -9,6 +9,8 @@ from rebuild.blind.handoff_html import normalized
 from rebuild.catalog.act_delivery import publish_act
 from rebuild.events.act_snapshots import _lock
 from rebuild.institutions.source import canonical, digest
+from rebuild.listings.scout_gazette_opening import qualify
+from rebuild.listings.scout_organizer import _host
 from rebuild.listings.source_url_registry import record_banca_binding
 
 
@@ -55,7 +57,7 @@ def _article(raw, day):
     return header[1], stamp[2].strip(), published, _date(signed[0]), organizer[1].strip()
 
 
-def admit(db, scope, day, reference, referral, raw, checksum):
+def admit(db, scope, day, reference, referral, raw, checksum, *, work):
     """Admit only a fresh, complete original from a registered official publisher."""
     source_url = referral['edital_url']
     level, power, uf, city = scope.split(':')
@@ -65,13 +67,17 @@ def admit(db, scope, day, reference, referral, raw, checksum):
             or not host or not host.endswith('.gov.br')):
         return {'status': 'held', 'reason': 'opening_authority_unverified'}
     try:
-        number, issuer, published, signed, name = _article(raw, day)
-    except (ValueError, OverflowError) as error:
+        if raw.startswith(b'%PDF-') and len(referral['official_chain']) >= 2:
+            identifier, issuer, published, signed, name = qualify(raw, day, referral, work)
+        else:
+            number, issuer, published, signed, name = _article(raw, day)
+            identifier = 'SEI ' + number
+    except (OSError, ValueError, OverflowError) as error:
         return {'status': 'held', 'reason': str(error)}
     territory = dict(level=level, power=power, jurisdiction_uf=uf,
                      jurisdiction_city=None if city == '-' else city)
     org = 'institution:' + digest(canonical([territory, normalized(issuer)]))
-    identity = dict(issuer_id=org, kind='edital', identifier='SEI ' + number, signed_on=signed.isoformat())
+    identity = dict(issuer_id=org, kind='edital', identifier=identifier, signed_on=signed.isoformat())
     evidence = dict(identity=identity, references=[], beneficiary=dict(institution_id=org, name=issuer, **territory),
                     lifecycle='edital_published', published_on=published.isoformat(),
                     source=dict(url=source_url, document_digest=checksum,
@@ -82,7 +88,7 @@ def admit(db, scope, day, reference, referral, raw, checksum):
         publishers = db.execute("""SELECT DISTINCT url FROM dentro_iaia_official_source_history
             WHERE scope=%s AND kind IN ('diario','orgao')""", (scope,)).fetchall()
         urls = {url for url, in publishers}
-        if reference not in urls or not any(urlsplit(url).hostname == host for url in urls):
+        if reference not in urls or not any(_host(url) == _host(source_url) for url in urls):
             return {'status': 'held', 'reason': 'opening_publisher_not_registered'}
         # A concurrent admission or a known candidate under another locator needs reconciliation.
         known = db.execute("""SELECT 1 FROM dentro_iaia_official_act_snapshot s

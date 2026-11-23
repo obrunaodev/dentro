@@ -4,12 +4,28 @@ from html.parser import HTMLParser
 import re
 from urllib.parse import urlsplit
 
-from rebuild.blind.handoff_html import ListingHTML
+from rebuild.blind.handoff_html import ListingHTML, normalized
 from rebuild.blind.handoff_trust import canonical_url
 
 _EDICT = re.compile(r'\bedita(?:l|is)\b', re.I)
 _ORGANIZER = re.compile(r'\b(?:banca|organizador[ae]?)\b', re.I)
 _NOTICE = re.compile(r'concurso|edita(?:l|is)|certame', re.I)
+
+
+class _ReferralHTML(ListingHTML):
+    def handle_starttag(self, tag, attrs):
+        # Cosmetic classes on publisher buttons have no role in anchor proof.
+        if tag == 'button':
+            attrs = [(name, value) for name, value in attrs if name != 'class']
+        super().handle_starttag(tag, attrs)
+
+
+def _parse_referral_html(raw):
+    meta = re.search(rb'<meta\s+charset=["\']?([a-z0-9-]+)', raw[:4096], re.I)
+    encoding = meta[1].decode().lower() if meta else 'utf-8'
+    if encoding not in ('utf-8', 'iso-8859-1', 'windows-1252'):
+        raise ValueError('Unsupported official HTML charset')
+    return _ReferralHTML(raw.decode(encoding))
 
 
 def _text(node):
@@ -79,6 +95,66 @@ def _bindings(html, base, root_host):
     return {edital: next(iter(urls)) for edital, urls in pairs.items() if len(urls) == 1}
 
 
+_DETAIL = {'saiba mais', 'mais informacoes'}
+_OPENING_CITATION = re.compile(
+    r'edital n[º°o.]*\s*\d{1,6},? de \d{2}/\d{2}/\d{4},? publicado no '
+    r'(?:diario oficial|do[a-z]{1,5})\b', re.I)
+
+
+def _host(url):
+    return urlsplit(url).hostname.removeprefix('www.')
+
+
+def _details_routes(html, index):
+    links = list(_links(html, index))
+    labeled = {id(node['parents'][-1]) for node in html.nodes if node['tag'] == 'label'
+               and node['parents'] and normalized(_text(node)) == 'banca'}
+    groups = defaultdict(list)
+    for node, url in links:
+        for parent in node['parents']:
+            if parent['tag'] in ('article', 'div', 'tr'):
+                groups[id(parent)].append((node, url))
+    for node, details in links:
+        if (normalized(_text(node)) not in _DETAIL or details == index
+                or _host(details) != _host(index)):
+            continue
+        for parent in reversed(node['parents']):
+            entries = groups.get(id(parent), ())
+            organizers = {url for link, url in entries if _host(url) != _host(index)
+                          and (urlsplit(url).path != '/' or urlsplit(url).query)
+                          and (_ORGANIZER.search(_text(link)) or any(
+                              id(ancestor) in labeled for ancestor in link['parents']))}
+            if organizers:
+                details_urls = {url for link, url in entries if normalized(_text(link)) in _DETAIL}
+                if len(organizers) == 1 and details_urls == {details}:
+                    yield details, organizers.pop()
+                break
+
+
+def _detail_referrals(html, index, path, fetch, deadline):
+    seen = set()
+    for details, event in _details_routes(html, index):
+        if details in seen:
+            continue
+        if len(seen) >= 6:
+            break
+        seen.add(details)
+        try:
+            page = fetch(details, deadline)
+            if page.status != 200 or page.url != details:
+                continue
+            listing = _parse_referral_html(page.raw)
+        except (OSError, ValueError):
+            continue
+        originals = {url for node, url in _links(listing, details)
+                     if _OPENING_CITATION.match(normalized(_text(node)))}
+        opening = any('concurso publico para o provimento' in normalized(_text(node))
+                      for node in listing.nodes if node['tag'] in ('p', 'h1', 'h2', 'h3')
+                      and len(_text(node)) < 10000)
+        if len(originals) == 1 and opening:
+            yield originals.pop(), event, (*path, page)
+
+
 def referrals(reference, known, fetch, deadline):
     """Follow up to six same-host listing and notice pages from the verified root."""
     host = urlsplit(reference).hostname
@@ -95,12 +171,13 @@ def referrals(reference, known, fetch, deadline):
         if page.status != 200 or page.url != url:
             continue
         try:
-            html = ListingHTML(page.raw.decode('utf-8'))
+            html = _parse_referral_html(page.raw)
         except ValueError:
             continue
         path = (*chain, page)
         for edital, organizer in _bindings(html, url, host).items():
             yield edital, organizer, path
+        yield from _detail_referrals(html, url, path, fetch, deadline)
         if depth == 2:
             continue
         for link, target in _links(html, url):
