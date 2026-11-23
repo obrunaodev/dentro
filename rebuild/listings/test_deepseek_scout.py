@@ -75,19 +75,47 @@ class DeepSeekScoutTests(TestCase):
 
     def test_generic_referral_cannot_verify_banca(self):
         def fetch(url, deadline):
-            self.assertEqual(url, ROOT)
+            self.assertIn(url, (ROOT, CANDIDATE))
             return Response(url, b'<a href="/editais">Concursos recentes</a>', 200, {})
 
         self.assertEqual(verify(ROOT, CANDIDATE, Path('.'), fetch, kind='banca')['status'],
                          'held')
 
-    def test_external_banca_requires_explicit_official_referral(self):
+    def test_banca_and_edital_must_share_the_same_official_record(self):
         organizer = 'https://organizer.example.org/event'
-        root_body = b'<a href="https://organizer.example.org/event">Banca organizadora</a>'
+        other = 'https://organizer.example.org/other'
+        notice = 'https://issuer.example.gov.br/concursos-recentes'
+        edital = 'https://issuer.example.gov.br/edital-1'
+        header = '<tr><th>Edital</th><th>Página da organizadora</th></tr>'
+        row = f'<tr><td><a href="{edital}">Edital 1</a></td><td><a href="{organizer}">Banca</a></td></tr>'
+        separate = f'<tr><td></td><td><a href="{other}">Banca</a></td></tr>'
+        bodies = {
+            ROOT: f'<a href="{notice}">Concursos recentes</a>'.encode(),
+            notice: f'<table>{header}{row}{separate}</table>'.encode(),
+            organizer: b'Organizer event',
+        }
 
         def fetch(url, deadline):
-            return Response(url, root_body if url == ROOT else b'Event', 200, {})
+            return Response(url, bodies.get(url, b''), 200 if url in bodies else 404, {})
 
         with TemporaryDirectory() as path:
-            self.assertEqual(verify(ROOT, organizer, Path(path), fetch, kind='banca')['status'],
-                             'evidence_ready')
+            work = Path(path)
+            receipt = verify(ROOT, organizer, work, fetch, kind='banca')
+            self.assertEqual(receipt['status'], 'evidence_ready')
+            self.assertEqual(receipt['edital_url'], edital)
+            self.assertEqual([page['url'] for page in receipt['official_chain']], [ROOT, notice])
+            self.assertEqual(verify(ROOT, other, work, fetch, kind='banca')['status'], 'held')
+            bodies[notice] = f'<table>{header}{row.replace(organizer, "https://organizer.example.org/")}</table>'.encode()
+            self.assertEqual(verify(ROOT, 'https://organizer.example.org/', work, fetch, kind='banca')['status'],
+                             'held')
+
+    def test_ambiguous_notice_does_not_bind_organizer(self):
+        organizer = 'https://organizer.example.org/event'
+        body = (f'<article><a href="/edital-1">Edital 1</a><a href="/edital-2">Edital 2</a>'
+                f'<a href="{organizer}">Banca organizadora</a></article>').encode()
+
+        def fetch(url, deadline):
+            self.assertNotEqual(url, organizer)
+            return Response(url, body if url == ROOT else b'', 200 if url == ROOT else 404, {})
+
+        self.assertEqual(verify(ROOT, organizer, Path('.'), fetch, kind='banca')['status'], 'held')

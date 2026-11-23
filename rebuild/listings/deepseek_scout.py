@@ -17,6 +17,7 @@ from rebuild.listings.range_http import retain
 from rebuild.listings.runner import connect
 from rebuild.listings.source_discovery_worker import _fetch
 from rebuild.listings.source_scout import _official
+from rebuild.listings.scout_organizer import referrals
 
 TABLE = 'public.dentro_iaia_deepseek_scout'
 
@@ -157,10 +158,31 @@ def scout(key, reference, kind, provider=api):
     return options[choice]['url'] if type(choice) is int and 0<=choice<len(options) else None
 
 
+def organizer_receipt(reference, work, fetch=_fetch, *, candidate=None):
+    """Verify a live organizer event using a first-party edital referral."""
+    deadline = monotonic()+25
+    known = fetch(reference, deadline)
+    for edital, organizer, chain in referrals(reference, known, fetch, deadline):
+        if candidate is not None and candidate != organizer:
+            continue
+        try:
+            found = fetch(organizer, deadline)
+        except (OSError, ValueError):
+            continue
+        if found.status == 200 and found.url == organizer and found.raw:
+            return {'status': 'evidence_ready', 'candidate': organizer, 'edital_url': edital,
+                    'official_chain': [{'url': page.url, 'sha256': retain(work, page.raw)}
+                                       for page in chain],
+                    'candidate_sha256': retain(work, found.raw)}
+    return {'status': 'held', 'reason': 'organizer_edital_referral_unverified'}
+
+
 def verify(reference, proposal, work, fetch=_fetch, *, kind=None):
     """Check the known official page for an explicit link and read the exact candidate."""
     reference = _official(reference)
     proposal = candidate_url(proposal, kind)
+    if kind == 'banca':
+        return organizer_receipt(reference, work, fetch, candidate=proposal)
     deadline = monotonic()+20
     known = fetch(reference,deadline)
     if known.status != 200 or known.url != reference:
@@ -172,10 +194,6 @@ def verify(reference, proposal, work, fetch=_fetch, *, kind=None):
         except ValueError:
             continue
         if target == proposal:
-            if kind == 'banca' and not re.search(
-                _ROUTE_CUES[kind], ' '.join(link['text'])+' '+urlsplit(target).path, re.I
-            ):
-                continue
             break
     else:
         return {'status':'held','reason':'official_reference_does_not_link_candidate'}
@@ -211,9 +229,13 @@ def run_once(db, key, work, provider_name='deepseek'):
     scope,kind,day,reference = job
     try:
         provider = go_provider(reference, kind) if provider_name == 'opencode-go' else api
-        candidate = scout(key,reference,kind,provider)
-        result = {'status':'unresolved'} if candidate is None else {'candidate':candidate,
-                                                                    **verify(reference,candidate,work,kind=kind)}
+        result = organizer_receipt(_official(reference), work) if kind == 'banca' else None
+        if result is None or result['status'] != 'evidence_ready':
+            candidate = scout(key,reference,kind,provider)
+            if candidate is not None:
+                result = {'candidate': candidate, **verify(reference,candidate,work,kind=kind)}
+            else:
+                result = {'status': 'unresolved', **({'reason': result['reason']} if result else {})}
     except (KeyError, IndexError, OSError, TypeError, ValueError) as error:
         result = {'status':'held','reason':type(error).__name__}
     db.execute(f'''UPDATE {TABLE} SET outcome=%s WHERE (scope,kind,day)=(%s,%s,%s)''',
