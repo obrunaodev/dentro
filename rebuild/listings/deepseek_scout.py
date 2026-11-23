@@ -278,6 +278,18 @@ def run_once(db, key, work, provider_name='deepseek'):
     return {'scope':scope,'kind':kind,'status':result['status']}
 
 
+def poll(db, key, work, provider_name):
+    """Poll source discovery and feed fresh referrals into the signed-opening registry."""
+    from rebuild.listings.scout_banca_intake import advance
+
+    result = run_once(db, key, work, provider_name)
+    try:
+        intake = advance(db, TABLE, work, organizer_receipt, _fetch)
+    except (OSError, ValueError) as error:
+        intake = {'status': 'held', 'reason': str(error)[:240]}
+    return result if intake is None else {**result, 'banca_intake': intake}
+
+
 def main():
     """Poll the pending queue after a private mounted credential is present."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -296,7 +308,7 @@ def main():
         else:
             try:
                 with connect() as db:
-                    result = run_once(db,key,args.work,args.provider)
+                    result = poll(db,key,args.work,args.provider)
             except OperationalError:
                 result = {'status':'database_unavailable'}
         print(json.dumps(result),flush=True)
