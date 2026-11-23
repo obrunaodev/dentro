@@ -17,9 +17,12 @@ from rebuild.listings.runner import connect
 def acquire(root_id, day, work, *, registry=ROOTS, profiles=PROFILES):
     """Read one reviewed regional journal from its directory and retain the original bytes."""
     root,url,profile = roots_and_profiles(registry,profiles,[root_id])[0]
-    scopes = _bounded_json(registry)['scope_bindings'][root['scope']]
-    if profile['adapter'] != 'sinj' or len(scopes) != 1 or scopes[0]['level'] != 'state':
-        raise ValueError('Expected a reviewed state SINJ reader')
+    policy = _bounded_json(registry)
+    scopes = policy['scope_bindings'][root['scope']]
+    powers = policy['branch_bindings'][root['branch']]
+    if (profile['adapter'] != 'sinj' or len(scopes) != 1 or scopes[0]['level'] != 'state'
+            or powers != ['executive']):
+        raise ValueError('Expected a reviewed state executive SINJ reader')
     territory = dict(level='state',power='executive',jurisdiction_uf=scopes[0]['uf'],jurisdiction_city=None)
     deadline = monotonic()+100
     fetch = OfficialFetch(url,profile,work,deadline)

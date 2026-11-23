@@ -1,26 +1,22 @@
 """Resolve public scope demand against reviewed source metadata and share daily work."""
 from datetime import date
-import re
 
 from psycopg.types.json import Jsonb
 
 from rebuild.institutions.source import canonical, digest
 from rebuild.listings.date_range import _bounded_json, roots_and_profiles
 from rebuild.listings.store import boundary
+from rebuild.listings.scope_policy import applicable
 from rebuild.listings import source_url_registry
 
 ACTIVE_READERS = {'institution-active-index', 'annual-official-authorizations', 'dated-registration-roster'}
-SCOPE_PATTERN = r'(?:federal|state|municipal):(?:executive|legislative|judiciary|independent):(?:-|[0-9]{2}):(?:-|[0-9]{7})'
 
 
 def resolve(scope, registry, profiles):
     """Return only routes whose reviewed geography and authority cover the demand."""
-    if not isinstance(scope, str) or not re.fullmatch(SCOPE_PATTERN, scope):
-        raise ValueError('Invalid discovery scope')
-    level, power, uf, city = scope.split(':')
-    if (level == 'federal' and (uf, city) != ('-', '-') or level == 'state' and (uf == '-' or city != '-')
-            or level == 'municipal' and (uf == '-' or city[:2] != uf or power not in ('executive', 'legislative'))):
+    if not applicable(scope):
         raise ValueError('Inapplicable discovery scope')
+    level, power, uf, city = scope.split(':')
     policy = _bounded_json(registry)
     location = {'level': level}
     if uf != '-':

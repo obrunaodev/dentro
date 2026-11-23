@@ -74,3 +74,19 @@ class SinjArchiveTests(TestCase):
                                 extract=lambda raw,_: [f'Nº {raw.decode()} Brasília - DF, 12 de dezembro de 2025']))
             self.assertEqual([(proof['number'],proof['edition_type']) for proof,_ in results],
                              [(7,'Normal'),(8,'Extra')])
+
+    def test_generic_sole_pdf_requires_exact_reviewed_filename(self):
+        from rebuild.listings.source_sinj_archive import _editions
+
+        day = date(2026, 11, 19)
+        identity = '748a5fa4-2778-41b9-ac16-ea2218e95406'
+        hit = {'nm_tipo_fonte': 'Gazette', 'nm_tipo_edicao': 'Normal', 'dt_assinatura': '19/11/2026',
+               'nr_diario': 170, 'arquivos': [{'arquivo_diario': {
+                   'id_file': identity, 'filename': 'Diario_O_2026_170.pdf'}}]}
+        raw = lambda: json.dumps({'hits': {'total': 1, 'hits': [{'fields': {'partial': [hit]}}]}})
+        pattern = 'Diario_O_{year}_{number}.pdf'
+        self.assertEqual(_editions(raw(), 'Gazette', day, day, regular_filename=pattern),
+                         {day: {(170, identity, 'Normal')}})
+        hit['arquivos'][0]['arquivo_diario']['filename'] = 'Diario_O_2026_171.pdf'
+        with self.assertRaisesRegex(ValueError, 'edition_file_unqualified'):
+            _editions(raw(), 'Gazette', day, day, regular_filename=pattern)

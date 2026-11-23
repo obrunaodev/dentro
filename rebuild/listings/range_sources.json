@@ -7,6 +7,20 @@
       "journal": "DODF",
       "masthead": "Brasília - DF"
     },
+    "df-legislative-dcl": {
+      "adapter": "portal",
+      "protocol": "dated-pdf-archive",
+      "hosts": ["www.cl.df.gov.br"],
+      "edition_link_caption": "Ver DCL completo",
+      "masthead": "DCL nº"
+    },
+    "df-independent-tcdf-sinj": {
+      "adapter": "sinj",
+      "hosts": ["www.sinj.df.gov.br"],
+      "journal": "DOE-TCDF",
+      "masthead": "Tribunal de Contas do Distrito Federal",
+      "regular_filename": "Diario_O_{year}_{number}.pdf"
+    },
     "sp-clic-executive": {
       "adapter": "portal",
       "protocol": "clic-contest-index",

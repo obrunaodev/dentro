@@ -5,6 +5,7 @@ from rebuild.blind.handoff_trust import scope_for
 from rebuild.institutions.source import canonical, digest, source_url
 from rebuild.listings.date_range import _bounded_json
 from rebuild.listings.range_store import previous
+from rebuild.listings.scope_policy import applicable
 
 
 KINDS = ('diario', 'orgao', 'banca')
@@ -12,9 +13,10 @@ KINDS = ('diario', 'orgao', 'banca')
 
 def scopes_for(root, policy):
     """Expand reviewed geographic and branch bindings into public demand keys."""
-    return sorted({':'.join((location['level'], power, location.get('uf','-'), location.get('city','-')))
-                   for location in policy['scope_bindings'].get(root['scope'], ())
-                   for power in policy['branch_bindings'].get(root['branch'], ())})
+    scopes = {':'.join((location['level'], power, location.get('uf','-'), location.get('city','-')))
+              for location in policy['scope_bindings'].get(root['scope'], ())
+              for power in policy['branch_bindings'].get(root['branch'], ())}
+    return sorted(filter(applicable, scopes))
 
 
 def _beneficiary_scope(beneficiary):
@@ -23,11 +25,15 @@ def _beneficiary_scope(beneficiary):
     if (not power or level == 'state' and not uf or level == 'municipal' and not city
             or level not in ('federal','state','municipal')):
         return None
-    return ':'.join((level,power,uf or '-',city or '-'))
+    scope = ':'.join((level,power,uf or '-',city or '-'))
+    return scope if applicable(scope) else None
 
 
 def _record(connection, scopes, kind, key, day, url, evidence):
     source_url(url)
+    scopes = [scope for scope in scopes if applicable(scope)]
+    if not scopes:
+        return
     checksum = digest(canonical(evidence))
     with connection.transaction():
         connection.execute('SELECT pg_advisory_xact_lock(1313093)')
@@ -127,6 +133,8 @@ def current(connection, scope):
 
 def reuse_and_queue(connection, scope, today):
     """Return verified routes and coalesce gaps under the same lock used by verification."""
+    if not applicable(scope):
+        raise ValueError('Inapplicable discovery scope')
     with connection.transaction():
         connection.execute('SELECT pg_advisory_xact_lock(1313093)')
         known = current(connection,scope)

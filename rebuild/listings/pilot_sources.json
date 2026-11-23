@@ -21,7 +21,21 @@
       "url": "https://www.sinj.df.gov.br/sinj/PesquisarDiretorioDiario.aspx",
       "kind": "publication_directory",
       "scope": "df_state",
-      "branch": "publisher"
+      "branch": "executive"
+    },
+    {
+      "id": "df-legislative-dcl",
+      "url": "https://www.cl.df.gov.br/diario-da-camara-legislativa",
+      "kind": "publication_directory",
+      "scope": "df_state",
+      "branch": "legislative"
+    },
+    {
+      "id": "df-independent-tcdf-sinj",
+      "url": "https://www.sinj.df.gov.br/sinj/PesquisarDiretorioDiario.aspx",
+      "kind": "publication_directory",
+      "scope": "df_state",
+      "branch": "independent_oversight"
     },
     {
       "id": "sp-clic-executive",

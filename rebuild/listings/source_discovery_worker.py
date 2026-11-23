@@ -13,7 +13,7 @@ from rebuild.blind.handoff_html import normalized
 from rebuild.blind.handoff_trust import canonical_url
 from rebuild.institutions.source import digest
 from rebuild.listings.range_http import _one_request, retain
-from rebuild.listings.scope_onboarding import SCOPE_PATTERN
+from rebuild.listings.scope_policy import applicable
 from rebuild.listings.source_url_registry import _record
 
 
@@ -184,7 +184,7 @@ def run_one(connection, work, *, registry=ROOTS, fetcher=_fetch):
     if policy['version'] != 1 or not 1 <= len(policy['roots']) <= 32:
         raise ValueError('Unsupported discovery root policy')
     for rule in policy['roots']:
-        if (not rule['scopes'] or any(not re.fullmatch(SCOPE_PATTERN,scope) for scope in rule['scopes'])
+        if (not rule['scopes'] or any(not applicable(scope) for scope in rule['scopes'])
                 or not set(rule['organization_scopes']) <= set(rule['scopes'])
                 or canonical_url(rule['url']) != rule['url']):
             raise ValueError('Invalid official root scope')

@@ -32,7 +32,7 @@ def _launch(html, directory, source):
     return canonical_url(listing[0],directory), canonical_url(downloads[0],directory), keys.pop()
 
 
-def _editions(data, source, first, last):
+def _editions(data, source, first, last, *, regular_filename=None):
     results = json.loads(data)['hits']
     if type(results['total']) is not int or not 0 <= results['total'] == len(results['hits']) <= 300:
         raise ValueError('sinj_archive_month_incomplete')
@@ -54,6 +54,10 @@ def _editions(data, source, first, last):
         if (not full and kind == 'Normal' and len(files) == 1
                 and row.get('secao_diario') == '1, 2 e 3' and not row.get('st_suplemento')
                 and files[0].get('id_file')):
+            full.add(str(UUID(files[0]['id_file'])))
+        if (not full and regular_filename and kind == 'Normal' and len(files) == 1
+                and type(number) is int and files[0].get('id_file')
+                and files[0].get('filename') == regular_filename.format(year=day.year, number=number)):
             full.add(str(UUID(files[0]['id_file'])))
         if type(number) is not int or number < 1 or len(full) != 1:
             raise ValueError('sinj_archive_edition_file_unqualified')
@@ -112,7 +116,8 @@ def scan(config, evidence_dir, deadline, fetch, window, *, extract=_pdf_text):
         index = _index(listing,key,month)
         rows = _body(index,fetch,deadline)
         index_hash = retain(evidence_dir,rows)
-        for day,entries in sorted(_editions(rows,config['journal'],first,last).items()):
+        for day,entries in sorted(_editions(rows,config['journal'],first,last,
+                                                       regular_filename=config.get('regular_filename')).items()):
             if day.replace(day=1) != month:
                 raise ValueError('sinj_archive_edition_outside_month')
             for number,identity,kind in sorted(entries):

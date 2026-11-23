@@ -12,7 +12,8 @@ def scan_sinj(root, day, fetch, profile, deadline):
     def request(url, _deadline):
         return fetch(url, parent=None if url == root else root, limit=MAX_RESPONSE)
 
-    config = {'url': root, 'journal': profile['journal'], 'masthead': profile['masthead']}
+    config = {'url': root, 'journal': profile['journal'], 'masthead': profile['masthead'],
+              'regular_filename': profile.get('regular_filename')}
     try:
         for proof,pages in source_sinj_archive.scan(config,fetch.directory,deadline,request,(day,day)):
             text_hash = retain(fetch.directory,'\f'.join(pages).encode())

@@ -34,14 +34,13 @@ def main():
     """Run an explicit registry bootstrap without scheduling extra crawling."""
     import argparse
     import json
-    import re
-    from rebuild.listings.scope_onboarding import SCOPE_PATTERN
+        from rebuild.listings.scope_policy import applicable
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--registry',type=Path,default=ROOTS)
     parser.add_argument('scopes',nargs='+')
     args = parser.parse_args()
-    if len(args.scopes)>32 or not all(re.fullmatch(SCOPE_PATTERN,scope) for scope in args.scopes):
+    if len(args.scopes)>32 or not all(applicable(scope) for scope in args.scopes):
         parser.error('Expected up to 32 known scope keys')
     with connect() as connection:
         print(json.dumps(seed(connection,set(args.scopes),args.registry),sort_keys=True))

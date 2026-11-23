@@ -159,6 +159,9 @@ def _portal_inventory(root, window, fetch, profile, deadline, anchors=()):
     from rebuild.listings.range_archive import inspect_archive
 
     protocol = profile.get('protocol')
+    if protocol == 'dated-pdf-archive':
+        from rebuild.listings.range_dated_pdf_archive import scan
+        return scan(root, window, fetch, profile, deadline)
     if protocol == 'clic-contest-index':
         from rebuild.listings.range_verified_routes import scan_clic
 
@@ -237,7 +240,7 @@ def _extract_editions(result, fetch, deadline, decoder):
     # Complete smaller sources before a large journal can consume the remaining shared deadline.
     for edition in sorted(result['editions'], key=lambda item: 'pdf_limit' in item):
         # TRF5 uses stateful row actions whose edition identity and PDF were already verified together.
-        if edition.get('reader') == 'trf5_administrative_editions':
+        if edition.get('reader') in ('trf5_administrative_editions', 'dated_pdf_archive'):
             continue
         leads, gaps, evidence = inspect_edition(edition, fetch, fetch.directory, deadline, decoder)
         result['publications'].extend(leads)

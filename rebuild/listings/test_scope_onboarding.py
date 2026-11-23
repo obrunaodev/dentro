@@ -32,12 +32,30 @@ class ScopePlanTests(unittest.TestCase):
 
         self.assertIn('federal-publication-discovery', ids('federal:judiciary:-:-'))
         self.assertNotIn('federal-executive', ids('federal:judiciary:-:-'))
+        self.assertIn('df-sinj-dodf', ids('state:executive:53:-'))
+        self.assertNotIn('df-sinj-dodf', ids('state:legislative:53:-'))
+        self.assertIn('df-legislative-dcl', ids('state:legislative:53:-'))
+        self.assertIn('df-independent-tcdf-sinj', ids('state:independent:53:-'))
         self.assertIn('mg-publication', ids('state:legislative:31:-'))
         self.assertNotIn('mg-active-recruitment', ids('state:legislative:31:-'))
         self.assertIn('bh-active-recruitment', ids('municipal:executive:31:3106200'))
         self.assertEqual(ids('municipal:executive:31:3118601'), set())
-        with self.assertRaises(ValueError):
-            ids('municipal:judiciary:31:3106200')
+        for scope in ('municipal:judiciary:31:3106200', 'municipal:executive:53:5300108',
+                      'municipal:legislative:26:2605459'):
+            with self.subTest(scope=scope), self.assertRaises(ValueError):
+                ids(scope)
+
+    def test_shared_publisher_excludes_inapplicable_registry_scopes(self):
+        from rebuild.listings.source_url_registry import scopes_for
+
+        policy = {'scope_bindings': {'locations': [
+            dict(level='municipal', uf='31', city='3106200'),
+            dict(level='municipal', uf='53', city='5300108'),
+            dict(level='state', uf='53')]},
+            'branch_bindings': {'publisher': ['executive', 'judiciary']}}
+        self.assertEqual(scopes_for({'scope': 'locations', 'branch': 'publisher'}, policy),
+                         ['municipal:executive:31:3106200', 'state:executive:53:-', 'state:judiciary:53:-'])
+
 
 
 @unittest.skipUnless(os.getenv('DENTRO_TEST_SCOPE_DSN'), 'Fresh isolated iaia database required')
