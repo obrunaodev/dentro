@@ -7,14 +7,15 @@ from time import monotonic
 
 from rebuild.catalog.act_delivery import publish_act
 from rebuild.events.act_snapshots_evidence import validate_evidence
-from rebuild.listings import sinj_authorizations, source_sinj_archive
+from rebuild.listings import sinj_authorizations, sinj_followups, source_sinj_archive
+from rebuild.catalog.sinj_followup_delivery import deliver
 from rebuild.listings.date_range import _bounded_json, roots_and_profiles
 from rebuild.listings.pilot_schedule import ROOTS, PROFILES
 from rebuild.listings.range_http import MAX_RESPONSE, OfficialFetch
 from rebuild.listings.runner import connect
 
 
-def acquire(root_id, day, work, *, registry=ROOTS, profiles=PROFILES):
+def acquire(root_id, day, work, *, registry=ROOTS, profiles=PROFILES, followups=False):
     """Read one reviewed regional journal from its directory and retain the original bytes."""
     root,url,profile = roots_and_profiles(registry,profiles,[root_id])[0]
     policy = _bounded_json(registry)
@@ -32,13 +33,18 @@ def acquire(root_id, day, work, *, registry=ROOTS, profiles=PROFILES):
 
     config = dict(url=url,journal=profile['journal'],masthead=profile['masthead'])
     records = {}
+    notices = {}
     for proof,pages in source_sinj_archive.scan(config,work,deadline,request,(day,day)):
+        if followups:
+            for notice in sinj_followups.collect(proof, pages):
+                notices[notice['proof_id']] = notice
+            continue
         for record in sinj_authorizations.collect(proof,pages,territory):
             key,_ = validate_evidence(record)
             if key in records and records[key] != record:
                 raise ValueError('Conflicting authorization evidence in one publication day')
             records[key] = record
-    return list(records.values())
+    return (territory, list(notices.values())) if followups else list(records.values())
 
 
 def main():
@@ -48,9 +54,22 @@ def main():
     parser.add_argument('--day',required=True,type=date.fromisoformat)
     parser.add_argument('--work',required=True,type=Path)
     parser.add_argument('--publish',action='store_true')
+    parser.add_argument('--followups',action='store_true', help='Use the exact-opening notice lane')
     args = parser.parse_args()
     args.work.mkdir(parents=True,exist_ok=True)
-    records = acquire(args.root,args.day,args.work)
+    records = acquire(args.root,args.day,args.work,followups=args.followups)
+    if args.followups and args.publish:
+        territory, notices = records
+        with connect() as db:
+            print(json.dumps([{'identifier': notice['identifier'], **deliver(db, notice, territory)}
+                              for notice in notices], ensure_ascii=False))
+        return
+    if args.followups:
+        territory, notices = records
+        print(json.dumps({'territory': territory, 'notices': [
+            {key: value for key, value in notice.items() if key != 'opening_context'}
+            for notice in notices]}, ensure_ascii=False))
+        return
     if not args.publish:
         print(json.dumps(records,ensure_ascii=False))
         return
