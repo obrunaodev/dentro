@@ -17,7 +17,8 @@
           "kind": "official_contest_record",
           "issuer": "Prefeitura de Engenheiro Paulo de Frontin (RJ)",
           "contest": "Concurso Público 01/2026",
-          "url": "https://paulodefrontin.rj.gov.br/concursos/concurso-publico-01-2026/"
+          "url": "https://paulodefrontin.rj.gov.br/concursos/concurso-publico-01-2026/",
+          "jurisdiction": "RJ"
         }
       ]
     },
@@ -30,6 +31,13 @@
           "kind": "official_market_research",
           "issuer": "Polícia Federal",
           "url": "https://www.gov.br/pf/pt-br/assuntos/licitacoes/2025/diretoria-de-administracao-e-logistica-policial-dlog/dispensas-de-licitacao/dispensa-de-licitacao-no-182-2025-cgad-dlog-uasg-200334/sei_08200-005959_2025_53.pdf/%40%40download/file"
+        },
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "SP",
+          "issuer": "Prefeitura de Coronel Macedo",
+          "contest": "Edital 01/2023, contrato 64/2023",
+          "url": "https://www.coronelmacedo.sp.gov.br/portal/editais/0/3/2127/vencedores"
         }
       ]
     },
@@ -47,7 +55,44 @@
           "kind": "official_contest_record",
           "issuer": "Prefeitura de Juazeiro (BA)",
           "contest": "Contrato 518/2026",
-          "url": "https://www.juazeiro.ba.gov.br/prefeitura-contrata-instituto-aocp-para-organizar-o-concurso-publico-de-provas-e-titulos-do-municipio-de-juazeiro/"
+          "url": "https://www.juazeiro.ba.gov.br/prefeitura-contrata-instituto-aocp-para-organizar-o-concurso-publico-de-provas-e-titulos-do-municipio-de-juazeiro/",
+          "jurisdiction": "BA"
+        }
+      ]
+    },
+    {
+      "id": "avalia",
+      "name": "Instituto Avalia de Inovação em Avaliação e Seleção",
+      "evidence": [
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "MG",
+          "issuer": "Prefeitura de Nova Lima",
+          "contest": "Contrato 57/2024",
+          "url": "https://novalima.mg.gov.br/empresas/licitacao/12621"
+        },
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "CE",
+          "issuer": "Instituto de Pesquisa e Estratégia Econômica do Ceará",
+          "contest": "Concurso Analista de Políticas Públicas 2026",
+          "url": "https://www.ipece.ce.gov.br/2026/05/12/concurso-do-ipece-edital-publicado/"
+        }
+      ],
+      "known_public_route": "https://www.avalia.org.br/",
+      "route_referral_url": "https://www.ipece.ce.gov.br/2026/05/12/concurso-do-ipece-edital-publicado/",
+      "route_kind": "public_site"
+    },
+    {
+      "id": "bios",
+      "name": "BIOS Concursos",
+      "evidence": [
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "PE",
+          "issuer": "Câmara Municipal de Afrânio",
+          "contest": "Concurso público da Câmara de Afrânio",
+          "url": "https://camaraafranio.pe.gov.br/wp-admin/admin-ajax.php?action=wpfd&juwpfisadmin=false&preview=1&task=file.download&token=&wpfd_category_id=700&wpfd_file_id=6098"
         }
       ]
     },
@@ -65,10 +110,13 @@
           "kind": "official_contest_record",
           "issuer": "Controladoria-Geral da União",
           "contest": "Concurso público CGU",
-          "url": "https://www.gov.br/cgu/pt-br/acesso-a-informacao/concursos"
+          "url": "https://www.gov.br/cgu/pt-br/acesso-a-informacao/concursos",
+          "jurisdiction": "federal"
         }
       ],
-      "known_public_route": "https://www.cebraspe.org.br/concursos/"
+      "known_public_route": "https://www.cebraspe.org.br/concursos/",
+      "route_referral_url": "https://www.gov.br/cgu/pt-br/acesso-a-informacao/concursos",
+      "route_kind": "public_site"
     },
     {
       "id": "cesgranrio",
@@ -79,6 +127,26 @@
           "kind": "official_market_research",
           "issuer": "Polícia Federal",
           "url": "https://www.gov.br/pf/pt-br/assuntos/licitacoes/2025/diretoria-de-administracao-e-logistica-policial-dlog/dispensas-de-licitacao/dispensa-de-licitacao-no-182-2025-cgad-dlog-uasg-200334/sei_08200-005959_2025_53.pdf/%40%40download/file"
+        },
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "federal",
+          "issuer": "Imprensa Nacional",
+          "contest": "CPNU 2024, DOU 7-A, página 120",
+          "url": "https://pesquisa.in.gov.br/imprensa/servlet/INPDFViewer?captchafield=firstAccess&data=10%2F01%2F2024&jornal=608&pagina=120"
+        }
+      ]
+    },
+    {
+      "id": "cetap",
+      "name": "Centro de Extensão, Treinamento e Aperfeiçoamento Profissional (CETAP)",
+      "evidence": [
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "PA",
+          "issuer": "Assembleia Legislativa do Pará",
+          "contest": "Contrato 009/2026",
+          "url": "https://alepa.pa.gov.br/Transparencia/Contrato/240"
         }
       ]
     },
@@ -90,9 +158,42 @@
           "kind": "official_contest_record",
           "issuer": "Prefeitura de Potirendaba (SP)",
           "contest": "Contrato 45/2026",
-          "url": "https://www.potirendaba.sp.gov.br/portal/contrato/1863"
+          "url": "https://www.potirendaba.sp.gov.br/portal/contrato/1863",
+          "jurisdiction": "SP"
         }
       ]
+    },
+    {
+      "id": "cpcon-uepb",
+      "name": "Comissão Permanente de Concursos / UEPB",
+      "evidence": [
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "PB",
+          "issuer": "Prefeitura de Itabaiana",
+          "contest": "Concurso público 2026",
+          "url": "https://portal.itabaiana.pb.gov.br/2026/11/13/prefeitura-de-itabaiana-homologa-resultado-final-do-concurso-publico-2026/"
+        }
+      ],
+      "known_public_route": "https://cpcon.uepb.edu.br/uepb-002-2026/",
+      "route_referral_url": "https://auniao.pb.gov.br/servicos/doe/2026/maio/diario-oficial-15-05-2026-portal.pdf",
+      "route_kind": "contest_event"
+    },
+    {
+      "id": "fadesp",
+      "name": "Fundação de Amparo e Desenvolvimento da Pesquisa",
+      "evidence": [
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "PA",
+          "issuer": "SEPLAD do Pará",
+          "contest": "Concurso SEFA 2026",
+          "url": "https://www.seplad.pa.gov.br/2026/01/12/secretaria-da-fazenda-sefa-abre-inscricoes-para-concurso-publico-nesta-terca-feira-13/"
+        }
+      ],
+      "known_public_route": "https://portalfadesp.org.br/",
+      "route_referral_url": "https://www.seplad.pa.gov.br/2026/01/12/secretaria-da-fazenda-sefa-abre-inscricoes-para-concurso-publico-nesta-terca-feira-13/",
+      "route_kind": "public_site"
     },
     {
       "id": "fcc",
@@ -108,10 +209,33 @@
           "kind": "official_contest_record",
           "issuer": "Tribunal de Justiça do Ceará",
           "contest": "Concurso público TJCE",
-          "url": "https://www.tjce.jus.br/noticias/fundacao-carlos-chagas-fcc-e-a-banca-escolhida-para-concurso-do-tjce/"
+          "url": "https://www.tjce.jus.br/noticias/fundacao-carlos-chagas-fcc-e-a-banca-escolhida-para-concurso-do-tjce/",
+          "jurisdiction": "CE"
+        },
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "TO",
+          "issuer": "Prefeitura de Palmas",
+          "contest": "Concurso para Procurador do Município",
+          "url": "https://palmas.to.gov.br/core/noticias/prefeitura-de-palmas-contrata-fundacao-carlos-chagas-para-realizacao-do-concurso-da-procuradoria-geral-do-municipio/"
         }
       ],
-      "known_public_route": "https://www.concursosfcc.com.br/"
+      "known_public_route": "https://www.concursosfcc.com.br/",
+      "route_referral_url": "https://www.abgf.gov.br/transparencia-e-governanca/informacao-de-pessoal/concurso-publico/",
+      "route_kind": "public_site"
+    },
+    {
+      "id": "fepese",
+      "name": "Fundação de Estudos e Pesquisas Socioeconômicos",
+      "evidence": [
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "SC",
+          "issuer": "CIASC",
+          "contest": "Contrato 005/2026",
+          "url": "https://transparencia.ciasc.sc.gov.br/invest/despesa/licitacoes-e-contratos/contratos"
+        }
+      ]
     },
     {
       "id": "fgv",
@@ -127,10 +251,65 @@
           "kind": "official_contest_record",
           "issuer": "Banco Central do Brasil",
           "contest": "Auditor e Técnico, autorização 2026",
-          "url": "https://www.bcb.gov.br/acessoinformacao/concursospublicos"
+          "url": "https://www.bcb.gov.br/acessoinformacao/concursospublicos",
+          "jurisdiction": "federal"
+        },
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "RR",
+          "issuer": "Tribunal de Justiça de Roraima",
+          "contest": "VII Concurso Público TJRR",
+          "url": "https://www.tjrr.jus.br/index.php/noticias/17261-boa-noticia-fundacao-getulio-vargas-vai-realizar-o-vii-concurso-publico-do-tjrr-2"
+        },
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "SE",
+          "issuer": "Governo de Sergipe",
+          "contest": "Especialista em Políticas Públicas e Gestão Governamental",
+          "url": "https://sergipe.se.gov.br/noticias/governo/governo_de_sergipe_anuncia_banca_organizadora_para_concurso_de_gestor_publico"
         }
       ],
-      "known_public_route": "https://conhecimento.fgv.br/concursos"
+      "known_public_route": "https://conhecimento.fgv.br/concursos",
+      "route_kind": "public_site"
+    },
+    {
+      "id": "fumarc",
+      "name": "Fundação Mariana Resende Costa",
+      "evidence": [
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "MG",
+          "issuer": "Prefeitura de Japaraíba",
+          "contest": "Concurso público municipal 2024",
+          "url": "https://japaraiba.mg.gov.br/transparencia/publicacoes/tipo/2024/pagina-1"
+        }
+      ]
+    },
+    {
+      "id": "funcern",
+      "name": "Fundação de Apoio à Educação e ao Desenvolvimento Tecnológico do Rio Grande do Norte",
+      "evidence": [
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "RN",
+          "issuer": "Prefeitura de Pendências",
+          "contest": "Concurso público único intermunicipal",
+          "url": "https://pendencias.rn.gov.br/concursos/"
+        }
+      ]
+    },
+    {
+      "id": "fundatec",
+      "name": "Fundação Universidade Empresa de Tecnologia e Ciências",
+      "evidence": [
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "RS",
+          "issuer": "IPE Prev",
+          "contest": "Contrato 03/2026",
+          "url": "https://ipeprev.rs.gov.br/upload/arquivos/202602/25144458-contrato-03-2026-sumula-doe.pdf"
+        }
+      ]
     },
     {
       "id": "fundep",
@@ -140,10 +319,26 @@
           "kind": "official_contest_record",
           "issuer": "Fundep",
           "contest": "EMATER-MG Edital 01/2026",
-          "url": "https://fundep.selecao.net.br/informacoes/71/"
+          "url": "https://fundep.selecao.net.br/informacoes/71/",
+          "jurisdiction": "MG"
         }
       ],
-      "known_public_route": "https://fundep.selecao.net.br/informacoes/71/"
+      "known_public_route": "https://fundep.selecao.net.br/informacoes/71/",
+      "route_referral_url": "https://www.emater.mg.gov.br/portal.do?flagweb=novosite_concurso_publico&grupo=1193",
+      "route_kind": "contest_event"
+    },
+    {
+      "id": "funvapi",
+      "name": "Fundação Vale do Piauí",
+      "evidence": [
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "PE",
+          "issuer": "Câmara Municipal de Belém de Maria",
+          "contest": "Contrato Administrativo 005/2024",
+          "url": "https://belemdemaria.pe.gov.br/wp-content/uploads/2026/11/EDICAO-340ASS.pdf"
+        }
+      ]
     },
     {
       "id": "iades",
@@ -154,6 +349,64 @@
           "kind": "official_market_research",
           "issuer": "Polícia Federal",
           "url": "https://www.gov.br/pf/pt-br/assuntos/licitacoes/2025/diretoria-de-administracao-e-logistica-policial-dlog/dispensas-de-licitacao/dispensa-de-licitacao-no-182-2025-cgad-dlog-uasg-200334/sei_08200-005959_2025_53.pdf/%40%40download/file"
+        },
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "PA",
+          "issuer": "SEPLAD do Pará",
+          "contest": "Concurso PMPA, oficiais e praças",
+          "url": "https://seplad.pa.gov.br/wp-content/uploads/2021/04/22-12-2020-SEPLAD-EM-NUUMEROS-ATUALIZADO-FINAL.pdf"
+        }
+      ]
+    },
+    {
+      "id": "ibade",
+      "name": "Instituto Brasileiro de Apoio e Desenvolvimento Executivo",
+      "evidence": [
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "AC",
+          "issuer": "Prefeitura de Acrelândia",
+          "contest": "Contrato 082/2022, Executivo e Legislativo",
+          "url": "https://www.acrelandia.ac.gov.br/publicacoes-transparencia/dl-002%2F2022---planejamento-e-execu%C3%A7%C3%A3o-de-concurso-p%C3%BAblico"
+        },
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "AM",
+          "issuer": "Prefeitura de Manaus",
+          "contest": "Concurso público Fundação Dr. Thomas",
+          "url": "https://www.manaus.am.gov.br/noticia/nota/prefeitura-de-manaus-realiza-prova-do-concurso-da-fundacao-dr-thomas-neste-domingo/"
+        },
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "RO",
+          "issuer": "Governo de Rondônia",
+          "contest": "SEDUC Concurso Público Edital 2/2026",
+          "url": "https://rondonia.ro.gov.br/wp-content/uploads/2026/01/Edital-n.-2-2026-SEGEP-GCP-Abertura-Concurso-Publico-SEDUC-RO-Tecnicos-Educacionais-Agente-de-Limpeza-e-Conservacao-Agente-de-Alimentacao-e-Agente-Atividade-de-Secretariado-1-1.pdf"
+        }
+      ]
+    },
+    {
+      "id": "ibam",
+      "name": "Instituto Brasileiro de Administração Municipal",
+      "evidence": [
+        {
+          "kind": "official_market_research",
+          "issuer": "SEPLAD do Pará",
+          "url": "https://www.seplad.pa.gov.br/2021/06/14/seplad-avanca-em-escolha-da-banca-organizadora-do-concurso-publico-da-sefa/"
+        }
+      ]
+    },
+    {
+      "id": "ibdo",
+      "name": "Instituto IBDO de Gestão e Projetos",
+      "evidence": [
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "SP",
+          "issuer": "Prefeitura de Itariri",
+          "contest": "Contrato 19/2026",
+          "url": "https://www.itariri.sp.gov.br/portal/contrato/709/"
         }
       ]
     },
@@ -171,7 +424,8 @@
           "kind": "official_contest_record",
           "issuer": "Governo do Estado da Bahia",
           "contest": "Polícia Civil da Bahia, concurso de 2022",
-          "url": "https://www.ba.gov.br/comunicacao/2022/03/noticias/governo-define-banca-organizadora-para-o-concurso-da-policia-civil-da-bahia-2"
+          "url": "https://www.ba.gov.br/comunicacao/2022/03/noticias/governo-define-banca-organizadora-para-o-concurso-da-policia-civil-da-bahia-2",
+          "jurisdiction": "BA"
         }
       ]
     },
@@ -183,7 +437,119 @@
           "kind": "official_contest_record",
           "issuer": "Prefeitura de Belo Horizonte",
           "contest": "HOB Edital 01/2026",
-          "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/concurso-publico-01-2026"
+          "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/concurso-publico-01-2026",
+          "jurisdiction": "MG"
+        }
+      ]
+    },
+    {
+      "id": "idcap",
+      "name": "Instituto de Desenvolvimento e Capacitação",
+      "evidence": [
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "AP",
+          "issuer": "Diário Oficial do Amapá",
+          "contest": "SEAD Concurso Público 001/2026",
+          "url": "https://diofe.portal.ap.gov.br/portal/edicoes/download/10118/40"
+        }
+      ]
+    },
+    {
+      "id": "idecan",
+      "name": "Instituto de Desenvolvimento Educacional, Cultural e Assistencial Nacional",
+      "evidence": [
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "DF",
+          "issuer": "Corpo de Bombeiros Militar do DF",
+          "contest": "Contrato 44/2025, quadros de oficiais e praças",
+          "url": "https://www.cbm.df.gov.br/lai/sem-categoria/contrato-no-44-2025-instituto-de-desenvolvimento-educacional-cultural-e-assistencial-nacional-idecan/"
+        },
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "PI",
+          "issuer": "Sistema Antares de Comunicação",
+          "contest": "Concurso unificado do Piauí",
+          "url": "https://fundacaoantares.pi.gov.br/governo-do-piaui-define-banca-organizadora-do-concurso-publico-unificado-para-orgaos-do-estado/"
+        }
+      ]
+    },
+    {
+      "id": "igeduc",
+      "name": "Instituto de Apoio à Gestão Educacional (IGEDUC)",
+      "evidence": [
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "AL",
+          "issuer": "Prefeitura de Passo de Camaragibe",
+          "contest": "Contrato 158, concurso estatutário",
+          "url": "https://transparencia.passodecamaragibe.al.gov.br/compras/contratacoes/contratos/158"
+        }
+      ]
+    },
+    {
+      "id": "ijk",
+      "name": "Instituto Social da Cidadania Juscelino Kubitschek",
+      "evidence": [
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "GO",
+          "issuer": "Prefeitura de Águas Lindas de Goiás",
+          "contest": "Contrato 03/2026, Secretaria de Trânsito e Mobilidade Urbana",
+          "url": "https://aguaslindasdegoias.go.gov.br/prefeitura-municipal-abre-concurso-publico-para-vagas-efetivas-na-secretaria-de-transito-e-mobilidade-urbana/"
+        }
+      ]
+    },
+    {
+      "id": "instituto-acao",
+      "name": "Instituto Ação",
+      "evidence": [
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "PI",
+          "issuer": "TCE-PI",
+          "contest": "Santa Filomena, Contrato 038/2023",
+          "url": "https://sistemas.tce.pi.gov.br/muralcon/detalheContrato.xhtml?id=552300"
+        }
+      ]
+    },
+    {
+      "id": "instituto-mais",
+      "name": "Instituto Mais de Gestão e Desenvolvimento Social",
+      "evidence": [
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "SP",
+          "issuer": "Prefeitura de Ilhabela",
+          "contest": "Contrato 104/2026",
+          "url": "https://www.ilhabela.sp.gov.br/portal/contrato/7097"
+        }
+      ]
+    },
+    {
+      "id": "legalle",
+      "name": "Instituto Legalle",
+      "evidence": [
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "RS",
+          "issuer": "Prefeitura de Antônio Prado",
+          "contest": "Contrato 049/2026, suspenso no ato citado",
+          "url": "https://www.antonioprado.rs.gov.br/noticias_int.php?id=3045"
+        }
+      ]
+    },
+    {
+      "id": "legatus",
+      "name": "Instituto Legatus",
+      "evidence": [
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "MA",
+          "issuer": "Prefeitura de Caxias",
+          "contest": "Concurso público de Caxias 2026",
+          "url": "https://caxias.ma.gov.br/2026/09/11/concurso-publico-de-caxias-esta-de-volta-apos-decisao-unanime-do-tj-ma/"
         }
       ]
     },
@@ -196,8 +562,44 @@
           "kind": "official_market_research",
           "issuer": "Polícia Federal",
           "url": "https://www.gov.br/pf/pt-br/assuntos/licitacoes/2025/diretoria-de-administracao-e-logistica-policial-dlog/dispensas-de-licitacao/dispensa-de-licitacao-no-182-2025-cgad-dlog-uasg-200334/sei_08200-005959_2025_53.pdf/%40%40download/file"
+        },
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "SP",
+          "issuer": "Prefeitura de Itanhaém",
+          "contest": "Concurso da Secretaria de Educação 2026",
+          "url": "https://www.itanhaem.sp.gov.br/2026/09/01/educacao-abre-concurso-publico-com-106-vagas-para-diversos-cargos/"
         }
       ]
+    },
+    {
+      "id": "objetiva",
+      "name": "Objetiva Concursos",
+      "evidence": [
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "RS",
+          "issuer": "Prefeitura de Linha Nova",
+          "contest": "Contrato 031/2024",
+          "url": "https://www.linhanova.rs.gov.br/uploads/anexos/contrato-n-03124-dispensa-de-licitacao-01224-concurso-publico-objetiva-concursos1715173880.pdf"
+        }
+      ]
+    },
+    {
+      "id": "omni",
+      "name": "Instituto OMNI",
+      "evidence": [
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "PR",
+          "issuer": "Prefeitura de Iporã",
+          "contest": "Edital de abertura, registro 1007572",
+          "url": "https://www.novo.ipora.pr.gov.br/index.php?idConcurso=1007572&mod=466"
+        }
+      ],
+      "known_public_route": "https://www.omniinstituto.org.br/",
+      "route_referral_url": "https://www.novo.ipora.pr.gov.br/index.php?idConcurso=1007572&mod=466",
+      "route_kind": "public_site"
     },
     {
       "id": "quadrix",
@@ -207,7 +609,21 @@
           "kind": "official_contest_record",
           "issuer": "Conselho Federal de Enfermagem",
           "contest": "Concurso público Cofen",
-          "url": "https://www.cofen.gov.br/cofen-confirma-instituto-quadrix-como-banca-organizadora-de-novo-concurso-publico/"
+          "url": "https://www.cofen.gov.br/cofen-confirma-instituto-quadrix-como-banca-organizadora-de-novo-concurso-publico/",
+          "jurisdiction": "federal"
+        }
+      ]
+    },
+    {
+      "id": "referencia",
+      "name": "Instituto Referência",
+      "evidence": [
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "ES",
+          "issuer": "SAAE de Iconha",
+          "contest": "Concurso público SAAE de Iconha",
+          "url": "https://saaeiconha.es.gov.br/noticias/inscricoes-abertas-concurso-publico"
         }
       ]
     },
@@ -220,6 +636,55 @@
           "kind": "official_market_research",
           "issuer": "Polícia Federal",
           "url": "https://www.gov.br/pf/pt-br/assuntos/licitacoes/2025/diretoria-de-administracao-e-logistica-policial-dlog/dispensas-de-licitacao/dispensa-de-licitacao-no-182-2025-cgad-dlog-uasg-200334/sei_08200-005959_2025_53.pdf/%40%40download/file"
+        },
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "MT",
+          "issuer": "Prefeitura de Porto dos Gaúchos",
+          "contest": "Contrato 078/2025",
+          "url": "https://diariooficial.portodosgauchos.mt.gov.br/publicacoes/1038/"
+        }
+      ]
+    },
+    {
+      "id": "unifil",
+      "name": "Instituto UniFil",
+      "evidence": [
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "MS",
+          "issuer": "Prefeitura de Mundo Novo",
+          "contest": "Concurso público de Mundo Novo",
+          "url": "https://www.mundonovo.ms.gov.br/banca-unifil-solta-nota-afirmando-que-concurso-em-mundo-novo-aconteceu-dentro-da-normalidade/"
+        }
+      ]
+    },
+    {
+      "id": "unioeste-cogeps",
+      "name": "UNIOESTE / COGEPS",
+      "evidence": [
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "PR",
+          "issuer": "Prefeitura de Quitandinha",
+          "contest": "Edital 001/2026",
+          "url": "https://www.quitandinha.pr.gov.br/concurso-publico-2026"
+        }
+      ],
+      "known_public_route": "https://concursos.unioeste.br/",
+      "route_referral_url": "https://www.quitandinha.pr.gov.br/concurso-publico-2026",
+      "route_kind": "public_site"
+    },
+    {
+      "id": "verbena",
+      "name": "Instituto Verbena / UFG",
+      "evidence": [
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "GO",
+          "issuer": "Prefeitura de Valparaíso de Goiás",
+          "contest": "Concurso público municipal",
+          "url": "https://valparaisodegoias.go.gov.br/valparaiso-de-goias-firma-contrato-com-o-instituto-verbena-da-ufg-para-realizacao-do-concurso-publico-municipal/"
         }
       ]
     },
@@ -237,10 +702,21 @@
           "kind": "official_contest_record",
           "issuer": "Tribunal de Contas do Estado de São Paulo",
           "contest": "Concurso público TCESP 2026",
-          "url": "https://www.tce.sp.gov.br/6524-tcesp-anuncia-contratacao-banca-para-realizacao-concurso-publico"
+          "url": "https://www.tce.sp.gov.br/6524-tcesp-anuncia-contratacao-banca-para-realizacao-concurso-publico",
+          "jurisdiction": "SP"
+        },
+        {
+          "kind": "official_contest_record",
+          "jurisdiction": "SP",
+          "issuer": "Prefeitura de São Paulo",
+          "contest": "Auditor Fiscal Tributário Municipal, SMGE2304",
+          "url": "https://clic.prefeitura.sp.gov.br/concursos-novos"
         }
       ],
-      "known_public_route": "https://www.vunesp.com.br/SMGE2304"
+      "known_public_route": "https://www.vunesp.com.br/SMGE2304",
+      "route_referral_url": "https://clic.prefeitura.sp.gov.br/concursos-novos",
+      "route_kind": "contest_event",
+      "route_access": "blocked_on_iaia"
     }
   ]
 }
