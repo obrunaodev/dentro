@@ -8,10 +8,21 @@ from unittest.mock import patch
 
 from rebuild.listings.national_source_leads import institution_candidates, publisher_candidates
 from rebuild.listings.range_http import Response
-from rebuild.listings.source_sigpub import browse, qualify
+from rebuild.listings.source_sigpub import browse, original_text, qualify
 
 
 class NationalSourceTests(TestCase):
+    def test_large_sigpub_annex_retains_all_visible_article_text(self):
+        url = 'https://www.diariomunicipal.com.br/example/materia/12345678'
+        raw = (b'<div>Site navigation</div><div class="materia"><table>'
+               + b'<tr><td>Row data</td></tr>' * 25000
+               + b'</table><script>hidden</script><div>Last table entry</div></div>')
+        text = original_text(Response(url, raw, 200, {}), url)
+        self.assertEqual(text.count('Row data'), 25000)
+        self.assertTrue(text.endswith('Last table entry'))
+        self.assertNotIn('Site navigation', text)
+        self.assertNotIn('hidden', text)
+
     def test_gazette_accepts_new_advertised_edition_from_same_publisher(self):
         from rebuild.listings.source_gazette_witness import qualify as qualify_gazette
 

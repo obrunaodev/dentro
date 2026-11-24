@@ -2,6 +2,7 @@
 
 from collections import defaultdict
 from datetime import timedelta
+from html.parser import HTMLParser
 import re
 from urllib.parse import urlencode, urlsplit
 
@@ -144,13 +145,54 @@ def qualify(route, today, evidence, deadline, fetch):
                     'original_url': original.url, 'original_sha256': retain(evidence, original.raw)}
 
 
+class _OriginalArticle(HTMLParser):
+    """Read article text without building a DOM for every cell in large annexes."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.tag = None
+        self.depth = 0
+        self.ignored = None
+        self.parts = []
+
+    def handle_starttag(self, tag, attrs):
+        if self.ignored:
+            return
+        if tag in ('script', 'style'):
+            self.ignored = tag
+        elif self.tag == tag:
+            self.depth += 1
+        elif self.tag is None:
+            classes = {value for key, value in attrs if key == 'class' and value}
+            if any('materia' in value.split() for value in classes):
+                if len(classes) != 1:
+                    raise ValueError('SIGPub original article has conflicting body markers')
+                self.tag, self.depth = tag, 1
+
+    def handle_endtag(self, tag):
+        if self.ignored:
+            if tag == self.ignored:
+                self.ignored = None
+        elif tag == self.tag:
+            self.depth -= 1
+            if not self.depth:
+                self.tag = None
+
+    def handle_data(self, data):
+        if self.tag and not self.ignored:
+            self.parts.append(data)
+
+
 def original_text(original, expected_url):
     """Return text from a readable original publisher article at its exact URL."""
     if original.status != 200 or original.url != expected_url or not original.raw:
         raise ValueError('SIGPub original article unavailable')
-    page = _SigpubHTML(original.raw.decode())
-    bodies = {_text(node) for node in page.nodes if 'materia' in node['attrs'].get('class', '').split()}
-    bodies = {value for value in bodies if 0 < len(value) <= 100000}
-    if not bodies:
+    if len(original.raw) > 3 * 1024 * 1024:
+        raise ValueError('SIGPub original exceeds article byte limit')
+    page = _OriginalArticle()
+    page.feed(original.raw.decode())
+    page.close()
+    text = ' '.join(' '.join(page.parts).split())
+    if page.depth or not text:
         raise ValueError('SIGPub original article body unverified')
-    return '\n'.join(sorted(bodies))
+    return text

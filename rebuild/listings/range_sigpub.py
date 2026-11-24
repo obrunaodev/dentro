@@ -80,6 +80,7 @@ def scan(root, day, fetch, profile, deadline):
                   'document_sha256': retain(fetch.directory, article.raw),
                   'text_sha256': retain(fetch.directory, text.encode())}
         result['original_documents'].append(source)
-        if PUBLICATION.search(normalized(text)):
+        if any(PUBLICATION.search(normalized(text[start:start + 32064]))
+               for start in range(0, len(text), 32000)):
             result['publications'].append(source)
     return result
