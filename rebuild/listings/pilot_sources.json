@@ -1,5 +1,6 @@
 {
   "scope_bindings": {
+    "tocantins_state": [{"level": "state", "uf": "17"}],
     "acre_state": [{"level": "state", "uf": "12"}],
     "roraima_state": [{"level": "state", "uf": "14"}],
     "df_state": [{"level": "state", "uf": "53"}],
@@ -18,6 +19,13 @@
     "publisher": ["executive", "legislative", "judiciary", "independent"]
   },
   "roots": [
+    {
+      "id": "tocantins-official-diary",
+      "url": "https://diariooficial.to.gov.br/",
+      "kind": "publication_directory",
+      "scope": "tocantins_state",
+      "branch": "executive"
+    },
     {
       "id": "roraima-official-diary",
       "url": "https://imprensaoficial.rr.gov.br/_inicial/",

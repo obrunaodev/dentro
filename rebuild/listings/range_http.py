@@ -142,9 +142,9 @@ def _one_request(url, method, body, headers, limit, deadline, *, contexts, idle_
                 result.pop('set-cookie', None)
                 if len(cookies) == 1:
                     result['set-cookie'] = cookies[0]
-            gzip_allowed = (method == 'GET' and not headers
-                            and parsed.hostname in ('diariomunicipal.sc.gov.br', 'static.dom.sc.gov.br')
-                            and parsed.path == '/')
+            gzip_allowed = method == 'GET' and not headers and (
+                (parsed.hostname in ('diariomunicipal.sc.gov.br', 'static.dom.sc.gov.br') and parsed.path == '/')
+                or (parsed.hostname == 'diariooficial.to.gov.br' and parsed.path in ('/', '/busca')))
             raw = _read(response, limit, deadline, gzip_allowed=gzip_allowed) if response.status == 200 else b''
             return Response(url, raw, response.status, result)
     except SourceFailure:

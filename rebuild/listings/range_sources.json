@@ -1,6 +1,11 @@
 {
   "version": 1,
   "profiles": {
+    "tocantins-official-diary": {
+      "adapter": "portal",
+      "protocol": "tocantins-diary-search",
+      "hosts": ["diariooficial.to.gov.br", "doe.to.gov.br"]
+    },
     "acre-official-diary": {
       "adapter": "portal",
       "protocol": "acre-diary-month",
