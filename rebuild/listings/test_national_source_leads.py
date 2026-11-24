@@ -11,6 +11,23 @@ from rebuild.listings.source_sigpub import browse, qualify
 
 
 class NationalSourceTests(TestCase):
+    def test_qualification_checks_another_original_after_a_failed_sample(self):
+        root = 'https://www.diariomunicipal.com.br/example/pesquisar'
+        route = {'search_url': root, 'entity_id': '78', 'label': 'Prefeitura de Exemplo'}
+        card = ('<li class="materia-card"><a href="/example/materia/{id}">Ato</a>'
+                '<span class="materia-card__entidade">Prefeitura de Exemplo</span>'
+                '<dl><div><dt>Circulação</dt><dd>22/11/2026</dd></div></dl></li>')
+        listing = ''.join(card.format(id=key) for key in ('00000001', '00000002')).encode()
+        def fetch(url, deadline):
+            if url.endswith('00000001'):
+                return Response(url, b'', 503, {})
+            if url.endswith('00000002'):
+                return Response(url, b'<p class="materia">Texto original</p>', 200, {})
+            return Response(url, listing, 200, {})
+        with TemporaryDirectory() as folder:
+            _, proof = qualify(route, date(2026, 11, 24), Path(folder), 100, fetch)
+        self.assertTrue(proof['original_url'].endswith('00000002'))
+
     def test_sigpub_continuation_keeps_entity_and_dates(self):
         route = {'search_url': 'https://www.diariomunicipal.com.br/example/pesquisar',
                  'entity_id': '78', 'label': 'Prefeitura de Exemplo'}

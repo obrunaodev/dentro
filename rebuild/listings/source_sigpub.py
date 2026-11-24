@@ -122,8 +122,16 @@ def qualify(route, today, evidence, deadline, fetch):
     matches = result['original_urls']
     if not matches:
         raise ValueError('SIGPub entity has no verified dated result in the sample')
-    original = fetch(matches[0], deadline)
-    original_text(original, matches[0])
+    # One unavailable article is insufficient to rule out the publisher route.
+    for url in matches[:3]:
+        try:
+            original = fetch(url, deadline)
+            original_text(original, url)
+            break
+        except (OSError, ValueError) as error:
+            failure = error
+    else:
+        raise ValueError(str(failure)) from failure
     public = route['search_url'] + '?' + urlencode({'busca_avancada[entidade]': route['entity_id']})
     listing, = result['listings']
     return public, {**route, 'root': public, 'verification': 'sigpub_entity_and_dated_article',
