@@ -127,3 +127,15 @@ The latest pre-repair audit covered 27 SIGPub schedules and four CIGA schedules.
 Acre's official home still advertised edition 14.400 on November 24. Its next observation remains due November 25. The watcher had no receipt for a newer edition at the time of the audit.
 
 The deployed readers also completed exact-date repair runs against the live scheduler database and evidence store. Acaraú retained three originals and Jaraguá do Sul retained 64, both with zero gaps. The repair runs appended immutable verified checkpoints and kept the earlier incomplete observations for audit. All recovered original hashes matched their retained files.
+
+## November 24 held-route recovery
+
+AMM-MT's [official publication archive](https://amm.diariomunicipal.org/publicacoes/) offered a second route for 136 Mato Grosso scopes whose SIGPub queries had no verified dated act. Its live roster binds each Prefeitura or Câmara to its publisher ID. The reader checks the selected issuer, date and continuation in the listing, then matches the issuer and edition date on the original. The isolated verification recovered 127 scopes and held nine without a readable dated original.
+
+The CIGA qualification retry used longer dated windows and followed exact signed-edition references. It recovered 21 of the 40 held routes. The other 19 still lack a scope-matched dated original. The live registry also supplied an independently verified FGM route for Acreúna, Goiás, previously held on the AGM route. These recoveries leave 577 of the original 705 SIGPub holds and 19 CIGA holds open.
+
+The deployed source discovery worker recorded the 148 AMM-MT and CIGA routes in the stable PostgreSQL registry. Import verified 314 distinct retained evidence hashes. Four routes were enrolled for a first live check on November 24. Another 144 were scheduled in batches of 12, with 48 first checks on each of November 25, 26 and 27. Acreúna was enrolled separately using its verified FGM route. Both worker deployments preserved container IDs and PIDs for unrelated services. The publisher tests passed 43 cases on the isolated setup and 11 compatibility cases against the staged scheduler release.
+
+Acre's official home still advertised edition 14.400 on November 24. Its next scheduled observation is November 25 at 00:00 São Paulo time. The watcher had no evidence of a later edition.
+
+The unattended first wave completed Bandeirante (13 originals), Iraceminha (three) and Acorizal (two). All 18 retained originals matched the hashes in their checkpoints. The observations recorded zero acquisition gaps and nine screening leads. This verifies scheduled acquisition and evidence retention. Catalog publication was outside this check. Replaying the 148-route enrollment added zero schedules.
