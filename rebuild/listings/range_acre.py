@@ -4,26 +4,32 @@ from datetime import date, timedelta
 import re
 from urllib.parse import urlencode, urlsplit
 
-from rebuild.blind.handoff_html import dates, normalized
+from rebuild.blind.handoff_html import ListingHTML, dates, normalized
+from rebuild.blind.handoff_trust import canonical_url
 from rebuild.listings.range_content import PUBLICATION, _pdf_text
 from rebuild.listings.range_http import ACRE_MONTH_FORM, MAX_RESPONSE, retain
-from rebuild.listings.scout_organizer import _links, _parse_referral_html, _text
 
 
 def listed(response):
     """Bind each advertised download to the date and issue in its own row or latest-edition link."""
-    page = _parse_referral_html(response.raw)
+    encoding = 'iso-8859-1' if re.search(rb'charset=["\']?iso-8859-1', response.raw[:4096], re.I) else 'utf-8'
+    page = ListingHTML(response.raw.decode(encoding))
     entries = set()
-    for node, url in _links(page, response.url):
+    for node in page.links:
+        try:
+            url = canonical_url(node['attrs']['href'], response.url)
+        except ValueError:
+            continue
         target = urlsplit(url)
         if (target.netloc != 'diario.ac.gov.br' or target.path != '/download.php'
                 or not re.fullmatch(r'arquivo=[A-Za-z0-9%+/=]{12,256}', target.query)):
             continue
-        number = re.search(r'\bdiario oficial\s+n[º°o.\s]*([0-9]+(?:\.[0-9]{3})*)', normalized(_text(node)))
+        label = normalized(' '.join(node['text']))
+        number = re.search(r'\bdiario oficial\s+n[º°o.\s]*([0-9]+(?:\.[0-9]{3})*)', label)
         if number is None:
             continue
         row = next((p for p in reversed(node['parents']) if p['tag'] == 'tr'), node)
-        stamped = dates(_text(row))
+        stamped = dates(' '.join(row['text']))
         if len(stamped) == 1:
             entries.add((next(iter(stamped)), int(number[1].replace('.', '')), url))
     return entries
