@@ -184,14 +184,23 @@ def _inventory_routes(scope, bodies, deadline, fetch, inventory=INVENTORY):
 
 
 def _inventory_publishers(scope, today, bodies, deadline, fetch, inventory=INVENTORY):
-    from rebuild.listings import source_ciga, source_gazette_witness, source_sigpub
+    from rebuild.listings import source_amm_mt, source_ciga, source_gazette_witness, source_sigpub
+    from rebuild.listings.range_http import CIGA_SIGNED_PDF_LIMIT
+
+    def ciga_fetch(url, deadline):
+        if re.fullmatch(r'https://s3cache[.]dom[.]sc[.]gov[.]br/edicoes/20[0-9]{2}/'
+                        r'(?:0[1-9]|1[0-2])/[0-9]+_edicao_[0-9]+_assinada[.]pdf', url):
+            return _one_request(url, 'GET', None, {}, CIGA_SIGNED_PDF_LIMIT, deadline, contexts={})
+        return fetch(url, deadline)
 
     routes, issues = [], []
+    readers = {'sigpub': source_sigpub, 'gazette-witness': source_gazette_witness,
+               'ciga': source_ciga, 'amm-mt': source_amm_mt}
     for candidate in publisher_candidates(scope, inventory):
         try:
-            readers = {'sigpub': source_sigpub, 'gazette-witness': source_gazette_witness, 'ciga': source_ciga}
             reader = readers[candidate['provider']]
-            url, proof = reader.qualify(candidate, today, bodies, deadline, fetch)
+            request = ciga_fetch if reader is source_ciga and fetch is _fetch else fetch
+            url, proof = reader.qualify(candidate, today, bodies, deadline, request)
             routes.append(('diario', url, [scope], proof))
         except (OSError, ValueError) as error:
             issues.append(str(error)[:240])

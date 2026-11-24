@@ -117,21 +117,22 @@ def qualify(route, today, evidence, deadline, fetch):
     entity, label = route['entity_id'], route['label']
     if not re.fullmatch(r'[1-9][0-9]{0,11}', entity) or not label.strip():
         raise ValueError('Invalid CIGA issuer')
-    first = today - timedelta(days=30)
     root = entity_root(entity)
-    query = search_url(root, first, today)
-    listing = fetch(query, deadline)
-    if listing.url != query or listing.status != 200:
-        raise ValueError('CIGA dated listing unavailable')
-    for day, act_url in list(_rows(listing, label, first.isoformat(), today.isoformat()))[:3]:
-        try:
-            act, url, original, _, pdf_kind, page = acquire(act_url, deadline, fetch)
-        except (ValueError, OSError):
-            continue
-        return root, {**route, 'root': root, 'verification': 'ciga_entity_and_dated_original',
-                      'date': day, 'listing_sha256': retain(evidence, listing.raw),
-                      'act_url': act_url, 'resolved_act_url': act.url, 'act_sha256': retain(evidence, act.raw),
-                      'original_url': url, 'resolved_original_url': original.url,
-                      'pdf_kind': pdf_kind, 'edition_page': page,
-                      'original_sha256': retain(evidence, original.raw)}
+    for start, end in ((30, 0), (90, 31)):
+        first, last = today - timedelta(days=start), today - timedelta(days=end)
+        query = search_url(root, first, last)
+        listing = fetch(query, deadline)
+        if listing.url != query or listing.status != 200:
+            raise ValueError('CIGA dated listing unavailable')
+        for day, act_url in list(_rows(listing, label, first.isoformat(), last.isoformat()))[:5]:
+            try:
+                act, url, original, _, pdf_kind, page = acquire(act_url, deadline, fetch)
+            except (ValueError, OSError):
+                continue
+            return root, {**route, 'root': root, 'verification': 'ciga_entity_and_dated_original',
+                          'date': day, 'listing_url': query, 'listing_sha256': retain(evidence, listing.raw),
+                          'act_url': act_url, 'resolved_act_url': act.url, 'act_sha256': retain(evidence, act.raw),
+                          'original_url': url, 'resolved_original_url': original.url,
+                          'pdf_kind': pdf_kind, 'edition_page': page,
+                          'original_sha256': retain(evidence, original.raw)}
     raise ValueError('No scope-matched dated CIGA original was verified')

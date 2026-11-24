@@ -4,11 +4,12 @@ import argparse
 from datetime import date
 import json
 
-from rebuild.listings import range_ciga, range_sigpub
+from rebuild.listings import range_amm_mt, range_ciga, range_sigpub
 from rebuild.listings.source_url_registry import current
 
 
 READERS = {
+    'amm-mt': ('amm_mt_entity_and_dated_original', range_amm_mt.enroll),
     'ciga': ('ciga_entity_and_dated_original', range_ciga.enroll),
     'sigpub': ('sigpub_entity_and_dated_article', range_sigpub.enroll),
 }

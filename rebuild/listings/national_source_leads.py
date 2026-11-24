@@ -95,6 +95,12 @@ def publisher_candidates(scope, inventory=INVENTORY):
     routes = [row for row in town.get('shared_publisher_routes', ())
               if row['branch'] == branch and row['provider'] in ('sigpub', 'gazette-witness')]
     routes.extend(_ciga_candidates(town, branch))
+    if town.get('uf') == 'MT':
+        from rebuild.listings.source_amm_mt import ROOT
+
+        prefix = 'Prefeitura Municipal de ' if branch == 'executive' else 'Câmara Municipal de '
+        routes = routes[:2] + [{'provider': 'amm-mt', 'branch': branch,
+                                'label': prefix + town['name'], 'search_url': ROOT}]
     return routes[:3]
 
 
