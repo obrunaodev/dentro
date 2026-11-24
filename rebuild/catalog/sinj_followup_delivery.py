@@ -37,8 +37,10 @@ def deliver(db, notice, territory, *, recovered=None):
         matches = [snapshot for snapshot, in rows if _matches(snapshot, notice, territory)]
         if recovered is not None and not rows:
             return _admit_with_notice(db, recovered, notice, territory)
-        if len(rows) > 100 or len(matches) != 1:
-            return {'status': 'held', 'reason': 'opening_reference_missing_or_ambiguous'}
+        if len(rows) > 100 or len(matches) > 1:
+            return {'status': 'held', 'reason': 'opening_reference_ambiguous'}
+        if not matches:
+            return {'status': 'held', 'reason': 'signed_opening_missing_requires_official_status_review'}
         snapshot, = matches
         opening = opening_act(snapshot)
         identity = dict(issuer_id=opening['identity']['issuer_id'], kind='publicacao',

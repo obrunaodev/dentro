@@ -19,6 +19,9 @@ def _evidence(payload, checksum, ordinal, directory):
     if not isinstance(acts, list) or type(ordinal) is not int or not 0 <= ordinal < len(acts):
         raise ValueError('Official act missing from the checkpoint')
     act = acts[ordinal]
+    if payload['adapter'] == 'sinj':
+        from rebuild.listings.range_sinj_intake import replay
+        return replay(payload, act, directory, 'official_acts')
     if payload['adapter'] == 'dou':
         from rebuild.listings.range_trf6_dou_progress import PROOF_TYPE, replay_trf6_progress
 
@@ -79,8 +82,14 @@ def _item(payload, checksum, ordinal, directory):
             from rebuild.listings.pilot_schedule import PROFILES, ROOTS
             from rebuild.listings.range_organizer import replay
             candidates = payload.get('official_organizer_updates', [])
-            if not 0 <= index-joint < len(candidates):
-                raise ValueError('Official reference missing from the checkpoint')
+            offset = index - joint - len(candidates)
+            if offset >= 0:
+                from rebuild.listings.range_sinj_intake import replay as replay_sinj
+
+                notices = payload.get('official_sinj_followups', [])
+                if payload['adapter'] != 'sinj' or offset >= len(notices):
+                    raise ValueError('Official reference missing from the checkpoint')
+                return 'sinj_followup', replay_sinj(payload, notices[offset], directory, 'official_sinj_followups')
             (root, url, profile), = roots_and_profiles(ROOTS, PROFILES, [payload['root']['id']])
             if payload['root_url'] != url or payload['root'] != root:
                 raise ValueError('No reviewed organizer reader for this checkpoint')
@@ -107,6 +116,10 @@ def _item(payload, checksum, ordinal, directory):
 
 
 def _publish_item(connection, key, payload, kind, item):
+    if kind == 'sinj_followup':
+        from rebuild.catalog.sinj_followup_delivery import deliver
+        notice, territory = item
+        return deliver(connection, notice, territory)
     if kind == 'organizer':
         from rebuild.catalog.organizer_update import publish_organizer
         return publish_organizer(connection, item)

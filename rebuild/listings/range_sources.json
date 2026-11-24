@@ -5,6 +5,7 @@
       "adapter": "sinj",
       "hosts": ["www.sinj.df.gov.br"],
       "journal": "DODF",
+      "signed_executive_uf": "53",
       "masthead": "Brasília - DF"
     },
     "df-legislative-dcl": {

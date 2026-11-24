@@ -87,7 +87,7 @@ def _scan_day(adapter, root, day, window, fetch, profile, deadline, anchors=()):
     if adapter == 'portal':
         return _scan_portal(root, window, fetch, profile, deadline, anchors)
     if adapter == 'sinj':
-        from rebuild.listings.range_verified_routes import scan_sinj
+        from rebuild.listings.range_sinj_intake import scan_sinj
 
         return scan_sinj(root, day, fetch, profile, deadline)
     if adapter == 'dou':

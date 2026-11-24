@@ -44,7 +44,7 @@ def commit(connection, run_id, root_id, day, attempt, input_digest, payload):
             VALUES (%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING''',
             (run_id, root_id, day, attempt, input_digest, receipt, Jsonb(payload)))
         if any(payload.get(key) for key in ('official_acts', 'official_act_availability', 'official_joint_openings',
-                                           'official_organizer_updates')):
+                                           'official_organizer_updates', 'official_sinj_followups')):
             # Append joint references after existing acts and availability to preserve their offsets.
             connection.execute('''INSERT INTO public.dentro_iaia_official_act_intake
                 (run_id,root_id,publication_day,attempt,ordinal)
@@ -52,7 +52,8 @@ def commit(connection, run_id, root_id, day, attempt, input_digest, payload):
                 CROSS JOIN LATERAL generate_series(0,coalesce(jsonb_array_length(payload->'official_acts'),0)
                     +coalesce(jsonb_array_length(payload->'official_act_availability'),0)
                     +coalesce(jsonb_array_length(payload->'official_joint_openings'),0)
-                    +coalesce(jsonb_array_length(payload->'official_organizer_updates'),0)-1) n
+                    +coalesce(jsonb_array_length(payload->'official_organizer_updates'),0)
+                    +coalesce(jsonb_array_length(payload->'official_sinj_followups'),0)-1) n
                 WHERE run_id=%s AND root_id=%s AND publication_day=%s AND attempt=%s
                 ON CONFLICT DO NOTHING''',(run_id,root_id,day,attempt))
         stored = _lookup(connection,run_id,root_id,day)
