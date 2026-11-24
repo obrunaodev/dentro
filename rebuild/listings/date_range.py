@@ -21,7 +21,7 @@ from rebuild.listings.runner import connect
 
 KINDS = frozenset({'geographic_directory', 'institution_directory', 'institution_directory_portal',
                    'institution_portal', 'publication_directory', 'publication_discovery_service'})
-ADAPTERS = frozenset({'dou', 'mg-jornal', 'dom', 'portal', 'geography', 'sinj'})
+ADAPTERS = frozenset({'dou', 'mg-jornal', 'dom', 'portal', 'geography', 'sinj', 'sigpub'})
 
 
 def _bounded_json(path):
@@ -90,6 +90,10 @@ def _scan_day(adapter, root, day, window, fetch, profile, deadline, anchors=()):
         from rebuild.listings.range_sinj_intake import scan_sinj
 
         return scan_sinj(root, day, fetch, profile, deadline)
+    if adapter == 'sigpub':
+        from rebuild.listings.range_sigpub import scan
+
+        return scan(root, day, fetch, profile, deadline)
     if adapter == 'dou':
         from rebuild.listings.range_dou import scan_day
         from rebuild.listings.range_dou_authorizations import capture_authorizations

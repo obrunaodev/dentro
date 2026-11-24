@@ -265,7 +265,10 @@ def _parser():
     handoff = commands.add_parser('enroll-handoff')
     handoff.add_argument('--source', required=True)
     handoff.add_argument('--listing', required=True)
-    for enroll in (range_config, handoff):
+    sigpub = commands.add_parser('enroll-sigpub')
+    sigpub.add_argument('--scope', required=True)
+    sigpub.add_argument('--lookback', type=int, default=2)
+    for enroll in (range_config, handoff, sigpub):
         enroll.add_argument('--due', type=date.fromisoformat, required=True)
     for command in ('pause', 'resume'):
         commands.add_parser(command).add_argument('--schedule', required=True)
@@ -322,6 +325,10 @@ def main():
         elif args.command == 'enroll-handoff':
             key = enroll_handoff(connection, args.source, args.listing, args.due)
             result = {'schedule_key': key, 'kind': 'handoff'}
+        elif args.command == 'enroll-sigpub':
+            from rebuild.listings.range_sigpub import enroll
+
+            result = {'schedule_keys': enroll(connection, args.scope, args.due, args.lookback), 'kind': 'range'}
         else:
             enabled = args.command == 'resume'
             daily_store.set_enabled(connection, args.schedule, enabled)
