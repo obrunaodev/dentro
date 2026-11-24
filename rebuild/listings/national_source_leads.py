@@ -4,8 +4,9 @@ from functools import lru_cache
 import gzip
 import json
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
+from rebuild.blind.handoff_html import normalized
 from rebuild.blind.handoff_trust import canonical_url
 from rebuild.listings.scope_policy import applicable
 
@@ -90,5 +91,23 @@ def publisher_candidates(scope, inventory=INVENTORY):
     if level != 'municipal' or not city.startswith(state):
         return []
     rows, _, _ = _index(inventory, inventory.stat().st_mtime_ns)
-    return [row for row in rows.get(city, {}).get('shared_publisher_routes', ())
-            if row['branch'] == branch and row['provider'] in ('sigpub', 'gazette-witness')][:3]
+    town = rows.get(city, {})
+    routes = [row for row in town.get('shared_publisher_routes', ())
+              if row['branch'] == branch and row['provider'] in ('sigpub', 'gazette-witness')]
+    routes.extend(_ciga_candidates(town, branch))
+    return routes[:3]
+
+
+def _ciga_candidates(town, branch):
+    if not town.get('publisher_reported_entities'):
+        return
+    names = {'executive': ('prefeitura municipal de ', 'municipio de '),
+             'legislative': ('camara municipal de ', 'camara de vereadores de ')}
+    labels = {prefix + normalized(town['name']) for prefix in names[branch]}
+    for row in town['publisher_reported_entities']:
+        parts = urlsplit(row['url'])
+        entity = row['provider_id']
+        if (normalized(row['entity']) in labels and parts.netloc == 'static.dom.sc.gov.br'
+                and parse_qs(parts.query).get('codigoEntidade') == [entity]):
+            yield {'provider': 'ciga', 'branch': branch, 'entity_id': entity, 'label': row['entity'],
+                   'directory_url': row['url']}

@@ -13,6 +13,7 @@ import subprocess
 import tempfile
 import time
 from urllib.parse import urlsplit
+import zlib
 
 from rebuild.blind.handoff_trust import canonical_url
 from rebuild.evidence.spool import PdfSpool, transfer_deadline
@@ -50,25 +51,33 @@ class AlternateAddressTimeout(SourceFailure):
     """A timed-out public request with another address advertised for the same TLS hostname."""
 
 
-def _read(response, limit, deadline):
+def _read(response, limit, deadline, *, gzip_allowed=False):
     size = response.getheader('Content-Length')
     if size is not None and (not size.isascii() or not size.isdecimal() or len(size) > 18):
         raise SourceFailure('invalid_content_length')
     if size is not None and int(size) > limit:
         raise SourceFailure('response_byte_limit')
-    if response.getheader('Content-Encoding') not in (None, 'identity'):
+    encoding = response.getheader('Content-Encoding')
+    decoder = zlib.decompressobj(16 + zlib.MAX_WBITS) if gzip_allowed and encoding == 'gzip' else None
+    if encoding not in (None, 'identity') and decoder is None:
         raise SourceFailure('unsupported_content_encoding')
     body = bytearray()
+    transferred = 0
     while True:
         if time.monotonic() >= deadline:
             raise SourceFailure('response_deadline')
-        block = response.read1(min(65536, limit + 1 - len(body)))
+        block = response.read1(min(65536, limit + 1 - transferred))
         if not block:
             break
-        body.extend(block)
-        if len(body) > limit:
+        transferred += len(block)
+        try:
+            body.extend(decoder.decompress(block, limit + 1 - len(body)) if decoder else block)
+        except zlib.error as error:
+            raise SourceFailure('invalid_gzip_response') from error
+        if len(body) > limit or transferred > limit:
             raise SourceFailure('response_byte_limit')
-    if response.length not in (None, 0) or size is not None and len(body) != int(size):
+    if (response.length not in (None, 0) or size is not None and transferred != int(size)
+            or decoder is not None and (not decoder.eof or decoder.unused_data)):
         raise SourceFailure('incomplete_response')
     return bytes(body)
 
@@ -131,7 +140,10 @@ def _one_request(url, method, body, headers, limit, deadline, *, contexts, idle_
                 result.pop('set-cookie', None)
                 if len(cookies) == 1:
                     result['set-cookie'] = cookies[0]
-            raw = _read(response, limit, deadline) if response.status == 200 else b''
+            gzip_allowed = (method == 'GET' and not headers
+                            and parsed.hostname in ('diariomunicipal.sc.gov.br', 'static.dom.sc.gov.br')
+                            and parsed.path == '/')
+            raw = _read(response, limit, deadline, gzip_allowed=gzip_allowed) if response.status == 200 else b''
             return Response(url, raw, response.status, result)
     except SourceFailure:
         raise

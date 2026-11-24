@@ -177,12 +177,13 @@ def _inventory_routes(scope, bodies, deadline, fetch, inventory=INVENTORY):
 
 
 def _inventory_publishers(scope, today, bodies, deadline, fetch, inventory=INVENTORY):
-    from rebuild.listings import source_gazette_witness, source_sigpub
+    from rebuild.listings import source_ciga, source_gazette_witness, source_sigpub
 
     routes, issues = [], []
     for candidate in publisher_candidates(scope, inventory):
         try:
-            reader = source_sigpub if candidate['provider'] == 'sigpub' else source_gazette_witness
+            readers = {'sigpub': source_sigpub, 'gazette-witness': source_gazette_witness, 'ciga': source_ciga}
+            reader = readers[candidate['provider']]
             url, proof = reader.qualify(candidate, today, bodies, deadline, fetch)
             routes.append(('diario', url, [scope], proof))
         except (OSError, ValueError) as error:
