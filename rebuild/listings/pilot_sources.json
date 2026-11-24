@@ -1,6 +1,7 @@
 {
   "scope_bindings": {
     "acre_state": [{"level": "state", "uf": "12"}],
+    "roraima_state": [{"level": "state", "uf": "14"}],
     "df_state": [{"level": "state", "uf": "53"}],
     "sp_municipal": [{"level": "municipal", "uf": "35", "city": "3550308"}],
     "federal": [{"level": "federal"}],
@@ -17,6 +18,13 @@
     "publisher": ["executive", "legislative", "judiciary", "independent"]
   },
   "roots": [
+    {
+      "id": "roraima-official-diary",
+      "url": "https://imprensaoficial.rr.gov.br/_inicial/",
+      "kind": "publication_directory",
+      "scope": "roraima_state",
+      "branch": "executive"
+    },
     {
       "id": "acre-official-diary",
       "url": "https://diario.ac.gov.br/",

@@ -12,7 +12,7 @@ import ssl
 import subprocess
 import tempfile
 import time
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 import zlib
 
 from rebuild.blind.handoff_trust import canonical_url
@@ -29,6 +29,8 @@ MAX_SCOPE_REQUESTS = 95
 MAX_REQUEST_SECONDS = 45
 TRF4_MONTH_FORM = 'https://www.trf4.jus.br/trf4/diario/edicoes_anteriores.php'
 ACRE_MONTH_FORM = 'https://diario.ac.gov.br/'
+RR_DIARY = 'https://imprensaoficial.rr.gov.br/'
+RR_VIEW_FORM = RR_DIARY + '_visualizar-doe/'
 TRF5_DIARY = 'https://www4.trf5.jus.br/diarioeletinternet/'
 TRF5_DIARY_FORM = TRF5_DIARY + 'paginas/consultas/consultaDiario.faces'
 
@@ -195,6 +197,23 @@ def _retain_chunks(directory, key, chunks):
             Path(temporary.name).unlink()
 
 
+def _roraima_form(parent, body):
+    if type(body) is not bytes or not 1 <= len(body) <= 512:
+        return False
+    month = re.fullmatch(re.escape(RR_DIARY) + r'_visualizar-mes/[?]ano=(20[0-9]{2})&mes=(0[1-9]|1[0-2])', parent)
+    if not month:
+        return False
+    try:
+        fields = parse_qs(body.decode('ascii'), keep_blank_values=True, strict_parsing=True, max_num_fields=6)
+    except ValueError:
+        return False
+    patterns = {'doe': rf'{month[1]}/{month[2]}/doe-{month[1]}{month[2]}[0-3][0-9][.]pdf',
+                'ipconexao': r'[0-9.]{7,15}', 'dia': r'[0-3][0-9]', 'mes': r'[01][0-9]',
+                'ano': r'20[0-9]{2}', 'hora': r'[0-2][0-9]:[0-5][0-9]:[0-5][0-9]'}
+    return set(fields) == set(patterns) and all(
+        len(fields[key]) == 1 and re.fullmatch(pattern, fields[key][0]) for key, pattern in patterns.items())
+
+
 class OfficialFetch:
     """Constrain a date scan to one reviewed root and its configured official hosts."""
 
@@ -224,6 +243,12 @@ class OfficialFetch:
         if 'authorization' in supplied and parsed.hostname not in self.bearer_hosts:
             raise SourceFailure('unverified_bearer_destination')
         if method == 'POST':
+            if url == RR_VIEW_FORM:
+                if (self.root != RR_DIARY + '_inicial/' or parent not in self.seen
+                        or supplied != {'content-type': 'application/x-www-form-urlencoded'}
+                        or not _roraima_form(parent, body)):
+                    raise SourceFailure('unverified_roraima_edition_form')
+                return supplied
             if url == ACRE_MONTH_FORM:
                 if (self.root != url or parent != url or parent not in self.seen
                         or supplied != {'content-type': 'application/x-www-form-urlencoded'}
@@ -247,7 +272,7 @@ class OfficialFetch:
 
     def _record(self, response, parent, method, *, cached=False):
         # The anonymous portal login grants a capability. The TRF4 public search returns a chart of editions.
-        public = method == 'GET' or response.url in (TRF4_MONTH_FORM, ACRE_MONTH_FORM)
+        public = method == 'GET' or response.url in (TRF4_MONTH_FORM, ACRE_MONTH_FORM, RR_VIEW_FORM)
         body = retain(self.directory, response.raw) if public and response.raw else None
         self.receipts.append({'url': response.url, 'parent': parent, 'status': response.status,
                               'method': method, 'sha256': body, 'bytes': len(response.raw), 'cached': cached,

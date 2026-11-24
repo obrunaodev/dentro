@@ -6,6 +6,11 @@
       "protocol": "acre-diary-month",
       "hosts": ["diario.ac.gov.br"]
     },
+    "roraima-official-diary": {
+      "adapter": "portal",
+      "protocol": "rr-diary-month",
+      "hosts": ["imprensaoficial.rr.gov.br"]
+    },
     "df-sinj-dodf": {
       "adapter": "sinj",
       "hosts": ["www.sinj.df.gov.br"],
