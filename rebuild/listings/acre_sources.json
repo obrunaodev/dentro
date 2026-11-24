@@ -1,0 +1,11 @@
+{
+  "roots": [
+    {
+      "id": "acre-official-diary",
+      "kind": "publication_directory",
+      "scope": "acre_state",
+      "branch": "executive",
+      "url": "https://diario.ac.gov.br/"
+    }
+  ]
+}

@@ -1,6 +1,11 @@
 {
   "version": 1,
   "profiles": {
+    "acre-official-diary": {
+      "adapter": "portal",
+      "protocol": "acre-diary-month",
+      "hosts": ["diario.ac.gov.br"]
+    },
     "df-sinj-dodf": {
       "adapter": "sinj",
       "hosts": ["www.sinj.df.gov.br"],

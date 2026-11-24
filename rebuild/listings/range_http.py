@@ -27,6 +27,7 @@ MAX_SCOPE_BYTES = 384 * MIB
 MAX_SCOPE_REQUESTS = 95
 MAX_REQUEST_SECONDS = 45
 TRF4_MONTH_FORM = 'https://www.trf4.jus.br/trf4/diario/edicoes_anteriores.php'
+ACRE_MONTH_FORM = 'https://diario.ac.gov.br/'
 TRF5_DIARY = 'https://www4.trf5.jus.br/diarioeletinternet/'
 TRF5_DIARY_FORM = TRF5_DIARY + 'paginas/consultas/consultaDiario.faces'
 
@@ -211,6 +212,13 @@ class OfficialFetch:
         if 'authorization' in supplied and parsed.hostname not in self.bearer_hosts:
             raise SourceFailure('unverified_bearer_destination')
         if method == 'POST':
+            if url == ACRE_MONTH_FORM:
+                if (self.root != url or parent != url or parent not in self.seen
+                        or supplied != {'content-type': 'application/x-www-form-urlencoded'}
+                        or type(body) is not bytes
+                        or re.fullmatch(rb'mesano=(?:0[1-9]|1[0-2])%2F20[0-9]{2}', body) is None):
+                    raise SourceFailure('unverified_acre_month_form')
+                return supplied
             if url == TRF4_MONTH_FORM:
                 if (re.fullmatch(r'https://www[.]trf4[.]jus[.]br/trf4/diario/js/js_consulta_diario[.]js\?[a-zA-Z0-9.-]{1,80}',
                                  parent or '') is None
@@ -227,7 +235,7 @@ class OfficialFetch:
 
     def _record(self, response, parent, method, *, cached=False):
         # The anonymous portal login grants a capability. The TRF4 public search returns a chart of editions.
-        public = method == 'GET' or response.url == TRF4_MONTH_FORM
+        public = method == 'GET' or response.url in (TRF4_MONTH_FORM, ACRE_MONTH_FORM)
         body = retain(self.directory, response.raw) if public and response.raw else None
         self.receipts.append({'url': response.url, 'parent': parent, 'status': response.status,
                               'method': method, 'sha256': body, 'bytes': len(response.raw), 'cached': cached,

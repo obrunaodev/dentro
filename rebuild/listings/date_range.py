@@ -163,6 +163,10 @@ def _portal_inventory(root, window, fetch, profile, deadline, anchors=()):
     from rebuild.listings.range_archive import inspect_archive
 
     protocol = profile.get('protocol')
+    if protocol == 'acre-diary-month':
+        from rebuild.listings.range_acre import scan
+
+        return scan(root, window, fetch, deadline)
     if protocol == 'dated-pdf-archive':
         from rebuild.listings.range_dated_pdf_archive import scan
         return scan(root, window, fetch, profile, deadline)

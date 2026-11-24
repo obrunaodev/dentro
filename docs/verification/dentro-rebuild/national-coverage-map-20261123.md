@@ -83,3 +83,9 @@ On iaia, a live Abaeté sample recorded valid empty results on November 20 and 2
 A read-only check of current iaia history found Diário route records in **4 federal, 5 state and 6 municipal scopes**. There were **22 enabled date-range schedules** and none used SIGPub at the time of the check. History counts include routes whose access or breadth may have changed and do not certify all dates or issuers in those scopes.
 
 A live, bounded probe sampled one executive issuer per configured SIGPub search endpoint and then up to three additional issuers for initially held endpoints. **17 of 22 endpoints** yielded a dated listing and readable original for at least one exact scope. The five endpoints still held in this sample were APPM (PI), Sergipe, AMURC (BA), MS and AMM-MT. The first issuer tested on each of those five returned a recognized empty listing for October 25–November 24. An empty response is insufficient to verify the original-document path, and a passing sample applies to the tested issuer.
+
+## Acre archive reader
+
+The reader uses the live [Diário Oficial do Acre](https://diario.ac.gov.br/) home and its public month form, then rechecks the issuer, printed date and edition number in the original PDF. The reviewed root is in `rebuild/listings/acre_sources.json`. It retains archive responses, original PDFs and page text by digest. Dates without a verified issue stay unresolved.
+
+An isolated run on iaia verified editions 14.399 and 14.400 for November 23–24, 2026. It extracted 114 and 192 pages respectively, identified 84 pages for publication screening, and reported no acquisition gaps in that two-day window. Acrelândia appears on PDF page 49 of issue 14.399 and page 97 of issue 14.400. The former contains Portarias 650/2026 and 653/2026. Replaying the two retained originals reproduced both text digests and passed the stricter cover checks. The SIGPub verification container continued independently. No production schedule changed.
