@@ -50,3 +50,14 @@ The inventory contains 49 organizers with documented contest evidence. This pass
 The iaia scout reads the inventory for banca work. It recognizes exact event links and contest links already observed on an official root, and gives the model a name hint when a search result matches an exact inventory hostname. It keeps new organizers discoverable through the existing search. Directly seeding a queue with every organizer URL would sever the link to the contest being investigated. The official edital and referral verifier is still required before the worker records evidence.
 
 Fifteen regressions passed in an isolated container on iaia. A live read from the official São Paulo page found SMGE2304 through the inventory-assisted path and retained a verified official edital digest through the existing 403 fallback. No production service or queue was changed.
+
+## November 24 registry expansion
+
+The retained captures now include the [Senado Interlegis service directory](https://sigi.interlegis.leg.br/api/servicos/), the [SIGPub publisher map](https://www.diariomunicipal.com.br/), the [FAMEM Diário](https://diariooficial.famem.org.br/), and the 2025 and 2024 [PNTP official transparency datasets](https://pntp.atricon.org.br/dados-abertos/). The PNTP workbook projection can be reproduced with `tools/extract_pntp_directory.py`. The 2024 workbook fills institutional scopes missing from newer or previously retained evidence.
+
+- **5,467 of 5,569 ordinary municipalities** have at least one mapped lead. The 102 unrepresented municipalities are in BA (46), RS (24), PB (12), MG (9), CE (6), MA (4) and RN (1).
+- SIGPub exposes **2,588 publisher and entity relationships** for 2,255 municipalities. FAMEM contributed named edition evidence for 63 municipalities. The captures preserve the official authority, entity ID or original edition, as applicable.
+- PNTP has 267 retained nonmunicipal institutional referrals. The worker can look up mapped federal and state powers by scope. State-owned enterprises and consortia remain directory evidence until their institutional scope is established.
+- Isolated live probes qualified the official legislative portals of Grão Mogol and Curral Novo do Piauí, a dated original SIGPub act for Abaeté, and its own named FAMEM gazette witness for the tested Maranhão scope. These samples do not establish nationwide date coverage.
+
+Outside these samples, directory and publisher leads require live qualification. A qualified institutional homepage still needs a usable concurso archive or verified publication path for daily crawling. Municipal indirect bodies, unsupported publishers, and the banca denominator remain open. No production route or running service changed in this pass.

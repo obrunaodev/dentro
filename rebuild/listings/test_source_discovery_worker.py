@@ -1,5 +1,6 @@
 """Verify evidence-backed shared publisher enrollment and replay in PostgreSQL."""
 from datetime import date
+import gzip
 import json
 import os
 from pathlib import Path
@@ -16,6 +17,36 @@ from rebuild.listings.source_url_registry import _record, current, reuse_and_que
 
 @skipUnless(os.getenv('DENTRO_TEST_DISCOVERY_DSN'), 'Isolated migrated database required')
 class SourceDiscoveryTests(TestCase):
+    def test_inventory_portal_is_recorded_for_the_exact_scope(self):
+        scope = 'municipal:executive:31:3106200'
+        fallback = 'https://prefeitura.example.gov.br/'
+        directory = 'https://directory.example.gov.br/'
+        with (TemporaryDirectory() as temporary,
+              psycopg.connect(os.environ['DENTRO_TEST_DISCOVERY_DSN'], autocommit=True) as connection,
+              connection.transaction(force_rollback=True)):
+            work = Path(temporary)
+            registry = work / 'roots.json'
+            registry.write_text(json.dumps({'version': 1, 'roots': [{
+                'url': directory, 'scopes': ['state:executive:31:-'], 'organization_scopes': [],
+            }]}))
+            inventory = work / 'map.json.gz'
+            inventory.write_bytes(gzip.compress(json.dumps({
+                'schema_version': 1, 'authority': 'seed_inventory',
+                'provenance': {'directory': {'url': directory, 'sha256': 'a' * 64}},
+                'municipalities': [{'ibge_id': '3106200', 'name': 'Exemplo', 'municipal_status': 'unresolved',
+                                    'institution_leads': {'executive': [{'url': fallback, 'directory': 'directory'}]}}],
+            }).encode()))
+
+            def fetch(url, deadline):
+                self.assertEqual(url, fallback)
+                return Response(url, b'<h1>Prefeitura de Exemplo</h1>', 200, {'content-type': 'text/html'})
+
+            reuse_and_queue(connection, scope, date(2026, 11, 22))
+            result = run_one(connection, work, registry=registry, fetcher=fetch, inventory=inventory)
+            self.assertEqual(result['routes'], 1)
+            self.assertEqual([(kind, url) for kind, url, _ in current(connection, scope)], [('orgao', fallback)])
+            self.assertEqual(current(connection, 'municipal:legislative:31:3106200'), [])
+
     def test_verified_shared_publisher_replay_and_ambiguous_link(self):
         scopes = ['municipal:executive:31:3106200','municipal:legislative:31:3106200']
         root, publisher = 'https://camara.example.gov.br/', 'https://diario.example.gov.br/'
@@ -28,6 +59,10 @@ class SourceDiscoveryTests(TestCase):
             work = Path(temporary)
             registry = work/'diretorios.json'
             registry.write_text(json.dumps({'version':1,'roots':[rule]}))
+            inventory = work/'inventory.json.gz'
+            inventory.write_bytes(gzip.compress(json.dumps({
+                'schema_version': 1, 'authority': 'seed_inventory', 'municipalities': [], 'provenance': {},
+            }).encode()))
             pages = {root: html,publisher:'<h1>Diário Oficial</h1>'.encode()}
             calls = []
 
@@ -37,13 +72,13 @@ class SourceDiscoveryTests(TestCase):
 
             for scope in scopes:
                 reuse_and_queue(connection,scope,date(2026,11,22))
-            self.assertEqual(run_one(connection,work,registry=registry,fetcher=fetch)['routes'],2)
+            self.assertEqual(run_one(connection,work,registry=registry,fetcher=fetch,inventory=inventory)['routes'],2)
             self.assertEqual(calls,[root,publisher])
             self.assertTrue((work/'source-discovery-bodies'/digest(html)).is_file())
             for scope in scopes:
                 self.assertIn(('diario',publisher),[(kind,url) for kind,url,_ in current(connection,scope)])
             connection.execute('UPDATE dentro_iaia_source_discovery_attempt SET next_attempt=clock_timestamp()')
-            run_one(connection,work,registry=registry,fetcher=fetch)
+            run_one(connection,work,registry=registry,fetcher=fetch,inventory=inventory)
             self.assertEqual(connection.execute('SELECT count(*) FROM dentro_iaia_official_publisher'
                 ' WHERE url=%s',(publisher,)).fetchone(),(1,))
             self.assertEqual(connection.execute('SELECT count(*) FROM dentro_iaia_official_source_history'
@@ -56,6 +91,6 @@ class SourceDiscoveryTests(TestCase):
             pages[root] += b'<a href="https://other.example.gov.br/">Diario Oficial</a>'
             calls.clear()
             connection.execute('UPDATE dentro_iaia_source_discovery_attempt SET next_attempt=clock_timestamp()')
-            result = run_one(connection,work,registry=registry,fetcher=fetch)
+            result = run_one(connection,work,registry=registry,fetcher=fetch,inventory=inventory)
             self.assertIn('publisher_link_missing_or_ambiguous',result['issues'])
             self.assertEqual(calls,[root])

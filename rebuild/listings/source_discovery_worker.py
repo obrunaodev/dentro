@@ -12,6 +12,7 @@ from psycopg.types.json import Jsonb
 from rebuild.blind.handoff_html import normalized
 from rebuild.blind.handoff_trust import canonical_url
 from rebuild.institutions.source import digest
+from rebuild.listings.national_source_leads import INVENTORY, institution_candidates, publisher_candidates
 from rebuild.listings.range_http import _one_request, retain
 from rebuild.listings.scope_policy import applicable
 from rebuild.listings.source_url_registry import _record
@@ -142,6 +143,45 @@ def _read_root(rule, evidence_dir, deadline, fetch):
     return routes, issue
 
 
+def _inventory_routes(scope, bodies, deadline, fetch, inventory=INVENTORY):
+    from rebuild.listings.scout_organizer import _parse_referral_html, _text
+
+    candidates = institution_candidates(scope, inventory)
+    issues = []
+    for candidate in candidates:
+        try:
+            proof = _probe(candidate['url'], bodies, deadline, fetch)
+            if 'sha256' not in proof:
+                raise ValueError('inventory_portal_unavailable')
+            page = _parse_referral_html((bodies / proof['sha256']).read_bytes())
+            marker = normalized(candidate['authority'])
+            titles = [normalized(_text(node)) for node in page.nodes
+                      if node['tag'] in ('title', 'h1', 'h2') and len(_text(node)) < 300]
+            if not any(re.search(r'(?<!\w)' + re.escape(marker) + r'(?!\w)', title) for title in titles):
+                raise ValueError('inventory_portal_authority_unverified')
+            return [('orgao', proof['url'], [scope], {
+                **candidate, 'root': proof['url'], 'root_sha256': proof['sha256'],
+                'verification': 'official_directory_and_live_portal',
+            })], issues
+        except (OSError, ValueError) as error:
+            issues.append(str(error)[:240])
+    return [], issues or ['official_root_unqualified']
+
+
+def _inventory_publishers(scope, today, bodies, deadline, fetch, inventory=INVENTORY):
+    from rebuild.listings import source_gazette_witness, source_sigpub
+
+    routes, issues = [], []
+    for candidate in publisher_candidates(scope, inventory):
+        try:
+            reader = source_sigpub if candidate['provider'] == 'sigpub' else source_gazette_witness
+            url, proof = reader.qualify(candidate, today, bodies, deadline, fetch)
+            routes.append(('diario', url, [scope], proof))
+        except (OSError, ValueError) as error:
+            issues.append(str(error)[:240])
+    return routes, issues
+
+
 def _claim(connection, token):
     with connection.transaction():
         connection.execute('''INSERT INTO public.dentro_iaia_source_discovery_attempt (scope)
@@ -176,7 +216,7 @@ def _settle(connection, scope, token, routes, issues):
     return True
 
 
-def run_one(connection, work, *, registry=ROOTS, fetcher=_fetch):
+def run_one(connection, work, *, registry=ROOTS, fetcher=_fetch, inventory=INVENTORY):
     """Claim one scope, retain source bodies, then atomically settle verified routes."""
     if not 0 < registry.stat().st_size <= 65536:
         raise ValueError('Bounded official discovery roots required')
@@ -196,7 +236,7 @@ def run_one(connection, work, *, registry=ROOTS, fetcher=_fetch):
     roots = sorted((r for r in policy['roots'] if scope in r['scopes']),key=lambda r:r['url'])
     bodies = work/'source-discovery-bodies'
     bodies.mkdir(mode=0o700,parents=True,exist_ok=True)
-    routes, issues = [], [] if roots else ['official_root_unqualified']
+    routes, issues = [], []
     deadline = monotonic()+45
     for rule in roots[:4]:
         try:
@@ -206,6 +246,21 @@ def run_one(connection, work, *, registry=ROOTS, fetcher=_fetch):
                 issues.append(issue)
         except (OSError, ValueError) as error:
             issues.append(str(error)[:240])
+    if not any(kind == 'orgao' and scope in scopes for kind, _, scopes, _ in routes):
+        try:
+            found, gaps = _inventory_routes(scope,bodies,deadline,fetcher,inventory)
+        except (OSError, ValueError) as error:
+            found, gaps = [], [str(error)[:240]]
+        routes.extend(found)
+        issues.extend(gaps)
+    if not any(kind == 'diario' and scope in scopes for kind, _, scopes, _ in routes):
+        today, = connection.execute("SELECT (clock_timestamp() AT TIME ZONE 'America/Sao_Paulo')::date").fetchone()
+        try:
+            found, gaps = _inventory_publishers(scope,today,bodies,deadline,fetcher,inventory)
+        except (OSError, ValueError) as error:
+            found, gaps = [], [str(error)[:240]]
+        routes.extend(found)
+        issues.extend(gaps)
     saved = _settle(connection,scope,token,routes,issues)
     return {'state':'checked' if saved else 'lease_lost','scope':scope,'attempt':attempt,
             'routes':len(routes),'issues':issues}
