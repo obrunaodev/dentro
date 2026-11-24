@@ -57,7 +57,8 @@ class SourceDiscoveryTests(TestCase):
 
             def fetch(url, deadline):
                 self.assertEqual(url, fallback)
-                return Response(url, b'<h1>Prefeitura de Exemplo</h1>', 200, {'content-type': 'text/html'})
+                html = b'<div id="first" id="second"><h1>Prefeitura de Exemplo</h1></div>'
+                return Response(url, html, 200, {'content-type': 'text/html'})
 
             reuse_and_queue(connection, scope, date(2026, 11, 22))
             result = run_one(connection, work, registry=registry, fetcher=fetch, inventory=inventory)

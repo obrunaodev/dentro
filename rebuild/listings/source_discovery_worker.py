@@ -149,7 +149,14 @@ def _read_root(rule, evidence_dir, deadline, fetch):
 
 
 def _inventory_routes(scope, bodies, deadline, fetch, inventory=INVENTORY):
-    from rebuild.listings.scout_organizer import _parse_referral_html, _text
+    from rebuild.listings.scout_organizer import _ReferralHTML, _parse_referral_html, _text
+
+    class PortalIdentityHTML(_ReferralHTML):
+        def handle_starttag(self, tag, attrs):
+            # Portal qualification uses the issuer heading, so layout IDs carry no evidence.
+            if tag == 'div':
+                attrs = [(key, value) for key, value in attrs if key != 'id']
+            super().handle_starttag(tag, attrs)
 
     candidates = institution_candidates(scope, inventory)
     issues = []
@@ -158,7 +165,7 @@ def _inventory_routes(scope, bodies, deadline, fetch, inventory=INVENTORY):
             proof = _probe(candidate['url'], bodies, deadline, fetch)
             if 'sha256' not in proof:
                 raise ValueError('inventory_portal_unavailable')
-            page = _parse_referral_html((bodies / proof['sha256']).read_bytes())
+            page = _parse_referral_html((bodies / proof['sha256']).read_bytes(), PortalIdentityHTML)
             marker = normalized(candidate['authority'])
             titles = [normalized(_text(node)) for node in page.nodes
                       if node['tag'] in ('title', 'h1', 'h2') and len(_text(node)) < 300]

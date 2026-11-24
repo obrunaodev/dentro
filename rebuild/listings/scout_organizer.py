@@ -20,12 +20,12 @@ class _ReferralHTML(ListingHTML):
         super().handle_starttag(tag, attrs)
 
 
-def _parse_referral_html(raw):
+def _parse_referral_html(raw, parser=_ReferralHTML):
     meta = re.search(rb'<meta\s+charset=["\']?([a-z0-9-]+)', raw[:4096], re.I)
     encoding = meta[1].decode().lower() if meta else 'utf-8'
     if encoding not in ('utf-8', 'iso-8859-1', 'windows-1252'):
         raise ValueError('Unsupported official HTML charset')
-    return _ReferralHTML(raw.decode(encoding))
+    return parser(raw.decode(encoding))
 
 
 def _text(node):
