@@ -9,11 +9,53 @@ from unittest import TestCase, skipUnless
 
 from rebuild.listings.national_source_leads import publisher_candidates
 from rebuild.listings.range_ciga import _next_page, enroll
-from rebuild.listings.range_http import Response, _read
+from rebuild.listings.range_http import CIGA_SIGNED_PDF_LIMIT, MAX_SCOPE_REQUESTS, OfficialFetch, Response, _read
 from rebuild.listings.source_ciga import ROOT, _exact_response, _pdf_links, _rows, entity_root
 
 
 class CigaTests(TestCase):
+    def test_extra_request_budget_only_applies_to_ciga_entity_root(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        def network(url, *args):
+            return Response(url, b'public', 200, {})
+
+        with TemporaryDirectory() as tmp:
+            for root in (ROOT, entity_root('138')):
+                fetch = OfficialFetch(root, {'hosts': ['diariomunicipal.sc.gov.br']},
+                                      Path(tmp), monotonic() + 5, network=network)
+                fetch.requests = MAX_SCOPE_REQUESTS
+                if root == ROOT:
+                    with self.assertRaisesRegex(ValueError, 'scope_budget_exhausted'):
+                        fetch(root)
+                else:
+                    self.assertEqual(fetch(root).status, 200)
+
+    def test_large_signed_edition_follows_only_matching_storage_path(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        root = entity_root('138')
+        issue_path = '/2026/11/1795454126_edicao_5299_assinada.pdf'
+        issue = 'https://edicao.dom.sc.gov.br' + issue_path
+        storage = 'https://s3cache.dom.sc.gov.br/edicoes' + issue_path
+        hosts = ['diariomunicipal.sc.gov.br', 'edicao.dom.sc.gov.br', 's3cache.dom.sc.gov.br']
+        with TemporaryDirectory() as tmp:
+            for destination in (storage, storage.replace('5299', '5300')):
+                def network(url, *args):
+                    if url == issue:
+                        return Response(url, b'', 302, {'location': destination})
+                    self.assertIn(url, (root, storage))
+                    return Response(url, b'fixture', 200, {})
+                fetch = OfficialFetch(root, {'hosts': hosts}, Path(tmp), monotonic() + 5, network=network)
+                fetch(root)
+                if destination == storage:
+                    self.assertEqual(fetch(issue, parent=root, limit=CIGA_SIGNED_PDF_LIMIT).url, storage)
+                else:
+                    with self.assertRaisesRegex(ValueError, 'large_journal_pdf_redirected'):
+                        fetch(issue, parent=root, limit=CIGA_SIGNED_PDF_LIMIT)
+
     @skipUnless(os.getenv('DENTRO_TEST_DISCOVERY_DSN'), 'Isolated PostgreSQL required')
     def test_enrollment_requires_verified_route_and_coalesces_replay(self):
         import psycopg

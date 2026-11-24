@@ -6,7 +6,7 @@ from rebuild.blind.handoff_html import normalized
 from rebuild.institutions.source import canonical, digest
 from rebuild.listings import daily_store
 from rebuild.listings.range_content import PUBLICATION
-from rebuild.listings.range_http import MAX_RESPONSE, retain
+from rebuild.listings.range_http import CIGA_SIGNED_PDF_LIMIT, MAX_RESPONSE, _ciga_signed_storage, retain
 from rebuild.listings.scout_organizer import _links, _text
 from rebuild.listings.scope_policy import applicable
 from rebuild.listings.source_ciga import _rows, acquire, ciga_html, entity_root, search_url
@@ -61,7 +61,7 @@ def scan(root, day, fetch, profile, deadline):
     url, parents, listings = query, {}, []
     result = {'editions': [], 'publications': [], 'gaps': [], 'original_documents': []}
     stamp = day.isoformat()
-    for number in range(1, 6):
+    for number in range(1, 13):
         try:
             listing = fetch(url, parent=listings[-1]['url'] if listings else root)
             if listing.url != url:
@@ -91,8 +91,15 @@ def scan(root, day, fetch, profile, deadline):
     for act_url, parent in parents.items():
         try:
             def request(target, _deadline):
+                storage = _ciga_signed_storage(target)
+                if storage:
+                    # Many acts point into the same signed edition already acquired in this scan.
+                    retained = fetch.acquired(storage) or fetch.acquired(target)
+                    if retained is not None:
+                        return retained
+                limit = CIGA_SIGNED_PDF_LIMIT if storage else MAX_RESPONSE
                 return fetch(target, parent=parent if target == act_url else fetch.receipts[-1]['url'],
-                             limit=MAX_RESPONSE, timeout=35 if target.endswith('.pdf') else None)
+                             limit=limit, timeout=35 if target.endswith('.pdf') else None)
             act, advertised, original, pages, pdf_kind, page = acquire(act_url, deadline, request)
         except (OSError, ValueError) as error:
             result['gaps'].append({'url': act_url, 'date': stamp, 'reason': str(error)})

@@ -24,6 +24,8 @@ from rebuild.listings.range_retry_pages import RetryPages
 MIB = 1024 * 1024
 MAX_RESPONSE = 48 * MIB
 SENADO_JOURNAL_PDF_LIMIT = 112 * MIB
+CIGA_SIGNED_PDF_LIMIT = 64 * MIB
+CIGA_SCOPE_REQUESTS = 160
 MAX_SCOPE_BYTES = 384 * MIB
 MAX_SCOPE_REQUESTS = 95
 MAX_REQUEST_SECONDS = 45
@@ -31,6 +33,8 @@ TRF4_MONTH_FORM = 'https://www.trf4.jus.br/trf4/diario/edicoes_anteriores.php'
 ACRE_MONTH_FORM = 'https://diario.ac.gov.br/'
 RR_DIARY = 'https://imprensaoficial.rr.gov.br/'
 RR_VIEW_FORM = RR_DIARY + '_visualizar-doe/'
+CIGA_ENTITY_ROOT = re.compile(r'https://diariomunicipal[.]sc[.]gov[.]br/[?]r=site%2Fportal'
+                              r'&codigoEntidade=[1-9][0-9]{0,11}')
 TRF5_DIARY = 'https://www4.trf5.jus.br/diarioeletinternet/'
 TRF5_DIARY_FORM = TRF5_DIARY + 'paginas/consultas/consultaDiario.faces'
 
@@ -197,6 +201,14 @@ def _retain_chunks(directory, key, chunks):
             Path(temporary.name).unlink()
 
 
+def _ciga_signed_storage(url):
+    parts = urlsplit(url)
+    if (parts.netloc == 'edicao.dom.sc.gov.br' and not parts.query
+            and re.fullmatch(r'/20[0-9]{2}/(?:0[1-9]|1[0-2])/[0-9]+_edicao_[0-9]+_assinada[.]pdf', parts.path)):
+        return 'https://s3cache.dom.sc.gov.br/edicoes' + parts.path
+    return None
+
+
 def _roraima_form(parent, body):
     if type(body) is not bytes or not 1 <= len(body) <= 512:
         return False
@@ -219,6 +231,7 @@ class OfficialFetch:
 
     def __init__(self, root, profile, directory, deadline, *, cache=None, network=None, contexts=None):
         self.root = canonical_url(root)
+        self.ciga_reader = CIGA_ENTITY_ROOT.fullmatch(self.root) is not None
         self.hosts = frozenset(profile['hosts'])
         self.bearer_hosts = frozenset(profile.get('bearer_hosts', []))
         self.token_paths = frozenset(profile.get('token_paths', []))
@@ -299,6 +312,9 @@ class OfficialFetch:
         parent = canonical_url(parent) if parent else None
         supplied = self._authorization(url, parent, method, body, headers)
         maximum = MAX_RESPONSE
+        ciga_storage = _ciga_signed_storage(url) if method == 'GET' and not supplied and self.ciga_reader else None
+        if ciga_storage:
+            maximum = CIGA_SIGNED_PDF_LIMIT
         edition = re.fullmatch(r'https://legis[.]senado[.]leg[.]br/diarios/ver/([1-9][0-9]{0,8})', parent or '')
         if (method == 'GET' and edition and url == 'https://legis.senado.leg.br/diarios/BuscaPaginasDiario?'
                 f'codDiario={edition[1]}&download=true'):
@@ -319,7 +335,7 @@ class OfficialFetch:
             parent, url = url, canonical_url(result.headers['location'], url)
             self.seen.add(parent)
             self._authorization(url, parent, method, body, supplied)
-            if limit > MAX_RESPONSE:
+            if limit > MAX_RESPONSE and url != ciga_storage:
                 raise SourceFailure('large_journal_pdf_redirected')
         raise SourceFailure('redirect_hop_limit')
 
@@ -386,7 +402,9 @@ class OfficialFetch:
             return response
         allowance = min(limit, MAX_SCOPE_BYTES - self.transferred)
         now = time.monotonic()
-        if self.requests >= MAX_SCOPE_REQUESTS or allowance <= 0 or now >= self.deadline:
+        # The entity reader can need separate act and storage redirects for each original.
+        request_limit = CIGA_SCOPE_REQUESTS if self.ciga_reader else MAX_SCOPE_REQUESTS
+        if self.requests >= request_limit or allowance <= 0 or now >= self.deadline:
             raise SourceFailure('scope_budget_exhausted')
         options = {} if timeout is None else {'idle_timeout': timeout}
         deadline = min(self.deadline, now + (20 if timeout is None else timeout))
