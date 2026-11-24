@@ -17,6 +17,7 @@ class CigaTests(TestCase):
     @skipUnless(os.getenv('DENTRO_TEST_DISCOVERY_DSN'), 'Isolated PostgreSQL required')
     def test_enrollment_requires_verified_route_and_coalesces_replay(self):
         import psycopg
+        from rebuild.listings.publisher_schedule_batch import enroll_batch
         from rebuild.listings.source_url_registry import _record
 
         day = date(2040, 1, 3)
@@ -31,6 +32,14 @@ class CigaTests(TestCase):
             self.assertEqual(len(keys), 1)
             self.assertEqual(enroll(db, scope, day, 1), keys)
             self.assertEqual(enroll(db, 'municipal:legislative:42:4208906', day, 1), [])
+            second_scope = 'municipal:legislative:42:4208906'
+            _record(db, [second_scope], 'diario', 'ciga-fixture', day, entity_root('6519'), {
+                'verification': 'ciga_entity_and_dated_original', 'entity_id': '6519',
+                'label': 'Câmara de Vereadores de Jaraguá do Sul', 'branch': 'legislative',
+            })
+            batch = enroll_batch(db, 'ciga', day, 1, 1)
+            self.assertEqual([row['scope'] for row in batch], [second_scope])
+            self.assertEqual(enroll_batch(db, 'ciga', day, 1, 1), [])
 
     def test_pagination_uses_same_entity_and_dates(self):
         base = ROOT + '?r=site%2Fportal&codigoEntidade=138&dataInicial=24%2F11%2F2026'

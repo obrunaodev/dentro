@@ -12,7 +12,7 @@ from rebuild.listings.scope_policy import applicable
 from rebuild.listings.source_ciga import _rows, acquire, ciga_html, entity_root, search_url
 
 
-def enroll(connection, scope, first_day, lookback):
+def enroll(connection, scope, first_day, lookback, *, only_url=None):
     """Schedule only scoped CIGA routes proven by the registry verifier."""
     from rebuild.listings.source_url_registry import current
 
@@ -21,7 +21,8 @@ def enroll(connection, scope, first_day, lookback):
         raise ValueError('A municipal scope and 1–31 day lookback are required')
     schedules = []
     for kind, url, proof in current(connection, scope):
-        if kind != 'diario' or proof.get('verification') != 'ciga_entity_and_dated_original':
+        if (kind != 'diario' or proof.get('verification') != 'ciga_entity_and_dated_original'
+                or only_url is not None and url != only_url):
             continue
         entity, label = proof['entity_id'], proof['label']
         if url != entity_root(entity) or proof['branch'] != scope.split(':')[1]:

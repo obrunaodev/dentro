@@ -10,7 +10,7 @@ from rebuild.listings.range_http import retain
 from rebuild.listings.scope_policy import applicable
 
 
-def enroll(connection, scope, first_day, lookback):
+def enroll(connection, scope, first_day, lookback, *, only_url=None):
     """Schedule only publisher routes previously qualified for this exact scope."""
     from rebuild.listings.source_url_registry import current
 
@@ -19,7 +19,8 @@ def enroll(connection, scope, first_day, lookback):
         raise ValueError('A municipal scope and 1–31 day lookback are required')
     schedules = []
     for kind, url, evidence in current(connection, scope):
-        if kind != 'diario' or evidence.get('verification') != 'sigpub_entity_and_dated_article':
+        if (kind != 'diario' or evidence.get('verification') != 'sigpub_entity_and_dated_article'
+                or only_url is not None and url != only_url):
             continue
         route = {key: evidence[key] for key in ('search_url', 'label', 'entity_id')}
         if search_root(route) != url:
