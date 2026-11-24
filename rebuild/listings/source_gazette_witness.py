@@ -23,28 +23,43 @@ def names_from_index(text):
 
 
 def qualify(route, today, evidence, deadline, fetch):
-    """Replay the exact public directory and issuer-indexed original edition."""
+    """Find the exact issuer in a recently advertised original edition."""
     root = route['search_url']
     index = fetch(root, deadline)
     if index.status != 200 or index.url != root:
         raise ValueError('Official gazette index unavailable')
-    edition_url = route['edition_url']
-    listed = {canonical_url(link, root) for _, link in DirectoryLinks(index.raw.decode()).links
-              if urlsplit(link).scheme in ('https', 'http') and link.endswith('.pdf')}
-    if edition_url not in listed:
-        raise ValueError('Witness edition is no longer linked by the current official index')
-    edition = fetch(edition_url, deadline)
-    if edition.status != 200 or edition.url != edition_url:
+    captured = urlsplit(route['edition_url'])
+    options = {}
+    for _, link in DirectoryLinks(index.raw.decode()).links:
+        parts = urlsplit(link)
+        if (parts.scheme == 'https' and parts.netloc == captured.netloc
+                and parts.path.startswith('/upload/') and parts.path.endswith('.pdf') and not parts.query):
+            options.setdefault(canonical_url(link, root), None)
+    if route['edition_url'] in options:
+        options = {route['edition_url']: None} | options
+    for edition_url in list(options)[:5]:
+        try:
+            edition = fetch(edition_url, deadline)
+            day = _verified_day(edition, edition_url, route['label'], today, deadline)
+        except (OSError, ValueError) as error:
+            failure = str(error)
+            continue
+        return root, {**route, 'root': root, 'verification': 'official_gazette_names_publisher',
+                      'listing_sha256': retain(evidence, index.raw), 'original_url': edition_url,
+                      'original_sha256': retain(evidence, edition.raw), 'edition_day': day}
+    raise ValueError(failure if options else 'No exact publisher PDF is advertised')
+
+
+def _verified_day(edition, url, label, today, deadline):
+    if edition.status != 200 or edition.url != url:
         raise ValueError('Witness edition unavailable')
     pages = _pdf_text(edition.raw, deadline)
     stamped = dates('\n'.join(pages[0].splitlines()[:7]))
     witnesses = names_from_index('\n'.join(pages[:4]))
     if (len(stamped) != 1 or not any(
-            name == normalized(route['label']) and 1 <= page <= len(pages) for name, page in witnesses)):
+            name == normalized(label) and 1 <= page <= len(pages) for name, page in witnesses)):
         raise ValueError('Issuer or date is missing from the original gazette witness')
     day, = stamped
     if not 0 <= (today - date.fromisoformat(day)).days <= 30:
         raise ValueError('Official gazette witness is stale')
-    return root, {**route, 'root': root, 'verification': 'official_gazette_names_publisher',
-                  'listing_sha256': retain(evidence, index.raw), 'original_url': edition_url,
-                  'original_sha256': retain(evidence, edition.raw), 'edition_day': day}
+    return day

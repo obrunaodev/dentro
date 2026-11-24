@@ -118,8 +118,12 @@ def browse(route, first, last, evidence, deadline, fetch, *, start=1, limit=5, s
 
 def qualify(route, today, evidence, deadline, fetch):
     """Require an in-scope dated result and a readable original public act."""
-    result = browse(route, today - timedelta(days=30), today, evidence, deadline, fetch, limit=1)
-    matches = result['original_urls']
+    for first, last in ((today - timedelta(days=30), today),
+                        (today - timedelta(days=90), today - timedelta(days=31))):
+        result = browse(route, first, last, evidence, deadline, fetch, limit=1)
+        matches = result['original_urls']
+        if matches:
+            break
     if not matches:
         raise ValueError('SIGPub entity has no verified dated result in the sample')
     # One unavailable article is insufficient to rule out the publisher route.
@@ -135,6 +139,7 @@ def qualify(route, today, evidence, deadline, fetch):
     public = route['search_url'] + '?' + urlencode({'busca_avancada[entidade]': route['entity_id']})
     listing, = result['listings']
     return public, {**route, 'root': public, 'verification': 'sigpub_entity_and_dated_article',
+                    'sample_from': first.isoformat(), 'sample_through': last.isoformat(),
                     'listing_url': listing['url'], 'listing_sha256': listing['sha256'],
                     'original_url': original.url, 'original_sha256': retain(evidence, original.raw)}
 

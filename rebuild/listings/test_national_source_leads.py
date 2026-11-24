@@ -4,6 +4,7 @@ from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
+from unittest.mock import patch
 
 from rebuild.listings.national_source_leads import institution_candidates, publisher_candidates
 from rebuild.listings.range_http import Response
@@ -11,6 +12,40 @@ from rebuild.listings.source_sigpub import browse, qualify
 
 
 class NationalSourceTests(TestCase):
+    def test_gazette_accepts_new_advertised_edition_from_same_publisher(self):
+        from rebuild.listings.source_gazette_witness import qualify as qualify_gazette
+
+        root = 'https://example.gov.br/'
+        route = {'search_url': root, 'edition_url': 'https://publisher.example.org/upload/old.pdf',
+                 'label': 'Prefeitura Municipal de Exemplo'}
+        original = 'https://publisher.example.org/upload/new.pdf'
+        html = (f'<a href="{original}">Nova edição</a>'
+                '<a href="https://unrelated.example.org/upload/file.pdf">Outro</a>').encode()
+
+        def fetch(url, deadline):
+            self.assertIn(url, (root, original))
+            return Response(url, html if url == root else b'%PDF-test', 200, {})
+
+        pages = ['24 de novembro de 2026\nPrefeitura Municipal de Exemplo ......... 2', 'Original']
+        with TemporaryDirectory() as folder, patch(
+                'rebuild.listings.source_gazette_witness._pdf_text', return_value=pages):
+            _, proof = qualify_gazette(route, date(2026, 11, 24), Path(folder), 100, fetch)
+        self.assertEqual(proof['original_url'], original)
+
+    def test_qualification_checks_previous_window_when_recent_listing_is_empty(self):
+        root = 'https://www.diariomunicipal.com.br/example/pesquisar'
+        route = {'search_url': root, 'entity_id': '78', 'label': 'Prefeitura de Exemplo'}
+        card = ('<li class="materia-card"><a href="/example/materia/12345678">Ato</a>'
+                '<span class="materia-card__entidade">Prefeitura de Exemplo</span>'
+                '<dl><div><dt>Circulação</dt><dd>01/10/2026</dd></div></dl></li>').encode()
+        def fetch(url, deadline):
+            if '/materia/' in url:
+                return Response(url, b'<p class="materia">Original</p>', 200, {})
+            return Response(url, card if '2026-10-24' in url else b'<p>Sem resultados</p>', 200, {})
+        with TemporaryDirectory() as folder:
+            _, proof = qualify(route, date(2026, 11, 24), Path(folder), 100, fetch)
+        self.assertEqual(proof['sample_through'], '2026-10-24')
+
     def test_qualification_checks_another_original_after_a_failed_sample(self):
         root = 'https://www.diariomunicipal.com.br/example/pesquisar'
         route = {'search_url': root, 'entity_id': '78', 'label': 'Prefeitura de Exemplo'}
@@ -82,7 +117,7 @@ class NationalSourceTests(TestCase):
             with self.assertRaisesRegex(ValueError, 'no verified dated result'):
                 verify(card.replace('Prefeitura de Exemplo', 'Câmara Municipal de Exemplo'))
             with self.assertRaisesRegex(ValueError, 'no verified dated result'):
-                verify(card.replace('22/11/2026', '22/09/2026'))
+                verify(card.replace('22/11/2026', '22/07/2026'))
             with self.assertRaisesRegex(ValueError, 'body unverified'):
                 verify(card, b'<h1>Portal indisponivel</h1>')
 
