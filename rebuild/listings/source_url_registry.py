@@ -76,7 +76,11 @@ def record_checkpoint(connection, registry, target, run_id, day):
     if not any(row.get('url') == url and row.get('status') == 200 and row.get('sha256')
                for row in payload.get('requests',())):
         return
-    kind = 'diario' if profile['adapter'] in ('dou','dom','mg-jornal','sinj') else 'orgao'
+    acre = profile.get('protocol') == 'acre-diary-month'
+    if acre and not any(row.get('date') == day.isoformat() and row.get('edition_sha256')
+                        for row in payload.get('editions', ())):
+        return
+    kind = 'diario' if acre or profile['adapter'] in ('dou','dom','mg-jornal','sinj') else 'orgao'
     if kind == 'orgao' and root['kind'] not in ('institution_portal','institution_directory_portal'):
         return
     proof = {'checkpoint':checksum, 'run_id':run_id, 'attempt':attempt,

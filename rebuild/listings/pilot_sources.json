@@ -1,5 +1,6 @@
 {
   "scope_bindings": {
+    "acre_state": [{"level": "state", "uf": "12"}],
     "df_state": [{"level": "state", "uf": "53"}],
     "sp_municipal": [{"level": "municipal", "uf": "35", "city": "3550308"}],
     "federal": [{"level": "federal"}],
@@ -16,6 +17,13 @@
     "publisher": ["executive", "legislative", "judiciary", "independent"]
   },
   "roots": [
+    {
+      "id": "acre-official-diary",
+      "url": "https://diario.ac.gov.br/",
+      "kind": "publication_directory",
+      "scope": "acre_state",
+      "branch": "executive"
+    },
     {
       "id": "df-sinj-dodf",
       "url": "https://www.sinj.df.gov.br/sinj/PesquisarDiretorioDiario.aspx",

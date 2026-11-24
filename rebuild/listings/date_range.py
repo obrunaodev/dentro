@@ -60,8 +60,9 @@ def roots_and_profiles(registry_path, profile_path, selected):
 def _daily_portal(profile):
     # The supplement form checks 26 volumes per day using the same request
     # budget as the other portal readers. Persist each day independently.
-    return profile['adapter'] == 'portal' and any(
-        reader.get('camara_journal_supplements') for reader in profile.get('supplements', ()))
+    return profile['adapter'] == 'portal' and (
+        profile.get('protocol') == 'acre-diary-month' or any(
+            reader.get('camara_journal_supplements') for reader in profile.get('supplements', ())))
 
 
 def _tasks(roots, window):
