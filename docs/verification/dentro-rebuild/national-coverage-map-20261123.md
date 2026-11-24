@@ -61,3 +61,11 @@ The retained captures now include the [Senado Interlegis service directory](http
 - Isolated live probes qualified the official legislative portals of Grão Mogol and Curral Novo do Piauí, a dated original SIGPub act for Abaeté, and its own named FAMEM gazette witness for the tested Maranhão scope. These samples do not establish nationwide date coverage.
 
 Outside these samples, directory and publisher leads require live qualification. A qualified institutional homepage still needs a usable concurso archive or verified publication path for daily crawling. Municipal indirect bodies, unsupported publishers, and the banca denominator remain open. No production route or running service changed in this pass.
+
+## November 24 archive and directory follow-up
+
+The [Rio Grande do Sul planning department directory](https://iede.rs.gov.br/server/rest/services/SEPLAG/Sedes_Prefeituras_Municipais/MapServer/0) supplied 493 formally usable URL candidates across 497 returned prefeitura records. The 2023 [PNTP workbook](https://pntp.atricon.org.br/dados-abertos/) filled remaining branch gaps after newer inputs. An additional 33 municipal leads retain exact prefeitura titles and response digests from HTTPS government websites. The generated map now has at least one lead for **5,555 of 5,569 municipalities**.
+
+The 14 municipalities without a mapped lead are Ribeirãozinho do Maranhão (MA), Parambu and Senador Sá (CE), Januário Cicco (RN), Gurinhém (PB), Itiúba, Jaguarari, Santa Bárbara, Santa Maria da Vitória, Uibaí and Vereda (BA), and Angelândia, Crisólita and Sobrália (MG). A named result in a search index does not replace verification against the live official response.
+
+The SIGPub qualification reader now checks advertised pagination against the exact publisher, entity and date range. Its bounded scan returns the next page explicitly. An isolated run on iaia read Abaeté's November 1–24 listing in two batches, reached the final page and reported 122 distinct original-act links across five pages. This verifies date-range listing traversal for one entity. It does not demonstrate that every original was fetched, that the daily scheduler consumes this route or that the other publisher and branch scopes are covered.

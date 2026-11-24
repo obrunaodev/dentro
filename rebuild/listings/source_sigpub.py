@@ -53,23 +53,49 @@ def _matches(page, route, first, last):
     return sorted(found)
 
 
-def qualify(route, today, evidence, deadline, fetch):
-    """Require an in-scope dated result and a readable original public act."""
+def _search(route, first, last, page):
     search, entity = route['search_url'], route['entity_id']
     parsed = urlsplit(search)
     if (parsed.scheme != 'https' or parsed.netloc != _HOST or
             not re.fullmatch(r'/[a-z0-9-]+/pesquisar', parsed.path) or parsed.query or parsed.fragment
             or not re.fullmatch(r'[1-9][0-9]{0,11}', entity)):
         raise ValueError('SIGPub candidate does not identify a supported publisher entity')
-    first, last = (today - timedelta(days=30)).isoformat(), today.isoformat()
-    key = 'busca_avancada[entidade]'
-    public = search + '?' + urlencode({key: entity})
-    query = search + '?' + urlencode({key: entity, 'busca_avancada[dataInicio]': first,
-                                      'busca_avancada[dataFim]': last, 'busca_avancada[pagina]': 1})
+    return search + '?' + urlencode({'busca_avancada[entidade]': entity,
+                                     'busca_avancada[dataInicio]': first,
+                                     'busca_avancada[dataFim]': last, 'busca_avancada[pagina]': page})
+
+
+def _listing(query, deadline, fetch):
     response = fetch(query, deadline)
     if response.status != 200 or response.url != query:
         raise ValueError('SIGPub dated search unavailable')
-    matches = _matches(_SigpubHTML(response.raw.decode()), route, first, last)
+    return response.raw, _SigpubHTML(response.raw.decode())
+
+
+def browse(route, first, last, evidence, deadline, fetch, *, start=1, limit=5):
+    """Read bounded consecutive official listing pages and retain a continuation."""
+    if first > last or not 1 <= start or not 1 <= limit <= 10:
+        raise ValueError('Invalid SIGPub search window or page bounds')
+    first, last = first.isoformat(), last.isoformat()
+    listings, originals = [], set()
+    for number in range(start, start + limit):
+        query = _search(route, first, last, number)
+        raw, page = _listing(query, deadline, fetch)
+        listings.append({'url': query, 'sha256': retain(evidence, raw)})
+        originals.update(_matches(page, route, first, last))
+        next_urls = {url for node, url in _links(page, query)
+                     if 'next' in node['attrs'].get('rel', '').split()}
+        if not next_urls:
+            return {'listings': listings, 'original_urls': sorted(originals), 'next_page': None}
+        if next_urls != {_search(route, first, last, number + 1)}:
+            raise ValueError('SIGPub continuation is outside the exact date and entity scope')
+    return {'listings': listings, 'original_urls': sorted(originals), 'next_page': start + limit}
+
+
+def qualify(route, today, evidence, deadline, fetch):
+    """Require an in-scope dated result and a readable original public act."""
+    result = browse(route, today - timedelta(days=30), today, evidence, deadline, fetch, limit=1)
+    matches = result['original_urls']
     if not matches:
         raise ValueError('SIGPub entity has no verified dated result in the sample')
     original = fetch(matches[0], deadline)
@@ -79,6 +105,8 @@ def qualify(route, today, evidence, deadline, fetch):
     if not any('materia' in node['attrs'].get('class', '').split() and normalized(_text(node))
                for node in page.nodes if len(_text(node)) <= 100000):
         raise ValueError('SIGPub original article body unverified')
+    public = route['search_url'] + '?' + urlencode({'busca_avancada[entidade]': route['entity_id']})
+    listing, = result['listings']
     return public, {**route, 'root': public, 'verification': 'sigpub_entity_and_dated_article',
-                    'listing_url': query, 'listing_sha256': retain(evidence, response.raw),
+                    'listing_url': listing['url'], 'listing_sha256': listing['sha256'],
                     'original_url': original.url, 'original_sha256': retain(evidence, original.raw)}

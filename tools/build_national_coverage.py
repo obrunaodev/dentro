@@ -17,6 +17,10 @@ UPSTREAMS = {
     'ciga.html': 'https://static.dom.sc.gov.br/?r=site%2Fpage&view=entidades',
     'pi.json': 'https://sistemas.tce.pi.gov.br/api/portaldacidadania/prefeituras',
 }
+RS_DIRECTORY = ('https://iede.rs.gov.br/server/rest/services/SEPLAG/'
+                'Sedes_Prefeituras_Municipais/MapServer/0/query'
+                '?where=1%3D1&outFields=nm_mun%2Csite&returnGeometry=false&f=json')
+OLDER_PNTP = ('pntp-2024.json', 'pntp-2023.json')
 MUNICIPAL_FAMILIES = ('executive', 'legislative', 'indirect', 'independent')
 STATE_FAMILIES = (*MUNICIPAL_FAMILIES, 'judiciary')
 
@@ -60,6 +64,16 @@ def directory_rows(inputs, municipalities):
             raise ValueError('TCE-PI returned a code outside current Piauí geography')
         for branch, field in (('executive', 'urlPrefeitura'), ('legislative', 'urlCamara')):
             yield 'pi.json', code, branch, item.get(field)
+    if 'rs.json' in inputs:
+        capture = json.loads(inputs['rs.json'])
+        if capture.get('exceededTransferLimit') or not capture.get('features'):
+            raise ValueError('Incomplete Rio Grande do Sul directory')
+        for feature in capture['features']:
+            fields = feature['attributes']
+            url = fields.get('site')
+            if isinstance(url, str) and re.fullmatch(r'[a-z0-9.-]+', url, re.I):
+                url = 'https://' + url + '/'
+            yield 'rs.json', names.get(('RS', folded(fields['nm_mun']))), 'executive', url
 
 
 def interlegis_rows(raw, municipalities):
@@ -239,12 +253,27 @@ def build(inputs, legacy, verified_routes):
                 seen.add(identity)
                 leads[code][branch].append(row)
                 pntp_municipal.add(code)
-    if 'pntp-2024.json' in inputs:
+    for directory in OLDER_PNTP:
+        if directory not in inputs:
+            continue
         missing_scopes = {(code, branch) for code, _, _ in rows for branch in MUNICIPAL_FAMILIES
                           if not leads.get(code, {}).get(branch)}
-        for code, level, branch, row in pntp_rows(inputs['pntp-2024.json'], rows, 'pntp-2024.json'):
+        for code, level, branch, row in pntp_rows(inputs[directory], rows, directory):
             if level == 'Municipal' and (code, branch) in missing_scopes and row not in leads[code][branch]:
                 leads[code][branch].append(row)
+    if 'municipal-portals.json' in inputs:
+        geography = {code: (uf, name) for code, uf, name in rows}
+        for code, url, authority, checksum in json.loads(inputs['municipal-portals.json']):
+            uf, name = geography.get(code, ('', ''))
+            marker = r'\bprefeitura(?: municipal)?(?: d[aeo])? ' + re.escape(folded(name)) + r'(?!\w)'
+            if (not uf or not public_link(url) or urlsplit(url).scheme != 'https'
+                    or not urlsplit(url).netloc.endswith(f'.{uf.lower()}.gov.br')
+                    or not re.search(marker, folded(authority))
+                    or not re.fullmatch('[a-f0-9]{64}', checksum)):
+                raise ValueError('Unexpected evidence for a municipal portal')
+            leads[code]['executive'].append(dict(url=url, directory='municipal-portals.json',
+                                                 authority=authority, source_url=url,
+                                                 source_sha256=checksum))
     sources = defaultdict(list)
     gazettes = set()
     for source in legacy['sources']:
@@ -288,8 +317,11 @@ def build(inputs, legacy, verified_routes):
                                                  if 'sigpub.json' in inputs else {})
                                                | ({'famem.json':'https://diariooficial.famem.org.br/'}
                                                  if 'famem.json' in inputs else {})
+                                               | ({'rs.json': RS_DIRECTORY} if 'rs.json' in inputs else {})
+                                               | ({'municipal-portals.json': UPSTREAMS['ibge.json']}
+                                                  if 'municipal-portals.json' in inputs else {})
                                                | {name: 'https://pntp.atricon.org.br/dados-abertos/'
-                                                  for name in ('pntp.json', 'pntp-2024.json') if name in inputs}).items()},
+                                                  for name in ('pntp.json', *OLDER_PNTP) if name in inputs}).items()},
             'summary': {'statistical_localities': len(rows), 'ordinary_municipalities': len(rows) - len(districts),
                         'federative_units': len(states), 'municipalities_with_directory_leads': len(leads),
                         'municipalities_with_legacy_gazette_candidates': len(gazettes),
@@ -328,7 +360,8 @@ def main():
     parser.add_argument('output', type=Path)
     args = parser.parse_args()
     inputs = {name: (args.captures / name).read_bytes() for name in UPSTREAMS}
-    for name in ('sigi.json', 'sigpub.json', 'famem.json', 'pntp.json', 'pntp-2024.json'):
+    for name in ('sigi.json', 'sigpub.json', 'famem.json', 'rs.json', 'municipal-portals.json',
+                 'pntp.json', *OLDER_PNTP):
         optional = args.captures / name
         if optional.is_file():
             inputs[name] = optional.read_bytes()

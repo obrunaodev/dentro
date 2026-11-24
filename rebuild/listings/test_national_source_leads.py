@@ -7,10 +7,34 @@ from unittest import TestCase
 
 from rebuild.listings.national_source_leads import institution_candidates, publisher_candidates
 from rebuild.listings.range_http import Response
-from rebuild.listings.source_sigpub import qualify
+from rebuild.listings.source_sigpub import browse, qualify
 
 
 class NationalSourceTests(TestCase):
+    def test_sigpub_continuation_keeps_entity_and_dates(self):
+        route = {'search_url': 'https://www.diariomunicipal.com.br/example/pesquisar',
+                 'entity_id': '78', 'label': 'Prefeitura de Exemplo'}
+        day = date(2026, 11, 22)
+        with TemporaryDirectory() as folder:
+            def fetch(url, _deadline):
+                link = url.removesuffix('=1') + '=2'
+                html = (f'<a rel="next" href="{link.replace("&", "&amp;")}">Próxima</a>'
+                        if url.endswith('=1') else '<h1>Resultados</h1>')
+                return Response(url, html.encode(), 200, {})
+
+            first = browse(route, day, day, Path(folder), 100, fetch, limit=1)
+            self.assertEqual(first['next_page'], 2)
+            final = browse(route, day, day, Path(folder), 100, fetch, start=2)
+            self.assertIsNone(final['next_page'])
+            self.assertNotEqual(first['listings'], final['listings'])
+
+            def wrong_entity(url, deadline):
+                response = fetch(url, deadline)
+                return Response(url, response.raw.replace(b'%5D=78', b'%5D=79'), 200, {})
+
+            with self.assertRaisesRegex(ValueError, 'outside the exact'):
+                browse(route, day, day, Path(folder), 100, wrong_entity)
+
     def test_directory_leads_follow_branch_and_exclude_invalid_scopes(self):
         scopes = institution_candidates('municipal:legislative:22:2203271')
         self.assertEqual(scopes[0]['authority'], 'Câmara Municipal de Curral Novo do Piauí')
