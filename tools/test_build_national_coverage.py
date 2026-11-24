@@ -3,10 +3,23 @@ from unittest import TestCase
 
 import json
 
-from tools.build_national_coverage import ciga_entities, pntp_rows
+from tools.build_national_coverage import ciga_entities, municipal_portal_rows, pntp_rows
 
 
 class PublisherDirectoryTests(TestCase):
+    def test_direct_capture_preserves_power_and_requires_official_rename_evidence(self):
+        locality = [('3100001', 'MG', 'Nome Novo')]
+        capture = ['3100001', 'https://nometradicional.mg.gov.br/', 'Câmara Municipal de Nome Antigo', 'a' * 64]
+        alias = {'alias': 'Nome Antigo', 'url': 'https://www.mg.gov.br/lei',
+                 'excerpt': 'Nome Antigo passa a se chamar Nome Novo', 'sha256': 'b' * 64}
+        raw = lambda item: json.dumps([item]).encode()
+        with self.assertRaisesRegex(ValueError, 'Unexpected evidence'):
+            list(municipal_portal_rows(raw(capture), locality))
+        code, branch, lead = next(municipal_portal_rows(raw(capture + [alias]), locality))
+        self.assertEqual((code, branch, lead['name_evidence']), ('3100001', 'legislative', alias))
+        with self.assertRaisesRegex(ValueError, 'lacks official'):
+            list(municipal_portal_rows(raw(capture + [dict(alias, url='https://example.com/lei')]), locality))
+
     def test_preserves_entities_under_their_reported_municipality(self):
         raw = b'''<h2><a href="/town">Example Town</a></h2>
         <ul class="entidades-publicadoras">

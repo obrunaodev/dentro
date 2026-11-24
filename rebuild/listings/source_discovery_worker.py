@@ -127,6 +127,9 @@ def _read_root(rule, evidence_dir, deadline, fetch):
     except (OSError, ValueError) as error:
         return routes, str(error)[:240]
     issue = None if all(endpoint.get('sha256') for endpoint in endpoints) else 'publisher_endpoint_unqualified'
+    if issue is None:
+        routes.append(('diario', target, rule['scopes'],
+                       {**proof, 'citation': rule['publisher_caption'], 'endpoints': endpoints}))
     if archive := rule.get('archive'):
         from rebuild.listings.source_sinj_archive import qualify
 
@@ -134,12 +137,14 @@ def _read_root(rule, evidence_dir, deadline, fetch):
             host = urlsplit(archive['url']).hostname
             if not any(re.search(r'https?://'+re.escape(host)+r'(?:/|$)',part) for part in directory.text):
                 raise ValueError('official_archive_referral_missing')
-            proof['archive'] = qualify(archive,evidence_dir,deadline,fetch)
+            archive_proof = qualify(archive, evidence_dir, deadline, fetch)
+            routes.append(('diario', archive['url'], rule['scopes'],
+                           {**proof, 'root': archive['url'], 'directory_url': url,
+                            'directory_sha256': proof['root_sha256'],
+                            'root_sha256': archive_proof['directory_sha256'], 'archive': archive_proof}))
             issue = None
         except (KeyError, OSError, ValueError) as error:
             issue = str(error)[:240]
-    routes.append(('diario',target,rule['scopes'],
-                   {**proof,'citation':rule['publisher_caption'],'endpoints':endpoints}))
     return routes, issue
 
 
@@ -157,6 +162,9 @@ def _inventory_routes(scope, bodies, deadline, fetch, inventory=INVENTORY):
             marker = normalized(candidate['authority'])
             titles = [normalized(_text(node)) for node in page.nodes
                       if node['tag'] in ('title', 'h1', 'h2') and len(_text(node)) < 300]
+            titles.extend(normalized(node['attrs']['content']) for node in page.nodes
+                          if node['tag'] == 'meta' and node['attrs'].get('name') == 'description'
+                          and 0 < len(node['attrs'].get('content', '')) < 300)
             if not any(re.search(r'(?<!\w)' + re.escape(marker) + r'(?!\w)', title) for title in titles):
                 raise ValueError('inventory_portal_authority_unverified')
             return [('orgao', proof['url'], [scope], {

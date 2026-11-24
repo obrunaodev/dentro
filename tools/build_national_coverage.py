@@ -218,6 +218,52 @@ def public_link(value):
         return False
 
 
+def municipal_portal_rows(raw, municipalities):
+    """Read live portal captures, including official evidence for renamed localities."""
+    geography = {code: (uf, name) for code, uf, name in municipalities}
+    for code, url, authority, checksum, *extra in json.loads(raw):
+        uf, name = geography.get(code, ('', ''))
+        row = dict(url=url, directory='municipal-portals.json', authority=authority,
+                   source_url=url, source_sha256=checksum)
+        if extra:
+            evidence, = extra
+            observed = folded(evidence['excerpt'])
+            witness = urlsplit(evidence['url'])
+            alias = evidence['alias']
+            if (not alias or not name or folded(name) not in observed or folded(alias) not in observed
+                    or witness.scheme != 'https' or not (witness.hostname or '').endswith('.gov.br')
+                    or not public_link(evidence['url']) or not re.fullmatch('[a-f0-9]{64}', evidence['sha256'])):
+                raise ValueError('Municipality alias lacks official identity evidence')
+            row['name_evidence'] = evidence
+            name = alias
+        city = re.escape(folded(name)) + r'(?!\w)'
+        title = re.sub(r'\s+', ' ', re.sub(r'[-–|]', ' ', folded(authority)))
+        chamber = re.search(r'\bcamara municipal(?: d[aeo])?\s+' + city, title)
+        executive = re.search(
+            r'\b(?:prefeitura(?: municipal)?(?: d[aeo])?\s+|municipio de\s+|pm\s*|portal\s*)' + city, title)
+        if (not uf or not public_link(url) or urlsplit(url).scheme != 'https'
+                or not urlsplit(url).netloc.endswith(f'.{uf.lower()}.gov.br')
+                or bool(chamber) == bool(executive)
+                or not re.fullmatch('[a-f0-9]{64}', checksum)):
+            raise ValueError('Unexpected evidence for a municipal portal')
+        yield code, 'legislative' if chamber else 'executive', row
+
+
+def historical_publisher_rows(raw, municipalities):
+    """Retain issuer and original edition evidence for a held publisher route."""
+    names = {code: folded(name) for code, _, name in municipalities}
+    for row in json.loads(raw):
+        name = names.get(row['ibge_id'])
+        label = re.fullmatch(r'(prefeitura|camara) municipal de (.+)', folded(row['label']))
+        if (not name or not label or label[2] != name
+                or any(not public_link(row[key]) or urlsplit(row[key]).scheme != 'https'
+                       for key in ('edition_url', 'search_url'))
+                or not re.fullmatch('[a-f0-9]{64}', row['edition_sha256'])):
+            raise ValueError('Historical publisher witness does not match an official scope')
+        yield row['ibge_id'], {**row, 'provider': 'historical-gazette',
+                              'branch': 'executive' if label[1] == 'prefeitura' else 'legislative'}
+
+
 def build(inputs, legacy, verified_routes):
     """Keep existing publication candidates separate from new institutional site leads."""
     rows = municipality_rows(inputs['ibge.json'])
@@ -262,18 +308,8 @@ def build(inputs, legacy, verified_routes):
             if level == 'Municipal' and (code, branch) in missing_scopes and row not in leads[code][branch]:
                 leads[code][branch].append(row)
     if 'municipal-portals.json' in inputs:
-        geography = {code: (uf, name) for code, uf, name in rows}
-        for code, url, authority, checksum in json.loads(inputs['municipal-portals.json']):
-            uf, name = geography.get(code, ('', ''))
-            marker = r'\bprefeitura(?: municipal)?(?: d[aeo])? ' + re.escape(folded(name)) + r'(?!\w)'
-            if (not uf or not public_link(url) or urlsplit(url).scheme != 'https'
-                    or not urlsplit(url).netloc.endswith(f'.{uf.lower()}.gov.br')
-                    or not re.search(marker, folded(authority))
-                    or not re.fullmatch('[a-f0-9]{64}', checksum)):
-                raise ValueError('Unexpected evidence for a municipal portal')
-            leads[code]['executive'].append(dict(url=url, directory='municipal-portals.json',
-                                                 authority=authority, source_url=url,
-                                                 source_sha256=checksum))
+        for code, branch, row in municipal_portal_rows(inputs['municipal-portals.json'], rows):
+            leads[code][branch].append(row)
     sources = defaultdict(list)
     gazettes = set()
     for source in legacy['sources']:
@@ -296,6 +332,9 @@ def build(inputs, legacy, verified_routes):
                 shared[code].append(route)
     if 'famem.json' in inputs:
         for code, route in famem_entities(inputs['famem.json'], rows):
+            shared[code].append(route)
+    if 'historical-publishers.json' in inputs:
+        for code, route in historical_publisher_rows(inputs['historical-publishers.json'], rows):
             shared[code].append(route)
     municipalities = [dict(ibge_id=code, uf=uf, name=name,
                            expected_families=[] if code in districts else MUNICIPAL_FAMILIES,
@@ -320,6 +359,8 @@ def build(inputs, legacy, verified_routes):
                                                | ({'rs.json': RS_DIRECTORY} if 'rs.json' in inputs else {})
                                                | ({'municipal-portals.json': UPSTREAMS['ibge.json']}
                                                   if 'municipal-portals.json' in inputs else {})
+                                               | ({'historical-publishers.json': UPSTREAMS['ibge.json']}
+                                                  if 'historical-publishers.json' in inputs else {})
                                                | {name: 'https://pntp.atricon.org.br/dados-abertos/'
                                                   for name in ('pntp.json', *OLDER_PNTP) if name in inputs}).items()},
             'summary': {'statistical_localities': len(rows), 'ordinary_municipalities': len(rows) - len(districts),
@@ -360,7 +401,7 @@ def main():
     parser.add_argument('output', type=Path)
     args = parser.parse_args()
     inputs = {name: (args.captures / name).read_bytes() for name in UPSTREAMS}
-    for name in ('sigi.json', 'sigpub.json', 'famem.json', 'rs.json', 'municipal-portals.json',
+    for name in ('sigi.json', 'sigpub.json', 'famem.json', 'rs.json', 'municipal-portals.json', 'historical-publishers.json',
                  'pntp.json', *OLDER_PNTP):
         optional = args.captures / name
         if optional.is_file():

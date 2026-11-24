@@ -11,8 +11,26 @@ import psycopg
 
 from rebuild.institutions.source import digest
 from rebuild.listings.range_http import Response
-from rebuild.listings.source_discovery_worker import run_one
+from rebuild.listings.source_discovery_worker import _read_root, run_one
 from rebuild.listings.source_url_registry import _record, current, reuse_and_queue
+
+
+class PublisherReachabilityTests(TestCase):
+    def test_official_referral_to_inaccessible_publisher_is_held(self):
+        scope = 'municipal:executive:31:3106200'
+        root, publisher = 'https://prefeitura.example.gov.br/', 'https://diario.example.gov.br/'
+        html = f'<h1>Prefeitura Exemplo</h1><a href="{publisher}">Diário Oficial</a>'.encode()
+        rule = {'url': root, 'scopes': [scope], 'organization_scopes': [scope],
+                'authority_marker': 'Prefeitura Exemplo', 'publisher_caption': 'Diário Oficial'}
+
+        def fetch(url, deadline):
+            return Response(url, html, 200, {'content-type': 'text/html'}) if url == root else Response(
+                url, b'Forbidden', 403, {'content-type': 'text/html'})
+
+        with TemporaryDirectory() as folder:
+            routes, issue = _read_root(rule, Path(folder), 100, fetch)
+        self.assertEqual([row[0] for row in routes], ['orgao'])
+        self.assertEqual(issue, 'publisher_endpoint_unqualified')
 
 
 @skipUnless(os.getenv('DENTRO_TEST_DISCOVERY_DSN'), 'Isolated migrated database required')

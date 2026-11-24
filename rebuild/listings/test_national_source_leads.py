@@ -43,6 +43,9 @@ class NationalSourceTests(TestCase):
         self.assertEqual(institution_candidates('municipal:executive:53:5300108'), [])
         self.assertTrue(all(r['branch'] == 'executive' for r in publisher_candidates('municipal:executive:31:3100203')))
 
+    def test_historical_witness_does_not_enter_operational_publisher_candidates(self):
+        self.assertEqual(publisher_candidates('municipal:executive:29:2932408'), [])
+
     def test_shared_publisher_requires_exact_scope_date_and_original(self):
         root = 'https://www.diariomunicipal.com.br/example/pesquisar'
         route = {'search_url': root, 'entity_id': '78', 'label': 'Prefeitura de Exemplo'}
