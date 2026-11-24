@@ -268,7 +268,10 @@ def _parser():
     sigpub = commands.add_parser('enroll-sigpub')
     sigpub.add_argument('--scope', required=True)
     sigpub.add_argument('--lookback', type=int, default=2)
-    for enroll in (range_config, handoff, sigpub):
+    ciga = commands.add_parser('enroll-ciga')
+    ciga.add_argument('--scope', required=True)
+    ciga.add_argument('--lookback', type=int, default=2)
+    for enroll in (range_config, handoff, sigpub, ciga):
         enroll.add_argument('--due', type=date.fromisoformat, required=True)
     for command in ('pause', 'resume'):
         commands.add_parser(command).add_argument('--schedule', required=True)
@@ -327,6 +330,10 @@ def main():
             result = {'schedule_key': key, 'kind': 'handoff'}
         elif args.command == 'enroll-sigpub':
             from rebuild.listings.range_sigpub import enroll
+
+            result = {'schedule_keys': enroll(connection, args.scope, args.due, args.lookback), 'kind': 'range'}
+        elif args.command == 'enroll-ciga':
+            from rebuild.listings.range_ciga import enroll
 
             result = {'schedule_keys': enroll(connection, args.scope, args.due, args.lookback), 'kind': 'range'}
         else:

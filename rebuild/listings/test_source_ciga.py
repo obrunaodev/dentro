@@ -2,15 +2,58 @@
 
 from gzip import compress
 from io import BytesIO
+from datetime import date
+import os
 from time import monotonic
-from unittest import TestCase
+from unittest import TestCase, skipUnless
 
 from rebuild.listings.national_source_leads import publisher_candidates
+from rebuild.listings.range_ciga import _next_page, enroll
 from rebuild.listings.range_http import Response, _read
-from rebuild.listings.source_ciga import ROOT, _exact_response, _rows
+from rebuild.listings.source_ciga import ROOT, _exact_response, _pdf_links, _rows, entity_root
 
 
 class CigaTests(TestCase):
+    @skipUnless(os.getenv('DENTRO_TEST_DISCOVERY_DSN'), 'Isolated PostgreSQL required')
+    def test_enrollment_requires_verified_route_and_coalesces_replay(self):
+        import psycopg
+        from rebuild.listings.source_url_registry import _record
+
+        day = date(2040, 1, 3)
+        scope = 'municipal:executive:42:4208906'
+        with psycopg.connect(os.environ['DENTRO_TEST_DISCOVERY_DSN'], autocommit=True) as db:
+            self.assertEqual(enroll(db, scope, day, 1), [])
+            _record(db, [scope], 'diario', 'ciga-fixture', day, entity_root('138'), {
+                'verification': 'ciga_entity_and_dated_original', 'entity_id': '138',
+                'label': 'Prefeitura municipal de Jaraguá do Sul', 'branch': 'executive',
+            })
+            keys = enroll(db, scope, day, 1)
+            self.assertEqual(len(keys), 1)
+            self.assertEqual(enroll(db, scope, day, 1), keys)
+            self.assertEqual(enroll(db, 'municipal:legislative:42:4208906', day, 1), [])
+
+    def test_pagination_uses_same_entity_and_dates(self):
+        base = ROOT + '?r=site%2Fportal&codigoEntidade=138&dataInicial=24%2F11%2F2026'
+        next_url = base.replace('site%2Fportal', 'site/portal') + '&AtoASolrDocument_page=2'
+        def html(url):
+            return f'<li class="next"><a href="{url.replace("&", "&amp;")}">Próxima</a></li>'.encode()
+        self.assertEqual(_next_page(Response(base, html(next_url), 200, {}), base, 1), next_url)
+        with self.assertRaisesRegex(ValueError, 'changed the verified entity'):
+            _next_page(Response(base, html(next_url.replace('138', '139')), 200, {}), base, 1)
+
+    def test_official_rendition_is_distinguished_from_a_pdf_original(self):
+        html = ('<a href="/arquivosbd/atos/one.doc">Salvar original</a>'
+                '<a id="abrirPub" href="/arquivosbd/atos/one.pdf">Abrir publicação (pdf)</a>')
+        receipt = Response(ROOT + 'atos/12', html.encode(), 200, {})
+        self.assertEqual(list(_pdf_links(receipt)),
+                         [('publisher_rendered_pdf', ROOT + 'arquivosbd/atos/one.pdf', None)])
+
+    def test_signed_edition_preserves_exact_page_pointer(self):
+        url = 'https://edicao.dom.sc.gov.br/2026/11/1795539774_edicao_5300_assinada.pdf'
+        html = f'<a id="abrirPub" href="{url}#page=697">Abrir publicação (pdf)</a>'
+        receipt = Response(ROOT + 'atos/12', html.encode(), 200, {})
+        self.assertEqual(list(_pdf_links(receipt)), [('publisher_signed_edition', url, 697)])
+
     def test_registry_keeps_ciga_entities_in_their_branch(self):
         executive = publisher_candidates('municipal:executive:42:4208906')
         legislative = publisher_candidates('municipal:legislative:42:4208906')

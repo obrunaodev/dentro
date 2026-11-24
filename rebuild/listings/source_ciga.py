@@ -8,14 +8,23 @@ from rebuild.blind.handoff_html import dates, normalized
 from rebuild.blind.handoff_trust import canonical_url
 from rebuild.listings.range_content import _pdf_text
 from rebuild.listings.range_http import retain
-from rebuild.listings.scout_organizer import _links, _parse_referral_html, _text
+from rebuild.listings.scout_organizer import _ReferralHTML, _links, _parse_referral_html, _text
 
 
 ROOT = 'https://diariomunicipal.sc.gov.br/'
 
 
+def ciga_html(response):
+    """Preserve typed CIGA fields when snippets contain malformed UTF-8."""
+    try:
+        return _parse_referral_html(response.raw)
+    except UnicodeDecodeError:
+        # Exact issuer, date and act checks still reject damaged identity fields.
+        return _ReferralHTML(response.raw.decode('utf-8', errors='replace'))
+
+
 def _rows(listing, label, first, last):
-    page = _parse_referral_html(listing.raw)
+    page = ciga_html(listing)
     links = {id(node): url for node, url in _links(page, ROOT)}
     pending = None
     for node in page.nodes:
@@ -38,17 +47,29 @@ def _rows(listing, label, first, last):
             pending = None
 
 
-def _original_links(act):
-    for node, url in _links(_parse_referral_html(act.raw), act.url):
+def _pdf_links(act):
+    for node, url in _links(ciga_html(act), act.url):
         parts = urlsplit(url)
-        if (_text(node) == 'Salvar original' and parts.netloc == 'diariomunicipal.sc.gov.br'
-                and parts.path.startswith('/arquivosbd/atos/') and parts.path.lower().endswith('.pdf')
-                and not parts.query):
-            yield url
+        if (parts.netloc == 'edicao.dom.sc.gov.br' and node['attrs'].get('id') == 'abrirPub'
+                and _text(node) == 'Abrir publicação (pdf)' and not parts.query
+                and re.fullmatch(r'/20[0-9]{2}/(?:0[1-9]|1[0-2])/[0-9]+_edicao_[0-9]+_assinada[.]pdf', parts.path)):
+            position = re.fullmatch(r'page=([1-9][0-9]{0,3})', urlsplit(node['attrs']['href']).fragment)
+            if position and int(position[1]) <= 4096:
+                yield 'publisher_signed_edition', url, int(position[1])
+            continue
+        if (parts.netloc != 'diariomunicipal.sc.gov.br' or not parts.path.startswith('/arquivosbd/atos/')
+                or not parts.path.lower().endswith('.pdf') or parts.query):
+            continue
+        if _text(node) == 'Salvar original':
+            yield 'publisher_original_pdf', url, None
+        elif node['attrs'].get('id') == 'abrirPub' and _text(node) == 'Abrir publicação (pdf)':
+            yield 'publisher_rendered_pdf', url, None
 
 
 def _exact_response(fetch, url, redirect, deadline):
     response = fetch(url, deadline)
+    if response.status == 200 and response.url == redirect:
+        return response
     if response.url == url and response.status in (301, 302, 303, 307, 308):
         location = response.headers.get('location')
         if location and canonical_url(location, url) == redirect:
@@ -59,32 +80,58 @@ def _exact_response(fetch, url, redirect, deadline):
     return response
 
 
+def entity_root(entity):
+    """Build CIGA's reviewed public entity landing URL."""
+    if not re.fullmatch(r'[1-9][0-9]{0,11}', entity):
+        raise ValueError('Invalid CIGA issuer')
+    return ROOT + '?' + urlencode({'r': 'site/portal', 'codigoEntidade': entity})
+
+
+def search_url(root, first, last):
+    """Construct a CIGA search for an inclusive publication window."""
+    return root + '&' + urlencode({'q': '*:*', 'dataInicial': first.strftime('%d/%m/%Y'),
+                                   'dataFinal': last.strftime('%d/%m/%Y')})
+
+
+def acquire(act_url, deadline, fetch):
+    """Read the original PDF through its exact act and public storage links."""
+    identity = act_url.rsplit('/', 1)[1]
+    act = _exact_response(fetch, act_url, 'https://static.dom.sc.gov.br/?r=site/atoView&id=' + identity, deadline)
+    links = set(_pdf_links(act))
+    originals = {item for item in links if item[0] == 'publisher_original_pdf'}
+    candidates = originals or links
+    if len(candidates) != 1:
+        raise ValueError('CIGA act does not advertise one official PDF')
+    (pdf_kind, advertised, page), = candidates
+    path = urlsplit(advertised).path
+    storage = 'https://s3cache.dom.sc.gov.br' + ('/edicoes' + path if page else path.removeprefix('/arquivosbd'))
+    original = _exact_response(fetch, advertised, storage, deadline)
+    pages = _pdf_text(original.raw, deadline, page=page)
+    if not any(page.strip() for page in pages):
+        raise ValueError('CIGA original has no readable page text')
+    return act, advertised, original, pages, pdf_kind, page
+
+
 def qualify(route, today, evidence, deadline, fetch):
     """Confirm a CIGA entity, dated result and readable on-origin original PDF."""
     entity, label = route['entity_id'], route['label']
     if not re.fullmatch(r'[1-9][0-9]{0,11}', entity) or not label.strip():
         raise ValueError('Invalid CIGA issuer')
     first = today - timedelta(days=30)
-    root = ROOT + '?' + urlencode({'r': 'site/portal', 'codigoEntidade': entity})
-    query = root + '&' + urlencode({'q': '*:*', 'dataInicial': first.strftime('%d/%m/%Y'),
-                                    'dataFinal': today.strftime('%d/%m/%Y')})
+    root = entity_root(entity)
+    query = search_url(root, first, today)
     listing = fetch(query, deadline)
     if listing.url != query or listing.status != 200:
         raise ValueError('CIGA dated listing unavailable')
     for day, act_url in list(_rows(listing, label, first.isoformat(), today.isoformat()))[:3]:
-        identity = act_url.rsplit('/', 1)[1]
-        act = _exact_response(fetch, act_url, 'https://static.dom.sc.gov.br/?r=site/atoView&id=' + identity, deadline)
-        originals = set(_original_links(act))
-        if len(originals) != 1:
-            continue
-        url, = originals
-        storage = 'https://s3cache.dom.sc.gov.br' + urlsplit(url).path.removeprefix('/arquivosbd')
-        original = _exact_response(fetch, url, storage, deadline)
-        if not any(normalized(page) for page in _pdf_text(original.raw, deadline)):
+        try:
+            act, url, original, _, pdf_kind, page = acquire(act_url, deadline, fetch)
+        except (ValueError, OSError):
             continue
         return root, {**route, 'root': root, 'verification': 'ciga_entity_and_dated_original',
                       'date': day, 'listing_sha256': retain(evidence, listing.raw),
                       'act_url': act_url, 'resolved_act_url': act.url, 'act_sha256': retain(evidence, act.raw),
                       'original_url': url, 'resolved_original_url': original.url,
+                      'pdf_kind': pdf_kind, 'edition_page': page,
                       'original_sha256': retain(evidence, original.raw)}
     raise ValueError('No scope-matched dated CIGA original was verified')

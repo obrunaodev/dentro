@@ -20,21 +20,24 @@ PUBLICATION = re.compile(r'\b(?:concursos?|editais?|edital|processos? seletivos?
 PORTAL_LIMIT = 12
 
 
-def _pdf_text(raw, deadline, *, raw_order=False):
+def _pdf_text(raw, deadline, *, raw_order=False, page=None):
     if not raw.startswith(b'%PDF-') or b'%%EOF' not in raw[-1024:]:
         raise ValueError('incomplete_pdf_envelope')
     with tempfile.TemporaryDirectory(prefix='dentro-range-pdf-') as folder:
         path = Path(folder) / 'edition.pdf'
         path.write_bytes(raw)
-        return _text_from_pdf(path, deadline, raw_order=raw_order)
+        return _text_from_pdf(path, deadline, raw_order=raw_order, page=page)
 
 
-def _text_from_pdf(path, deadline, seconds=25, *, raw_order=False):
+def _text_from_pdf(path, deadline, seconds=25, *, raw_order=False, page=None):
     binary = shutil.which('pdftotext')
     if binary is None:
         raise ValueError('native_pdf_tool_unavailable')
     order = '-raw' if raw_order else '-layout'
-    output, _ = _run([binary, order, '-enc', 'UTF-8', str(path), '-'],
+    if page is not None and (type(page) is not int or not 1 <= page <= 4096):
+        raise ValueError('invalid_pdf_page')
+    fixed = [] if page is None else ['-f', str(page), '-l', str(page)]
+    output, _ = _run([binary, order, '-enc', 'UTF-8', *fixed, str(path), '-'],
                      min(deadline, time.monotonic() + seconds), 16 * MIB)
     return output.decode('utf-8', errors='strict').removesuffix('\f').split('\f')
 
