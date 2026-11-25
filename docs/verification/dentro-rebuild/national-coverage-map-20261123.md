@@ -139,3 +139,15 @@ The deployed source discovery worker recorded the 148 AMM-MT and CIGA routes in 
 Acre's official home still advertised edition 14.400 on November 24. Its next scheduled observation is November 25 at 00:00 São Paulo time. The watcher had no evidence of a later edition.
 
 The unattended first wave completed Bandeirante (13 originals), Iraceminha (three) and Acorizal (two). All 18 retained originals matched the hashes in their checkpoints. The observations recorded zero acquisition gaps and nine screening leads. This verifies scheduled acquisition and evidence retention. Catalog publication was outside this check. Replaying the 148-route enrollment added zero schedules.
+
+## ASSOMASUL and municipal alternatives
+
+The first scheduled November 24 wave finished all five routes. The AMM-MT, CIGA and FGM checkpoints retained 33 originals with verified hashes and zero acquisition gaps. The three subsequent 48-route waves are scheduled for November 25–27. At the November 24 check, none was due yet.
+
+The [ASSOMASUL archive](https://diariooficialms.com.br/assomasul) uses a dated public request that returns the edition and supplement links. The reader checks each edition's printed date and number. An issuer binding requires the exact Prefeitura or Câmara name in both the edition's contents and the original page indicated there. Twelve original editions or supplements dated November 11–24 yielded 36 verified scope matches among 56 previously held MS routes. All 36 were recorded in PostgreSQL. One shared daily schedule fetches the edition once for all municipalities. Its first unattended completion retained issue 4224 for November 23 with 36 named issuer pages, zero acquisition gaps and matching PDF SHA-256. This is evidence intake. The reader currently retains the shared original and issuer page references without submitting those acts to the contest catalog.
+
+Three CIGA-held executive scopes now have local archive evidence in the registry. Itajaí issue 3360 contains Portaria 5215/2026 on page 15. Criciúma issue 4109 contains Decreto SG 1677/26 on page 2. Joinville issue 3095 links directly to Decreto 74580, SEI document 31704507. Their official archive and original bodies were retained and hash-verified. Daily readers for these three local archives still need qualification. Sixteen other CIGA scopes and 541 SIGPub scopes still lack a verified alternative from this pass.
+
+The [Acre Diário](https://diario.ac.gov.br/) still advertised issue 14.400 on November 24. The watcher contained no later receipt. The November 25 observation is due at 00:00 São Paulo time.
+
+The scheduler-only deployment preserved the IDs and PIDs of all other running containers. The final isolated regression suite ran 15 tests.

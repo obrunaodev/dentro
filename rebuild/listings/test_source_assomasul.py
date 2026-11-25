@@ -34,3 +34,19 @@ class AssomasulTests(TestCase):
         self.assertEqual(issuer_pages(pages, DAY, '123'), {'prefeitura municipal de santa rita': 2})
         with self.assertRaisesRegex(ValueError, 'cover'):
             issuer_pages(pages, DAY, '124')
+
+    def test_archive_header_is_confined_to_its_reviewed_get(self):
+        from pathlib import Path
+
+        from rebuild.listings.range_http import OfficialFetch, SourceFailure
+        from rebuild.listings.source_assomasul import ARCHIVE, ROOT
+
+        fetch = OfficialFetch(ROOT, {'hosts': ['diariooficialms.com.br', 'example.org']},
+                              Path('/unused'), 0)
+        fetch.seen.add(ROOT)
+        headers = {'X-Requested-With': 'XMLHttpRequest'}
+        valid = ARCHIVE + '?data=19/11/2026'
+        self.assertEqual(fetch._authorization(valid, ROOT, 'GET', None, headers),
+                         {'x-requested-with': 'XMLHttpRequest'})
+        with self.assertRaisesRegex(SourceFailure, 'unexpected_request_header'):
+            fetch._authorization('https://example.org/?data=19/11/2026', ROOT, 'GET', None, headers)
