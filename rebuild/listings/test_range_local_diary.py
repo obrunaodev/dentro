@@ -41,3 +41,13 @@ class LocalDiaryTests(TestCase):
         _verify_pdf_cover('Santa Rita/MG, 24 de novembro de 2026\nPoder Executivo',DAY,'1',profile)
         with self.assertRaisesRegex(ValueError,'issuer'):
             _verify_pdf_cover('Santa Rita do Sul/MG, 24 de novembro de 2026\nPoder Executivo',DAY,'1',profile)
+
+    def test_prefecta_signature_binds_city_only_at_uf_suffix(self):
+        from rebuild.listings.range_local_diary import _verify_pdf_cover
+
+        profile = {'publisher':'exemplo','printed_power':'poder executivo'}
+        _verify_pdf_cover('Poder Executivo\n24 de novembro de 2026\nNome Prefeita Municipal de Exemplo-MG',
+                          DAY,'1',profile)
+        with self.assertRaisesRegex(ValueError,'issuer'):
+            _verify_pdf_cover('Poder Executivo\n24 de novembro de 2026\nPrefeitura de Exemplo do Norte-MG',
+                              DAY,'1',profile)

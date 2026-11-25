@@ -62,7 +62,9 @@ def _verify_pdf_cover(page, day, number, profile):
         heads = {re.split(r'[,/|]| - ',line,maxsplit=1)[0].strip() for line in lines}
         labels = {re.sub(r'^(?:(?:prefeitura|camara) municipal|municipio) d[aeo] ', '', head)
                   for head in heads}
-        if expected not in labels and not any(re.fullmatch(r'(?:[a-z] ){2,}[a-z]', label)
+        titled = re.compile(r'\b(?:prefeitur[ao](?: municipal)?|prefeit[ao] municipal|municipio) d[aeo] '
+                            + re.escape(expected) + r'\s*[-/]\s*mg(?=[,.;\s]|$)')
+        if expected not in labels and not any(titled.search(line) for line in lines) and not any(re.fullmatch(r'(?:[a-z] ){2,}[a-z]', label)
                     and label.replace(' ','') == expected.replace(' ','') for label in labels):
             raise ValueError('Municipal original does not confirm its issuer')
         if not re.search(profile['printed_power'], cover):
