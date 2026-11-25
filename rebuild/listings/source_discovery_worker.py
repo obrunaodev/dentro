@@ -357,6 +357,11 @@ def _resolve_demand(connection, scope, wanted, routes, issues, bodies, deadline,
                        proof.get('verification') in ('official_directory_and_live_portal','state_domain_and_live_issuer')), cached)
         if portal:
             accept(qualify, scope, portal, today, bodies, deadline, fetch, seeds(scope))
+            if (scope.startswith(('municipal:executive:29:', 'municipal:legislative:29:'))
+                    and not found('diario') and monotonic() < deadline):
+                from rebuild.listings.source_ba_imap import qualify as qualify_imap
+
+                accept(qualify_imap, scope, portal, today, bodies, deadline)
 
 
 def run_one(connection, work, *, registry=ROOTS, fetcher=_fetch, inventory=INVENTORY):

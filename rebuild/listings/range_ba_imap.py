@@ -64,9 +64,9 @@ def _edition_link(item, day, client):
     return number, imap.ORIGINALS + file
 
 
-def _listed(data, day, client):
+def _listed(data, day, client, *, max_editions=80):
     groups, count = data.get('data'), data.get('count')
-    if (not isinstance(groups, list) or len(groups) > 1 or type(count) is not int or not 0 <= count <= 80
+    if (not isinstance(groups, list) or len(groups) > 1 or type(count) is not int or not 0 <= count <= max_editions
             or type(data.get('page')) is not int or data['page'] != 1
             or type(data.get('pages')) is not int or data['pages'] != 1):
         raise ValueError('imap_edition_listing_incomplete')
@@ -113,13 +113,13 @@ def _read_pdf(url, number, issuer, day, listing, fetch, deadline, result):
                                            'pdf_sha256': checksum, 'page_text_sha256': text})
 
 
-def read_day(root, day, client, fetch, profile, deadline):
+def read_day(root, day, client, fetch, profile, deadline, *, max_editions=80):
     """Verify all advertised issues for one exact day and identify preliminary candidate pages."""
     origin, number = imap.tenant(root)
     response = fetch(imap.ARCHIVE, parent=imap.INFO + number, method='POST', body=imap.request_body(client, day),
                      headers={'origin': origin, 'content-type': 'application/json'}, timeout=10)
     data = _json(response, imap.ARCHIVE, origin)
-    entries = _listed(data, day, client)
+    entries = _listed(data, day, client, max_editions=max_editions)
     listing = retain(fetch.directory, response.raw)
     result = {'editions': [], 'publications': [], 'gaps': [], 'archive_coverage': [
         {'date': day.isoformat(), 'sha256': listing, 'listed_editions': len(entries), 'client': client}]}

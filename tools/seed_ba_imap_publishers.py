@@ -3,68 +3,18 @@
 import argparse
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from functools import partial
 import json
 from pathlib import Path
-import re
 from time import monotonic
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
-from rebuild.blind.handoff_trust import canonical_url
-from rebuild.listings import ba_imap_protocol as imap, range_ba_imap as reader
+from rebuild.listings import ba_imap_protocol as imap, range_ba_imap as reader, source_ba_imap
 from rebuild.listings.national_registry_batch import scopes
 from rebuild.listings.national_source_leads import institution_candidates, municipal_identity
-from rebuild.listings.range_http import OfficialFetch
-from rebuild.listings.source_discovery_worker import DirectoryLinks, _fetch, _verified_portal
-
-
-_GOV = ('.ba.gov.br', '.ba.leg.br')
-_CAPTION = re.compile(r'(?:acess[eo] (?:o |ao )?)?(?:diario oficial|diario legislativo|imprensa oficial)(?:\s+.{1,50})?')
-
-
-def diary_links(portal, raw):
-    """Take only publisher URLs explicitly linked by the verified institution."""
-    targets = set()
-    for label, href in DirectoryLinks(raw.decode('utf-8', 'replace')).links:
-        if not _CAPTION.fullmatch(label):
-            continue
-        try:
-            url = canonical_url(href, portal)
-            imap.tenant(url)
-        except ValueError:
-            continue
-        if url != portal:
-            targets.add(url)
-    return sorted(targets)[:4]
-
-
-def _capture(root, portal, scope, start, days, directory, deadline):
-    profile = reader.profile_for(scope, root)
-    fetch = OfficialFetch(root, profile, directory, deadline)
-    client, hashes = reader.read_tenant(root, fetch, profile)
-    failure = 'imap_no_complete_dated_original'
-    for offset in range(days):
-        day = start - timedelta(days=offset)
-        try:
-            result = reader.read_day(root, day, client, fetch, profile, deadline)
-        except (OSError, ValueError) as error:
-            failure = str(error)
-            continue
-        if result['gaps']:
-            failure = result['gaps'][0]['reason']
-            continue
-        if not result['editions']:
-            continue
-        sample = result['editions'][0]
-        return {'root': root, 'scope': scope, 'authority': profile['edition_issuer'], 'client': client,
-                'verification': reader.QUALIFICATION, **hashes, 'issuer_portal': portal['root'],
-                'issuer_portal_sha256': portal['root_sha256'], 'edition_day': day.isoformat(),
-                'listing_sha256': sample['listing_sha256'], 'original_url': sample['edition_url'],
-                'original_sha256': sample['edition_sha256'], 'edition_count': len(result['editions']),
-                'candidate_pages': len(result['publications'])}
-    raise ValueError(failure)
+from rebuild.listings.source_discovery_worker import _fetch, _verified_portal
 
 
 def qualify(scope, start, days, directory):
@@ -73,7 +23,7 @@ def qualify(scope, start, days, directory):
     issues, checked = set(), set()
     authority = municipal_identity(scope)
     for candidate in institution_candidates(scope):
-        if not urlsplit(candidate['url']).hostname.endswith(_GOV):
+        if not urlsplit(candidate['url']).hostname.endswith(source_ba_imap.GOVERNMENT_DOMAINS):
             continue
         lead = {'seed_basis': 'national_directory'} | candidate | {'authority': authority}
         try:
@@ -84,14 +34,14 @@ def qualify(scope, start, days, directory):
         if portal['root'] in checked:
             continue
         checked.add(portal['root'])
-        raw = (directory / portal['root_sha256']).read_bytes()
-        for root in diary_links(portal['root'], raw):
-            try:
-                proof = _capture(root, portal, scope, start, days, directory, deadline)
-            except (OSError, ValueError) as error:
-                issues.add(str(error)[:120])
-            else:
-                return {'scope': scope, 'issuer': portal, 'proof': proof, 'issues': sorted(issues)}
+        try:
+            routes, rejected = source_ba_imap.qualify(scope, portal, start, directory, deadline, bulk_days=days)
+        except (OSError, ValueError) as error:
+            issues.add(str(error)[:120])
+            continue
+        if routes:
+            return {'scope': scope, 'issuer': portal, 'proof': routes[0][3], 'issues': sorted(issues | set(rejected))}
+        issues.update(rejected)
     return {'scope': scope, 'issues': sorted(issues) or ['imap_verified_referral_missing']}
 
 

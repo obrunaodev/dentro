@@ -1,12 +1,14 @@
 """Fence Bahia diary observations to exact authorities, dates and advertised PDFs."""
 
 from datetime import date
+import gzip
 import json
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import monotonic
 from unittest import TestCase, skipUnless
+from unittest.mock import patch
 
 from rebuild.listings import ba_imap_protocol as imap, range_ba_imap as reader
 from rebuild.listings.date_range import _daily_portal, observe
@@ -25,15 +27,17 @@ COVER = ['Prefeitura Municipal de Abaira', '25 de Novembro de 2026 - Ano XXII - 
 
 
 class Publisher:
-    def __init__(self):
+    def __init__(self, day=DAY):
         self.calls = []
         self.info = {'cod_cliente': 1, 'des_nome_org': AUTHORITY, 'des_cidade': 'Abaíra', 'des_uf': 'ba',
                      'des_url_sit': ROOT}
-        self.listing = {'count': 1, 'pages': 1, 'page': 1, 'data': [{'key': '2026-11-25T00:00:00', 'elements': [
-            {'cod_documento': 1444, 'dat_envio': '2026-11-25T09:15:07', 'des_arquivoa4': '2026_11_251444000011',
+        stamp, file = day.isoformat(), f'{day:%Y_%m_%d}1444000011'
+        self.listing = {'count': 1, 'pages': 1, 'page': 1, 'data': [{'key': stamp + 'T00:00:00', 'elements': [
+            {'cod_documento': 1444, 'dat_envio': stamp + 'T09:15:07', 'des_arquivoa4': file,
              'bit_summary_ai': True},
         ]}]}
-        self.cover = COVER
+        self.cover = [COVER[0], f'{day:%d/%m/%Y} No 1444', COVER[2]]
+        self.original = imap.ORIGINALS + file
 
     def network(self, url, method, body, headers, limit, deadline, **options):
         self.calls.append((url, method, body, headers))
@@ -41,7 +45,7 @@ class Publisher:
             data = self.info if url == imap.INFO else self.listing
             return Response(url, json.dumps(data).encode(), 200,
                             {'access-control-allow-origin': headers['origin'], 'content-type': 'application/json'})
-        if url == ORIGINAL:
+        if url == self.original:
             return Response(url, pdf(self.cover), 200, {'content-type': 'application/pdf'})
         return Response(url, reader._APP + b'<app-root></app-root>', 200, {'content-type': 'text/html'})
 
@@ -124,6 +128,45 @@ class BahiaIMAPTests(TestCase):
         reader.read_tenant(root, self.fetch(root, other, cache), other)
         self.assertEqual([call[3]['origin'] for call in self.publisher.calls if call[0] == imap.INFO],
                          ['https://diario.abaira.ba.gov.br', 'https://diario.abare.ba.gov.br'])
+
+    @skipUnless(os.environ.get('DENTRO_TEST_DISCOVERY_DSN'), 'Isolated PostgreSQL required')
+    def test_discovery_worker_uses_verified_referral_for_missing_diary(self):
+        import psycopg
+        from rebuild.listings.source_discovery_worker import run_one
+        from rebuild.listings.source_url_registry import current, reuse_and_queue
+
+        directory = 'https://www.directory.gov.br/'
+        inventory, roots = self.path / 'inventory.json.gz', self.path / 'roots.json'
+        inventory.write_bytes(gzip.compress(json.dumps({
+            'schema_version': 1, 'authority': 'seed_inventory',
+            'provenance': {'directory': {'url': directory, 'sha256': 'a' * 64}},
+            'municipalities': [{'ibge_id': '2900108', 'uf': 'BA', 'name': 'Abaíra', 'municipal_status': 'unresolved',
+                                'institution_leads': {'executive': [{'url': PORTAL, 'directory': 'directory',
+                                                                      'authority': AUTHORITY}]}}],
+        }).encode()))
+        roots.write_text(json.dumps({'version': 1, 'roots': [
+            {'url': directory, 'scopes': ['state:executive:29:-'], 'organization_scopes': []},
+        ]}))
+
+        def public_portal(url, deadline):
+            if url == PORTAL:
+                raw = f'<h1>{AUTHORITY}</h1><a href="{ROOT}">Diário Oficial</a>'.encode()
+                return Response(url, raw, 200, {'content-type': 'text/html'})
+            if url != ROOT:
+                raise ValueError('unexpected_test_portal_url')
+            return self.publisher.network(url, 'GET', None, {}, 4096, deadline)
+
+        with (psycopg.connect(os.environ['DENTRO_TEST_DISCOVERY_DSN'], autocommit=True) as connection,
+              connection.transaction(force_rollback=True)):
+            day, = connection.execute("SELECT (clock_timestamp() AT TIME ZONE 'America/Sao_Paulo')::date").fetchone()
+            self.publisher = Publisher(day)
+            reuse_and_queue(connection, SCOPE, day)
+            with patch('rebuild.listings.range_http._one_request', self.publisher.network):
+                result = run_one(connection, self.path, registry=roots, fetcher=public_portal, inventory=inventory)
+            self.assertEqual((result['state'], result['scope'], result['routes']), ('checked', SCOPE, 2))
+            proof, = [evidence for kind, _, evidence in current(connection, SCOPE) if kind == 'diario']
+            self.assertEqual((proof['verification'], proof['original_url']), (reader.QUALIFICATION, self.publisher.original))
+            self.assertEqual(current(connection, OTHER), [])
 
     @skipUnless(os.environ.get('DENTRO_TEST_DISCOVERY_DSN'), 'Isolated PostgreSQL required')
     def test_exact_scoped_enrollment_and_idempotent_original_registration(self):
