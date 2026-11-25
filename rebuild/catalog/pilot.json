@@ -18,8 +18,8 @@
       "level": "municipal",
       "powers": ["executive", "legislative"],
       "label": "Municipal",
-      "description": "Belo Horizonte e São Paulo",
-      "territories": [{"uf": "31", "cities": ["3106200"]}, {"uf": "35", "cities": ["3550308"]}]
+      "description": "Belo Horizonte, São Paulo e Maceió",
+      "territories": [{"uf": "31", "cities": ["3106200"]}, {"uf": "35", "cities": ["3550308"]}, {"uf": "27", "cities": ["2704302"]}]
     }
   ],
   "career": {"id": "ti", "label": "Área", "description": "Tecnologia da informação"}
