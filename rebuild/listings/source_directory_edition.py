@@ -10,7 +10,14 @@ from rebuild.listings.range_http import _one_request, retain
 
 
 def _masthead(pages, route, today):
-    text = '\n'.join(pages[0].splitlines()[:18])
+    # A decree on page one can predate its publication. Its dateline belongs to the act.
+    start_of_acts = r'^(?:atos? (?:do|da|dos|das)\b|(?:decreto|portaria|resolucao|edital|lei)\s+(?:n[º°o.]*\s*|\d))'
+    banner = []
+    for line in pages[0].splitlines()[:18]:
+        if re.match(start_of_acts, normalized(line)):
+            break
+        banner.append(line)
+    text = '\n'.join(banner)
     heading = normalized(' '.join(text.splitlines()[:7]))
     token = re.escape(normalized(route['edition_issuer']))
     gazette = r'diario (?:oficial|eletronico|da justica|do legislativo)'

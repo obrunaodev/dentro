@@ -63,6 +63,24 @@ class AuthorityDirectoryTests(TestCase):
         self.assertFalse(issuer_matches(authority, 'Tribunal de Justiça do Estado de Mato Grosso do Sul'))
         self.assertFalse(issuer_matches(authority, 'TJMS | Portal'))
 
+    def test_first_acts_signature_date_is_outside_the_edition_masthead(self):
+        from rebuild.listings.source_directory_edition import _masthead
+        scope = {'scope': 'state:executive:43:-', 'edition_issuer': 'Rio Grande do Sul'}
+        day = date(2026, 11, 24)
+        banner = 'Diário Oficial do Estado do Rio Grande do Sul\n'
+        for boundary in ('ATOS DO PODER EXECUTIVO', 'DECRETO Nº 12'):
+            with self.subTest(boundary=boundary):
+                act = '\n'+boundary+' DE 23 DE NOVEMBRO DE 2026'
+                self.assertEqual(_masthead([banner+'24 de novembro de 2026'+act],scope,day), day.isoformat())
+                for unproved in (banner+act, banner+'24/11/2026 23/11/2026'+act):
+                    with self.assertRaisesRegex(ValueError, 'ambiguous'):
+                        _masthead([unproved],scope,day)
+
+    def test_legacy_landing_page_does_not_qualify_as_current(self):
+        from rebuild.inventory.authority_directories import retired_portal
+        self.assertTrue(retired_portal(['Portal do Tribunal', 'Acesso ao antigo site de internet do Tribunal']))
+        self.assertFalse(retired_portal(['Portal do Tribunal', 'Consulta ao arquivo de julgados antigos']))
+
     def test_requested_date_keeps_unread_extra_and_ignores_another_days_pdf(self):
         from rebuild.listings.range_directory_edition import scan
         day = date(2026, 11, 25)

@@ -58,3 +58,9 @@ def issuer_matches(candidate, title):
     if candidate.get('directory_acronym'):
         markers.append(re.escape(normalized(candidate['directory_acronym'])))
     return any(re.search(r'(?<!\w)' + token + r'(?!\w)', heading) for token in markers)
+
+
+def retired_portal(titles):
+    """Detect a publisher's own notice that this is its former institutional website."""
+    retired = r'\b(?:acesso (?:ao|a) (?:antig[oa] (?:site|portal)|(?:site|portal) antig[oa])|(?:site|portal) (?:desativado|descontinuado)|(?:site|portal) (?:foi )?migrado para)\b'
+    return any(re.search(retired, normalized(title)) for title in titles)
