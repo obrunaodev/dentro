@@ -151,3 +151,13 @@ Three CIGA-held executive scopes now have local archive evidence in the registry
 The [Acre Diário](https://diario.ac.gov.br/) still advertised issue 14.400 on November 24. The watcher contained no later receipt. The November 25 observation is due at 00:00 São Paulo time.
 
 The scheduler-only deployment preserved the IDs and PIDs of all other running containers. The final isolated regression suite ran 15 tests.
+
+## November 25 municipal readers and signed ASSOMASUL intake
+
+The live originals qualified on iaia for November 24: Itajaí issue 3361 (61 pages), Criciúma issue 4109 (61 pages) and Joinville issue 3096 (147 pages). All three isolated runs and first unattended production checks had zero acquisition gaps. The production originals matched their retained PDF hashes. The daily reader resolves each issue from the current publisher listing and checks its printed number and date. Itajaí uses dated rows with direct PDFs. Criciúma uses its linked edition page. Joinville uses the official complete-edition PDF linked by the archive controller. Fetching individual Joinville act URLs would require hundreds of requests for one issue. The scheduler-only rollout preserved unrelated container IDs and PIDs. Eight isolated compatibility and regression tests passed.
+
+ASSOMASUL issue 4225 was acquired automatically in the November 25 scheduler run. A separate historical replay reviewed Selvíria's [original opening](https://sgim.com.br/selviria/uploads/concursos/20240502101436-G8CW.pdf), [final homologação](https://www.sgim.com.br/selviria/uploads/concursos/20241127113837-UB21.pdf) and [issue 4219](https://diario-oficial-prd.nyc3.digitaloceanspaces.com/files/media/156337/4219---13-11-2026.pdf) page 447. The 13th summons cites Concurso 01/2024 and is marked sub judice. Reviewed signed intake produced one finalized contest, `b906fe24-41fc-430c-82e5-c90e29226581`. The receiver acknowledged sequences 559–561, and the catalog database contains the notice once in the latest revision. A separate committed replay returned the same sequence and created no revision. The public pilot excludes Selvíria by geography. Unattended discovery-to-admission for ASSOMASUL remains open.
+
+The November 25 publisher wave finished 38 of 48 routes cleanly. All ten incomplete routes were AMM-MT originals with an unverified issuer or edition date. All eight CIGA routes in that wave completed. The November 26 and 27 waves each have 48 scheduled routes.
+
+Acre's November 25 worker observation retained edition 14.400 from November 24. The official site now advertises edition 14.401 for November 25, and iaia downloaded the 10,655,585-byte original and verified its printed masthead. The automatic observation for that publication day is due November 26.
