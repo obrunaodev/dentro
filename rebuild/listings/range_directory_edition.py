@@ -102,7 +102,7 @@ def _listing(response, day):
 def _verified_pdf(urls, root, expected, profile, fetch, deadline):
     for url in urls:
         try:
-            original = fetch(url, parent=root, limit=MAX_RESPONSE)
+            original = fetch(url, parent=root, limit=MAX_RESPONSE, timeout=20)
             if original.url != url or original.status != 200:
                 continue
             pages = _pdf_text(original.raw, deadline)
@@ -116,7 +116,7 @@ def _verified_pdf(urls, root, expected, profile, fetch, deadline):
 
 def scan(root, day, fetch, profile, deadline):
     """Retain all listed originals and per-page leads; unseen dates and missing pages are explicit gaps."""
-    listing = fetch(root)
+    listing = fetch(root, timeout=20)
     if listing.url != root or listing.status != 200:
         raise ValueError('unavailable_scoped_gazette_archive')
     sha = retain(fetch.directory, listing.raw)
