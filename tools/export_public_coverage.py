@@ -67,6 +67,8 @@ def public_snapshot(as_of, locations, current_routes, enabled_schedules):
 
 def export(connection, inventory=INVENTORY):
     """Read the current registry and enabled range schedules at a single PostgreSQL snapshot."""
+    from rebuild.listings.shared_issuer_coverage import shared_observations
+
     locations = _locations(inventory)
     with connection.transaction():
         connection.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
@@ -85,6 +87,7 @@ def export(connection, inventory=INVENTORY):
                 FROM public.dentro_iaia_source_recheck_observation
                 WHERE schedule_key=s.schedule_key ORDER BY observation_day DESC LIMIT 1
             ) o ON true WHERE s.enabled AND s.kind='range'""").fetchall()
+        scheduled.extend(shared_observations(connection, as_of.astimezone(ZoneInfo("America/Sao_Paulo")), locations))
     return public_snapshot(as_of, locations, routes, scheduled)
 
 
