@@ -249,6 +249,12 @@ class OfficialFetch:
         if parsed.hostname not in self.hosts or (url != self.root and parent not in self.seen):
             raise SourceFailure('unverified_source_edge')
         supplied = {key.lower(): value for key, value in (headers or {}).items()}
+        if supplied == {'x-requested-with': 'XMLHttpRequest'}:
+            if (self.root == 'https://diariooficialms.com.br/assomasul' and parent == self.root
+                    and method == 'GET' and body is None
+                    and re.fullmatch(r'https://diariooficialms[.]com[.]br/\?data=[0-9]{2}/[0-9]{2}/20[0-9]{2}',
+                                     url)):
+                return supplied
         if set(supplied) - {'authorization', 'content-type', 'accept', 'referer'}:
             raise SourceFailure('unexpected_request_header')
         if 'referer' in supplied and canonical_url(supplied['referer']) not in self.seen:
