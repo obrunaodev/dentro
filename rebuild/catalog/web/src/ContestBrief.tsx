@@ -1,0 +1,76 @@
+import React, {useEffect, useRef, useState} from 'react';
+import type {Act, Contest} from './CurrentContests';
+import {formatDay} from './HistoricalReference';
+
+function Workplace({cities, match}: {cities: string; match: Contest['lotation_match']}) {
+  const single = match === 'confirmed' && /^\d{7}$/.test(cities) ? cities : '';
+  const [label, setLabel] = useState<{id: string; name: string} | null>(null);
+  useEffect(() => {
+    if (!single) return;
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]);
+    void fetch('/api/catalog/lotacoes?uf=' + single.slice(0, 2), {signal}).then(async response => {
+      if (!response.ok) return;
+      const items: unknown = (await response.json()).items;
+      const row = Array.isArray(items) && items.find(item => item?.id === single);
+      if (!controller.signal.aborted && row && typeof row.name === 'string') setLabel({id: single, name: row.name});
+    }).catch(() => { /* The match remains valid when the IBGE display name is unavailable. */ });
+    return () => controller.abort();
+  }, [single]);
+  if (match !== 'confirmed' || !cities) return <>A confirmar no quadro de vagas vigente.</>;
+  if (!single) return <>Há vaga compatível em pelo menos uma das cidades selecionadas. A distribuição por vaga está a confirmar.</>;
+  return <>Há vaga compatível em <strong>{label?.id === single ? label.name : `município IBGE ${single}`}</strong>. A lotação individual depende da distribuição de vagas.</>;
+}
+
+function Deadline({stage}: {stage: Contest['lifecycle']}) {
+  if (stage === 'registration_closed') return <>Inscrições encerradas. Data-limite a confirmar no edital.</>;
+  if (stage === 'registration_open') return <>Abertura publicada. Confira a data de encerramento no edital e nas retificações.</>;
+  if (stage === 'cancelled') return <>Concurso cancelado.</>;
+  if (stage === 'finalized') return <>Concurso homologado.</>;
+  return <>Data-limite a confirmar no edital e nas retificações.</>;
+}
+
+function Timeline({acts, contestId, actTitle}: {acts: Act[]; contestId: string; actTitle: (act: Act) => string}) {
+  return <section className="brief-timeline"><h3>Publicações oficiais</h3>
+    {acts.length ? <ol>{acts.map(act => <li key={act.act_id}>
+      <time dateTime={act.published_on}>{formatDay(act.published_on)}</time>
+      <a href={act.source_url}>{actTitle(act)}</a>
+      {act.reader && <a href={`/?edital=${contestId}/${act.act_id}`} target="_blank" rel="noopener">Ler texto validado</a>}
+    </li>)}</ol> : <p>Nenhuma publicação disponível nesta consulta.</p>}
+  </section>;
+}
+
+/** Summarize only the evidence available for the contest in the current catalog scope. */
+export function ContestBrief({contest, cities, title, stage, actTitle}: {
+  contest: Contest; cities: string; title: string; stage: string; actTitle: (act: Act) => string;
+}) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { heading.current?.focus(); }, [contest.contest_id]);
+  const acts = [...contest.acts].sort((a, b) => b.published_on.localeCompare(a.published_on));
+  const latest = acts[0];
+  const organizer = contest.organizer;
+  return <article>
+    <header className="brief-head">
+      <p>{contest.institution}</p><h2 ref={heading} tabIndex={-1}>{title}</h2>
+      <span className="stage" data-stage={contest.lifecycle}>{stage}</span>
+    </header>
+    <dl className="brief-grid">
+      <div><dt>Inscrições</dt><dd><Deadline stage={contest.lifecycle} /></dd></div>
+      <div><dt>Cargo e especialidade</dt><dd>
+        {contest.it_status === 'eligible' ? 'Vaga de TI confirmada. ' : contest.it_status === 'ineligible' ? 'Edital sem vaga específica de TI. ' : ''}
+        Cargo e especialidade por vaga a confirmar.
+        {contest.offering_id && <> <a href={'/?referencia=' + encodeURIComponent(contest.offering_id)}>Ver cargo no edital de origem</a></>}
+      </dd></div>
+      <div><dt>Remuneração garantida</dt><dd>Valor por cargo a confirmar na tabela de remuneração vigente.</dd></div>
+      <div><dt>Cidade de lotação</dt><dd><Workplace cities={cities} match={contest.lotation_match} /></dd></div>
+      <div><dt>Banca organizadora</dt><dd>{organizer ? <a href={organizer.source_url}>{organizer.name}</a> : 'A confirmar em ato oficial.'}</dd></div>
+    </dl>
+    {!!organizer?.roles?.length && <p>Cargos citados no contrato da banca · {organizer.roles.map(role => role.title).join(', ')}.
+      {' '}Consulte o edital para verificar as vagas abertas.{organizer.scope_source_url && <> <a href={organizer.scope_source_url}>Fonte do contrato</a></>}</p>}
+    {contest.role_homologation && <p>Homologação por cargo · {contest.role_homologation.verified} de {contest.role_homologation.total} alocações verificadas.</p>}
+    {latest && <section className="brief-latest"><h3>Última publicação</h3>
+      <p><a href={latest.source_url}>{actTitle(latest)}</a> · <time dateTime={latest.published_on}>{formatDay(latest.published_on)}</time></p>
+    </section>}
+    <Timeline acts={acts} contestId={contest.contest_id} actTitle={actTitle} />
+  </article>;
+}

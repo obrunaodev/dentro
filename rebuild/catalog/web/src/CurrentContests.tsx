@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from 'react';
 import {CatalogFilters, readFilters, type Filters} from './CatalogFilters';
+import {ContestBrief} from './ContestBrief';
 import {formatDay} from './HistoricalReference';
 
 const stages = {
@@ -8,7 +9,7 @@ const stages = {
   committee_formed: 'Comissão formada',
   banca_selected: 'Banca definida',
   edital_published: 'Edital publicado',
-  registration_open: 'Abertura de inscrições',
+  registration_open: 'Abertura de inscrições publicada',
   registration_closed: 'Inscrições encerradas',
   suspended: 'Suspenso',
   cancelled: 'Cancelado',
@@ -23,8 +24,8 @@ const actKinds: Record<string, string> = {
   organizer_selection: 'Publicação da banca',
 };
 
-type Act = {act_id: string; reader?: boolean; kind: string; identifier: string; stage: keyof typeof stages | null; published_on: string; source_url: string};
-type Contest = {
+export type Act = {act_id: string; reader?: boolean; kind: string; identifier: string; stage: keyof typeof stages | null; published_on: string; source_url: string};
+export type Contest = {
   contest_id: string; institution: string; lifecycle: keyof typeof stages; acts: Act[];
   lotation_match?: 'confirmed' | 'unresolved' | null;
   role_homologation?: {verified: number; total: number; complete: boolean} | null;
@@ -53,23 +54,47 @@ function ActLinks({acts, contestId}: {acts: Act[]; contestId: string}) {
   </li>)}</ul>;
 }
 
-function ContestCard({contest}: {contest: Contest}) {
-  const lead = contest.acts.find(act => act.stage === 'edital_published')
-    ?? contest.acts.find(act => act.kind !== 'organizer_selection');
+function openingAct(contest: Contest) {
+  const chronological = [...contest.acts].sort((a, b) => a.published_on.localeCompare(b.published_on));
+  return chronological.find(act => act.kind === 'edital_abertura')
+    ?? chronological.find(act => act.stage === 'edital_published' && act.kind === 'edital')
+    ?? chronological.find(act => act.kind !== 'organizer_selection');
+}
+
+function actTitle(act: Act | undefined) {
+  return act ? `${actKinds[act.kind.toLowerCase()] ?? 'Ato oficial'} ${act.identifier}` : 'Publicação oficial';
+}
+
+function briefHref(id: string | null) {
+  const url = new URL(location.href);
+  if (id === null) url.searchParams.delete('concurso');
+  else url.searchParams.set('concurso', id);
+  return url.pathname + url.search;
+}
+
+type BriefNavigation = (event: React.MouseEvent<HTMLAnchorElement>, id: string | null) => void;
+
+function ContestCard({contest, navigate}: {contest: Contest; navigate: BriefNavigation}) {
+  const lead = openingAct(contest);
   const lastPublished = latest(contest);
   return <article className="contest-row">
     <div className="row-meta">
       <p className="stage" data-stage={contest.lifecycle}>{stages[contest.lifecycle]}</p>
-      {contest.it_status && <p>{itLabels[contest.it_status]}</p>}
+      {lastPublished && <span>Último ato <time dateTime={lastPublished}>{formatDay(lastPublished)}</time></span>}
     </div>
     <div className="row-content">
-      <h4>{lead ? `${actKinds[lead.kind.toLowerCase()] ?? "Ato oficial"} ${lead.identifier}` : "Publicação oficial"}</h4>
-      {contest.organizer && <p>Banca <a href={contest.organizer.source_url}>{contest.organizer.name}</a>
-        {contest.organizer.roles?.length ? <> · {contest.organizer.roles.map(role =>
-          `${role.title} (${role.vacancies})`).join(', ')}</> : null}</p>}
-      {lastPublished && <p className="publication-date">
-        Última publicação <time dateTime={lastPublished}>{formatDay(lastPublished)}</time>
-      </p>}
+      <h4>{actTitle(lead)}</h4>
+      <a className="brief-link" id={'ficha-' + contest.contest_id} href={briefHref(contest.contest_id)}
+        aria-label={'Abrir ficha · ' + actTitle(lead)} onClick={event => navigate(event, contest.contest_id)}>
+        Ver ficha do concurso <span aria-hidden="true">→</span></a>
+      {contest.it_status && <p className="career-note">{itLabels[contest.it_status]}</p>}
+      <dl className="brief-facts">
+        <div><dt>Inscrição</dt><dd>{contest.lifecycle === 'registration_closed' ? 'Encerrada' :
+          ['finalized','cancelled'].includes(contest.lifecycle) ? stages[contest.lifecycle] : 'Prazo a confirmar'}</dd></div>
+        <div><dt>Banca</dt><dd>{contest.organizer ? <a href={contest.organizer.source_url}>{contest.organizer.name}</a> : 'A confirmar'}</dd></div>
+      </dl>
+      {contest.organizer?.roles?.length ? <p>Cargos no contrato da banca · {contest.organizer.roles.map(role =>
+        `${role.title} (${role.vacancies})`).join(', ')}</p> : null}
       {contest.availability && <p className="availability-note">
         Em andamento · verificado em <time dateTime={contest.availability.observed_on}>{formatDay(contest.availability.observed_on)}</time>
         {' · '}<a href={contest.availability.source_url}>Fonte do status</a>
@@ -77,6 +102,8 @@ function ContestCard({contest}: {contest: Contest}) {
       {contest.lotation_match && <p className="pending-text">
         {contest.lotation_match === 'confirmed' ? 'Cidade de lotação confirmada' : 'Cidade de lotação a confirmar'}
       </p>}
+      <p className="summary-source">Consultar {contest.lotation_match === 'confirmed' ? 'cargo e remuneração' : 'cargo, remuneração e cidade'}{' '}
+        {lead ? <a href={lead.source_url}>na publicação oficial</a> : 'nas publicações do órgão'}.</p>
       {contest.pending.some(field => field !== 'lotation') && <p className="pending-text">
         A confirmar: {contest.pending.flatMap(field => field === 'lotation' ? [] : [pendingLabels[field]]).join(', ')}
       </p>}
@@ -104,10 +131,10 @@ function ContestCard({contest}: {contest: Contest}) {
             : member.evidence ? 'Incorporada ao edital' : member.lifecycle ? stages[member.lifecycle] : 'Situação a confirmar'}</span>
         </li>)}</ul>
       </details>}
-      {contest.acts.length === 1 ? <ActLinks acts={contest.acts} contestId={contest.contest_id} /> : <details>
-        <summary>Publicações oficiais</summary>
+      <details className="contest-timeline">
+        <summary>Publicações oficiais <span>({contest.acts.length})</span></summary>
         <ActLinks acts={contest.acts} contestId={contest.contest_id} />
-      </details>}
+      </details>
     </div>
   </article>;
 }
@@ -146,23 +173,13 @@ function matching(items: Contest[], filters: Filters) {
   return rows;
 }
 
-function InstitutionGroup({name, entries, index}: {name: string; entries: Contest[]; index: number}) {
-  const preview = entries.slice(0, 2);
-  const remaining = entries.slice(preview.length);
-  const confirmed = entries.filter(item => item.it_status === 'eligible').length;
-  return <section className="institution-group" aria-labelledby={`institution-${index}`}>
-    <header className="institution-heading">
-      <h2 id={`institution-${index}`}>{name}</h2>
-      <span>{entries.length} {entries.length === 1 ? 'concurso' : 'concursos'}
-        {confirmed > 0 && ` · ${confirmed} com TI confirmado`}</span>
-    </header>
-    {preview.map(contest => <ContestCard key={contest.contest_id} contest={contest} />)}
-    {remaining.length > 0 && <details className="institution-more">
-      <summary><span className="when-closed">Mostrar mais {remaining.length} {remaining.length === 1 ? 'concurso' : 'concursos'}</span>
-        <span className="when-open">Recolher concursos</span></summary>
-      {remaining.map(contest => <ContestCard key={contest.contest_id} contest={contest} />)}
-    </details>}
-  </section>;
+function InstitutionGroup({name, entries, first, navigate}: {name: string; entries: Contest[]; first: boolean; navigate: BriefNavigation}) {
+  const [open, setOpen] = useState(first);
+  return <details className="institution-group" open={open} onToggle={e => setOpen(e.currentTarget.open)}>
+    <summary className="institution-heading"><h3>{name}</h3>
+      <span>{entries.length} {entries.length === 1 ? 'concurso' : 'concursos'}</span></summary>
+    {open && entries.map(contest => <ContestCard key={contest.contest_id} contest={contest} navigate={navigate} />)}
+  </details>;
 }
 
 function byInstitution(rows: Contest[]) {
@@ -182,10 +199,38 @@ function byInstitution(rows: Contest[]) {
 export function CurrentContests({history, allAreas, pilotScope}: {
   history: boolean; allAreas: boolean; pilotScope?: ScopeEntry[];
 }) {
-  const [page, setPage] = useState<Page | null>(null);
+  const [snapshot, setSnapshot] = useState<{scopeKey: string; page: Page} | null>(null);
   const [status, setStatus] = useState('Consultando concursos oficiais…');
 
   const [filters, setFilters] = useState(readFilters);
+  const [pending, setPending] = useState(new URLSearchParams(location.search).get('lista') === 'pendentes');
+  const [brief, setBrief] = useState(() => new URLSearchParams(location.search).get('concurso'));
+  const scopeKey = JSON.stringify([history, allAreas, filters.lotacao]);
+  const page = snapshot?.scopeKey === scopeKey ? snapshot.page : null;
+
+  useEffect(() => {
+    function restore() {
+      const query = new URLSearchParams(location.search);
+      setBrief(query.get('concurso'));
+      setFilters(readFilters());
+      setPending(query.get('lista') === 'pendentes');
+    }
+    window.addEventListener('popstate', restore);
+    return () => window.removeEventListener('popstate', restore);
+  }, []);
+
+  const navigate: BriefNavigation = (event, id) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (id === null && window.history.state?.dentroBrief === brief) window.history.back();
+    else {
+      const href = briefHref(id);
+      if (id === null) window.history.replaceState(null, '', href);
+      else window.history.pushState({dentroBrief: id}, '', href);
+      setBrief(id);
+    }
+    if (id === null && brief) requestAnimationFrame(() => document.getElementById('ficha-' + brief)?.focus());
+  };
 
   function updateFilters(value: Filters) {
     const url = new URL(location.href);
@@ -195,7 +240,7 @@ export function CurrentContests({history, allAreas, pilotScope}: {
   }
 
   useEffect(() => {
-    setPage(null);
+    setSnapshot(null);
     setStatus('Consultando concursos oficiais…');
     let active: AbortController | null = null;
     function refresh() {
@@ -209,10 +254,11 @@ export function CurrentContests({history, allAreas, pilotScope}: {
       void loadCatalog(query, signal)
         .then(next => {
           if (controller.signal.aborted) return;
-          setPage(next);
+          setSnapshot({scopeKey, page: next});
           setStatus('');
         }).catch(() => {
           if (controller.signal.aborted) return;
+          setSnapshot(null);
           setStatus('Não foi possível carregar a consulta completa.');
         }).finally(() => {
           active = null;
@@ -224,28 +270,52 @@ export function CurrentContests({history, allAreas, pilotScope}: {
     refresh();
     const timer = window.setInterval(refreshVisible, 60_000);
     window.addEventListener('focus', refreshVisible);
-    window.addEventListener('pageshow', refreshVisible);
+    function restorePage(event: PageTransitionEvent) {
+      if (event.persisted) setSnapshot(null);
+      refreshVisible();
+    }
+    window.addEventListener('pageshow', restorePage);
     document.addEventListener('visibilitychange', refreshVisible);
     return () => {
       active?.abort();
       window.clearInterval(timer);
       window.removeEventListener('focus', refreshVisible);
-      window.removeEventListener('pageshow', refreshVisible);
+      window.removeEventListener('pageshow', restorePage);
       document.removeEventListener('visibilitychange', refreshVisible);
     };
-  }, [history, allAreas, filters.lotacao]);
+  }, [history, allAreas, filters.lotacao, scopeKey]);
 
   const rows = page ? matching(page.items, filters) : [];
-  const groups = byInstitution(rows);
+  const separate = !history;
+  const confirmedRows = rows.filter(row => row.match === 'confirmed');
+  const pendingRows = rows.filter(row => row.match === 'unresolved');
+  const visible = separate ? (pending ? pendingRows : confirmedRows) : rows;
+  const groups = byInstitution(visible);
+  function chooseList(value: boolean) {
+    const url = new URL(location.href);
+    if (value) url.searchParams.set('lista','pendentes');
+    else url.searchParams.delete('lista');
+    window.history.replaceState(null, '', url);
+    setPending(value);
+  }
   const availableStages = Object.fromEntries(Object.entries(stages)
     .filter(([key]) => history ? ['cancelled', 'finalized'].includes(key) : !['cancelled', 'finalized'].includes(key)));
   const areaPath = (all: boolean) => {
     const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value));
     if (all) query.set('area', 'todas');
+    if (pending) query.set('lista','pendentes');
     return query.size ? `/?${query}` : '/';
   };
   const showPilot = pilotScope && page?.scope !== 'personal';
-  return <div className="catalog-layout">
+  const current = brief === null ? undefined : visible.find(contest => contest.contest_id === brief);
+  return <>
+    {brief !== null && <section className="contest-brief" aria-label="Ficha do concurso">
+      <a className="brief-back" href={briefHref(null)} onClick={event => navigate(event, null)}>← Voltar à lista</a>
+      {current ? <ContestBrief contest={current} cities={filters.lotacao} title={actTitle(openingAct(current))}
+        stage={stages[current.lifecycle]} actTitle={actTitle} /> :
+        <p role="status">{page ? 'Esta ficha não está disponível neste recorte.' : status || 'Consultando concurso…'}</p>}
+    </section>}
+    <div hidden={brief !== null}><div className="catalog-layout">
     <aside className="catalog-scope">
       <CatalogFilters value={filters} stages={availableStages} itLabels={itLabels} onChange={updateFilters} />
       <details className="scope-details"><summary>Recorte da consulta</summary>
@@ -256,16 +326,26 @@ export function CurrentContests({history, allAreas, pilotScope}: {
     </aside>
     <div className="catalog-main">
       {page?.scope === 'pilot' && !history && <nav className="area-switch" aria-label="Área dos concursos">
-        <a href={areaPath(false)} aria-current={allAreas ? undefined : 'page'}>Meu recorte de TI</a>
+        <a href={areaPath(false)} aria-current={allAreas ? undefined : 'page'}>Tecnologia da informação</a>
         <a href={areaPath(true)} aria-current={allAreas ? 'page' : undefined}>Todas as áreas</a>
       </nav>}
       {status && <p role="status" className="catalog-message">{status}</p>}
+      {page && !history && <section className="registration-guide" aria-label="Inscrições hoje">
+        <strong>Onde posso me inscrever hoje?</strong>
+        <p>Confira o prazo no edital e nas retificações. As fichas ainda não trazem uma data-limite verificada.</p>
+      </section>}
+      {page && separate && <div className="match-switch" role="group" aria-label="Correspondência com o recorte">
+        <button type="button" aria-pressed={!pending} onClick={() => chooseList(false)}>No seu recorte <b>{confirmedRows.length}</b></button>
+        <button type="button" aria-pressed={pending} onClick={() => chooseList(true)}>A confirmar <b>{pendingRows.length}</b></button>
+      </div>}
       {page && <p className="result-count" aria-live="polite">
-        {rows.length} {rows.length === 1 ? 'concurso' : 'concursos'} · {groups.length} {groups.length === 1 ? 'órgão' : 'órgãos'}
+        {visible.length} {visible.length === 1 ? 'concurso' : 'concursos'} em {groups.length} {groups.length === 1 ? 'órgão' : 'órgãos'}
       </p>}
-      {page && !rows.length && <p className="catalog-message">Nenhum concurso encontrado. Ajuste os filtros ou altere a área da consulta.</p>}
+      {page && !visible.length && <p className="catalog-message">Nenhum concurso nesta lista com os filtros atuais.
+        {separate && !!(pending ? confirmedRows : pendingRows).length && <button type="button" className="text-button"
+          onClick={() => chooseList(!pending)}>{pending ? 'Ver correspondências confirmadas' : 'Ver concursos a confirmar'}</button>}</p>}
       {groups.map(([name, entries], index) =>
-        <InstitutionGroup key={name} name={name} entries={entries} index={index} />)}
+        <InstitutionGroup key={name} name={name} entries={entries} first={index === 0} navigate={navigate} />)}
     </div>
-  </div>;
+  </div></div></>;
 }

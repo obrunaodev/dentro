@@ -4,7 +4,8 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "build": "tsc --noEmit && vite build"
+    "build": "tsc --noEmit && vite build",
+    "preview:local": "vite preview --config preview.config.mjs"
   },
   "dependencies": {
     "react": "19.3.1",
