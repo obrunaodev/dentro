@@ -182,6 +182,7 @@ def process_one(connection, directory):
         return {'state':'idle'}
     key,tries,token,payload,checksum,inputs = job
     authority = None
+    parent_check = None
     try:
         kind, item = _item(payload,checksum,key[-1],directory)
         if kind == 'reader_publication':
@@ -189,6 +190,12 @@ def process_one(connection, directory):
 
             authority = reader_intake.verified_target(connection, key[1], key[2], inputs, payload)
             item = replay(payload, item, directory, authority)
+            from rebuild.listings.reader_numbered_correction import NumberedCorrection
+            if isinstance(item, NumberedCorrection):
+                from rebuild.catalog import reader_numbered_parent as parents
+                parent = parents.references(connection, item)
+                parent_check = (item, parent)
+                item = parents.materialize(item, parent, directory)
         reason = None
     except (OSError, ValueError) as error:
         reason = str(error)[:240] or type(error).__name__
@@ -207,6 +214,14 @@ def process_one(connection, directory):
                     from rebuild.listings.reader_act_evidence import same_qualification
                     if not same_qualification(authority, current_target):
                         raise ValueError('Official route evidence changed during verification')
+                    from rebuild.catalog import reader_numbered_parent as parents
+                    if parent_check is not None:
+                        notice, earlier = parent_check
+                        parents.guard(connection, notice.beneficiary['institution_id'], notice.opening)
+                        if parents.references(connection, notice) != earlier:
+                            raise ValueError('Municipal opening changed during verification')
+                    elif item['lifecycle'] == 'edital_published':
+                        parents.guard(connection, item['identity']['issuer_id'], item['identity']['identifier'])
                 outcome = _publish_item(connection,key,payload,kind,item) if reason is None else {'status':'pending','reason':reason}
         except ValueError as error:
             outcome = {'status':'pending','reason':str(error)[:240]}

@@ -10,6 +10,7 @@ from rebuild.listings import range_amm_mt, range_municipal_html, range_sigpub, s
 from rebuild.listings.range_handoff import _body
 from rebuild.listings.range_http import MIB, Response
 from rebuild.listings.reader_municipal_opening import qualify
+from rebuild.listings import reader_dom_es
 from rebuild.listings.scope_policy import applicable
 from rebuild.listings.scout_organizer import _parse_referral_html
 
@@ -93,6 +94,9 @@ def _qualified_reader(target):
     if not isinstance(proof, dict):
         raise ValueError('Current publisher verification is unavailable')
     protocol = profile.get('protocol', profile['adapter'])
+    if protocol == 'dom-es-daily':
+        reader_dom_es.authority(target)
+        return reader_dom_es.reconstruct
     reader = _READERS.get(protocol)
     if reader is None:
         raise ValueError('Original act verification is pending for this official reader format')
@@ -130,10 +134,17 @@ def replay(payload, item, directory, trusted_target):
             or root['branch'] != scope.split(':')[1]):
         raise ValueError('A municipality and its enrolled Diário branch are required')
     stamp, url = payload['day'], item.get('url')
-    if (item.get('kind') != 'html_article' or item.get('date') != stamp or item not in payload.get('original_documents', [])
+    formats = ('html_article', 'pdf_article') if reader is reader_dom_es.reconstruct else ('html_article',)
+    if (item.get('kind') not in formats or item.get('date') != stamp or item not in payload.get('original_documents', [])
             or item not in payload.get('publications', []) or not isinstance(item.get('document_sha256'), str)):
         raise ValueError('Lead does not identify an exact dated original act')
     directory = Path(directory).resolve()
+    if reader is reader_dom_es.reconstruct:
+        from rebuild.listings.reader_numbered_correction import inspect
+        issuer, text, source = reader(payload, item, directory, trusted_target)
+        day = date.fromisoformat(stamp)
+        numbered = inspect(scope, issuer, text, day, source)
+        return numbered if numbered is not None else qualify(scope, issuer, text, day, source)
     receipts = payload['requests']
     parents, checksum, article = _capture(receipts, url, directory, checksum=item['document_sha256'])
     eligible = sorted(p for p in parents if p and _rooted(receipts, p, trusted_target['url'], reader))

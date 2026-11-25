@@ -8,6 +8,7 @@ import json
 import re
 
 from rebuild.blind.handoff_html import normalized
+from rebuild.institutions.source import digest
 from rebuild.listings.range_http import retain
 
 
@@ -42,7 +43,8 @@ def _read(url, evidence, deadline, fetch):
     response = fetch(url, deadline)
     if response.url != url or response.status != 200 or not response.raw:
         raise ValueError('dom_es_official_response_unavailable')
-    return response.raw, retain(evidence, response.raw)
+    # Signed replay already authenticated these bytes against the read-only evidence store.
+    return response.raw, digest(response.raw) if evidence is None else retain(evidence, response.raw)
 
 
 def _positive(value):
@@ -71,12 +73,13 @@ class _Contents(HTMLParser):
         branch = _BRANCHES.get(normalized(self.trail[1]))
         if not branch:
             return
-        if (len(self.trail) != 5 or not self.trail[2].strip() or not _positive(a.get('pagina'))
+        page = a.get('pagina')
+        if (len(self.trail) != 5 or not self.trail[2].strip() or (page != '' and not _positive(page))
                 or not _positive(a.get('data-protocolo')) or not _positive(a.get('identificador'))
                 or a['identificador'] != a.get('data-materia-id')):
             raise ValueError('dom_es_municipal_act_identity_missing')
         self.acts.append((branch, self.trail[2].strip(), a['identificador'],
-                          int(a['data-protocolo']), int(a['pagina'])))
+                          int(a['data-protocolo']), int(page) if page else None))
 
     def handle_endtag(self, tag):
         if tag == 'li' and self.trail:
@@ -123,10 +126,10 @@ def witnesses(day, evidence, deadline, fetch):
         if not tree.tree or not tree.municipal_folders or tree.trail:
             raise ValueError('dom_es_contents_unverified')
         for branch, city, act, protocol, page in tree.acts:
-            if page > pages:
+            if page is not None and page > pages:
                 raise ValueError('dom_es_page_exceeds_edition')
             yield {'branch': branch, 'city': city, 'edition': edition, 'act': act, 'protocol': protocol,
-                   'page': page, 'edition_day': day.isoformat(), 'contents_url': url,
+                   'page': page, 'edition_pages': pages, 'edition_day': day.isoformat(), 'contents_url': url,
                    'contents_sha256': checksum, **listing}
 
 
@@ -172,9 +175,11 @@ def original(witness, evidence, deadline, fetch):
     if not isinstance(info, dict) or not isinstance(info.get('categoria_completa'), str):
         raise ValueError('dom_es_original_identity_unverified')
     path = [normalized(s) for s in info.get('categoria_completa', '').split('>') if s.strip()]
+    page = info.get('pagina_inicial')
     if (len(path) != 4 or _BRANCHES.get(path[1]) != witness['branch']
             or path[2] != normalized(witness['city']) or info.get('protocolo') != witness['protocol']
-            or info.get('pagina_inicial') != witness['page'] or not info.get('titulo')
+            or type(page) is not int or not 1 <= page <= witness['edition_pages']
+            or witness['page'] not in (None, page) or not info.get('titulo')
             or info.get('data') != date.fromisoformat(witness['edition_day']).strftime('%d/%m/%Y')
             or info.get('url') != ORIGIN + f"/portal/visualizacoes/html/{witness['edition']}/"
                                     f"#e:{witness['edition']}/#m:{witness['act']}"):
@@ -189,7 +194,7 @@ def original(witness, evidence, deadline, fetch):
     else:
         original_html_text(raw)
         body_format = {'type': 'html'}
-    return {**witness, 'root': ROOT, 'metadata_url': meta_url, 'metadata_sha256': checksum,
+    return {**witness, 'page': page, 'root': ROOT, 'metadata_url': meta_url, 'metadata_sha256': checksum,
             'original_url': url, 'original_sha256': body_hash, 'original_title': info['titulo'], **body_format,
             'verification': 'dated_municipal_edition_and_original'}
 
