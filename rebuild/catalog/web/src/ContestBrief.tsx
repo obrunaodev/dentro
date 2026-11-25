@@ -1,6 +1,33 @@
 import React, {useEffect, useRef, useState} from 'react';
 import type {Act, Contest} from './CurrentContests';
-import {formatDay} from './HistoricalReference';
+import {formatDay, loadReference, type Reference} from './HistoricalReference';
+
+function OpeningRole({contest}: {contest: Contest}) {
+  const [evidence, setEvidence] = useState<{contest: Contest; reference: Reference} | null>(null);
+  useEffect(() => {
+    if (!contest.offering_id) return;
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]);
+    void loadReference(contest.offering_id, signal).then(reference => {
+      if (!signal.aborted && reference?.contest_id === contest.contest_id && reference.offering?.title) {
+        setEvidence({contest, reference});
+      }
+    }).catch(() => { /* Keep the current catalog facts available if the offering has been withdrawn. */ });
+    return () => controller.abort();
+  }, [contest]);
+  // An offered role describes the cited opening, even when a later act has closed registration.
+  const reference = evidence?.contest === contest ? evidence.reference : null;
+  if (reference) return <>
+    <strong>{[reference.offering.title, reference.offering.area, reference.offering.specialty].filter(Boolean).join(' · ')}</strong>
+    {' · '}<a href={reference.source.source_url}>Fonte do cargo na abertura</a>
+    {' · '}<a href={'/?referencia=' + encodeURIComponent(reference.offering_id)}>Ver referência completa</a>
+  </>;
+  return <>
+    {contest.it_status === 'eligible' ? 'Vaga de TI confirmada. ' : contest.it_status === 'ineligible' ? 'Edital sem vaga específica de TI. ' : ''}
+    Cargo e especialidade por vaga a confirmar.
+    {contest.offering_id && <> <a href={'/?referencia=' + encodeURIComponent(contest.offering_id)}>Consultar referência do edital</a></>}
+  </>;
+}
 
 function Workplace({cities, match}: {cities: string; match: Contest['lotation_match']}) {
   const single = match === 'confirmed' && /^\d{7}$/.test(cities) ? cities : '';
@@ -25,6 +52,7 @@ function Workplace({cities, match}: {cities: string; match: Contest['lotation_ma
 function Deadline({stage}: {stage: Contest['lifecycle']}) {
   if (stage === 'registration_closed') return <>Inscrições encerradas. Data-limite a confirmar no edital.</>;
   if (stage === 'registration_open') return <>Abertura publicada. Confira a data de encerramento no edital e nas retificações.</>;
+  if (stage === 'suspended') return <>Concurso suspenso. Aguarde ato de retomada e confirmação dos prazos.</>;
   if (stage === 'cancelled') return <>Concurso cancelado.</>;
   if (stage === 'finalized') return <>Concurso homologado.</>;
   return <>Data-limite a confirmar no edital e nas retificações.</>;
@@ -56,11 +84,7 @@ export function ContestBrief({contest, cities, title, stage, actTitle}: {
     </header>
     <dl className="brief-grid">
       <div><dt>Inscrições</dt><dd><Deadline stage={contest.lifecycle} /></dd></div>
-      <div><dt>Cargo e especialidade</dt><dd>
-        {contest.it_status === 'eligible' ? 'Vaga de TI confirmada. ' : contest.it_status === 'ineligible' ? 'Edital sem vaga específica de TI. ' : ''}
-        Cargo e especialidade por vaga a confirmar.
-        {contest.offering_id && <> <a href={'/?referencia=' + encodeURIComponent(contest.offering_id)}>Ver cargo no edital de origem</a></>}
-      </dd></div>
+      <div><dt>Cargo e especialidade</dt><dd><OpeningRole contest={contest} /></dd></div>
       <div><dt>Remuneração garantida</dt><dd>Valor por cargo a confirmar na tabela de remuneração vigente.</dd></div>
       <div><dt>Cidade de lotação</dt><dd><Workplace cities={cities} match={contest.lotation_match} /></dd></div>
       <div><dt>Banca organizadora</dt><dd>{organizer ? <a href={organizer.source_url}>{organizer.name}</a> : 'A confirmar em ato oficial.'}</dd></div>

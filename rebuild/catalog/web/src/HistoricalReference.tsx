@@ -16,7 +16,7 @@ type Source = {published_on: string; source_url: string} & (
 type Body = {name: string; acronym: string};
 
 export type Reference = {
-  kind: 'historical_reference'; offering_id: string; revision: number;
+  kind: 'historical_reference'; offering_id: string; contest_id?: string; revision: number;
   selection_eligible: false; synchronized_at: string; source_checked_at: string;
   it_status?: 'eligible' | 'ineligible' | 'unresolved'; // Older preview APIs can omit this additive field.
   current_status?: 'unverified';
@@ -37,7 +37,8 @@ export function HistoricalItStatus({status}: {status: Reference['it_status']}) {
   return status ? <p>{labels[status]}</p> : null;
 }
 
-async function loadReference(offeringId: string, signal: AbortSignal): Promise<Reference | null> {
+/** Read one synchronized offering using the same access rules as its evidence page. */
+export async function loadReference(offeringId: string, signal: AbortSignal): Promise<Reference | null> {
   const result = await fetch(`/api/catalog/references/${encodeURIComponent(offeringId)}`, {
     signal, credentials: 'same-origin', cache: 'no-store',
   });
