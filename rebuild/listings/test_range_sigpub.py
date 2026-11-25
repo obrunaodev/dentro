@@ -49,8 +49,8 @@ def observer_for(html, article=b'<p class="materia">Edital de concurso</p>', *, 
 
             super().__init__(*args, **kwargs, network=network)
 
-    def observer(*args):
-        return observe(*args, fetch_class=FixtureFetch)
+    def observer(*args, **kwargs):
+        return observe(*args, fetch_class=FixtureFetch, **kwargs)
 
     return observer
 

@@ -149,7 +149,7 @@ def _range_dispatch(connection, job, work, observer, tls_issuers, notice_policy=
                'failed_retries': len(result['failed_retries_with_preserved_evidence']), 'phase': 'observe',
                'scope_bootstrap': starting}
     if states.get('pending'):
-        return 'pending', receipt, _retry_in(1)
+        return 'pending', dict(receipt, phase='retry' if retry else 'observe'), _retry_in(1)
     if result['retries_pending']:
         return 'pending', dict(receipt, phase='retry'), _retry_in(60)
     from rebuild.listings.pilot_schedule import ROOTS

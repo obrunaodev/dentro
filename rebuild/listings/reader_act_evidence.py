@@ -1,0 +1,149 @@
+"""Verify the original behind a reader lead before it can enter shared signed intake."""
+
+from datetime import date
+from pathlib import Path
+import re
+from urllib.parse import parse_qs, urlsplit
+
+from rebuild.institutions.source import canonical, digest
+from rebuild.listings import range_amm_mt, range_municipal_html, range_sigpub, source_amm_mt, source_sigpub
+from rebuild.listings.range_handoff import _body
+from rebuild.listings.range_http import MIB, Response
+from rebuild.listings.reader_municipal_opening import qualify
+from rebuild.listings.scope_policy import applicable
+from rebuild.listings.scout_organizer import _parse_referral_html
+
+
+def _capture(receipts, url, directory, *, checksum=None):
+    edges = {(row['parent'], row['sha256']) for row in receipts
+             if row.get('url') == url and row.get('method') == 'GET' and row.get('status') == 200}
+    digests = {value for _, value in edges}
+    if len(digests) != 1:
+        raise ValueError('Original or containing listing has missing or conflicting capture receipts')
+    actual = digests.pop()
+    if checksum is not None and actual != checksum:
+        raise ValueError('Selected original differs from its captured digest')
+    raw = _body(directory, actual, 3 * MIB)
+    return {parent for parent, _ in edges}, actual, Response(url, raw, 200, {})
+
+
+def _rooted(receipts, listing, root, reader):
+    # SIGPub constructs each date/page directly from its verified entity search. Other
+    # readers may reach the listing through previous pages of the same official archive.
+    edges = {}
+    for row in receipts:
+        if row.get('status') == 200 and row.get('method') == 'GET' and row.get('sha256'):
+            edges.setdefault(row['url'], set()).add(row['parent'])
+    if None not in edges.get(root, ()):
+        return False
+    if reader is _sigpub:
+        return root in edges.get(listing, ())
+    seen, frontier = set(), {listing}
+    while frontier:
+        url = frontier.pop()
+        if url == root:
+            return True
+        seen.add(url)
+        frontier.update(p for p in edges.get(url, ()) if p not in seen and p and
+                        urlsplit(p).netloc == urlsplit(root).netloc)
+    return False
+
+
+def _sigpub(root, stamp, profile, listing, article):
+    route = profile['entity_route']
+    page = parse_qs(urlsplit(listing.url).query).get('busca_avancada[pagina]', [])
+    if (root != range_sigpub.search_root(route) or len(page) != 1 or not re.fullmatch(r'[1-9][0-9]{0,8}', page[0])
+            or listing.url != source_sigpub._search(route, stamp, stamp, int(page[0]))):
+        raise ValueError('SIGPub original lacks an exact dated entity listing')
+    html = source_sigpub._SigpubHTML(listing.raw.decode())
+    urls, cards = source_sigpub._matches(html, route, stamp, stamp)
+    source_sigpub._confirm_listing(html, route, stamp, stamp, int(page[0]), cards)
+    if article.url not in urls:
+        raise ValueError('SIGPub listing does not advertise this original')
+    return route['label'], source_sigpub.original_text(article, article.url)
+
+
+def _municipal_html(root, stamp, profile, listing, article):
+    if (not re.fullmatch(re.escape(root) + r'(?:\?pagina=[1-9][0-9]*)?', listing.url)
+            or range_municipal_html.listed(listing, root).get(article.url) != stamp):
+        raise ValueError('Municipal article lacks its dated publisher card')
+    body = range_municipal_html.original_text(article, root, stamp, profile)
+    publisher = range_municipal_html._identity(article, root, stamp, profile)['publisher']['name']
+    return publisher, body
+
+
+def _amm(root, stamp, profile, listing, article):
+    entity = profile['entity']
+    if root != source_amm_mt.entity_root(entity['entity_id']):
+        raise ValueError('AMM-MT original lacks an exact entity root')
+    if (listing.url != root + '&dates=' + stamp
+            and not listing.url.startswith(root + '&dates=' + stamp + '&')):
+        raise ValueError('AMM-MT listing falls outside the dated issuer search')
+    rows = range_amm_mt._listed_page(_parse_referral_html(listing.raw), entity, stamp)
+    if (stamp, article.url) not in rows:
+        raise ValueError('AMM-MT listing does not advertise this original')
+    return entity['label'], source_amm_mt.read_original(article, article.url, stamp, entity['short'])
+
+
+_READERS = {'sigpub': _sigpub, 'municipal-html-diary': _municipal_html, 'amm-mt-entity-daily': _amm}
+
+
+def _qualified_reader(target):
+    profile, proof = target['profile'], target.get('publisher_evidence', {})
+    if not isinstance(proof, dict):
+        raise ValueError('Current publisher verification is unavailable')
+    protocol = profile.get('protocol', profile['adapter'])
+    reader = _READERS.get(protocol)
+    if reader is None:
+        raise ValueError('Original act verification is pending for this official reader format')
+    if reader is _municipal_html:
+        if (proof.get('verification') != 'municipal_archive_dated_html_original'
+                or proof.get('profile') != profile or proof.get('root') != target['url']):
+            raise ValueError('Archived municipal publisher qualification differs from the enrolled reader')
+    else:
+        fields, qualification = (('entity_route', 'sigpub_entity_and_dated_article') if reader is _sigpub
+                                 else ('entity', 'amm_mt_entity_and_dated_original'))
+        if proof.get('verification') != qualification or any(proof.get(k) != v for k, v in profile[fields].items()):
+            raise ValueError('Publisher qualification does not cover this entity and reader')
+    return reader
+
+
+def same_qualification(original, current):
+    """Recheck the enrolled authority while allowing a newer qualifying publisher sample."""
+    if not all(isinstance(value,dict) for value in (original,current)):
+        raise ValueError('Original and current enrolled reader required')
+    return (all(original.get(key) == current.get(key) for key in ('root','url','profile'))
+            and _qualified_reader(current) is _qualified_reader(original))
+
+
+def replay(payload, item, directory, trusted_target):
+    """Reconstruct an act from the enrolled source, retained dating card and original article."""
+    if (not isinstance(payload, dict) or not isinstance(item, dict) or not isinstance(trusted_target, dict)
+            or trusted_target.get('root') != payload.get('root') or trusted_target.get('url') != payload.get('root_url')):
+        raise ValueError('Reader checkpoint differs from its verified publisher enrollment')
+    profile, root = trusted_target['profile'], trusted_target['root']
+    if profile['adapter'] != payload['adapter']:
+        raise ValueError('Reader adapter differs from its verified publisher enrollment')
+    reader = _qualified_reader(trusted_target)
+    scope = root['scope']
+    if (not applicable(scope) or not scope.startswith('municipal:') or root['kind'] != 'publication_directory'
+            or root['branch'] != scope.split(':')[1]):
+        raise ValueError('A municipality and its enrolled Diário branch are required')
+    stamp, url = payload['day'], item.get('url')
+    if (item.get('kind') != 'html_article' or item.get('date') != stamp or item not in payload.get('original_documents', [])
+            or item not in payload.get('publications', []) or not isinstance(item.get('document_sha256'), str)):
+        raise ValueError('Lead does not identify an exact dated original act')
+    directory = Path(directory).resolve()
+    receipts = payload['requests']
+    parents, checksum, article = _capture(receipts, url, directory, checksum=item['document_sha256'])
+    eligible = sorted(p for p in parents if p and _rooted(receipts, p, trusted_target['url'], reader))
+    if not eligible:
+        raise ValueError('Selected original lacks a listing linked to its enrolled official root')
+    parent = eligible[0]
+    _, listing_digest, listing = _capture(receipts, parent, directory)
+    issuer, body = reader(trusted_target['url'], stamp, profile, listing, article)
+    if digest(body.encode()) != item.get('text_sha256'):
+        raise ValueError('Retained text differs from the original article')
+    proof = digest(canonical([scope, trusted_target['url'], stamp, parent, listing_digest, url, checksum]))
+    return qualify(scope, issuer, body, date.fromisoformat(stamp),
+                   {'url': url, 'document_digest': checksum, 'proof_id': proof})

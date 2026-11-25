@@ -12,6 +12,7 @@ from rebuild.blind.handoff_html import normalized
 from rebuild.institutions.source import canonical, digest
 from rebuild.listings import date_range, range_store
 from rebuild.listings.range_active_index import PUBLIC_NOTICE, _mg_archive, _mg_candidate_list, _status
+from rebuild.listings.range_content import PUBLICATION
 from rebuild.listings.range_handoff import _body
 from rebuild.listings.range_http import MIB, OfficialFetch, Response, SourceFailure, issuer_contexts
 from rebuild.listings.range_mg_gallery import _form, read_gallery
@@ -156,8 +157,10 @@ def _observe_gallery(task, window, directory, cache, deadline, *, contexts, firs
                        gaps=[{'reason': str(error), 'url': candidate['url']}])
     observed = read_gallery(fetch, candidate['url'], candidate['institution_scope'], candidate['archive_url'], reference)
     state = ('partial' if observed['pages'] else 'blocked') if observed['gaps'] else 'checked'
+    leads = [dict(row, kind='gallery_document_lead') for row in observed['attachments']
+             if PUBLICATION.search(normalized(row['title']))]
     return _result(task, window, state, fetch.receipts, gallery=_gallery_material(candidate, observed),
-                   gaps=observed['gaps'])
+                   gaps=observed['gaps'], publications=leads)
 
 
 def _gallery_material(candidate, observed):
@@ -268,6 +271,8 @@ def _advance_galleries(connection, root, window, work, observation, contexts, ma
     report = date_range.run(connection, tasks, window, gallery_observation, work,
                             max_tasks=max_tasks, seconds=deadline - time.monotonic(),
                             retry_gaps=bool(prior), retry_roots=prior.keys(),
+                            reader_parents={child['id']: (summary['roster_run_id'], root[0]['id'])
+                                            for child, _, _ in tasks},
                             observer=partial(_observe_gallery, contexts=contexts, first_requests=first,
                                              reference=reference, prior_requests=prior), export_name=export_name)
     pending, transient = _gallery_retries(connection, tasks, identity, window[0], retry_gaps)

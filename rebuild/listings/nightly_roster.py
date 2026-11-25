@@ -28,7 +28,8 @@ def advance(connection, root_task, window, roster_run, work, *, observation, exp
         return dict(key, state='unavailable', reason=str(error)[:240])
     retries = transient_members(connection, tasks, window, observation)
     receipt = run(connection, tasks, window, observation, work, observer=observer, export_name=export_name,
-                  max_tasks=max_tasks, seconds=seconds, retry_gaps=bool(retries), retry_roots=retries)
+                  max_tasks=max_tasks, seconds=seconds, retry_gaps=bool(retries), retry_roots=retries,
+                  reader_parents={child['id']: (roster_run, root['id']) for child, _, _ in tasks})
     states = receipt['states']
     remaining = len(transient_members(connection, tasks, window, observation))
     if states.get('pending') or remaining:

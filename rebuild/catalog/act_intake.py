@@ -6,6 +6,7 @@ import time
 from uuid import uuid4
 
 from rebuild.institutions.source import canonical, digest
+from rebuild.listings import reader_intake
 from rebuild.listings.runner import connect
 from .act_delivery import publish_act
 
@@ -67,6 +68,13 @@ def _evidence(payload, checksum, ordinal, directory):
 
 
 def _item(payload, checksum, ordinal, directory):
+    if type(ordinal) is not int or ordinal < 0:
+        raise ValueError('Invalid official item offset')
+    typed = sum(len(payload.get(key, ())) for key in reader_intake.TYPED)
+    if ordinal >= typed and reader_intake.SHARED in payload:
+        if digest(canonical(payload)) != checksum:
+            raise ValueError('Checkpoint checksum mismatch')
+        return 'reader_publication', reader_intake.publication(payload, ordinal - typed)
     acts = payload.get('official_acts', [])
     if ordinal < len(acts):
         return 'act', _evidence(payload,checksum,ordinal,directory)
@@ -116,6 +124,9 @@ def _item(payload, checksum, ordinal, directory):
 
 
 def _publish_item(connection, key, payload, kind, item):
+    if kind == 'reader_publication':
+        from rebuild.catalog.reader_act_delivery import publish
+        return publish(connection, item)
     if kind == 'sinj_followup':
         from rebuild.catalog.sinj_followup_delivery import deliver
         notice, territory = item
@@ -159,9 +170,9 @@ def _claim(connection):
         # Expiry permits a new owner to verify the immutable source after process loss.
         connection.execute("UPDATE public.dentro_iaia_official_act_intake SET claim_token=%s,"
             "available_at=clock_timestamp()+interval '3 minutes' WHERE "+_KEY, (token,*key))
-        payload, checksum = connection.execute('''SELECT payload,receipt_digest FROM public.dentro_iaia_date_range_checkpoint
+        payload, checksum, inputs = connection.execute('''SELECT payload,receipt_digest,input_digest FROM public.dentro_iaia_date_range_checkpoint
             WHERE (run_id,root_id,publication_day,attempt)=(%s,%s,%s,%s)''',key[:4]).fetchone()
-    return key, tries, token, payload, checksum
+    return key, tries, token, payload, checksum, inputs
 
 
 def process_one(connection, directory):
@@ -169,9 +180,15 @@ def process_one(connection, directory):
     job = _claim(connection)
     if job is None:
         return {'state':'idle'}
-    key,tries,token,payload,checksum = job
+    key,tries,token,payload,checksum,inputs = job
+    authority = None
     try:
         kind, item = _item(payload,checksum,key[-1],directory)
+        if kind == 'reader_publication':
+            from rebuild.listings.reader_act_evidence import replay
+
+            authority = reader_intake.verified_target(connection, key[1], key[2], inputs, payload)
+            item = replay(payload, item, directory, authority)
         reason = None
     except (OSError, ValueError) as error:
         reason = str(error)[:240] or type(error).__name__
@@ -184,6 +201,12 @@ def process_one(connection, directory):
             return {'state':'lease_lost'}
         try:
             with connection.transaction():
+                if reason is None and authority is not None:
+                    current_target = reader_intake.verified_target(connection, key[1], key[2], inputs,
+                                                                  payload, lock=True)
+                    from rebuild.listings.reader_act_evidence import same_qualification
+                    if not same_qualification(authority, current_target):
+                        raise ValueError('Official route evidence changed during verification')
                 outcome = _publish_item(connection,key,payload,kind,item) if reason is None else {'status':'pending','reason':reason}
         except ValueError as error:
             outcome = {'status':'pending','reason':str(error)[:240]}
@@ -194,9 +217,10 @@ def process_one(connection, directory):
             state = 'pending'
         else:
             state = 'held'
-        connection.execute('UPDATE public.dentro_iaia_official_act_intake SET state=%s,reason=%s,tries=tries+1,'
+        sequence = outcome['sequence'] if authority is not None and state == 'delivered_to_outbox' else None
+        connection.execute('UPDATE public.dentro_iaia_official_act_intake SET state=%s,reason=%s,lifecycle_sequence=%s,tries=tries+1,'
             "claim_token=NULL,available_at=clock_timestamp()+(interval '15 minutes' * %s) WHERE "+_KEY,
-            (state,reason,2**tries,*key))
+            (state,reason,sequence,2**tries,*key))
     return {'state':state,**outcome}
 
 

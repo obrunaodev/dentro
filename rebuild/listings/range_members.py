@@ -140,7 +140,9 @@ def main():
         retry = transient_members(connection, tasks, window, args.observation) if args.retry_transient else set()
         result = run(connection, tasks, window, args.observation, args.work,
                      max_tasks=args.max_tasks, seconds=args.seconds, retry_gaps=bool(retry), retry_roots=retry,
-                     observer=partial(observe, contexts=contexts))
+                     observer=partial(observe, contexts=contexts),
+                     reader_parents={child['id']: (args.roster_run, profile['member_source']['directory_root'])
+                                     for child, _, profile in tasks})
         from rebuild.listings.range_member_channels import refresh_trf6_routes
 
         for root_task in roots:

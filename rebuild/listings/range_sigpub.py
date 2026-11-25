@@ -40,7 +40,7 @@ def search_root(route):
     return route['search_url'] + '?' + urlencode({'busca_avancada[entidade]': route['entity_id']})
 
 
-def scan(root, day, fetch, profile, deadline):
+def scan(root, day, fetch, profile, deadline, *, listing_page=None):
     """Follow scoped search results and retain readable original text with evidence."""
     route = profile['entity_route']
     if root != search_root(route):
@@ -51,8 +51,8 @@ def scan(root, day, fetch, profile, deadline):
     def search(url, _deadline):
         return fetch(url, parent=root)
 
-    listings, origins, next_page = [], {}, 1
-    for _ in range(5):
+    listings, origins, next_page = [], {}, 1 if listing_page is None else listing_page
+    for _ in range(5 if listing_page is None else 1):
         try:
             page = source_sigpub.browse(route, day, day, fetch.directory, deadline, search,
                                         start=next_page, limit=1, strict=True)

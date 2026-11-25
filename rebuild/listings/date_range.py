@@ -79,7 +79,7 @@ def _tasks(roots, window):
         yield (root, url, profile, window[0])
 
 
-def _scan_day(adapter, root, day, window, fetch, profile, deadline, anchors=()):
+def _scan_day(adapter, root, day, window, fetch, profile, deadline, anchors=(), listing_page=None):
     if adapter == 'geography':
         result = fetch(root)
         rows = json.loads(result.raw)
@@ -95,7 +95,7 @@ def _scan_day(adapter, root, day, window, fetch, profile, deadline, anchors=()):
     if adapter == 'sigpub':
         from rebuild.listings.range_sigpub import scan
 
-        return scan(root, day, fetch, profile, deadline)
+        return scan(root, day, fetch, profile, deadline, listing_page=listing_page)
     if adapter == 'dou':
         from rebuild.listings.range_dou import scan_day
         from rebuild.listings.range_dou_authorizations import capture_authorizations
@@ -293,15 +293,22 @@ def _extract_editions(result, fetch, deadline, decoder):
 
 
 def observe(task, window, directory, cache, deadline, *, fetch_class=OfficialFetch, contexts=None,
-            anchors=(), deferred_anchors=0):
+            anchors=(), deferred_anchors=0, listing_session=None):
     """Run a current reader and distinguish a verified empty listing from a gap."""
     root, url, profile, day = task
     if _daily_portal(profile):
         window = day, day
     adapter = profile['adapter']
-    fetch = fetch_class(url, profile, directory, deadline, cache=cache, contexts=contexts)
+    if listing_session is None or listing_session.fetch is None:
+        fetch = fetch_class(url, profile, directory, deadline, cache=cache, contexts=contexts)
+        if listing_session is not None:
+            listing_session.fetch = fetch
+    else:
+        fetch = listing_session.fetch
+    start = len(fetch.receipts)
+    listing_page = listing_session.page if listing_session is not None else None
     try:
-        content = _scan_day(adapter, url, day, window, fetch, profile, deadline, anchors)
+        content = _scan_day(adapter, url, day, window, fetch, profile, deadline, anchors, listing_page)
         if deferred_anchors:
             content['gaps'].append({'reason':'remaining_prior_openings_scheduled','count':deferred_anchors,'url':url})
         rooted_archive = any(item.get('pages') or item.get('listing_urls') or item.get('sha256')
@@ -314,7 +321,7 @@ def observe(task, window, directory, cache, deadline, *, fetch_class=OfficialFet
     if 'archive_receipt_version' in profile:
         content['archive_receipt_version'] = profile['archive_receipt_version']
     return {'root': root, 'root_url': url, 'adapter': adapter, 'day': day.isoformat(), 'state': state,
-            'window': [value.isoformat() for value in window], **content, 'requests': fetch.receipts}
+            'window': [value.isoformat() for value in window], **content, 'requests': fetch.receipts[start:]}
 
 
 def _export_attempt(connection, run_id, root_id, day, latest):
@@ -346,7 +353,7 @@ def run_identity(roots, window, observation, *, blind=False):
 
 
 def run(connection, roots, window, observation, work, *, max_tasks, seconds, retry_gaps=False,
-        retry_roots=(), observer=observe, export_name='checkpoints.jsonl', blind=False):
+        retry_roots=(), observer=observe, export_name='checkpoints.jsonl', blind=False, reader_parents=None):
     """Resume unchanged checkpoints and seal a local export with their exact digests."""
     if not isinstance(export_name, str) or not re.fullmatch(r'checkpoints(?:-[0-9a-f]{32})?\.jsonl', export_name):
         raise ValueError('Invalid checkpoint export name')
@@ -355,7 +362,7 @@ def run(connection, roots, window, observation, work, *, max_tasks, seconds, ret
     identity = run_identity(roots, window, observation, blind=blind)
     deadline = time.monotonic() + seconds
     cache, states = {}, Counter()
-    new, total, retry_pending, retries = 0, 0, 0, []
+    slices, new, total, retry_pending, retries = 0, 0, 0, 0, []
     with tempfile.NamedTemporaryFile(dir=work, prefix='.checkpoint-', delete=False) as stream:
         pending = Path(stream.name)
         for task in _tasks(roots, window):
@@ -366,7 +373,7 @@ def run(connection, roots, window, observation, work, *, max_tasks, seconds, ret
             total += 1
             retry = (stored is not None and retry_gaps and (not retry_roots or root_id in retry_roots)
                      and stored[0] == 1 and stored[3]['state'] in ('partial', 'blocked'))
-            if (stored is None or retry) and new < max_tasks and time.monotonic() < deadline:
+            if (stored is None or retry) and slices < max_tasks and time.monotonic() < deadline:
                 kwargs = {}
                 roster = profile.get('protocol') == 'dated-registration-roster'
                 if not blind and (profile.get('active_index_family') == 'pbh' or roster):
@@ -380,8 +387,21 @@ def run(connection, roots, window, observation, work, *, max_tasks, seconds, ret
                     task_cache = RetryPages(prior.get('requests', ()), prior.get('gaps', ()))
                 # A single archive can use its explicit time budget. Batched roots still get a fair slice.
                 slice_seconds = 300 if isinstance(task_cache, RetryPages) and max_tasks == 1 else 105
-                payload = observer(task, window, directory, task_cache, min(deadline, time.monotonic() + slice_seconds), **kwargs)
-                stored = commit(connection, identity, root_id, day, 2 if retry else 1, input_digest, payload)
+                until = min(deadline, time.monotonic() + slice_seconds)
+                read = partial(observer, task, window, directory, task_cache, until, **kwargs)
+                slices += 1
+                if profile['adapter'] == 'sigpub':
+                    from rebuild.listings.range_frontier import advance
+
+                    payload = advance(connection, identity, root_id, day, directory, read, until, retry=retry)
+                    if payload is None:
+                        states['pending'] += 1
+                        continue
+                else:
+                    payload = read()
+                parent = reader_parents.get(root_id) if reader_parents else None
+                stored = commit(connection, identity, root_id, day, 2 if retry else 1, input_digest, payload,
+                                parent=parent, child_profile=profile)
                 new += 1
             if stored is None:
                 states['pending'] += 1

@@ -189,6 +189,8 @@ class GallerySweepPostgresTests(TestCase):
                 result = json.loads(line)['result']
                 gallery = verify_gallery_receipt(result, Path(folder) / 'bodies', root=root, roster_checkpoint=roster)
                 self.assertEqual(gallery['current_activity'], 'unverified')
+                expected = ['edital'] if gallery['url'] == first else []
+                self.assertEqual([row['title'] for row in result['publications']], expected)
                 result['gallery']['attachments'][0]['pdf_urls'].append('https://unverified.example/source.pdf')
                 with self.assertRaisesRegex(SourceFailure, 'active_mg_gallery_replay_material_mismatch'):
                     verify_gallery_receipt(result, Path(folder) / 'bodies', root=root, roster_checkpoint=roster)

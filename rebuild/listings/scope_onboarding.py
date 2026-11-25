@@ -83,6 +83,9 @@ def activate(connection, rows, registry, profiles, today):
                     raise ValueError('Scope demand replay conflicts with prior receipt')
                 continue
             routes = resolve(scope, registry, profiles)
+            # Intake fences the registry before locking an enrollment. Keep the same
+            # order across this whole transaction, including later scopes in the batch.
+            connection.execute('SELECT pg_advisory_xact_lock(1313093)')
             scheduled = {entry[0]['id']: _schedule(connection, entry, today) for entry in routes}
             if 'busy' in scheduled.values():
                 break
