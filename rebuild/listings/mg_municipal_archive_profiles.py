@@ -50,3 +50,23 @@ def profile(scope, city, root):
     return dict(reader,format='dated_rows',
                 edition_link=r'https://'+re.escape(_DIGITALIZA)+'/'+tenant+'d[aeo]-'+slug+r'/diario/[^/?#]+[.]pdf',
                 listing_number=r'edicao\s+n[º°o.]?\s*([0-9]+)',printed_number=r'\bn[º°o.]?\s*{number}\b')
+
+
+def html_profile(scope, city, root):
+    """Build the issuer checks for a reviewed municipal Diário article archive."""
+    if not applicable(scope) or not scope.startswith('municipal:'):
+        raise ValueError('An applicable municipal scope is required')
+    parts = urlsplit(root)
+    if (parts.scheme!='https' or not parts.hostname
+            or not parts.hostname.endswith(('.mg.gov.br','.mg.leg.br'))
+            or parts.netloc!=parts.hostname or parts.query or parts.fragment or parts.path!='/diario-oficial'):
+        raise ValueError('A reviewed Minas Gerais article archive URL is required')
+    city=normalized(city)
+    if not city:
+        raise ValueError('The official municipality name is required')
+    executive=scope.split(':')[1]=='executive'
+    stem='prefeitura' if executive else 'camara'
+    authority=r'(?:prefeit[ao] municipal|prefeitura(?: municipal)?|municipio)' if executive else r'camara municipal'
+    return {'adapter':'portal','protocol':'municipal-html-diary','hosts':[parts.hostname],
+            'publisher_names':[stem+' de '+city,stem+' municipal de '+city],
+            'issuer_pattern':r'\b'+authority+r' d[aeo] '+re.escape(city)+r'(?=\s*[-/]\s*mg\b|[,.;:]|$)'}
