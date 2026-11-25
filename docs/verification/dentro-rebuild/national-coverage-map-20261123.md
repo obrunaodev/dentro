@@ -215,3 +215,13 @@ The municipal alternative pass qualified Montezuma and Rio Doce using the PDF li
 The five older Minas enrollments are still due November 26. The November 25 publisher wave remains 38 complete and ten incomplete. The official Acre site still lists 14.401, and its scheduled observation remains due November 26. At this check the watcher had no later receipt. Only the crawler scheduler was recreated during the rollout, and the IDs and PIDs of unrelated containers matched. Thirteen tests passed.
 
 Both November 25 unattended checks completed. Montezuma retained the one-page issue 1194, and Rio Doce retained the nine-page issue 1457. Both issues were published November 24. The retained originals matched their recorded hashes and both checkpoints had zero gaps. Calendar and municipal evidence remain under `/home/iaia/dentro-amm-mg-holds.Dn7ghP/out`.
+
+## Senador Modestino Gonçalves HTML reader
+
+The 148 held scopes were compared against the prior official-root sweep. It contained 118 institution roots and 35 scopes with a readable archive. One matched this HTML article format, Senador Modestino Gonçalves. The reader is configured from the verified archive URL and municipality and branch. It binds the date from each article card to its original URL and checks the original's structured publisher and publication date against the visible title, date and issuer. The reader follows only the archive's next advertised page when the target day extends to the listing boundary. Merely accepting a date in an article URL would allow a mismatched original, so qualification requires agreement with the publication card and original.
+
+The official November 24 text for act 509 qualified in an isolated live check and was recorded in PostgreSQL. It is a processo seletivo simplificado and serves as archive acquisition evidence. Catalog admission was not exercised for this act. This deployment covered one compatible route and leaves 147 AMM-MG holds open. The other archive formats remain separate.
+
+The November 26 daily receipts for Central de Minas, Engenheiro Caldas, Onça de Pitangui, Novo Cruzeiro and Taiobeiras remained pending on November 25. Montezuma and Rio Doce retain their completed November 25 observations. Acre still advertises 14.401 for November 25. The worker is due November 26 and the watcher had no receipt for 14.401. Sixteen tests passed. The deployment recreated only the crawler scheduler and left unrelated container IDs and PIDs unchanged.
+
+The live November 25 unattended observation completed with one retained original HTML act from November 24 and zero gaps. Both the original and extracted text matched the hashes recorded in the checkpoint.
