@@ -62,6 +62,7 @@ def _daily_portal(profile):
     # budget as the other portal readers. Persist each day independently.
     return profile['adapter'] == 'portal' and (
         profile.get('protocol') == 'sp-doe-municipal-daily' or
+        profile.get('protocol') == 'ba-imap-daily' or
         profile.get('protocol') in ('scoped-edition-daily', 'acre-diary-month', 'ciga-entity-daily', 'dom-es-daily', 'rr-diary-month',
                                     'tocantins-diary-search', 'amm-mt-entity-daily', 'assomasul-gazette',
                                     'amm-mg-gazette', 'municipal-dated-edition', 'doempi-issuer', 'municipal-html-diary') or any(
@@ -167,6 +168,10 @@ def _portal_inventory(root, window, fetch, profile, deadline, anchors=()):
     from rebuild.listings.range_archive import inspect_archive
 
     protocol = profile.get('protocol')
+    if protocol == 'ba-imap-daily':
+        from rebuild.listings.range_ba_imap import scan
+
+        return scan(root, window[0], fetch, profile, deadline)
     if protocol == 'scoped-edition-daily':
         from rebuild.listings.range_directory_edition import scan
 

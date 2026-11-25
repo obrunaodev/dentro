@@ -18,6 +18,7 @@ import zlib
 from rebuild.blind.handoff_trust import canonical_url
 from rebuild.evidence.spool import PdfSpool, transfer_deadline
 from rebuild.institutions.source import PublicHTTPS, digest
+from rebuild.listings import ba_imap_protocol as imap
 from rebuild.listings.range_retry_pages import RetryPages
 
 
@@ -241,6 +242,7 @@ class OfficialFetch:
     def __init__(self, root, profile, directory, deadline, *, cache=None, network=None, contexts=None):
         self.root = canonical_url(root)
         self.ciga_reader = CIGA_ENTITY_ROOT.fullmatch(self.root) is not None
+        self.ba_imap_reader = profile.get('protocol') == imap.PROTOCOL
         self.hosts = frozenset(profile['hosts'])
         self.bearer_hosts = frozenset(profile.get('bearer_hosts', []))
         self.token_paths = frozenset(profile.get('token_paths', []))
@@ -258,6 +260,10 @@ class OfficialFetch:
         if parsed.hostname not in self.hosts or (url != self.root and parent not in self.seen):
             raise SourceFailure('unverified_source_edge')
         supplied = {key.lower(): value for key, value in (headers or {}).items()}
+        if self.ba_imap_reader:
+            if not imap.authorized(self.root, url, parent, method, body, supplied):
+                raise SourceFailure('unverified_imap_request')
+            return supplied
         if supplied == {'x-requested-with': 'XMLHttpRequest'}:
             if (self.root == 'https://diariooficialms.com.br/assomasul' and parent == self.root
                     and method == 'GET' and body is None
@@ -302,6 +308,7 @@ class OfficialFetch:
         # The anonymous portal login grants a capability. The TRF4 public search returns a chart of editions.
         public = method == 'GET' or response.url in (TRF4_MONTH_FORM, ACRE_MONTH_FORM, RR_VIEW_FORM,
                                                      AMM_MG_CALENDAR, AMM_MG_CALENDAR + '/extra')
+        public = public or (self.ba_imap_reader and response.url == imap.ARCHIVE)
         body = retain(self.directory, response.raw) if public and response.raw else None
         self.receipts.append({'url': response.url, 'parent': parent, 'status': response.status,
                               'method': method, 'sha256': body, 'bytes': len(response.raw), 'cached': cached,
@@ -417,6 +424,9 @@ class OfficialFetch:
     def _fetch(self, url, parent, method, body, headers, limit, timeout, *, can_retry=True, session=False):
         resumable = isinstance(self.cache, RetryPages) and not session
         cache_key = (url, method, tuple(sorted(headers.items())), parent) if resumable else (url, method, 'authorization' in headers)
+        if self.ba_imap_reader:
+            # The shared lookup URL returns different authorities depending on the browser origin.
+            cache_key = (self.root, url, method, parent)
         replayable = resumable and method == 'GET' and not headers
         parent_digest = self.acquisitions[parent][0] if parent in self.acquisitions else None
         capture = self.cache.captures.get((url, parent)) if replayable else None
@@ -465,6 +475,8 @@ class OfficialFetch:
         if not session and method == 'GET' and response.status == 200 and blob:
             public_headers = {key: value for key, value in response.headers.items()
                               if key in ('content-type', 'content-length', 'content-encoding')}
+            if self.ba_imap_reader and 'access-control-allow-origin' in response.headers:
+                public_headers['access-control-allow-origin'] = response.headers['access-control-allow-origin']
             self.cache[cache_key] = (blob, public_headers)
             if resumable:
                 self.acquisitions[url] = (blob, public_headers)

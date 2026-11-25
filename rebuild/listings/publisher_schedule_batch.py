@@ -5,6 +5,7 @@ from datetime import date, datetime, timezone
 import json
 
 from rebuild.listings import range_amm_mt, range_ciga, range_directory_edition, range_dom_es, range_sigpub
+from rebuild.listings import range_ba_imap
 from rebuild.listings import range_municipal_referral, range_sp_doe, source_sp_doe
 from rebuild.listings.daily_store import EnrollmentWindow
 
@@ -13,6 +14,7 @@ READERS = {
     'municipal-edition': (range_municipal_referral.QUALIFICATION, range_municipal_referral.enroll),
     'official-edition': (range_directory_edition.QUALIFICATION, range_directory_edition.enroll),
     'amm-mt': ('amm_mt_entity_and_dated_original', range_amm_mt.enroll),
+    'ba-imap': (range_ba_imap.QUALIFICATION, range_ba_imap.enroll),
     'ciga': ('ciga_entity_and_dated_original', range_ciga.enroll),
     'dom-es': ('dated_municipal_edition_and_original', range_dom_es.enroll),
     'sigpub': ('sigpub_entity_and_dated_article', range_sigpub.enroll),
