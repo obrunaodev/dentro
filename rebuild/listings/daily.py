@@ -293,8 +293,16 @@ def _run_command(args):
         issuer_path = os.getenv('DENTRO_DAILY_FEDERAL_DIRECTORY_ISSUERS')
         boundary = federal_transport(configuration, Path(issuer_path)) if issuer_path else None
         federal_directories = partial(advance_federal_directories, configuration=configuration, fetcher=boundary)
+    if args.interval is not None:
+        from rebuild.listings.daily_registry_enrollment import RegistrySweep
+        registry_sweep = RegistrySweep()
+
     def observe():
         with runner.connect() as connection:
+            if args.interval is not None:
+                report = registry_sweep.advance(connection, datetime.now(timezone.utc))
+                if report:
+                    print(json.dumps(report, sort_keys=True), flush=True)
             return run_one(connection, args.work, tls_issuers=args.tls_issuers, public_storage=storage,
                            notice_policy=notice_policy, federal_directories=federal_directories)
     _poll(observe, args.interval)

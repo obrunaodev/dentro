@@ -56,3 +56,28 @@ class PublisherEnrollmentTests(unittest.TestCase):
             seconds = job.target['daily_offset_seconds']
             expected = datetime.combine(due + timedelta(days=1), datetime.min.time(), zone)
             self.assertEqual((available, next_day), (expected + timedelta(seconds=seconds), expected.date()))
+
+    def test_daily_sweep_advances_after_a_bad_proof_and_rechecks_on_the_next_local_day(self):
+        from rebuild.listings.daily_registry_enrollment import RegistrySweep
+
+        now = datetime(2055, 1, 4, 12, tzinfo=timezone.utc)
+        with psycopg.connect(os.environ['DENTRO_TEST_DISCOVERY_DSN'], autocommit=True) as db:
+            for n in range(900, 911):
+                scope = f'municipal:executive:42:42{n:05}'
+                proof = {'verification': 'ciga_entity_and_dated_original', 'branch': 'executive',
+                         'label': f'Prefeitura modelo {n}', 'entity_id': str(n)}
+                _record(db, [scope], 'diario', 'publisher', now.date(), entity_root(str(n)),
+                        {**proof, 'branch': 'legislative'} if n == 900 else proof)
+            sweep = RegistrySweep()
+            report = sweep.advance(db, now)
+            self.assertEqual(report['registry_enrollment'], {'ciga': 7})
+            self.assertEqual([r['scope'] for r in report['held']], ['municipal:executive:42:4200900'])
+            self.assertIsNone(sweep.advance(db, now + timedelta(seconds=10)))
+            self.assertEqual(sweep.advance(db, now + timedelta(minutes=1))['registry_enrollment'], {'ciga': 3})
+            _record(db, ['municipal:executive:42:4200900'], 'diario', 'publisher', now.date(),
+                    entity_root('900'), {**proof, 'entity_id':'900'})
+            midnight_utc = now + timedelta(hours=12)
+            self.assertIsNone(sweep.advance(db, midnight_utc))
+            self.assertEqual(sweep.advance(db, midnight_utc + timedelta(hours=3)),
+                             {'registry_enrollment': {'ciga': 1}, 'held': []})
+            self.assertIsNone(RegistrySweep().advance(db, midnight_utc + timedelta(hours=4)))
