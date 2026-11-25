@@ -38,6 +38,7 @@ class Publisher:
         ]}]}
         self.cover = [COVER[0], f'{day:%d/%m/%Y} No 1444', COVER[2]]
         self.original = imap.ORIGINALS + file
+        self.extra = {}
 
     def network(self, url, method, body, headers, limit, deadline, **options):
         self.calls.append((url, method, body, headers))
@@ -47,6 +48,9 @@ class Publisher:
                             {'access-control-allow-origin': headers['origin'], 'content-type': 'application/json'})
         if url == self.original:
             return Response(url, pdf(self.cover), 200, {'content-type': 'application/pdf'})
+        if url in self.extra:
+            status, raw = self.extra[url]
+            return Response(url, raw, status, {'content-type': 'application/pdf'})
         return Response(url, reader._APP + b'<app-root></app-root>', 200, {'content-type': 'text/html'})
 
 
@@ -62,11 +66,14 @@ class BahiaIMAPTests(TestCase):
         selected = self.profile if profile is None else profile
         return OfficialFetch(root, selected, self.path, monotonic() + 15, network=self.publisher.network, cache=cache)
 
-    def test_complete_day_uses_normal_checkpoint_reader_and_retains_archive_response(self):
+    def observation(self):
         root = {'id': 'ba-imap-fixture', 'scope': SCOPE, 'kind': 'publication_directory', 'branch': 'executive'}
+        return observe((root, ROOT, self.profile, DAY), (DAY, DAY), self.path, {}, monotonic() + 15,
+                       fetch_class=lambda *args, **kwargs: self.fetch())
+
+    def test_complete_day_uses_normal_checkpoint_reader_and_retains_archive_response(self):
         self.assertTrue(_daily_portal(self.profile))
-        result = observe((root, ROOT, self.profile, DAY), (DAY, DAY), self.path, {}, monotonic() + 15,
-                         fetch_class=lambda *args, **kwargs: self.fetch())
+        result = self.observation()
         self.assertEqual(result['state'], 'checked')
         self.assertEqual(len(result['editions']), 1)
         self.assertEqual(result['publications'][0]['page'], 1)
@@ -87,6 +94,41 @@ class BahiaIMAPTests(TestCase):
                 self.publisher.cover = [COVER[0], heading, *COVER[2:]]
                 result = reader.scan(ROOT, DAY, self.fetch(), self.profile, monotonic() + 15)
                 self.assertEqual(result['gaps'][0]['reason'], 'imap_original_masthead_date_or_edition_mismatch')
+
+    def test_competing_masthead_and_later_matching_date_stay_unverified(self):
+        self.publisher.cover = ['Camara Municipal de Abaira', *COVER]
+        result = self.observation()
+        self.assertEqual(result['state'], 'partial')
+        self.assertEqual(result['gaps'][0]['reason'], 'imap_original_masthead_issuer_mismatch')
+        self.publisher.cover = [COVER[0], '24 de novembro de 2026 Ano XXII No 1444', *COVER[1:]]
+        result = self.observation()
+        self.assertEqual(result['state'], 'partial')
+        self.assertEqual(result['gaps'][0]['reason'], 'imap_original_masthead_date_or_edition_mismatch')
+
+    def test_extra_edition_failure_prevents_a_complete_checkpoint(self):
+        group, = self.publisher.listing['data']
+        file = '2026_11_251445000011'
+        group['elements'].append({**group['elements'][0], 'cod_documento': 1445, 'des_arquivoa4': file})
+        self.publisher.listing['count'] = 2
+        url = imap.ORIGINALS + file
+        for response, reason in (
+                ((404, b''), 'http_404'),
+                ((200, pdf(['Camara Municipal de Abaira', '25/11/2026 No 1445'])), 'imap_original_masthead_issuer_mismatch'),
+                ((200, pdf([COVER[0], '24/11/2026 No 1445'])), 'imap_original_masthead_date_or_edition_mismatch')):
+            with self.subTest(reason=reason):
+                self.publisher.extra[url] = response
+                result = self.observation()
+                self.assertEqual(result['state'], 'partial')
+                self.assertEqual([row['number'] for row in result['editions']], [1444])
+                self.assertEqual(result['gaps'][0]['reason'], reason)
+        self.publisher.extra[url] = (200, pdf([COVER[0], '25/11/2026 No 1445']))
+        result = self.observation()
+        self.assertEqual(result['state'], 'checked')
+        self.assertEqual([row['number'] for row in result['editions']], [1444, 1445])
+        group['elements'].pop()
+        result = self.observation()
+        self.assertEqual(result['state'], 'blocked')
+        self.assertEqual(result['gaps'][0]['reason'], 'imap_edition_listing_date_or_count_mismatch')
 
     def test_wrong_tenant_does_not_request_its_archive(self):
         self.publisher.info['des_nome_org'] = 'Câmara Municipal de Abaíra'

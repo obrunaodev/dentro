@@ -88,9 +88,13 @@ def _check_cover(page, issuer, day, number):
     labels = ('prefeitura municipal', 'prefeitura') if power == 'prefeitura municipal' else (
         'camara municipal', 'camara de vereadores', 'camara')
     headings = {label + ' de ' + name for label in labels}
-    if not any(re.sub(r'\s*[-/]\s*(?:ba|bahia)$', '', line) in headings for line in top[:2]):
+    authorities = [(index, re.sub(r'\s*[-/]\s*(?:ba|bahia)$', '', line)) for index, line in enumerate(top[:2])
+                   if re.match(r'^(?:prefeitura|camara|municipio)\b', line)]
+    if len(authorities) != 1 or authorities[0][1] not in headings:
         raise ValueError('imap_original_masthead_issuer_mismatch')
-    if not any(re.search(rf'\bn[º°.o]?\s*{number}\b', line) and dates(line) == {day.isoformat()} for line in top):
+    issue_line = authorities[0][0] + 1
+    if (issue_line >= len(top) or dates(top[issue_line]) != {day.isoformat()}
+            or re.findall(r'\bn(?:[º°.o]|o\.)?\s*([1-9][0-9]*)\b', top[issue_line]) != [str(number)]):
         raise ValueError('imap_original_masthead_date_or_edition_mismatch')
 
 
