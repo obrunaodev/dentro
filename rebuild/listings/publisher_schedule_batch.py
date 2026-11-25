@@ -4,11 +4,12 @@ import argparse
 from datetime import date, datetime, timezone
 import json
 
-from rebuild.listings import range_amm_mt, range_ciga, range_dom_es, range_sigpub
+from rebuild.listings import range_amm_mt, range_ciga, range_directory_edition, range_dom_es, range_sigpub
 from rebuild.listings.daily_store import EnrollmentWindow
 
 
 READERS = {
+    'official-edition': (range_directory_edition.QUALIFICATION, range_directory_edition.enroll),
     'amm-mt': ('amm_mt_entity_and_dated_original', range_amm_mt.enroll),
     'ciga': ('ciga_entity_and_dated_original', range_ciga.enroll),
     'dom-es': ('dated_municipal_edition_and_original', range_dom_es.enroll),
@@ -17,6 +18,9 @@ READERS = {
 
 
 def _candidates(connection, verification, due, limit, after):
+    national = verification == range_directory_edition.QUALIFICATION
+    levels = ['state', 'federal'] if national else ['municipal']
+    dedicated = range_directory_edition.dedicated_bindings(connection) if national else []
     return connection.execute("""
         WITH latest AS (
             SELECT DISTINCT ON (scope,route_key)
@@ -29,11 +33,12 @@ def _candidates(connection, verification, due, limit, after):
             ORDER BY scope,url,observed_on DESC,recorded_at DESC,evidence_sha256 DESC
         )
         SELECT h.scope,h.url FROM urls h
-        WHERE (h.scope,h.url)>(%s,%s) AND split_part(h.scope,':',1)='municipal'
+        WHERE (h.scope,h.url)>(%s,%s) AND split_part(h.scope,':',1)=ANY(%s)
+          AND NOT (h.scope || '|' || h.url = ANY(%s))
           AND h.evidence->>'verification'=%s AND h.observed_on BETWEEN %s::date - 30 AND %s::date
           AND NOT EXISTS (SELECT 1 FROM public.dentro_iaia_source_recheck_schedule s
                           WHERE s.target#>>'{root,scope}'=h.scope AND s.target->>'url'=h.url)
-        ORDER BY h.scope,h.url LIMIT %s""", (*after, verification, due, due, limit)).fetchall()
+        ORDER BY h.scope,h.url LIMIT %s""", (*after, levels, dedicated, verification, due, due, limit)).fetchall()
 
 
 def enroll_batch(connection, publisher, due, limit, lookback, *, after=('', ''), window=None):
