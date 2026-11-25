@@ -107,7 +107,10 @@ def _verified_pdf(urls, root, expected, profile, fetch, deadline):
                 continue
             pages = _pdf_text(original.raw, deadline)
             issuer = {'scope': profile['edition_scope'], 'edition_issuer': profile['edition_issuer']}
-            if _masthead(pages, issuer, expected) == expected.isoformat():
+            check = _masthead
+            if issuer['scope'].startswith('municipal:'):
+                from rebuild.listings.range_municipal_referral import masthead as check
+            if check(pages, issuer, expected) == expected.isoformat():
                 return url, original.raw, pages
         except (ValueError, OSError):
             continue

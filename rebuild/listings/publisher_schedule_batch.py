@@ -5,10 +5,12 @@ from datetime import date, datetime, timezone
 import json
 
 from rebuild.listings import range_amm_mt, range_ciga, range_directory_edition, range_dom_es, range_sigpub
+from rebuild.listings import range_municipal_referral
 from rebuild.listings.daily_store import EnrollmentWindow
 
 
 READERS = {
+    'municipal-edition': (range_municipal_referral.QUALIFICATION, range_municipal_referral.enroll),
     'official-edition': (range_directory_edition.QUALIFICATION, range_directory_edition.enroll),
     'amm-mt': ('amm_mt_entity_and_dated_original', range_amm_mt.enroll),
     'ciga': ('ciga_entity_and_dated_original', range_ciga.enroll),
@@ -35,10 +37,12 @@ def _candidates(connection, verification, due, limit, after):
         SELECT h.scope,h.url FROM urls h
         WHERE (h.scope,h.url)>(%s,%s) AND split_part(h.scope,':',1)=ANY(%s)
           AND NOT (h.scope || '|' || h.url = ANY(%s))
-          AND h.evidence->>'verification'=%s AND h.observed_on BETWEEN %s::date - 30 AND %s::date
+          AND h.evidence->>'verification'=%s
+          AND (h.evidence->>'verification'<>%s OR h.evidence#>>'{daily_reader,state}'='ready')
+          AND h.observed_on BETWEEN %s::date - 30 AND %s::date
           AND NOT EXISTS (SELECT 1 FROM public.dentro_iaia_source_recheck_schedule s
                           WHERE s.target#>>'{root,scope}'=h.scope AND s.target->>'url'=h.url)
-        ORDER BY h.scope,h.url LIMIT %s""", (*after, levels, dedicated, verification, due, due, limit)).fetchall()
+        ORDER BY h.scope,h.url LIMIT %s""", (*after, levels, dedicated, verification, range_municipal_referral.QUALIFICATION, due, due, limit)).fetchall()
 
 
 def enroll_batch(connection, publisher, due, limit, lookback, *, after=('', ''), window=None):
