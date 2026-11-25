@@ -205,3 +205,13 @@ Barbacena's first unattended run retained all 12 pages, matched the SHA-256 and 
 Acre 14.401 matched its original PDF masthead and SHA-256 `cfc383fbbf124130b75dd9037c8bbb8ec6032a653db87e4f6e8899e406cf3973`. It was still November 25 when checked. The next unattended observation is due November 26, and the watcher has no receipt for 14.401 yet.
 
 Twelve reader tests passed. The deployment commands recreated only the scheduler. The backup container separately changed PID during the second deployment comparison, retained its container ID and was running when checked. No action was taken on it.
+
+## November 25 shared-calendar follow-up
+
+The AMM-MG public calendar was queried for both regular and extra editions on all 15 dates from November 11 through 25. The probe retained ten regular and five extra original PDFs after matching their printed date and publisher. The other 15 calendar responses returned the publisher's generic error without an edition link, so they provide no proof of absence. None of the 15 verified issues contained a matching exact issuer heading for the 150 held scopes. The calendar pass is not evidence of historical absence.
+
+The municipal alternative pass qualified Montezuma and Rio Doce using the PDF links advertised inside each official dated edition card. Both routes verified November 24 and 25 originals. The reader takes the number, date and PDF link from the same card, then matches the issuer, branch, date and edition number in the original. We used these card bindings because matching a download by its filename alone loses the edition context. Both verified routes were registered and enrolled as a bounded pair. This leaves 148 of the 150 holds open. A current original HTML act was also found for Senador Modestino Gonçalves, whose dated HTML archive still needs a qualified reader.
+
+The five older Minas enrollments are still due November 26. The November 25 publisher wave remains 38 complete and ten incomplete. The official Acre site still lists 14.401, and its scheduled observation remains due November 26. At this check the watcher had no later receipt. Only the crawler scheduler was recreated during the rollout, and the IDs and PIDs of unrelated containers matched. Thirteen tests passed.
+
+Both November 25 unattended checks completed. Montezuma retained the one-page issue 1194, and Rio Doce retained the nine-page issue 1457. Both issues were published November 24. The retained originals matched their recorded hashes and both checkpoints had zero gaps. Calendar and municipal evidence remain under `/home/iaia/dentro-amm-mg-holds.Dn7ghP/out`.
