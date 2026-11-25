@@ -31,22 +31,31 @@ def _card(node):
 def _matches(page, route, first, last):
     search = urlsplit(route['search_url'])
     article = search.path.removesuffix('/pesquisar') + '/materia/'
-    entities, circulation = defaultdict(list), defaultdict(set)
+    entities, circulation, identifiers = defaultdict(list), defaultdict(set), defaultdict(set)
     for node in page.nodes:
         card = _card(node)
         if card is None:
             continue
         if 'materia-card__entidade' in node['attrs'].get('class', '').split():
             entities[id(card)].append(normalized(_text(node)))
-        elif node['tag'] == 'dd' and normalized(_text(node['parents'][-1])).startswith('circulacao '):
-            circulation[id(card)].update(dates(_text(node)))
+        elif node['tag'] == 'dd':
+            field = normalized(_text(node['parents'][-1]))
+            if field.startswith('circulacao '):
+                circulation[id(card)].update(dates(_text(node)))
+            elif field.startswith('codigo identificador '):
+                identifiers[id(card)].add(_text(node))
     found, matched_cards = set(), set()
     for node, url in _links(page, route['search_url']):
         parsed = urlsplit(url)
         card = _card(node)
         if (card is None or parsed.hostname != _HOST
-                or parsed.query or not re.fullmatch(re.escape(article) + r'[a-fA-F0-9]{8}', parsed.path)
+                or parsed.query or not re.fullmatch(re.escape(article) + r'[A-Za-z0-9]{8,32}', parsed.path)
                 or entities[id(card)] != [normalized(route['label'])]):
+            continue
+        code = parsed.path.rsplit('/', 1)[1]
+        printed = identifiers[id(card)]
+        # Older cards omit the code field. Only their original eight-hex URL format is self-identifying.
+        if (printed and printed != {code}) or (not printed and not re.fullmatch(r'[a-fA-F0-9]{8}', code)):
             continue
         stamps = circulation[id(card)]
         if len(stamps) == 1 and first <= next(iter(stamps)) <= last:
