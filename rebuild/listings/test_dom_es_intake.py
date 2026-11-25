@@ -74,8 +74,19 @@ class MunicipalIntakeTests(TestCase):
         self.assertEqual(parse(UPDATE).identifier,'3/2026')
         for bad in (UPDATE.replace('Serra/ES','Serra/MG'), UPDATE+' Onde se lê: redação anterior.',
                     UPDATE.replace('que altera','que mantém'), UPDATE.replace('Câmara Municipal de Serra,','Câmara Municipal de Serrana,'),
-                    UPDATE+' Outro Concurso Público 9/2026.', UPDATE.replace('nº 3 do Concurso', 'nº 4 do Concurso')):
+                    UPDATE+' Outro Concurso Público 9/2026.', UPDATE.replace('nº 3 do Concurso', 'nº 4 do Concurso'),
+                    UPDATE.replace('que altera', 'que não altera'), 'Aviso de suspensão. ' + UPDATE,
+                    UPDATE.replace('A Câmara', 'Aviso de suspensão. A Câmara'),
+                    UPDATE + 'Anexo. ' * 900 + 'Concurso Pu\u0301blico 9/2026.'):
             with self.subTest(bad=bad), self.assertRaises(ValueError): parse(bad)
+
+    def test_correction_accepts_direct_changes_or_numbered_operative_articles(self):
+        source = dict(url='https://issuer.example/3', document_digest='a'*64, proof_id='b'*64)
+        for changes in ('que promove as seguintes alterações no edital',
+                        'nos termos a seguir: Art. 1º Fica prorrogado o prazo do edital'):
+            content = UPDATE.replace('que altera o edital', changes)
+            item = correction.inspect(SCOPE, ISSUER, content, DAY, source)
+            self.assertEqual((item.identifier, item.opening), ('3/2026', '17/2026'))
 
     @skipUnless(os.getenv('DENTRO_TEST_DISCOVERY_DSN'), 'isolated PostgreSQL required')
     def test_unique_retained_parent_and_replay_use_real_sql_and_same_contest(self):
