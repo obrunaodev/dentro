@@ -11,7 +11,8 @@ import psycopg
 
 from rebuild.institutions.source import digest
 from rebuild.listings.range_http import Response
-from rebuild.listings.source_discovery_worker import _read_root, run_one
+from rebuild.listings.source_discovery_worker import _read_root, _verified_portal, run_one
+from rebuild.listings.source_portal_html import decode
 from rebuild.listings.source_url_registry import _record, current, reuse_and_queue
 
 
@@ -31,6 +32,38 @@ class PublisherReachabilityTests(TestCase):
             routes, issue = _read_root(rule, Path(folder), 100, fetch)
         self.assertEqual([row[0] for row in routes], ['orgao'])
         self.assertEqual(issue, 'publisher_endpoint_unqualified')
+
+
+class PortalCharsetTests(TestCase):
+    def test_scoped_portal_verifies_declared_encoding_and_keeps_original_bytes(self):
+        url = 'https://camara.example.gov.br/'
+        candidate = {'url': url, 'authority': 'Câmara Municipal de Exemplo'}
+        title = '<title>Câmara Municipal de Exemplo</title>'
+        legacy = '<meta content="text/html; charset=iso-8859-1" http-equiv="Content-Type">'
+        for meta, header in (('', 'text/html; charset=ISO-8859-1'), (legacy, 'text/html')):
+            raw = ('<html><head>' + meta + title + '</head></html>').encode('iso-8859-1')
+
+            def fetch(address, deadline):
+                return Response(address, raw, 200, {'content-type': header})
+
+            with self.subTest(meta=meta), TemporaryDirectory() as folder:
+                proof = _verified_portal(candidate, Path(folder), 100, fetch)
+                self.assertEqual(proof['root_charset'], 'iso-8859-1')
+                self.assertEqual(proof['root_content_type'], header)
+                self.assertEqual((Path(folder) / proof['root_sha256']).read_bytes(), raw)
+
+    def test_charset_conflicts_and_undeclared_legacy_bytes_are_held(self):
+        mixed = b'<head><meta charset="UTF-8"><title>C\xe2mara</title></head>'
+        legacy = b'<head><title>C\xe2mara</title></head>'
+        for raw, media in ((mixed, 'text/html; charset=ISO-8859-1'),
+                           (legacy, 'text/html; charset=ISO-8859-1; charset=UTF-8'),
+                           (legacy, 'text/html; charset=UTF-16'), (legacy, 'text/html')):
+            with self.subTest(media=media), self.assertRaises(ValueError):
+                decode(raw, media)
+        window = '<head><meta charset=windows-1252>– Câmara</head>'
+        self.assertEqual(decode(window.encode('windows-1252'), 'text/html; charset=CP1252'), (window, 'windows-1252'))
+        utf8 = '<head><!-- <meta charset=iso-8859-1> -->Câmara</head>'
+        self.assertEqual(decode(utf8.encode(), 'text/html'), (utf8, 'utf-8'))
 
 
 @skipUnless(os.getenv('DENTRO_TEST_DISCOVERY_DSN'), 'Isolated migrated database required')

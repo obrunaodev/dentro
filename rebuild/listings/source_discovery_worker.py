@@ -72,7 +72,7 @@ def _authority(url):
     return urlsplit(url).hostname.removeprefix('www.')
 
 
-def _probe(url, evidence_dir, deadline, fetch):
+def _probe(url, evidence_dir, deadline, fetch, *, include_content_type=False):
     seen = set()
     while url not in seen and len(seen) < 3:
         seen.add(url)
@@ -88,6 +88,8 @@ def _probe(url, evidence_dir, deadline, fetch):
         proof = {'url':url,'status':response.status}
         if response.status == 200 and response.raw:
             proof['sha256'] = retain(evidence_dir,response.raw)
+        if include_content_type:
+            proof['content_type'] = response.headers.get('content-type')
         return proof
     raise ValueError('Publisher redirect budget exhausted')
 
@@ -159,7 +161,8 @@ def _read_root(rule, evidence_dir, deadline, fetch):
 
 
 def _verified_portal(candidate, bodies, deadline, fetch):
-    from rebuild.listings.scout_organizer import _ReferralHTML, _parse_referral_html, _text
+    from rebuild.listings.scout_organizer import _ReferralHTML, _text
+    from rebuild.listings.source_portal_html import decode
 
     class PortalIdentityHTML(_ReferralHTML):
         def handle_starttag(self, tag, attrs):
@@ -168,14 +171,15 @@ def _verified_portal(candidate, bodies, deadline, fetch):
             relevant = {'a': ('href',), 'meta': ('name','content')}.get(tag, ())
             super().handle_starttag(tag, [(key, value) for key, value in attrs if key in relevant])
 
-    proof = _probe(candidate['url'], bodies, deadline, fetch)
+    proof = _probe(candidate['url'], bodies, deadline, fetch, include_content_type=True)
     if 'sha256' not in proof:
         raise ValueError('inventory_portal_unavailable')
     if candidate.get('portal_type') == 'hosted_transparency':
         before, after = (urlsplit(candidate['url']), urlsplit(proof['url']))
         if before._replace(path=before.path.rstrip('/')) != after._replace(path=after.path.rstrip('/')):
             raise ValueError('hosted_tenant_redirect_changed')
-    page = _parse_referral_html((bodies / proof['sha256']).read_bytes(), PortalIdentityHTML)
+    text, charset = decode((bodies / proof['sha256']).read_bytes(), proof['content_type'])
+    page = PortalIdentityHTML(text)
     marker = normalized(candidate['authority'])
     titles = [normalized(_text(node)) for node in page.nodes
               if node['tag'] in ('title', 'h1', 'h2') and len(_text(node)) < 300]
@@ -200,6 +204,7 @@ def _verified_portal(candidate, bodies, deadline, fetch):
         raise ValueError('inventory_portal_authority_unverified')
     return {
         **candidate, 'root': proof['url'], 'root_sha256': proof['sha256'],
+        'root_charset': charset, 'root_content_type': proof['content_type'],
         'verification': ('state_domain_and_live_issuer' if candidate.get('seed_basis') in ('community_nomination','indexed_government_url','official_site_capture')
                          else 'official_directory_and_live_portal'),
     }
