@@ -62,7 +62,7 @@ def _daily_portal(profile):
     # budget as the other portal readers. Persist each day independently.
     return profile['adapter'] == 'portal' and (
         profile.get('protocol') in ('acre-diary-month', 'ciga-entity-daily', 'rr-diary-month',
-                                    'tocantins-diary-search', 'amm-mt-entity-daily', 'assomasul-gazette', 'municipal-dated-edition') or any(
+                                    'tocantins-diary-search', 'amm-mt-entity-daily', 'assomasul-gazette', 'municipal-dated-edition', 'doempi-issuer') or any(
             reader.get('camara_journal_supplements') for reader in profile.get('supplements', ())))
 
 
@@ -165,6 +165,10 @@ def _portal_inventory(root, window, fetch, profile, deadline, anchors=()):
     from rebuild.listings.range_archive import inspect_archive
 
     protocol = profile.get('protocol')
+    if protocol == 'doempi-issuer':
+        from rebuild.listings.range_doempi import scan
+
+        return scan(root, window[0], fetch, profile, deadline)
     if protocol == 'municipal-dated-edition':
         from rebuild.listings.range_local_diary import scan
 
