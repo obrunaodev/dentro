@@ -112,7 +112,8 @@ export function Coverage() {
     const controller = new AbortController();
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]);
     void fetch('/cobertura.json', {signal, cache: 'no-cache'}).then(async response => {
-      if (!response.ok) throw new Error('Consulta indisponível');
+      if (!response.ok || response.headers.get('content-type')?.split(';')[0].trim() !== 'application/json')
+        throw new Error('Levantamento indisponível');
       const data = readSnapshot(await response.json());
       if (!controller.signal.aborted) setSnapshot(data);
     }).catch(() => {if (!controller.signal.aborted) setFailed(true);});
@@ -123,8 +124,8 @@ export function Coverage() {
       <p>Cada recorte combina uma localidade e um poder ou instituição. Um Diário pode atender vários recortes.
         Uma consulta registrada pode cobrir apenas parte das publicações.</p>
       {snapshot && <p>Levantamento de <time dateTime={snapshot.date.toISOString()}>
-        {new Intl.DateTimeFormat('pt-BR', {dateStyle: 'long', timeZone: 'America/Sao_Paulo'}).format(snapshot.date)}
-      </time>.</p>}
+        {new Intl.DateTimeFormat('pt-BR', {dateStyle: 'long', timeStyle: 'short', timeZone: 'America/Sao_Paulo'}).format(snapshot.date)}
+      </time> (horário de Brasília).</p>}
     </div>
     {snapshot ? <CoverageList snapshot={snapshot} /> : failed ? <>
       <p role="status">Não foi possível carregar o levantamento das fontes.</p>

@@ -39,7 +39,8 @@ def check_filters(view, rows):
 
 
 def exercise(page, dist):
-    rows = json.loads((dist / 'cobertura.json').read_text())['rows']
+    snapshot = json.loads((dist / 'cobertura.json').read_text())
+    rows = snapshot['rows']
     totals = Counter(row[3] for row in rows)
     requests, api_failures = [], []
 
@@ -48,6 +49,8 @@ def exercise(page, dist):
             requests.append(route.request.url)
             if len(requests) == 2:
                 return route.fulfill(status=503)
+            if len(requests) == 3:
+                return route.fulfill(content_type='text/html', body=(dist / 'index.html').read_bytes())
         return serve(route, dist, api_failures)
 
     page.route('**/*', respond)
@@ -57,6 +60,7 @@ def exercise(page, dist):
     page.get_by_role('link', name='Cobertura', exact=True).click()
     view = page.get_by_role('region', name='Cobertura das fontes oficiais')
     expect(view.locator('tbody tr')).to_have_count(20)
+    expect(view.get_by_text('horário de Brasília', exact=False)).to_be_visible()
     for state, count in totals.items():
         expect(view.locator(f'.coverage-summary [data-state="{state}"] strong')).to_have_text(f'{count:,}'.replace(',', '.'))
     assert len(requests) == 1 and sum(totals.values()) == len(rows)
@@ -68,8 +72,11 @@ def exercise(page, dist):
     expect(view.get_by_text(f"{len(rows):,} recortes encontrados".replace(',', '.'))).to_be_visible()
     page.reload()
     view.get_by_role('button', name='Tentar novamente').click()
+    expect(view.get_by_role('status')).to_contain_text('Não foi possível carregar')
+    expect(view.locator('tbody tr')).to_have_count(0)
+    view.get_by_role('button', name='Tentar novamente').click()
     expect(view.locator('tbody tr')).to_have_count(20)
-    assert len(requests) == 3
+    assert len(requests) == 4
 
 
 if __name__ == '__main__':
