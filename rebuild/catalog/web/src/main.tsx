@@ -95,7 +95,7 @@ function App() {
     </nav>}
     {canRead && (view === 'catalog' || view === 'closed') &&
       <CurrentContests history={view === 'closed'}
-        allAreas={view === 'catalog' && query.get('area') === 'todas'}
+        allAreas={query.get('area') === 'todas'}
         pilotScope={access?.access === 'pilot' ? access.scope : undefined} />}
     {canRead && view === 'document' && <OfficialDocument locator={query.get('edital')!} page={query.get('pagina')} />}
     {canRead && view === 'history' && <HistoricalReferences after={query.get('depois')} />}

@@ -1,0 +1,54 @@
+"""Verify that list filters, shared briefs and the archive agree on which records are visible."""
+
+import argparse
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+from playwright.sync_api import expect, sync_playwright
+
+from verify_catalog_filters_browser import FIXTURE_ORIGIN, serve
+from verify_contest_brief_browser import row
+
+
+def exercise(page, dist):
+    records = [row(n) for n in range(1, 5)]
+    records[2]['lifecycle'] = 'registration_open'
+    records[3].update(match='unresolved', pending=['territory'])
+    calls = []
+
+    def respond(route):
+        url = urlsplit(route.request.url)
+        if url.path == '/api/catalog/concursos':
+            calls.append(parse_qs(url.query))
+            return route.fulfill(json={'items': records, 'next_cursor': None, 'scope': 'pilot'})
+        return serve(route, dist, [])
+
+    page.route('**/*', respond)
+    page.goto(FIXTURE_ORIGIN + '/')
+    articles = page.locator('.institution-group article')
+    expect(articles).to_have_count(2)
+    page.get_by_role('button', name='Mostrar mais 1 concurso').click()
+    expect(articles).to_have_count(3)
+    page.get_by_role('button', name='Ver avisos de inscrição').click()
+    expect(articles).to_have_count(1)
+    expect(articles).to_contain_text('03/2026')
+    expect(articles).to_contain_text('Prazo a confirmar')
+
+    page.goto(FIXTURE_ORIGIN + '/?concurso=' + records[3]['contest_id'])
+    expect(page.get_by_role('region', name='Ficha do concurso')).to_contain_text('04/2026')
+    page.goto(FIXTURE_ORIGIN + '/?encerrados=1')
+    page.get_by_role('link', name='Todas as áreas').click()
+    expect(page.locator('.result-count')).to_be_visible()
+    assert calls[-1]['history'] == ['1'] and calls[-1]['area'] == ['todas']
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--dist', type=Path, required=True)
+    parser.add_argument('--executable', type=Path)
+    args = parser.parse_args()
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=args.executable)
+        exercise(browser.new_page(), args.dist.resolve())
+        browser.close()
+        print('PASS: expandable openings, registration filter, unresolved shared brief and all-area archive')

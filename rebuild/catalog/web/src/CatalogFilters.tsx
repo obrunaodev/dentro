@@ -1,4 +1,4 @@
-import React, {useEffect, useId, useRef, useState} from 'react';
+import React, {useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
 
 export const emptyFilters = {q: '', etapa: '', ti: '', ordem: '', lotacao: ''};
 export type Filters = typeof emptyFilters;
@@ -121,17 +121,19 @@ function LotationFilter({city, onChange}: {city: string; onChange: (city: string
 export function CatalogFilters({value, stages, itLabels, onChange}: {
   value: Filters; stages: Record<string, string>; itLabels: Record<string, string>; onChange: (value: Filters) => void;
 }) {
-  const wide = '(min-width: 721px)';
-  const [expanded, setExpanded] = useState(() => window.matchMedia(wide).matches);
+  const panel = useRef<HTMLDetailsElement>(null);
   const [pickerVersion, setPickerVersion] = useState(0);
   const active = Object.values(value).filter(Boolean).length;
-  useEffect(() => {
-    const media = window.matchMedia(wide);
-    const resize = () => setExpanded(media.matches);
+  useLayoutEffect(() => {
+    const details = panel.current!;
+    const media = window.matchMedia('(min-width: 721px)');
+    // Native disclosure owns user toggles between breakpoint changes.
+    const resize = () => { details.open = media.matches; };
+    resize();
     media.addEventListener('change', resize);
     return () => media.removeEventListener('change', resize);
   }, []);
-  return <details className="catalog-filter-panel" open={expanded} onToggle={e => setExpanded(e.currentTarget.open)}>
+  return <details className="catalog-filter-panel" ref={panel}>
     <summary className="filter-summary"><span>Filtros</span>
       {active > 0 && <span className="filter-count">{active} {active === 1 ? 'ativo' : 'ativos'}</span>}</summary>
     <div className="catalog-filters">

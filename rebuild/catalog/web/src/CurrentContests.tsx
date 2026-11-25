@@ -175,10 +175,19 @@ function matching(items: Contest[], filters: Filters) {
 
 function InstitutionGroup({name, entries, first, navigate}: {name: string; entries: Contest[]; first: boolean; navigate: BriefNavigation}) {
   const [open, setOpen] = useState(first);
+  const [showAll, setShowAll] = useState(false);
+  const initialCount = 2;
+  const remaining = entries.length - initialCount;
   return <details className="institution-group" open={open} onToggle={e => setOpen(e.currentTarget.open)}>
     <summary className="institution-heading"><h3>{name}</h3>
       <span>{entries.length} {entries.length === 1 ? 'concurso' : 'concursos'}</span></summary>
-    {open && entries.map(contest => <ContestCard key={contest.contest_id} contest={contest} navigate={navigate} />)}
+    {open && <>
+      {(showAll ? entries : entries.slice(0, initialCount)).map(contest =>
+        <ContestCard key={contest.contest_id} contest={contest} navigate={navigate} />)}
+      {remaining > 0 && <button className="group-more" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>
+        {showAll ? 'Mostrar menos' : `Mostrar mais ${remaining} ${remaining === 1 ? 'concurso' : 'concursos'}`}
+      </button>}
+    </>}
   </details>;
 }
 
@@ -194,6 +203,18 @@ function byInstitution(rows: Contest[]) {
     latest(b).localeCompare(latest(a)) ||
     (a.acts[0]?.identifier ?? '').localeCompare(b.acts[0]?.identifier ?? '', 'pt-BR', {numeric: true}));
   return [...groups.entries()];
+}
+
+function RegistrationGuide({rows, filter, select}: {rows: Contest[]; filter: string; select: () => void}) {
+  const announced = rows.filter(row => row.lifecycle === 'registration_open').length;
+  return <section className="registration-guide" aria-label="Inscrições hoje">
+    <h2>Onde posso me inscrever hoje?</h2>
+    {announced ? <>
+      <p>{announced === 1 ? 'Um concurso tem' : `${announced} concursos têm`} aviso de abertura de inscrições nesta lista.
+        {' '}Confira o prazo no edital e nas retificações.</p>
+      {filter !== 'registration_open' && <button type="button" className="text-button" onClick={select}>Ver avisos de inscrição</button>}
+    </> : <p>Nenhuma inscrição com prazo vigente confirmado nesta lista. O edital e as retificações são as fontes para conferir as datas.</p>}
+  </section>;
 }
 
 export function CurrentContests({history, allAreas, pilotScope}: {
@@ -302,12 +323,14 @@ export function CurrentContests({history, allAreas, pilotScope}: {
     .filter(([key]) => history ? ['cancelled', 'finalized'].includes(key) : !['cancelled', 'finalized'].includes(key)));
   const areaPath = (all: boolean) => {
     const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value));
+    if (history) query.set('encerrados', '1');
     if (all) query.set('area', 'todas');
-    if (pending) query.set('lista','pendentes');
+    if (pending && !history) query.set('lista','pendentes');
     return query.size ? `/?${query}` : '/';
   };
   const showPilot = pilotScope && page?.scope !== 'personal';
-  const current = brief === null ? undefined : visible.find(contest => contest.contest_id === brief);
+  // A shared brief remains addressable in its authorized recorte if its match changes after publication.
+  const current = brief === null ? undefined : rows.find(contest => contest.contest_id === brief);
   return <>
     {brief !== null && <section className="contest-brief" aria-label="Ficha do concurso">
       <a className="brief-back" href={briefHref(null)} onClick={event => navigate(event, null)}>← Voltar à lista</a>
@@ -325,15 +348,13 @@ export function CurrentContests({history, allAreas, pilotScope}: {
         <a href="/?conta=1">Preferências da conta</a>}</details>
     </aside>
     <div className="catalog-main">
-      {page?.scope === 'pilot' && !history && <nav className="area-switch" aria-label="Área dos concursos">
+      {page?.scope === 'pilot' && <nav className="area-switch" aria-label="Área dos concursos">
         <a href={areaPath(false)} aria-current={allAreas ? undefined : 'page'}>Tecnologia da informação</a>
         <a href={areaPath(true)} aria-current={allAreas ? 'page' : undefined}>Todas as áreas</a>
       </nav>}
       {status && <p role="status" className="catalog-message">{status}</p>}
-      {page && !history && <section className="registration-guide" aria-label="Inscrições hoje">
-        <strong>Onde posso me inscrever hoje?</strong>
-        <p>Confira o prazo no edital e nas retificações. As fichas ainda não trazem uma data-limite verificada.</p>
-      </section>}
+      {page && !history && <RegistrationGuide rows={visible} filter={filters.etapa}
+        select={() => updateFilters({...filters, etapa: 'registration_open'})} />}
       {page && separate && <div className="match-switch" role="group" aria-label="Correspondência com o recorte">
         <button type="button" aria-pressed={!pending} onClick={() => chooseList(false)}>No seu recorte <b>{confirmedRows.length}</b></button>
         <button type="button" aria-pressed={pending} onClick={() => chooseList(true)}>A confirmar <b>{pendingRows.length}</b></button>
