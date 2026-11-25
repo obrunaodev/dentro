@@ -61,13 +61,14 @@ def record_banca_binding(connection, scope, day, contest, checksum, referral):
 def record_checkpoint(connection, registry, target, run_id, day):
     """Record a reviewed root only after its exact reader checkpoint verifies it."""
     root, url, profile = (target[k] for k in ('root','url','profile'))
-    if profile.get('protocol') == 'amm-mg-gazette':
-        from rebuild.listings.amm_mg_issuer_coverage import register_checkpoint
+    if profile.get('protocol') in ('amm-mg-gazette', 'jmg-municipal-print'):
+        from rebuild.listings import amm_mg_issuer_coverage, jmg_municipal_coverage
 
         saved = previous(connection, run_id, root['id'], day)
         if saved is not None and saved[0] == 2 and saved[3]['state'] == 'blocked':
             saved = previous(connection, run_id, root['id'], day, attempt=1)
-        return register_checkpoint(connection, day, target, saved)
+        reader = amm_mg_issuer_coverage if profile['protocol'] == 'amm-mg-gazette' else jmg_municipal_coverage
+        return reader.register_checkpoint(connection, day, target, saved)
     policy = _bounded_json(registry)
     if (root | {'url':url}) not in policy['roots']:
         return

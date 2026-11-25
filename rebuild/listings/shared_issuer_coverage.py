@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 
 from rebuild.blind.handoff_html import normalized
 from rebuild.institutions.source import canonical, digest
-from rebuild.listings import amm_mg_issuer_coverage, source_amm_mg
+from rebuild.listings import amm_mg_issuer_coverage, jmg_municipal_coverage, source_amm_mg
 from rebuild.listings.source_assomasul import ARCHIVE, ROOT
 
 
@@ -77,7 +77,9 @@ def shared_observations(connection, as_of, locations):
     """Expose scoped observations only for a latest, enabled, successful shared-reader run."""
     readers = ((ROOT, 'assomasul_dated_issuer_page', 'assomasul-gazette', attested_issuers),
                (source_amm_mg.ROOT, source_amm_mg.PROOF, source_amm_mg.PROFILE['protocol'],
-                amm_mg_issuer_coverage.attested_issuers))
+                amm_mg_issuer_coverage.attested_issuers),
+               (jmg_municipal_coverage.ROOT, jmg_municipal_coverage.PROOF, jmg_municipal_coverage.PROTOCOL,
+                jmg_municipal_coverage.attest))
     for url, verification, protocol, attest in readers:
         yield from _observations(connection, as_of.date(), locations, url, verification, protocol, attest)
 

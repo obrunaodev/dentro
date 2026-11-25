@@ -260,6 +260,12 @@ def scan_mg(root_url: str, day: date, fetch, *, profile: dict):
     except ValueError as error:
         _gap(result, day_url, 'edition_listing', error)
         return result
+    if profile.get('protocol') == 'jmg-municipal-print':
+        from rebuild.listings.jmg_municipal_coverage import TITLE
+
+        cadernos = {identity: title for identity, title in cadernos.items() if title == TITLE}
+        if not cadernos:
+            return result
     archive = value.get('arquivoCadernoPrincipal')
     label = archive.get('descricaoCaderno') if isinstance(archive, dict) else None
     matches = [identity for identity, title in cadernos.items() if title == label]

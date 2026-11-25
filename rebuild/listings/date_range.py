@@ -113,6 +113,10 @@ def _scan_day(adapter, root, day, window, fetch, profile, deadline, anchors=(), 
     from rebuild.listings.range_gazettes import pdf_from_edition, scan_bh, scan_mg
     reader = scan_bh if adapter == 'dom' else scan_mg
     result = reader(root, day, fetch, profile=profile)
+    if profile.get('protocol') == 'jmg-municipal-print':
+        from rebuild.listings.jmg_municipal_coverage import capture
+
+        return capture(result, root, day, fetch, deadline)
     return _extract_editions(result, fetch, deadline, pdf_from_edition)
 
 

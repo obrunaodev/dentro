@@ -84,7 +84,8 @@ def _mg_edition_dispatch(connection, job, root, window, work, observation, tls_i
 def _acquire_handoffs(connection, root, profile, window, work, receipt, notice_policy, federal_directories):
     from rebuild.listings import daily_notice_handoff
 
-    if notice_policy is not None and profile['adapter'] == 'mg-jornal':
+    if (notice_policy is not None and profile['adapter'] == 'mg-jornal'
+            and profile.get('protocol') != 'jmg-municipal-print'):
         from rebuild.listings import notice_event_recheck
 
         try:
