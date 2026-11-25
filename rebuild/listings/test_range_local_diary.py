@@ -51,3 +51,13 @@ class LocalDiaryTests(TestCase):
         with self.assertRaisesRegex(ValueError,'issuer'):
             _verify_pdf_cover('Poder Executivo\n24 de novembro de 2026\nPrefeitura de Exemplo do Norte-MG',
                               DAY,'1',profile)
+
+    def test_article_card_uses_its_own_date_and_download(self):
+        html = (b'<article class="edition"><strong>Edicao n. 15</strong>23/11/2026'
+                b'<a href="15.pdf">Baixar</a></article>'
+                b'<article class="edition">Edicao n. 16 24/11/2026<a href="16.pdf">Baixar</a></article>'
+                b'<a href="99.pdf">Edicao n. 99 24/11/2026</a>')
+        profile = {'edition_row_class':'edition',
+                   'edition_link':r'https://city[.]example[.]gov[.]br/diario/[0-9]+[.]pdf',
+                   'listing_number':r'edicao n[.] ([0-9]+)'}
+        self.assertEqual(_references(Response(ROOT,html,200,{}),DAY,profile), [('16',ROOT+'16.pdf')])

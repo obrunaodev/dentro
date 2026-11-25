@@ -30,6 +30,18 @@ def profile(scope, city, root):
         return dict(reader,format='pdfjs_edition',edition_link=re.escape(root)+r'/ver/[0-9]+/?',
                     listing_number=r'edicao n[º°o.]?\s*([0-9]+)',
                     original_link=r'https://'+re.escape(parts.hostname)+r'/uploads/[^/?#]+[.]pdf')
+    if parts.path == '/diario-oficial':
+        return dict(reader,format='dated_rows',edition_row_class='portal-diario-card',
+                    edition_link=r'https://'+re.escape(parts.hostname)+r'/app/diarios/[^/?#]+[.]pdf',
+                    listing_number=r'edicao n[º°o.]?\s*([0-9]+)',printed_number=r'edicao n[º°o.]?\s*{number}\b')
+    if parts.path == '/diariooficial':
+        storage = 'ecrie.com.br'
+        reader['hosts'].append(storage)
+        if branch == 'executive':
+            reader['printed_power'] = r'(?:diario do executivo|poder executivo)'
+        return dict(reader,format='dated_rows',edition_row_class='list-item',
+                    edition_link=r'https://ecrie[.]com[.]br/Sistema/Conteudos/DiarioOficial/upload/ASS_u_[0-9]+_[0-9]+[.]pdf',
+                    listing_number=r'edicao n[º°o.]?\s*([0-9]+)',printed_number=r'edicao n[º°o.]?\s*{number}\b')
     if parts.path != '/diarios-oficiais':
         raise ValueError('Unsupported municipal diary archive family')
     slug = re.sub('[^a-z0-9]+','-',city)

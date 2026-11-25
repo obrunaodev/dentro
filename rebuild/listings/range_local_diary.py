@@ -34,7 +34,14 @@ def _references(response, day, profile):
     for node, url in _links(page, response.url):
         if not pattern.fullmatch(url):
             continue
-        row = next((parent for parent in reversed(node['parents']) if parent['tag'] == 'tr'), node)
+        row_class = profile.get('edition_row_class')
+        if row_class:
+            row = next((parent for parent in reversed(node['parents'])
+                        if row_class in (parent['attrs'].get('class') or '').split()), None)
+            if row is None:
+                continue
+        else:
+            row = next((parent for parent in reversed(node['parents']) if parent['tag'] == 'tr'), node)
         text = normalized(_text(row))
         number = re.search(profile['listing_number'], text)
         if number and dates(text) == {day.isoformat()}:
@@ -60,9 +67,9 @@ def _verify_pdf_cover(page, day, number, profile):
     if 'publisher' in profile:
         expected = profile['publisher']
         heads = {re.split(r'[,/|]| - ',line,maxsplit=1)[0].strip() for line in lines}
-        labels = {re.sub(r'^(?:(?:prefeitura|camara) municipal|municipio) d[aeo] ', '', head)
+        labels = {re.sub(r'^(?:(?:prefeitura|camara) municipal|(?:do )?municipio) d[aeo] ', '', head)
                   for head in heads}
-        titled = re.compile(r'\b(?:prefeitur[ao](?: municipal)?|prefeit[ao] municipal|municipio) d[aeo] '
+        titled = re.compile(r'\b(?:prefeitur[ao](?: municipal)?|prefeit[ao] municipal|(?:do )?municipio) d[aeo] '
                             + re.escape(expected) + r'\s*[-/]\s*mg(?=[,.;\s]|$)')
         if expected not in labels and not any(titled.search(line) for line in lines) and not any(re.fullmatch(r'(?:[a-z] ){2,}[a-z]', label)
                     and label.replace(' ','') == expected.replace(' ','') for label in labels):
