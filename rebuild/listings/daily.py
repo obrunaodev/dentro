@@ -293,24 +293,32 @@ def _run_command(args):
         issuer_path = os.getenv('DENTRO_DAILY_FEDERAL_DIRECTORY_ISSUERS')
         boundary = federal_transport(configuration, Path(issuer_path)) if issuer_path else None
         federal_directories = partial(advance_federal_directories, configuration=configuration, fetcher=boundary)
-    delay = args.interval
+    def observe():
+        with runner.connect() as connection:
+            return run_one(connection, args.work, tls_issuers=args.tls_issuers, public_storage=storage,
+                           notice_policy=notice_policy, federal_directories=federal_directories)
+    _poll(observe, args.interval)
+
+
+def _poll(observe, interval, wait=time.sleep):
+    delay = interval
     while True:
         try:
-            with runner.connect() as connection:
-                result = run_one(connection, args.work, tls_issuers=args.tls_issuers, public_storage=storage,
-                                 notice_policy=notice_policy, federal_directories=federal_directories)
+            result = observe()
         except (OperationalError, OSError) as error:
-            if args.interval is None:
+            if interval is None:
                 raise
             delay = min(delay * 2, 300)
             print(json.dumps({'state': 'worker_error', 'error': type(error).__name__, 'retry_seconds': delay}),
                   file=sys.stderr, flush=True)
+            wait(delay)
         else:
             print(json.dumps(result, sort_keys=True), flush=True)
-            if args.interval is None:
+            if interval is None:
                 return
-            delay = args.interval
-        time.sleep(delay)
+            delay = interval
+            # The database already fences every route and its retry. Poll slowly only when it is idle.
+            wait(interval if result['state'] in ('idle', 'lease_lost') else 1)
 
 
 def main():
