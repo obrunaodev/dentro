@@ -61,7 +61,7 @@ def _daily_portal(profile):
     # The supplement form checks 26 volumes per day using the same request
     # budget as the other portal readers. Persist each day independently.
     return profile['adapter'] == 'portal' and (
-        profile.get('protocol') in ('acre-diary-month', 'ciga-entity-daily', 'rr-diary-month',
+        profile.get('protocol') in ('acre-diary-month', 'ciga-entity-daily', 'dom-es-daily', 'rr-diary-month',
                                     'tocantins-diary-search', 'amm-mt-entity-daily', 'assomasul-gazette', 'municipal-dated-edition', 'doempi-issuer', 'municipal-html-diary') or any(
             reader.get('camara_journal_supplements') for reader in profile.get('supplements', ())))
 
@@ -165,6 +165,10 @@ def _portal_inventory(root, window, fetch, profile, deadline, anchors=()):
     from rebuild.listings.range_archive import inspect_archive
 
     protocol = profile.get('protocol')
+    if protocol == 'dom-es-daily':
+        from rebuild.listings.range_dom_es import scan
+
+        return scan(root, window[0], fetch, profile, deadline)
     if protocol == 'doempi-issuer':
         from rebuild.listings.range_doempi import scan
 
