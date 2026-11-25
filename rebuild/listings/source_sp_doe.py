@@ -58,9 +58,17 @@ def listing_url(day):
     return f'{API}/v2/summary/list?Date={day}&JournalId={JOURNAL}&SectionId={SECTION}'
 
 
+def verify_root(response):
+    """Require the official Diário summary before replaying its provider requests."""
+    if (response.url != ROOT or response.status != 200
+            or 'Diário Oficial do Estado de São Paulo'.encode() not in response.raw):
+        raise ValueError('DOESP official frontend unverified')
+
+
 def _data(response, url):
+    media = response.headers.get('content-type', '')
     if (response.url != url or response.status != 200 or not response.raw
-            or 'application/json' not in response.headers.get('content-type', '').lower()):
+            or media.split(';', 1)[0].strip().lower() != 'application/json'):
         raise ValueError('DOESP official JSON response unavailable')
     data = json.loads(response.raw)
     if not isinstance(data, dict):

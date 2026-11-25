@@ -13,15 +13,19 @@ from rebuild.listings.range_content import PUBLICATION
 from rebuild.listings.range_http import retain
 
 
-def _binding(scope, proof, first_day):
+def qualified_entity(scope, proof):
+    """Resolve current publisher evidence against the exact municipal IBGE scope."""
     from rebuild.listings.national_source_leads import INVENTORY, _index
 
+    if (not re.fullmatch(r'municipal:(?:executive|legislative):35:35[0-9]{5}', scope)
+            or proof.get('verification') != source.QUALIFICATION):
+        raise ValueError('DOESP qualification disagrees with its scheduled municipal scope')
     _, branch, _, code = scope.split(':')
     town = _index(INVENTORY, INVENTORY.stat().st_mtime_ns)[0].get(code)
     if (not town or town['uf'] != 'SP' or proof['root'] != source.ROOT or proof['scope'] != scope
             or proof['branch'] != branch or normalized(proof['city']) != normalized(town['name'])
             or normalized(proof['authority']) != source._BRANCHES[branch] + normalized(town['name'])
-            or not 0 <= (first_day - date.fromisoformat(proof['edition_day'])).days <= source.MAX_WITNESS_AGE + 1
+            or not source._UUID.fullmatch(proof['issuer_id'])
             or not all(re.fullmatch(r'[a-f0-9]{64}', proof[key]) for key in ('listing_sha256', 'original_sha256'))):
         raise ValueError('DOESP qualification disagrees with its scheduled municipal scope')
     return {'city': proof['city'], 'branch': proof['branch'], 'issuer_id': proof['issuer_id']}
@@ -40,7 +44,9 @@ def enroll(connection, scope, first_day, lookback, *, only_url=None, window=None
         if (kind != 'diario' or url != source.ROOT or only_url not in (None, url)
                 or proof.get('verification') != source.QUALIFICATION):
             continue
-        entity = _binding(scope, proof, first_day)
+        if not 0 <= (first_day - date.fromisoformat(proof['edition_day'])).days <= source.MAX_WITNESS_AGE + 1:
+            raise ValueError('DOESP qualification edition is outside the active archive sample')
+        entity = qualified_entity(scope, proof)
         identity = 'sp-doe-' + digest(canonical([scope, url]))[:40]
         root = {'id': identity, 'kind': 'publication_directory', 'scope': scope, 'branch': entity['branch']}
         profile = {'adapter': 'portal', 'protocol': source.PROTOCOL, 'entity': entity,
@@ -72,14 +78,17 @@ def _shared(fetch, url, stamp, parent=None):
         return response
 
 
+def _retain_media(fetch, response):
+    # The shared HTTP receipt only stores bytes, so record the API header needed at signed replay.
+    fetch.receipts[-1]['content_type'] = response.headers.get('content-type', '')
+    return response
+
+
 def _listing(root, day, fetch):
     stamp = datetime.now(ZoneInfo('America/Sao_Paulo')).date().isoformat()
     # Share observations only within one local day so corrected editions are still re-read.
-    landing = _shared(fetch, root, stamp)
-    if (landing.url != root or landing.status != 200
-            or 'Diário Oficial do Estado de São Paulo'.encode() not in landing.raw):
-        raise ValueError('DOESP official frontend unverified')
-    return _shared(fetch, source.listing_url(day), stamp, parent=root)
+    source.verify_root(_shared(fetch, root, stamp))
+    return _retain_media(fetch, _shared(fetch, source.listing_url(day), stamp, parent=root))
 
 
 def scan(root, day, fetch, profile):
@@ -95,7 +104,7 @@ def scan(root, day, fetch, profile):
         try:
             if act.issuer_id != entity['issuer_id']:
                 raise ValueError('DOESP issuer identity changed')
-            original = fetch(act.url, parent=listing.url)
+            original = _retain_media(fetch, fetch(act.url, parent=listing.url))
             auth_code, text = source.original(act, original)
         except (OSError, ValueError) as error:
             gaps.append({'date': act.day, 'url': act.url, 'reason': str(error)[:180]})
