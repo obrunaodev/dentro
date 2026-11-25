@@ -125,14 +125,18 @@ def record_dossier_event(connection, snapshot, event, generation, attempt, proof
     _record(connection,[scope],'banca',key,day,event['url'],proof)
 
 
-def current(connection, scope):
+def current(connection, scope, *, as_of=None):
     """Return the latest verified observation for each route in the exact scope."""
     return connection.execute('''WITH latest AS (
         SELECT DISTINCT ON (kind,route_key) kind,url,evidence,observed_on,recorded_at,evidence_sha256
         FROM public.dentro_iaia_official_source_history WHERE scope=%s
         ORDER BY kind,route_key,observed_on DESC,recorded_at DESC,evidence_sha256 DESC
-    ) SELECT DISTINCT ON (kind,url) kind,url,evidence FROM latest
-      ORDER BY kind,url,observed_on DESC,recorded_at DESC,evidence_sha256 DESC''',(scope,)).fetchall()
+    ), urls AS (
+        SELECT DISTINCT ON (kind,url) kind,url,evidence,observed_on FROM latest
+        ORDER BY kind,url,observed_on DESC,recorded_at DESC,evidence_sha256 DESC
+    ) SELECT kind,url,evidence FROM urls
+      WHERE %s::date IS NULL OR observed_on BETWEEN %s::date-30 AND %s::date
+      ORDER BY kind,url''',(scope,as_of,as_of,as_of)).fetchall()
 
 
 def reuse_and_queue(connection, scope, today):

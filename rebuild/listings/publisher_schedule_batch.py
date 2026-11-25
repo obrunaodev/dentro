@@ -1,11 +1,11 @@
-"""Enroll a bounded batch of independently verified publisher routes."""
+"""Enroll recent exact publisher qualifications without changing existing schedules."""
 
 import argparse
-from datetime import date
+from datetime import date, datetime, timezone
 import json
 
 from rebuild.listings import range_amm_mt, range_ciga, range_sigpub
-from rebuild.listings.source_url_registry import current
+from rebuild.listings.daily_store import EnrollmentWindow
 
 
 READERS = {
@@ -15,46 +15,72 @@ READERS = {
 }
 
 
-def enroll_batch(connection, publisher, due, limit, lookback):
-    """Use recent registry records and leave existing or paused schedules untouched."""
+def _candidates(connection, verification, due, limit, after):
+    return connection.execute("""
+        WITH latest AS (
+            SELECT DISTINCT ON (scope,route_key)
+                scope,url,evidence,observed_on,recorded_at,evidence_sha256
+            FROM public.dentro_iaia_official_source_history
+            WHERE kind='diario'
+            ORDER BY scope,route_key,observed_on DESC,recorded_at DESC,evidence_sha256 DESC
+        ), urls AS (
+            SELECT DISTINCT ON (scope,url) scope,url,evidence,observed_on FROM latest
+            ORDER BY scope,url,observed_on DESC,recorded_at DESC,evidence_sha256 DESC
+        )
+        SELECT h.scope,h.url FROM urls h
+        WHERE (h.scope,h.url)>(%s,%s) AND split_part(h.scope,':',1)='municipal'
+          AND h.evidence->>'verification'=%s AND h.observed_on BETWEEN %s::date - 30 AND %s::date
+          AND NOT EXISTS (SELECT 1 FROM public.dentro_iaia_source_recheck_schedule s
+                          WHERE s.target#>>'{root,scope}'=h.scope AND s.target->>'url'=h.url)
+        ORDER BY h.scope,h.url LIMIT %s""", (*after, verification, due, due, limit)).fetchall()
+
+
+def enroll_batch(connection, publisher, due, limit, lookback, *, after=('', ''), window=None):
+    """Enroll a bounded registry page while retaining paused and active schedules."""
     if (publisher not in READERS or type(due) is not date or type(limit) is not int or not 1 <= limit <= 16
             or type(lookback) is not int or not 1 <= lookback <= 31):
         raise ValueError('Select a publisher, 1–16 routes and a 1–31 day lookback')
     verification, enroll = READERS[publisher]
-    candidates = connection.execute("""
-        WITH latest AS (
-            SELECT DISTINCT ON (scope,kind,route_key) scope,kind,url,evidence,observed_on
-            FROM public.dentro_iaia_official_source_history
-            WHERE kind='diario'
-            ORDER BY scope,kind,route_key,observed_on DESC,recorded_at DESC,evidence_sha256 DESC
-        )
-        SELECT DISTINCT h.scope,h.url FROM latest h
-        WHERE split_part(h.scope,':',1)='municipal' AND h.evidence->>'verification'=%s
-          AND h.observed_on BETWEEN %s::date - 30 AND %s::date
-          AND NOT EXISTS (SELECT 1 FROM public.dentro_iaia_source_recheck_schedule s
-                          WHERE s.target#>>'{root,scope}'=h.scope AND s.target->>'url'=h.url)
-        ORDER BY h.scope,h.url LIMIT %s""", (verification, due, due, limit)).fetchall()
     result = []
-    for scope, url in candidates:
-        if any(kind == 'diario' and live_url == url and proof.get('verification') == verification
-               for kind, live_url, proof in current(connection, scope)):
-            keys = enroll(connection, scope, due, lookback, only_url=url)
-            result.extend({'scope': scope, 'url': url, 'schedule_key': key} for key in keys)
+    for scope, url in _candidates(connection, verification, due, limit, after):
+        keys = enroll(connection, scope, due, lookback, only_url=url, window=window)
+        if len(keys) != 1:
+            raise ValueError(f'Publisher qualification changed during enrollment for {scope} {url}')
+        result.append({'scope': scope, 'url': url, 'schedule_key': keys[0]})
     return result
 
 
+def enroll_inventory(connection, publisher, due, lookback, window):
+    """Visit each eligible route once, resuming after committed rows on a retry."""
+    if not isinstance(window, EnrollmentWindow):
+        raise ValueError('Bulk enrollment requires an explicit stagger window')
+    count, after = 0, ('', '')
+    while page := enroll_batch(connection, publisher, due, 16, lookback, after=after, window=window):
+        count += len(page)
+        after = (page[-1]['scope'], page[-1]['url'])
+    return count
+
+
 def main():
-    """Enroll a small publisher wave on the configured scheduler database."""
+    """Enroll a bounded manual batch or stagger all ready routes from one publisher."""
     from rebuild.listings.runner import connect
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('publisher', choices=READERS)
     parser.add_argument('--due', type=date.fromisoformat, required=True)
-    parser.add_argument('--limit', type=int, required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument('--limit', type=int)
+    mode.add_argument('--stagger-seconds', type=int, help='Enroll all missing routes across this window')
     parser.add_argument('--lookback', type=int, default=1)
     args = parser.parse_args()
     with connect() as connection:
-        print(json.dumps(enroll_batch(connection, args.publisher, args.due, args.limit, args.lookback)))
+        if args.stagger_seconds is None:
+            result = enroll_batch(connection, args.publisher, args.due, args.limit, args.lookback)
+        else:
+            window = EnrollmentWindow(datetime.now(timezone.utc), args.stagger_seconds)
+            result = {'publisher': args.publisher,
+                      'enrolled': enroll_inventory(connection, args.publisher, args.due, args.lookback, window)}
+        print(json.dumps(result))
 
 
 if __name__ == '__main__':

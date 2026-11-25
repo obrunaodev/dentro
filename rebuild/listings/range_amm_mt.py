@@ -12,7 +12,7 @@ from rebuild.listings.scout_organizer import _links, _parse_referral_html, _text
 from rebuild.listings.scope_policy import applicable
 
 
-def enroll(connection, scope, first_day, lookback, *, only_url=None):
+def enroll(connection, scope, first_day, lookback, *, only_url=None, window=None):
     """Enroll the current exact verified route without widening its issuer."""
     from rebuild.listings.source_url_registry import current
 
@@ -33,7 +33,7 @@ def enroll(connection, scope, first_day, lookback, *, only_url=None):
                   'profile': {'adapter': 'portal', 'protocol': 'amm-mt-entity-daily',
                               'entity': {k: proof[k] for k in ('entity_id', 'short', 'label')},
                               'hosts': ['amm.diariomunicipal.org'], 'resume_public_pages': True}}
-        keys.append(daily_store.enroll(connection, 'range', identity, target, first_day))
+        keys.append(daily_store.enroll(connection, 'range', identity, target, first_day, window=window, proof=proof))
     return keys
 
 

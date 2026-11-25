@@ -10,7 +10,7 @@ from rebuild.listings.range_http import retain
 from rebuild.listings.scope_policy import applicable
 
 
-def enroll(connection, scope, first_day, lookback, *, only_url=None):
+def enroll(connection, scope, first_day, lookback, *, only_url=None, window=None):
     """Schedule only publisher routes previously qualified for this exact scope."""
     from rebuild.listings.source_url_registry import current
 
@@ -31,7 +31,7 @@ def enroll(connection, scope, first_day, lookback, *, only_url=None):
         profile = {'adapter': 'sigpub', 'hosts': [urlsplit(url).hostname], 'entity_route': route,
                    'resume_public_pages': True}
         target = {'root': root, 'url': url, 'profile': profile, 'lookback': lookback}
-        schedules.append(daily_store.enroll(connection, 'range', identity, target, first_day))
+        schedules.append(daily_store.enroll(connection, 'range', identity, target, first_day, window=window, proof=evidence))
     return schedules
 
 

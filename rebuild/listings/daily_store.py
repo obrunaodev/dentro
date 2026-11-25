@@ -1,6 +1,6 @@
 """Persist one daily observation and its route's next due date in the iaia authority."""
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from uuid import UUID, uuid4
 
 from psycopg.types.json import Jsonb
@@ -22,20 +22,50 @@ class Claim:
     previous: dict | None
 
 
-def enroll(connection, kind, identity, target, first_day):
+@dataclass(frozen=True)
+class EnrollmentWindow:
+    """Spread first checks over a bounded window and daily checks across the local day."""
+
+    start: datetime
+    seconds: int
+
+    def __post_init__(self):
+        if (not isinstance(self.start, datetime) or self.start.utcoffset() is None
+                or type(self.seconds) is not int or not 1 <= self.seconds <= 86400):
+            raise ValueError('An aware start and a window of 1–86400 seconds are required')
+
+
+def enroll(connection, kind, identity, target, first_day, *, window=None, proof=None):
     """Store an explicit schedule once and verify exact repeated enrollment."""
     boundary(connection)
     if kind not in ('range', 'handoff') or type(first_day) is not date or first_day <= date.min:
         raise ValueError('A supported schedule and its first local day are required')
     key = digest(canonical([kind, identity]))
+    first_at = None
+    if window is not None:
+        if not isinstance(window, EnrollmentWindow) or not isinstance(proof, dict) or kind != 'range':
+            raise ValueError('Staggered enrollment requires dated publisher evidence')
+        first_at = window.start + timedelta(seconds=int(key[8:16], 16) % window.seconds)
+        target = {**target, 'daily_offset_seconds': int(key[:8], 16) % 86400}
     with connection.transaction():
+        if window is not None:
+            from rebuild.listings.source_url_registry import current
+            # Share the registry writer's fence across the final proof check and schedule insert.
+            connection.execute('SELECT pg_advisory_xact_lock_shared(1313093)')
+            if ('diario', target['url'], proof) not in current(connection, target['root']['scope'], as_of=first_day):
+                raise ValueError('Publisher qualification changed before enrollment')
         connection.execute('''INSERT INTO public.dentro_iaia_source_recheck_schedule
             (schedule_key,kind,target,first_day,due_day,available_at)
-            VALUES (%s,%s,%s,%s,%s,%s::timestamp AT TIME ZONE 'America/Sao_Paulo')
-            ON CONFLICT DO NOTHING''', (key, kind, Jsonb(target), first_day, first_day, first_day))
+            VALUES (%s,%s,%s,%s,%s,coalesce(%s::timestamptz,%s::timestamp AT TIME ZONE 'America/Sao_Paulo'))
+            ON CONFLICT DO NOTHING''', (key, kind, Jsonb(target), first_day, first_day, first_at, first_day))
         actual = connection.execute('''SELECT kind,target,first_day
             FROM public.dentro_iaia_source_recheck_schedule WHERE schedule_key=%s''', (key,)).fetchone()
-        if actual != (kind, target, first_day):
+        stored = actual[1].copy()
+        expected = target.copy()
+        # Cadence is an insert-only scheduling preference, separate from reader identity.
+        stored.pop('daily_offset_seconds', None)
+        expected.pop('daily_offset_seconds', None)
+        if (actual[0], stored, actual[2]) != (kind, expected, first_day):
             raise ValueError('Existing schedule differs from this enrollment')
     return key
 
@@ -85,7 +115,8 @@ def finish(connection, job, state, result, retry_at):
     with connection.transaction():
         updated = connection.execute('''UPDATE public.dentro_iaia_source_recheck_schedule
             SET available_at=greatest(clock_timestamp()+interval '1 second',
-                coalesce(%s, (due_day+1)::timestamp AT TIME ZONE 'America/Sao_Paulo')),
+                coalesce(%s, ((due_day+1)::timestamp AT TIME ZONE 'America/Sao_Paulo')
+                    + make_interval(secs => coalesce((target->>'daily_offset_seconds')::int,0)))),
                 due_day=due_day+CASE WHEN %s='pending' THEN 0 ELSE 1 END,
                 lease_token=NULL,leased_until=NULL
             WHERE schedule_key=%s AND due_day=%s AND lease_token=%s AND leased_until>clock_timestamp()''',

@@ -12,7 +12,7 @@ from rebuild.listings.scope_policy import applicable
 from rebuild.listings.source_ciga import _rows, acquire, ciga_html, entity_root, search_url
 
 
-def enroll(connection, scope, first_day, lookback, *, only_url=None):
+def enroll(connection, scope, first_day, lookback, *, only_url=None, window=None):
     """Schedule only scoped CIGA routes proven by the registry verifier."""
     from rebuild.listings.source_url_registry import current
 
@@ -34,7 +34,7 @@ def enroll(connection, scope, first_day, lookback, *, only_url=None):
                              'edicao.dom.sc.gov.br'],
                    'resume_public_pages': True}
         schedules.append(daily_store.enroll(connection, 'range', identity,
-                         {'root': root, 'url': url, 'profile': profile, 'lookback': lookback}, first_day))
+                         {'root': root, 'url': url, 'profile': profile, 'lookback': lookback}, first_day, window=window, proof=proof))
     return schedules
 
 
