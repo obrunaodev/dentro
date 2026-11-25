@@ -1,0 +1,26 @@
+"""Check municipal diary row and controller edition identity."""
+
+from datetime import date
+from unittest import TestCase
+
+from rebuild.listings.range_http import Response
+from rebuild.listings.range_local_diary import _controller_editions, _references
+
+DAY = date(2026, 11, 24)
+ROOT = 'https://city.example.gov.br/diario/'
+
+
+class LocalDiaryTests(TestCase):
+    def test_read_same_row_date_and_ignore_duplicate_cosmetic_class(self):
+        html = (b'<table><tr><td>123/2026</td><td>24/11/2026</td><td>'
+                b'<a class="x" class="y" href="123.pdf">PDF</a></td></tr>'
+                b'<tr><td>122/2026</td><td>23/11/2026</td><td><a href="122.pdf">PDF</a></td></tr></table>')
+        profile = {'edition_link':r'https://city[.]example[.]gov[.]br/diario/[0-9]+[.]pdf',
+                   'listing_number':r'([0-9]+)/2026'}
+        self.assertEqual(_references(Response(ROOT,html,200,{}),DAY,profile), [('123',ROOT+'123.pdf')])
+
+    def test_controller_rejects_pdf_link_bound_to_other_date(self):
+        html = (b'<div class="card-jornal" onclick="acaoCard(\'123\', \'24/11/2026\', \'0\', \'entry\', '
+                b"\'?acao=md_pmj_doem_jornal_externo_imprimir_pdf&id_orgao_publicacao=0&num_edicao=123&data_publicacao=20261123\')\"></div>")
+        with self.assertRaisesRegex(ValueError, 'identity'):
+            list(_controller_editions(Response(ROOT,html,200,{}),DAY))

@@ -1,0 +1,16 @@
+[
+  {"scope":"municipal:executive:42:4208203","url":"https://jornais.itajai.sc.gov.br/","profile":{
+    "adapter":"portal","protocol":"municipal-dated-edition","format":"dated_rows","hosts":["jornais.itajai.sc.gov.br"],
+    "edition_link":"https://jornais[.]itajai[.]sc[.]gov[.]br/public/jornal-municipio/jornais/jornal_[0-9]{4}_[0-9]+_[0-9]+(?:extra)?[.]pdf",
+    "listing_number":"\\b([0-9]+)/20[0-9]{2}\\b","printed_number":"municipio de itajai.{0,60}edicao {number}\\b"
+  }},
+  {"scope":"municipal:executive:42:4204608","url":"https://criciuma.sc.gov.br/does","profile":{
+    "adapter":"portal","protocol":"municipal-dated-edition","format":"dated_rows","hosts":["criciuma.sc.gov.br","apoio.criciuma.sc.gov.br"],
+    "edition_link":"https://criciuma[.]sc[.]gov[.]br/doe[.]php[?]diario=[0-9]+","listing_number":"\\bdoe ([0-9]+)\\b",
+    "original_link":"https://apoio[.]criciuma[.]sc[.]gov[.]br/files/[0-9-]+(?:[A-Za-z-]+)?[.]pdf","printed_number":"n[º°o.]?\\s*{number}\\s*[-–—]"
+  }},
+  {"scope":"municipal:executive:42:4209102","url":"https://sei.joinville.sc.gov.br/sei/publicacoes/controlador_publicacoes.php?acao=md_pmj_doem_jornal_externo&id_orgao_publicacao=0&filtro=0","profile":{
+    "adapter":"portal","protocol":"municipal-dated-edition","format":"public_controller","hosts":["sei.joinville.sc.gov.br"],
+    "printed_number":"municipio de joinville n[º°o.]?\\s*{number}\\b"
+  }}
+]
