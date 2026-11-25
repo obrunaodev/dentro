@@ -63,7 +63,8 @@ def _daily_portal(profile):
     return profile['adapter'] == 'portal' and (
         profile.get('protocol') == 'sp-doe-municipal-daily' or
         profile.get('protocol') in ('scoped-edition-daily', 'acre-diary-month', 'ciga-entity-daily', 'dom-es-daily', 'rr-diary-month',
-                                    'tocantins-diary-search', 'amm-mt-entity-daily', 'assomasul-gazette', 'municipal-dated-edition', 'doempi-issuer', 'municipal-html-diary') or any(
+                                    'tocantins-diary-search', 'amm-mt-entity-daily', 'assomasul-gazette',
+                                    'amm-mg-gazette', 'municipal-dated-edition', 'doempi-issuer', 'municipal-html-diary') or any(
             reader.get('camara_journal_supplements') for reader in profile.get('supplements', ())))
 
 
@@ -192,6 +193,10 @@ def _portal_inventory(root, window, fetch, profile, deadline, anchors=()):
         return scan(root, window[0], fetch, profile, deadline)
     if protocol == 'assomasul-gazette':
         from rebuild.listings.source_assomasul import scan
+
+        return scan(root, window[0], fetch, deadline)
+    if protocol == 'amm-mg-gazette':
+        from rebuild.listings.source_amm_mg import scan
 
         return scan(root, window[0], fetch, deadline)
     if protocol == 'amm-mt-entity-daily':

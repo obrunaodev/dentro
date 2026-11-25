@@ -6,6 +6,7 @@ from urllib.parse import urlsplit
 
 from rebuild.blind.handoff_html import normalized
 from rebuild.institutions.source import canonical, digest
+from rebuild.listings import amm_mg_issuer_coverage, source_amm_mg
 from rebuild.listings.source_assomasul import ARCHIVE, ROOT
 
 
@@ -74,6 +75,14 @@ def attested_issuers(target, day, input_digest, receipt_digest, payload, proofs,
 
 def shared_observations(connection, as_of, locations):
     """Expose scoped observations only for a latest, enabled, successful shared-reader run."""
+    readers = ((ROOT, 'assomasul_dated_issuer_page', 'assomasul-gazette', attested_issuers),
+               (source_amm_mg.ROOT, source_amm_mg.PROOF, source_amm_mg.PROFILE['protocol'],
+                amm_mg_issuer_coverage.attested_issuers))
+    for url, verification, protocol, attest in readers:
+        yield from _observations(connection, as_of.date(), locations, url, verification, protocol, attest)
+
+
+def _observations(connection, day, locations, url, verification, protocol, attest):
     proofs = connection.execute("""WITH latest AS (
         SELECT DISTINCT ON (scope,route_key) scope,url,evidence_sha256,evidence,recorded_at,observed_on
         FROM public.dentro_iaia_official_source_history WHERE kind='diario'
@@ -81,7 +90,9 @@ def shared_observations(connection, as_of, locations):
     ), current AS (SELECT DISTINCT ON (scope,url) * FROM latest
         ORDER BY scope,url,observed_on DESC,recorded_at DESC,evidence_sha256 DESC)
     SELECT scope,evidence_sha256,evidence FROM current WHERE url=%s AND observed_on<=%s
-      AND evidence->>'verification'='assomasul_dated_issuer_page'""",(ROOT,as_of.date())).fetchall()
+      AND evidence->>'verification'=%s""", (url, day, verification)).fetchall()
+    if not proofs:
+        return
     rows = connection.execute("""SELECT s.target,o.observation_day,o.result,
             c.publication_day,c.input_digest,c.receipt_digest,c.payload
         FROM public.dentro_iaia_source_recheck_schedule s JOIN LATERAL (
@@ -92,11 +103,11 @@ def shared_observations(connection, as_of, locations):
             WHERE run_id=o.result->>'run_id' AND root_id=s.target#>>'{root,id}'
               AND publication_day=o.observation_day-1 ORDER BY attempt DESC LIMIT 1
         ) c ON true WHERE s.enabled AND s.kind='range' AND s.target->>'url'=%s
-            AND s.target#>>'{profile,protocol}'='assomasul-gazette'
+            AND s.target#>>'{profile,protocol}'=%s
             AND o.result->>'root_id'=s.target#>>'{root,id}' AND o.observation_day BETWEEN %s AND %s""",
-        (ROOT, as_of.date()-timedelta(days=1), as_of.date())).fetchall()
-    for target, day, result, pub_day, inputs, receipt, payload in rows:
-        scopes = {scope for scope, _, _, _ in attested_issuers(
+        (url, protocol, day-timedelta(days=1), day)).fetchall()
+    for target, observed, result, pub_day, inputs, receipt, payload in rows:
+        scopes = {scope for scope, _, _, _ in attest(
             target, pub_day, inputs, receipt, payload, proofs, locations)}
         for scope in sorted(scopes):
-            yield scope, ROOT, day, 'complete', True, result
+            yield scope, url, observed, 'complete', True, result

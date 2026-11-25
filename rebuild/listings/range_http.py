@@ -37,6 +37,8 @@ CIGA_ENTITY_ROOT = re.compile(r'https://diariomunicipal[.]sc[.]gov[.]br/[?]r=sit
                               r'&codigoEntidade=[1-9][0-9]{0,11}')
 TRF5_DIARY = 'https://www4.trf5.jus.br/diarioeletinternet/'
 TRF5_DIARY_FORM = TRF5_DIARY + 'paginas/consultas/consultaDiario.faces'
+AMM_MG_HOME = 'https://www.diariomunicipal.com.br/amm-mg/'
+AMM_MG_CALENDAR = AMM_MG_HOME + 'materia/calendario'
 
 
 @dataclass(frozen=True)
@@ -143,6 +145,13 @@ def _one_request(url, method, body, headers, limit, deadline, *, contexts, idle_
                 # Other load balancer cookies are unrelated to the publisher form.
                 cookies = [value for key, value in response.getheaders()
                            if key.lower() == 'set-cookie' and value.startswith('JSESSIONID=')]
+                result.pop('set-cookie', None)
+                if len(cookies) == 1:
+                    result['set-cookie'] = cookies[0]
+            if url == AMM_MG_HOME:
+                # Load balancer cookies are outside the public calendar session.
+                cookies = [value for key, value in response.getheaders()
+                           if key.lower() == 'set-cookie' and value.startswith('PHPSESSID=')]
                 result.pop('set-cookie', None)
                 if len(cookies) == 1:
                     result['set-cookie'] = cookies[0]
@@ -291,7 +300,8 @@ class OfficialFetch:
 
     def _record(self, response, parent, method, *, cached=False):
         # The anonymous portal login grants a capability. The TRF4 public search returns a chart of editions.
-        public = method == 'GET' or response.url in (TRF4_MONTH_FORM, ACRE_MONTH_FORM, RR_VIEW_FORM)
+        public = method == 'GET' or response.url in (TRF4_MONTH_FORM, ACRE_MONTH_FORM, RR_VIEW_FORM,
+                                                     AMM_MG_CALENDAR, AMM_MG_CALENDAR + '/extra')
         body = retain(self.directory, response.raw) if public and response.raw else None
         self.receipts.append({'url': response.url, 'parent': parent, 'status': response.status,
                               'method': method, 'sha256': body, 'bytes': len(response.raw), 'cached': cached,
@@ -378,8 +388,34 @@ class OfficialFetch:
         self.seen.add(url)
         return response
 
-    def _fetch(self, url, parent, method, body, headers, limit, timeout, *, can_retry=True):
-        resumable = isinstance(self.cache, RetryPages)
+    def amm_mg_calendar(self, *, extra=None, body=None, cookie=None):
+        """Submit the publisher calendar within its fresh anonymous session."""
+        from rebuild.listings.source_amm_mg import CALENDAR_TOKEN, SESSION_COOKIE
+
+        if self.root != AMM_MG_HOME or urlsplit(AMM_MG_HOME).hostname not in self.hosts:
+            raise SourceFailure('unverified_amm_mg_calendar_root')
+        url, parent, method, headers = AMM_MG_HOME, None, 'GET', {}
+        if extra is not None:
+            form = (rb'calendar%5Bday%5D=(?:[1-9]|[12][0-9]|3[01])&calendar%5Bmonth%5D=(?:[1-9]|1[0-2])'
+                    rb'&calendar%5Byear%5D=20[0-9]{2}&calendar%5B_token%5D=([A-Za-z0-9._-]{24,512})')
+            token = re.fullmatch(form, body) if type(body) is bytes else None
+            if (type(extra) is not bool or AMM_MG_HOME not in self.seen
+                    or not token or not CALENDAR_TOKEN.fullmatch(token[1].decode('ascii'))
+                    or not SESSION_COOKIE.fullmatch(cookie or '')):
+                raise SourceFailure('unverified_amm_mg_calendar_form')
+            url, parent, method = AMM_MG_CALENDAR + ('/extra' if extra else ''), AMM_MG_HOME, 'POST'
+            headers = {'content-type': 'application/x-www-form-urlencoded', 'cookie': cookie,
+                       'x-requested-with': 'XMLHttpRequest', 'referer': AMM_MG_HOME, 'accept': 'application/json'}
+        elif body is not None or cookie is not None:
+            raise SourceFailure('unverified_amm_mg_calendar_landing')
+        response = self._fetch(url, parent, method, body, headers, MIB, 12, session=True)
+        if response.status != 200 or response.url != url:
+            raise SourceFailure(f'amm_mg_calendar_http_{response.status}')
+        self.seen.add(url)
+        return response
+
+    def _fetch(self, url, parent, method, body, headers, limit, timeout, *, can_retry=True, session=False):
+        resumable = isinstance(self.cache, RetryPages) and not session
         cache_key = (url, method, tuple(sorted(headers.items())), parent) if resumable else (url, method, 'authorization' in headers)
         replayable = resumable and method == 'GET' and not headers
         parent_digest = self.acquisitions[parent][0] if parent in self.acquisitions else None
@@ -395,7 +431,7 @@ class OfficialFetch:
                 self.receipts.append(dict(capture, cached=True))
                 self.acquisitions[url] = (capture['sha256'], capture['replay_headers'])
                 return Response(url, raw, 200, capture['replay_headers'])
-        if method == 'GET' and cache_key in self.cache:
+        if not session and method == 'GET' and cache_key in self.cache:
             blob, retained_headers = self.cache[cache_key]
             path = self.directory / blob
             if path.stat().st_size > limit:
@@ -426,7 +462,7 @@ class OfficialFetch:
             raise
         self.transferred += len(response.raw)
         blob = self._record(response, parent, method)
-        if method == 'GET' and response.status == 200 and blob:
+        if not session and method == 'GET' and response.status == 200 and blob:
             public_headers = {key: value for key, value in response.headers.items()
                               if key in ('content-type', 'content-length', 'content-encoding')}
             self.cache[cache_key] = (blob, public_headers)
