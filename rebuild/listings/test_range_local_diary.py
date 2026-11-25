@@ -24,3 +24,20 @@ class LocalDiaryTests(TestCase):
                 b"\'?acao=md_pmj_doem_jornal_externo_imprimir_pdf&id_orgao_publicacao=0&num_edicao=123&data_publicacao=20261123\')\"></div>")
         with self.assertRaisesRegex(ValueError, 'identity'):
             list(_controller_editions(Response(ROOT,html,200,{}),DAY))
+
+    def test_pdfjs_link_requires_the_listed_edition_number(self):
+        from rebuild.listings.range_local_diary import _viewer_pdf
+
+        raw = b'<meta property="og:title" content="14"><script>defaultUrl: { value: \'/uploads/issue.pdf\' }</script>'
+        response = Response(ROOT,raw,200,{})
+        self.assertEqual(_viewer_pdf(response,'14'),'https://city.example.gov.br/uploads/issue.pdf')
+        with self.assertRaisesRegex(ValueError,'edition'):
+            _viewer_pdf(response,'15')
+
+    def test_cover_rejects_neighbor_with_same_name_prefix(self):
+        from rebuild.listings.range_local_diary import _verify_pdf_cover
+
+        profile = {'publisher':'santa rita','printed_power':'poder executivo'}
+        _verify_pdf_cover('Santa Rita/MG, 24 de novembro de 2026\nPoder Executivo',DAY,'1',profile)
+        with self.assertRaisesRegex(ValueError,'issuer'):
+            _verify_pdf_cover('Santa Rita do Sul/MG, 24 de novembro de 2026\nPoder Executivo',DAY,'1',profile)

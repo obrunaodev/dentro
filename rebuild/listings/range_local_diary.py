@@ -42,21 +42,57 @@ def _references(response, day, profile):
     return sorted(found)
 
 
+def _viewer_pdf(response, number):
+    # The publisher embeds a literal PDF.js default URL in its exact edition page.
+    links = re.findall(rb"defaultUrl:\s*\{\s*value:\s*'([^']+)'", response.raw)
+    editions = re.findall(rb'<meta property="og:title" content="([0-9]+)"', response.raw)
+    if len(links) != 1 or editions != [number.encode()]:
+        raise ValueError('Municipal viewer does not prove its edition and PDF link')
+    return canonical_url(links[0].decode('ascii'),response.url)
+
+
+def _verify_pdf_cover(page, day, number, profile):
+    lines = [normalized(line) for line in page.splitlines()[:18] if line.strip()]
+    cover = ' '.join(lines)
+    printed = profile.get('printed_number')
+    if printed and not re.search(printed.replace('{number}',re.escape(number)), cover):
+        raise ValueError('Municipal original edition number differs from the listing')
+    if 'publisher' in profile:
+        expected = profile['publisher']
+        heads = {re.split(r'[,/|]| - ',line,maxsplit=1)[0].strip() for line in lines}
+        labels = {re.sub(r'^(?:(?:prefeitura|camara) municipal|municipio) d[aeo] ', '', head)
+                  for head in heads}
+        if expected not in labels and not any(re.fullmatch(r'(?:[a-z] ){2,}[a-z]', label)
+                    and label.replace(' ','') == expected.replace(' ','') for label in labels):
+            raise ValueError('Municipal original does not confirm its issuer')
+        if not re.search(profile['printed_power'], cover):
+            raise ValueError('Municipal original does not confirm its branch')
+    if day.isoformat() not in dates(cover):
+        # Some typography spreads letters in the Portuguese date as well as the city.
+        folded = re.sub(r'(?<![a-z])(?:[a-z] ){2,}[a-z](?![a-z])',lambda m:m[0].replace(' ',''),cover)
+        folded = re.sub(r'(?<=\d )de([a-z]+?)de(?= \d)',r'de \1 de',folded)
+        if day.isoformat() not in dates(folded):
+            raise ValueError('Municipal original edition date differs from the listing')
+
+
 def _pdf(response, day, number, fetch, profile, deadline):
     source = response
     if profile.get('original_link'):
-        links = {url for _, url in _links(_html(response), response.url)
+        if profile.get('format') == 'pdfjs_edition':
+            links = {_viewer_pdf(response,number)}
+        else:
+            links = {url for _, url in _links(_html(response), response.url)
                  if re.fullmatch(profile['original_link'], url)}
         if len(links) != 1:
             raise ValueError('Municipal edition does not identify one original PDF')
         url, = links
+        if not re.fullmatch(profile['original_link'],url):
+            raise ValueError('Municipal original leaves its reviewed download path')
         source = fetch(url, parent=response.url, limit=MAX_RESPONSE)
         if source.url != url:
             raise ValueError('Municipal original URL changed')
     pages = _pdf_text(source.raw, deadline)
-    cover = normalized(' '.join(pages[0].splitlines()[:12]))
-    if not re.search(profile['printed_number'].replace('{number}',re.escape(number)), cover) or day.isoformat() not in dates(cover):
-        raise ValueError('Municipal edition date or number does not match the original')
+    _verify_pdf_cover(pages[0],day,number,profile)
     return source, pages
 
 
