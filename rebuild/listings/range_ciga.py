@@ -38,6 +38,20 @@ def enroll(connection, scope, first_day, lookback, *, only_url=None, window=None
     return schedules
 
 
+def _issuer_heading(page, root, label):
+    expected, issuer = urlsplit(root), normalized(label)
+    headings_with_links = {id(parent) for node in page.links for parent in node['parents'] if parent['tag'] == 'h1'}
+    for anchor, url in _links(page, root):
+        if normalized(_text(anchor)) != issuer or not any(parent['tag'] == 'h1' for parent in anchor['parents']):
+            continue
+        actual = urlsplit(url)
+        if (actual._replace(query='') == expected._replace(query='')
+                and sorted(parse_qsl(actual.query)) == sorted(parse_qsl(expected.query))):
+            return True
+    return any(node['tag'] == 'h1' and id(node) not in headings_with_links and normalized(_text(node)) == issuer
+               for node in page.nodes)
+
+
 def _next_page(listing, query, number):
     expected = urlsplit(query + '&' + urlencode({'AtoASolrDocument_page': number + 1}))
     urls = {url for node, url in _links(ciga_html(listing), listing.url)
@@ -67,8 +81,7 @@ def scan(root, day, fetch, profile, deadline):
             if listing.url != url:
                 raise ValueError('CIGA dated listing URL changed')
             page = ciga_html(listing)
-            issued_for = {normalized(_text(node)) for node in page.nodes if node['tag'] == 'h1'}
-            if normalized(label) not in issued_for:
+            if not _issuer_heading(page, root, label):
                 raise ValueError('CIGA dated listing did not confirm the issuer')
             rows = list(_rows(listing, label, stamp, stamp))
             empty = any(normalized(_text(node)) == 'nao encontramos nenhum resultado para sua consulta.'

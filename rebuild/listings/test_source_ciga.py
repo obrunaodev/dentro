@@ -105,6 +105,22 @@ class CigaTests(TestCase):
         receipt = Response(ROOT + 'atos/12', html.encode(), 200, {})
         self.assertEqual(list(_pdf_links(receipt)), [('publisher_signed_edition', url, 697)])
 
+    def test_dated_heading_accepts_city_caption_only_on_bound_issuer_link(self):
+        from rebuild.listings.range_ciga import _issuer_heading
+        from rebuild.listings.source_ciga import ciga_html
+
+        root, label = entity_root('123'), 'Câmara Municipal de Exemplo'
+        def check(body):
+            page = ciga_html(Response(root, body.encode(), 200, {}))
+            return _issuer_heading(page, root, label)
+        valid = f'<h1><a href="?codigoEntidade=123&amp;r=site/portal">{label}</a><br><small>Exemplo</small></h1>'
+        self.assertTrue(check(valid))
+        self.assertTrue(check(f'<h1>{label}</h1>'))
+        self.assertFalse(check(valid.replace('=123', '=456')))
+        self.assertFalse(check(valid.replace('Câmara Municipal', 'Prefeitura')))
+        self.assertFalse(check(f'<h1><a href="https://example.org/">{label}</a></h1>'))
+        self.assertFalse(check(valid.replace('h1', 'h2')))
+
     def test_registry_keeps_ciga_entities_in_their_branch(self):
         executive = publisher_candidates('municipal:executive:42:4208906')
         legislative = publisher_candidates('municipal:legislative:42:4208906')
