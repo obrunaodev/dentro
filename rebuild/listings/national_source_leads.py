@@ -1,4 +1,4 @@
-"""Resolve evidence-backed municipal institution candidates for one requested scope."""
+"""Resolve scoped official directory and publisher leads for source discovery."""
 
 from functools import lru_cache
 import gzip
@@ -8,6 +8,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from rebuild.blind.handoff_html import normalized
 from rebuild.blind.handoff_trust import canonical_url
+from rebuild.inventory.authority_directories import directory_leads
 from rebuild.listings.scope_policy import applicable
 
 
@@ -74,27 +75,88 @@ def institution_candidates(scope, inventory=INVENTORY):
             url = canonical_url(lead['url'])
         except ValueError:
             continue
-        if not urlsplit(url).hostname.endswith(('.gov.br', '.leg.br', '.jus.br', '.mp.br', '.def.br')):
-            continue
         directory = provenance[lead['directory']]
-        candidates.setdefault(url, {'url': url, 'scope': scope, 'authority': lead.get('authority', default),
-                                    'directory_url': lead.get('source_url', directory['url']),
-                                    'directory_sha256': lead.get('source_sha256', directory['sha256'])})
+        candidate = {'url': url, 'scope': scope, 'authority': lead.get('authority', default),
+                     'directory_url': lead.get('source_url', directory['url']),
+                     'directory_sha256': lead.get('source_sha256', directory['sha256'])}
+        if not urlsplit(url).hostname.endswith(('.gov.br', '.leg.br', '.jus.br', '.mp.br', '.def.br')):
+            # Some governments officially designate a private-domain portal. The authority-owned
+            # directory must name its exact tenant; a third-party database cannot grant that trust.
+            if (level != 'municipal' or urlsplit(lead['url']).fragment
+                    or lead['directory'] not in ('rs.json', 'pr.html', 'pi.json')
+                    or not urlsplit(directory['url']).hostname.endswith(('.gov.br', '.leg.br'))
+                    or not urlsplit(url).hostname.endswith(('.com.br', '.org.br'))):
+                continue
+            candidate['authority'] = municipal_identity(scope, inventory)
+            candidate['seed_basis'] = 'public_directory_delegation'
+        candidates.setdefault(url, candidate)
+    if level != 'municipal' and inventory == INVENTORY:
+        # Include fresh directory research alongside the transparency inventory.
+        primary = directory_leads(scope, 'orgao')
+        ordered = primary[:2] + list(candidates.values()) + primary[2:]
+        merged = {}
+        for row in ordered:
+            merged.setdefault(row['url'], row)
+        return list(merged.values())[:4]
+    if level == 'municipal' and inventory == INVENTORY and town['uf'] == 'AM':
+        from rebuild.inventory.am_institution_referrals import leads as association_referrals
+        for entry in association_referrals(scope):
+            candidates.setdefault(entry['url'], entry)
+    if level == 'municipal' and inventory == INVENTORY and len(candidates) < 4:
+        from rebuild.inventory.municipal_portals import leads as supplementary
+        for entry in supplementary(scope, town):
+            candidates.setdefault(entry['url'], entry)
     return list(candidates.values())[:4]
 
 
+
+def municipal_peer(scope):
+    """Identify the opposite local power as a directory, retaining the same municipality."""
+    if not scope.startswith("municipal:") or not applicable(scope):
+        return None
+    _, branch, state, city = scope.split(":")
+    other = "legislative" if branch == "executive" else "executive"
+    return f"municipal:{other}:{state}:{city}"
+
+
+def municipal_identity(scope, inventory=INVENTORY):
+    """Get the expected authority from the IBGE identity, independently of a referring link."""
+    rows, _, _ = _index(inventory, inventory.stat().st_mtime_ns)
+    _, branch, state, city = scope.split(":")
+    row = rows.get(city)
+    if not row or not city.startswith(state):
+        return None
+    prefix = "Câmara Municipal de " if branch == "legislative" else "Prefeitura Municipal de "
+    return prefix + row["name"]
+
+def municipal_uf(scope, inventory=INVENTORY):
+    """Read the state abbreviation for the exact municipal IBGE code in this inventory."""
+    rows, _, _ = _index(inventory, inventory.stat().st_mtime_ns)
+    _, _, state, city = scope.split(":")
+    row = rows.get(city)
+    return row["uf"] if row and city.startswith(state) else None
+
+
 def publisher_candidates(scope, inventory=INVENTORY):
-    """Look up publisher-reported entity IDs in the exact municipal scope."""
+    """Look up official publisher candidates in the exact jurisdiction and power."""
     if not applicable(scope):
         return []
     level, branch, state, city = scope.split(':')
-    if level != 'municipal' or not city.startswith(state):
+    if level != 'municipal':
+        return directory_leads(scope, 'diario')[:3] if inventory == INVENTORY else []
+    if not city.startswith(state):
         return []
     rows, _, _ = _index(inventory, inventory.stat().st_mtime_ns)
     town = rows.get(city, {})
     routes = [row for row in town.get('shared_publisher_routes', ())
               if row['branch'] == branch and row['provider'] in ('sigpub', 'gazette-witness')]
     routes.extend(_ciga_candidates(town, branch))
+    if town.get('uf') == 'ES':
+        from rebuild.listings.source_dom_es import candidate
+
+        capture = inventory.with_name('dom-es-issuers.json.gz')
+        if capture.exists() and (row := candidate(capture, scope, town['name'])):
+            routes = [row, *routes]
     if town.get('uf') == 'MT':
         from rebuild.listings.source_amm_mt import ROOT
 

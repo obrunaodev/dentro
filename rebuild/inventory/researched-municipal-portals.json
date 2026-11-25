@@ -1,0 +1,346 @@
+{
+  "by_scope": {
+    "municipal:executive:13:1300409": [
+      [
+        "https://turismo.barcelos.am.gov.br/",
+        "2f82bbf6b2157684126ec0be4e2cb12a129177ffd6bc6b54d1fc3c8b589680ae"
+      ]
+    ],
+    "municipal:executive:13:1301951": [
+      [
+        "https://itamarati.am.gov.br/",
+        "f4941f8d1a9a8d72a08e92767a18da0394483624896a8417b22d13229e452d70"
+      ]
+    ],
+    "municipal:executive:13:1303908": [
+      [
+        "https://saopaulodeolivenca.am.gov.br/",
+        "b25f8feb73c210b031b4c0bc117bf7c19b122dad723e13ff8699f20ad8e19033"
+      ]
+    ],
+    "municipal:executive:13:1304260": [
+      [
+        "https://uarini.am.gov.br/",
+        "f9ca958d67fe950462115cb36f39f34b6463251d05bd411293b3efa15ed98cc3"
+      ]
+    ],
+    "municipal:executive:21:2100873": [
+      [
+        "https://araguana.ma.gov.br/",
+        "94cc6c1214f8196ecfe88aaf123ac91bbcf9d8d4a49801952d478b36cb8fba61"
+      ],
+      [
+        "https://www.araguana.ma.gov.br/",
+        "e965d43eec7a7db2c3514761a7152114971e1daebb5fecd4d9e8ac7767fc6eb1"
+      ]
+    ],
+    "municipal:executive:21:2101970": [
+      [
+        "https://boavistadogurupi.ma.gov.br/",
+        "7f708377f05b9b7319f767d2f36a6218d7da5760b34b346df0baf0d92225dcc5"
+      ],
+      [
+        "https://www.boavistadogurupi.ma.gov.br/",
+        "f560bb243cd1d352c8ce071fcee36e61b4b42f8600add0248b98d5c9d55fb9a2"
+      ]
+    ],
+    "municipal:executive:21:2107258": [
+      [
+        "https://www.novacolinas.ma.gov.br/",
+        "143b136c6488f22b1d6a93c1373d9ad8fa43b9e60be189b350e1c2e03987b4c7"
+      ],
+      [
+        "https://novacolinas.ma.gov.br/",
+        "cbad3fe429fcc3df519be91fad057fd95f92e558fe809cb1354daf554a688417"
+      ]
+    ],
+    "municipal:executive:21:2108306": [
+      [
+        "https://www.penalva.ma.gov.br/",
+        "f81d897747f6224193600a7d0dbed237a8e4608d662cead713d1f9815caee65b"
+      ],
+      [
+        "https://penalva.ma.gov.br/",
+        "54a3e61610c6ae80aad727276b3aaea8cedb6dc5dd7211dfd3062c652ba39b99"
+      ]
+    ],
+    "municipal:executive:21:2109304": [
+      [
+        "https://presidentevargas.ma.gov.br/",
+        "bbc47055ee3fb6582b49e721280642489dd0002876fb34f77b02ed978dc19cb8"
+      ],
+      [
+        "https://www.presidentevargas.ma.gov.br/",
+        "32c3d35fc7c69b7d04c37fb36fcdea877436bcdbdb67a26514f29d37eb131c08"
+      ]
+    ],
+    "municipal:executive:21:2110658": [
+      [
+        "https://www.saodomingosdoazeitao.ma.gov.br/",
+        "d570e4b795b323590453333e68cf676eb543c6b779a3abbd35d0f12342a7a1b7"
+      ],
+      [
+        "https://saodomingosdoazeitao.ma.gov.br/",
+        "c85e8575d19b9608eadcee11cb85a52e019e4d2328943ef04cb4228c0756eef6"
+      ]
+    ],
+    "municipal:executive:21:2111078": [
+      [
+        "https://saojoaodosoter.ma.gov.br/",
+        "98b8b0e3f3894493532068dadeb50d7ff700485c47a01c2247836d6f93cfbfaf"
+      ]
+    ],
+    "municipal:executive:23:2302107": [
+      [
+        "https://baturite.ce.gov.br/",
+        "3e87c336aefd656e27545a021e3fbbc850883d78dabe15e85dbdcf1ba8dbc9d5"
+      ]
+    ],
+    "municipal:executive:23:2310951": [
+      [
+        "https://www.piresferreira.ce.gov.br/",
+        "96c486886d40035611c407c8a3c2d2eabf3556b41c2e040950e0048f1838291a"
+      ],
+      [
+        "https://piresferreira.ce.gov.br/",
+        "96c486886d40035611c407c8a3c2d2eabf3556b41c2e040950e0048f1838291a"
+      ],
+      [
+        "https://mail.piresferreira.ce.gov.br/",
+        "96c486886d40035611c407c8a3c2d2eabf3556b41c2e040950e0048f1838291a"
+      ]
+    ],
+    "municipal:executive:23:2313252": [
+      [
+        "https://tarrafas.ce.gov.br/",
+        "bcf73e5285141ea7116419d6cda6345438a4e7738e4ad5f6730017463fcbf520"
+      ]
+    ],
+    "municipal:executive:25:2505600": [
+      [
+        "https://diamante.pb.gov.br/",
+        "f5d2a03a9d2235494000bc6333487aa1ad3d809cd4199e0c8bf677613e2a5005"
+      ]
+    ],
+    "municipal:executive:25:2509339": [
+      [
+        "https://www.matinhas.pb.gov.br/",
+        "29d8b61b0b71cf76e929dd02278f7e7f056e3b76ccc92501887871e9cff4c9e2"
+      ],
+      [
+        "https://matinhas.pb.gov.br/",
+        "b77fc4176a5039b35537d378d7180cf46333ffd85d21734261ca3f4c475efb28"
+      ],
+      [
+        "https://mail.matinhas.pb.gov.br/",
+        "713b0b1f36fbc5f0f5217131059a5d609000611975f12ef5f23d402f111b6024"
+      ]
+    ],
+    "municipal:executive:25:2514552": [
+      [
+        "https://www.saojosedeprincesa.pb.gov.br/",
+        "1f5843fcf14e628fbd3521fa2d1d84565df6a71fea337aa015431f1d3bbe92e5"
+      ],
+      [
+        "https://saojosedeprincesa.pb.gov.br/",
+        "9bcb5ca076dcbd0b9b9f5d41b9725cff4c7bd82d17b8e73209eca08892d065cf"
+      ],
+      [
+        "https://mail.saojosedeprincesa.pb.gov.br/",
+        "bb34839ca9e368b139e75caf0fb6ff8278edaec92fbd800f240a7c6347f33c72"
+      ]
+    ],
+    "municipal:executive:25:2515005": [
+      [
+        "https://www.saomigueldetaipu.pb.gov.br/",
+        "ed7ed63bfb694e9ddb3d34399f52f9a89ac2b602752c2f6abd1f5fce882eafe5"
+      ],
+      [
+        "https://saomigueldetaipu.pb.gov.br/",
+        "dcdacaeca15e05a012bc00458de812f3a0b74e9950b0265e6e2ac75ba4454826"
+      ]
+    ],
+    "municipal:executive:29:2903953": [
+      [
+        "https://www.bomjesusdaserra.ba.gov.br/",
+        "4c37a0f2698e9865346e8a96aafdeee6deab2da9aa700b6e04f35371b33ccdf8"
+      ],
+      [
+        "https://sefaz.bomjesusdaserra.ba.gov.br/",
+        "09b2ad54f4b749359b1a718a6c62a56f239618cbbc7a2aea7daf2e5ff451e26f"
+      ]
+    ],
+    "municipal:executive:29:2910107": [
+      [
+        "https://www.dombasilio.ba.gov.br/",
+        "a5f79d7c691fb8602b0d4c39abbed45a8b1515ef961c767e76b20058d2e44b14"
+      ]
+    ],
+    "municipal:executive:29:2913804": [
+      [
+        "https://ipecaeta.ba.gov.br/",
+        "9f79db6069a99284b828185f47f26c2a119bf07c7c54bddfd7b37659b3ffd35c"
+      ]
+    ],
+    "municipal:executive:29:2925931": [
+      [
+        "https://www.quixabeira.ba.gov.br/",
+        "24c35bcc33bdaa04eaea7702fc3e4a9cfef0f289d16e0f7261c612ac3fe92dbe"
+      ]
+    ],
+    "municipal:executive:31:3130051": [
+      [
+        "https://icaraideminas.mg.gov.br/",
+        "648553fdd595d24e9569702d1ea6eadb2ff537c614401d939d0047e28bf66f8e"
+      ]
+    ],
+    "municipal:executive:31:3160454": [
+      [
+        "https://santoantoniodoretiro.mg.gov.br/",
+        "acb99d1aa1169d63cd497c723519c1b483fbcd6fdbc68d4fa60554bf9f72050c"
+      ]
+    ],
+    "municipal:executive:31:3166600": [
+      [
+        "https://www.serradasaudade.mg.gov.br/",
+        "bb382e80ac34e7062a8ef962db8997ba1c4c065f8430ce9943541e3f27ce372f"
+      ],
+      [
+        "https://serradasaudade.mg.gov.br/",
+        "995b39a2b73091ce8776908b5f33920f7ca06efb209474f3f348555abc97096c"
+      ]
+    ],
+    "municipal:legislative:13:1303908": [
+      [
+        "https://camarasaopaulodeolivenca.am.gov.br/",
+        "556a920cb456bdf9ec6a3d656f70b34423a519f7160eaa7e28467b9edd2c4441"
+      ]
+    ],
+    "municipal:legislative:21:2100873": [
+      [
+        "https://www.cmaraguana.ma.gov.br/",
+        "54f820dd27def2d95735df3d97e6c0eaa1a92d2e53827f081e39da269c782dca"
+      ]
+    ],
+    "municipal:legislative:21:2107258": [
+      [
+        "https://cmnovacolinas.ma.gov.br/",
+        "dcc887506f606519cca77b622cae1a1d31cda8cb4b358e6cc599435004d395c1"
+      ]
+    ],
+    "municipal:legislative:21:2110658": [
+      [
+        "https://www.cmsaodomingosdoazeitao.ma.gov.br/",
+        "5c725f02ceeaee738031c460fb5a74c5d66c81ffbc77cdb864b42d60b0a618aa"
+      ]
+    ],
+    "municipal:legislative:21:2111078": [
+      [
+        "https://www.camaradesaojoaodosoter.ma.gov.br/",
+        "dbb0d6c56f6a1e6f7e42ce081d62beee70497bb2ff03b0c9ed8831fe14f7c31d"
+      ],
+      [
+        "https://camaradesaojoaodosoter.ma.gov.br/",
+        "fb6044e81f47b474da9cc384bb061108d946f6978a649d108bca961cd019152b"
+      ]
+    ],
+    "municipal:legislative:23:2300408": [
+      [
+        "https://cmaiuaba.ce.gov.br/",
+        "365a792acc20723277e5ab8d5c24c6bd77103b728628c5e1c25aa4d684ab0aa9"
+      ],
+      [
+        "https://www.cmaiuaba.ce.gov.br/",
+        "68c67fd67d3fbd9feb93081d88ce2a0bf96a1580761251587ab32a1a652143e8"
+      ]
+    ],
+    "municipal:legislative:23:2302107": [
+      [
+        "https://www.camarabaturite.ce.gov.br/",
+        "122f5c730841aea011abc76b7904e1962cb84f79b0b61413ef7c2f8e0ef9cce7"
+      ]
+    ],
+    "municipal:legislative:23:2313252": [
+      [
+        "https://camaratarrafas.ce.gov.br/",
+        "3f0c20c00cd4e53d3bdf91c3907f5a46fcb52f19b5632cc11de404bdb673af73"
+      ]
+    ],
+    "municipal:legislative:24:2401206": [
+      [
+        "https://camaramunicipaldearez.rn.gov.br/",
+        "a7c3bb4c7b1ab3359b7b651e501db8a6dfbcf46bc5e2b336f34fc20c7b5b4d37"
+      ]
+    ],
+    "municipal:legislative:25:2505600": [
+      [
+        "https://camaradiamante.pb.gov.br/",
+        "ecad2e19485a1483b6042d71122ea368ba01fced203442047ea90bd50ba75b91"
+      ]
+    ],
+    "municipal:legislative:25:2515005": [
+      [
+        "https://cmsaomigueldetaipu.pb.gov.br/",
+        "93d8f08b652577302ce6cfc7c1722bc69bcd4a5edbef388a2a66f44477d5a65d"
+      ]
+    ],
+    "municipal:legislative:29:2904803": [
+      [
+        "https://www.camaracaatiba.ba.gov.br/",
+        "23c9622748ba3bd83dd5ea7571d9c8aaefcc11a6b30ea8626dad4f26a016b444"
+      ]
+    ],
+    "municipal:legislative:29:2910107": [
+      [
+        "https://www.camaradombasilio.ba.gov.br/",
+        "976a2e54c74540793b818bd2d696c362a815b8baf3aceafc2f18988c4d48209a"
+      ]
+    ],
+    "municipal:legislative:29:2915304": [
+      [
+        "https://camaraitagimirim.ba.gov.br/",
+        "a580fa53df373b6ef1f016e9961b82d04bc4e8b448cf3a67b38f314b4fe453e8"
+      ]
+    ],
+    "municipal:legislative:29:2925402": [
+      [
+        "https://www.camarapotiragua.ba.gov.br/",
+        "30876299346bf694aded3f5f8fdf4137d0273403f21d3c634aa479acf07bbcbc"
+      ]
+    ],
+    "municipal:legislative:29:2925931": [
+      [
+        "https://www.camaraquixabeira.ba.gov.br/",
+        "4b3f70e9f044f08e73b6b86db1ea0cfbd9c7bc0950eec68f07bc4b6d18bdcca7"
+      ]
+    ],
+    "municipal:legislative:31:3105400": [
+      [
+        "https://www.cmbaraodecocais.mg.gov.br/",
+        "71814a4bc476247f5e41dd4d74f3c97ddbbf38baa236d7a789bdea01d89044f9"
+      ]
+    ],
+    "municipal:legislative:31:3105509": [
+      [
+        "https://cmbaraodomontealto.mg.gov.br/",
+        "6d38a180854208958cd7050b81b1b9b9693c3eae49d9798796b3f79810c0f484"
+      ]
+    ],
+    "municipal:legislative:31:3158003": [
+      [
+        "https://cmsantamariadeitabira.mg.gov.br/",
+        "167889de856dac283ce4b32fa9e2826b4eca97b37a89d0007d83749427460ef5"
+      ],
+      [
+        "https://www.cmsantamariadeitabira.mg.gov.br/",
+        "4f6a86b51143c175765574add853b76bd4877985d029a0af312d2640710ab5e2"
+      ]
+    ],
+    "municipal:legislative:42:4214300": [
+      [
+        "https://ranchoqueimadocamara.sc.gov.br/",
+        "ee8dede47ba1f8c07dbae8a953cb1126e877dcece2e922689516746c7893939a"
+      ]
+    ]
+  }
+}

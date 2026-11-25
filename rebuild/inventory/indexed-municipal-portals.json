@@ -1,0 +1,257 @@
+{
+  "by_scope": {
+    "municipal:executive:13:1300409": {
+      "https://www.barcelos.am.gov.br/": "https://www.barcelos.am.gov.br/",
+      "https://turismo.barcelos.am.gov.br/": "https://turismo.barcelos.am.gov.br/atrativo/prefeitura-municipal-de-barcelos/"
+    },
+    "municipal:executive:13:1301951": {
+      "https://itamarati.am.gov.br/": "https://itamarati.am.gov.br/"
+    },
+    "municipal:executive:13:1303908": {
+      "https://saopaulodeolivenca.am.gov.br/": "https://saopaulodeolivenca.am.gov.br/"
+    },
+    "municipal:executive:13:1304260": {
+      "https://uarini.am.gov.br/": "https://uarini.am.gov.br/"
+    },
+    "municipal:executive:21:2100873": {
+      "https://araguana.ma.gov.br/": "https://araguana.ma.gov.br/",
+      "https://www.araguana.ma.gov.br/": "https://www.araguana.ma.gov.br/",
+      "https://mail.araguana.ma.gov.br/": "https://mail.araguana.ma.gov.br/"
+    },
+    "municipal:executive:21:2101970": {
+      "https://boavistadogurupi.ma.gov.br/": "https://boavistadogurupi.ma.gov.br/",
+      "https://www.boavistadogurupi.ma.gov.br/": "https://www.boavistadogurupi.ma.gov.br/",
+      "https://mail.boavistadogurupi.ma.gov.br/": "https://mail.boavistadogurupi.ma.gov.br/mapasite/mapasite/"
+    },
+    "municipal:executive:21:2107258": {
+      "https://www.novacolinas.ma.gov.br/": "https://www.novacolinas.ma.gov.br/",
+      "https://novacolinas.ma.gov.br/": "https://novacolinas.ma.gov.br/"
+    },
+    "municipal:executive:21:2108306": {
+      "https://www.penalva.ma.gov.br/": "https://www.penalva.ma.gov.br/",
+      "https://penalva.ma.gov.br/": "https://penalva.ma.gov.br/"
+    },
+    "municipal:executive:21:2109304": {
+      "https://presidentevargas.ma.gov.br/": "https://presidentevargas.ma.gov.br/",
+      "https://www.presidentevargas.ma.gov.br/": "https://www.presidentevargas.ma.gov.br/"
+    },
+    "municipal:executive:21:2110658": {
+      "https://www.saodomingosdoazeitao.ma.gov.br/": "https://www.saodomingosdoazeitao.ma.gov.br/",
+      "https://saodomingosdoazeitao.ma.gov.br/": "https://saodomingosdoazeitao.ma.gov.br/prefeitura/prefeitura/"
+    },
+    "municipal:executive:21:2111078": {
+      "https://saojoaodosoter.ma.gov.br/": "https://saojoaodosoter.ma.gov.br/",
+      "https://www.saojoaodosoter.ma.gov.br/": "https://www.saojoaodosoter.ma.gov.br/prefeitura/prefeitura/"
+    },
+    "municipal:executive:23:2300804": {
+      "https://antoninadonorte.ce.gov.br/": "https://antoninadonorte.ce.gov.br/"
+    },
+    "municipal:executive:23:2302107": {
+      "https://baturite.ce.gov.br/": "https://baturite.ce.gov.br/acessoainformacao.php"
+    },
+    "municipal:executive:23:2310951": {
+      "https://www.piresferreira.ce.gov.br/": "https://www.piresferreira.ce.gov.br/",
+      "https://piresferreira.ce.gov.br/": "https://piresferreira.ce.gov.br/",
+      "https://mail.piresferreira.ce.gov.br/": "https://mail.piresferreira.ce.gov.br/index.php"
+    },
+    "municipal:executive:23:2313252": {
+      "https://www.tarrafas.ce.gov.br/": "https://www.tarrafas.ce.gov.br/",
+      "https://tarrafas.ce.gov.br/": "https://tarrafas.ce.gov.br/"
+    },
+    "municipal:executive:25:2502607": {
+      "https://www.igaracy.pb.gov.br/": "https://www.igaracy.pb.gov.br/"
+    },
+    "municipal:executive:25:2503605": {
+      "https://www.caicara.pb.gov.br/": "https://www.caicara.pb.gov.br/"
+    },
+    "municipal:executive:25:2505600": {
+      "https://diamante.pb.gov.br/": "https://diamante.pb.gov.br/",
+      "https://transparencia.diamante.pb.gov.br/": "https://transparencia.diamante.pb.gov.br/"
+    },
+    "municipal:executive:25:2509339": {
+      "https://www.matinhas.pb.gov.br/": "https://www.matinhas.pb.gov.br/",
+      "https://matinhas.pb.gov.br/": "https://matinhas.pb.gov.br/",
+      "https://mail.matinhas.pb.gov.br/": "https://mail.matinhas.pb.gov.br/mapa-do-site"
+    },
+    "municipal:executive:25:2512002": {
+      "https://pocinhos.pb.gov.br/": "https://pocinhos.pb.gov.br/",
+      "https://www.pocinhos.pb.gov.br/": "https://www.pocinhos.pb.gov.br/",
+      "https://transparencia.pocinhos.pb.gov.br/": "https://transparencia.pocinhos.pb.gov.br/"
+    },
+    "municipal:executive:25:2514107": {
+      "https://saojoaodotigre.pb.gov.br/": "https://saojoaodotigre.pb.gov.br/",
+      "https://www.saojoaodotigre.pb.gov.br/": "https://www.saojoaodotigre.pb.gov.br/documentos/leismunicipais/LEI%20N%C2%BA%20544%202025%20LDO%20E%20ANEXOS.pdf"
+    },
+    "municipal:executive:25:2514552": {
+      "https://www.saojosedeprincesa.pb.gov.br/": "https://www.saojosedeprincesa.pb.gov.br/mapa",
+      "https://saojosedeprincesa.pb.gov.br/": "https://saojosedeprincesa.pb.gov.br/portal",
+      "https://mail.saojosedeprincesa.pb.gov.br/": "https://mail.saojosedeprincesa.pb.gov.br/site-sjprincesa-pm/public/inicio"
+    },
+    "municipal:executive:25:2515005": {
+      "https://www.saomigueldetaipu.pb.gov.br/": "https://www.saomigueldetaipu.pb.gov.br/",
+      "https://saomigueldetaipu.pb.gov.br/": "https://saomigueldetaipu.pb.gov.br/",
+      "https://mail.saomigueldetaipu.pb.gov.br/": "https://mail.saomigueldetaipu.pb.gov.br/"
+    },
+    "municipal:executive:29:2903953": {
+      "https://www.bomjesusdaserra.ba.gov.br/": "https://www.bomjesusdaserra.ba.gov.br/",
+      "https://sefaz.bomjesusdaserra.ba.gov.br/": "https://sefaz.bomjesusdaserra.ba.gov.br/"
+    },
+    "municipal:executive:29:2910107": {
+      "https://www.dombasilio.ba.gov.br/": "https://www.dombasilio.ba.gov.br/",
+      "https://transparencia.dombasilio.ba.gov.br/": "https://transparencia.dombasilio.ba.gov.br/busca"
+    },
+    "municipal:executive:29:2913804": {
+      "https://ipecaeta.ba.gov.br/": "https://ipecaeta.ba.gov.br/"
+    },
+    "municipal:executive:29:2915304": {
+      "https://itagimirim.ba.gov.br/": "https://itagimirim.ba.gov.br/painel/modulos/transparencia/arquivos/1633608517LEI_315_2019_ESTRUTURA_ADMINISTRATIVA.pdf",
+      "https://pesquisapublica.itagimirim.ba.gov.br/": "https://pesquisapublica.itagimirim.ba.gov.br/",
+      "https://www.itagimirim.ba.gov.br/": "https://www.itagimirim.ba.gov.br/secretarias"
+    },
+    "municipal:executive:29:2925402": {
+      "https://www.potiragua.ba.gov.br/": "https://www.potiragua.ba.gov.br/fale-conosco"
+    },
+    "municipal:executive:29:2925931": {
+      "https://www.quixabeira.ba.gov.br/": "https://www.quixabeira.ba.gov.br/"
+    },
+    "municipal:executive:29:2932408": {
+      "https://uibai.ba.gov.br/": "https://uibai.ba.gov.br/home/index",
+      "https://www.uibai.ba.gov.br/": "https://www.uibai.ba.gov.br/Documentos/Licitacao/aviso%20de%20licita%C3%A7%C3%A3o.pdf",
+      "https://ouvidoria.uibai.ba.gov.br/": "https://ouvidoria.uibai.ba.gov.br/"
+    },
+    "municipal:executive:31:3105400": {
+      "https://www.baraodecocais.mg.gov.br/": "https://www.baraodecocais.mg.gov.br/"
+    },
+    "municipal:executive:31:3105509": {
+      "https://baraodomontealto.mg.gov.br/": "https://baraodomontealto.mg.gov.br/",
+      "https://transparencia.cmbaraodomontealto.mg.gov.br/": "https://transparencia.cmbaraodomontealto.mg.gov.br/"
+    },
+    "municipal:executive:31:3130051": {
+      "https://icaraideminas.mg.gov.br/": "https://icaraideminas.mg.gov.br/portal-da-transparencia/"
+    },
+    "municipal:executive:31:3150703": {
+      "https://pirajuba.mg.gov.br/": "https://pirajuba.mg.gov.br/governo",
+      "https://www.pirajuba.mg.gov.br/": "https://www.pirajuba.mg.gov.br/transparencia"
+    },
+    "municipal:executive:31:3160454": {
+      "https://santoantoniodoretiro.mg.gov.br/": "https://santoantoniodoretiro.mg.gov.br/"
+    },
+    "municipal:executive:31:3166600": {
+      "https://www.serradasaudade.mg.gov.br/": "https://www.serradasaudade.mg.gov.br/",
+      "https://serradasaudade.mg.gov.br/": "https://serradasaudade.mg.gov.br/"
+    },
+    "municipal:executive:42:4213104": {
+      "https://piratuba.sc.gov.br/": "https://piratuba.sc.gov.br/uploads/sites/453/2025/04/RELATORIO-DE-GESTAO-2024.pdf"
+    },
+    "municipal:executive:42:4214805": {
+      "https://www.riodosul.sc.gov.br/": "https://www.riodosul.sc.gov.br/cidadao/pagina/estrutura-prefeitura"
+    },
+    "municipal:executive:43:4310363": {
+      "https://www.imigrante.rs.gov.br/": "https://www.imigrante.rs.gov.br/",
+      "https://imigrante.rs.gov.br/": "https://imigrante.rs.gov.br/"
+    },
+    "municipal:executive:43:4311809": {
+      "https://transparencia.marau.rs.gov.br/": "https://transparencia.marau.rs.gov.br/transparencia/"
+    },
+    "municipal:legislative:13:1303908": {
+      "https://camarasaopaulodeolivenca.am.gov.br/": "https://camarasaopaulodeolivenca.am.gov.br/institucional/"
+    },
+    "municipal:legislative:21:2100873": {
+      "https://www.cmaraguana.ma.gov.br/": "https://www.cmaraguana.ma.gov.br/",
+      "https://cmaraguana.ma.gov.br/": "https://cmaraguana.ma.gov.br/"
+    },
+    "municipal:legislative:21:2101970": {
+      "https://cmboavistadogurupi.ma.gov.br/": "https://cmboavistadogurupi.ma.gov.br/portal/"
+    },
+    "municipal:legislative:21:2107258": {
+      "https://cmnovacolinas.ma.gov.br/": "https://cmnovacolinas.ma.gov.br/"
+    },
+    "municipal:legislative:21:2109304": {
+      "https://cmpresidentevargas.ma.gov.br/": "https://cmpresidentevargas.ma.gov.br/"
+    },
+    "municipal:legislative:21:2110658": {
+      "https://www.cmsaodomingosdoazeitao.ma.gov.br/": "https://www.cmsaodomingosdoazeitao.ma.gov.br/",
+      "https://cmsaodomingosdoazeitao.ma.gov.br/": "https://cmsaodomingosdoazeitao.ma.gov.br/"
+    },
+    "municipal:legislative:21:2111078": {
+      "https://www.camaradesaojoaodosoter.ma.gov.br/": "https://www.camaradesaojoaodosoter.ma.gov.br/",
+      "https://camaradesaojoaodosoter.ma.gov.br/": "https://camaradesaojoaodosoter.ma.gov.br/"
+    },
+    "municipal:legislative:23:2300408": {
+      "https://cmaiuaba.ce.gov.br/": "https://cmaiuaba.ce.gov.br/pdf/cartaservicos/21",
+      "https://www.cmaiuaba.ce.gov.br/": "https://www.cmaiuaba.ce.gov.br/arquivos/124/_168_2021.pdf"
+    },
+    "municipal:legislative:23:2300804": {
+      "https://cmantoninadonorte.ce.gov.br/": "https://cmantoninadonorte.ce.gov.br/"
+    },
+    "municipal:legislative:23:2302107": {
+      "https://www.camarabaturite.ce.gov.br/": "https://www.camarabaturite.ce.gov.br/"
+    },
+    "municipal:legislative:23:2310951": {
+      "https://cmpiresferreira.ce.gov.br/": "https://cmpiresferreira.ce.gov.br/transparencia.php"
+    },
+    "municipal:legislative:23:2313252": {
+      "https://camaratarrafas.ce.gov.br/": "https://camaratarrafas.ce.gov.br/",
+      "https://www.camaratarrafas.ce.gov.br/": "https://www.camaratarrafas.ce.gov.br/transparencia/portais/",
+      "https://transparencia.camaratarrafas.ce.gov.br/": "https://transparencia.camaratarrafas.ce.gov.br/"
+    },
+    "municipal:legislative:24:2401206": {
+      "https://camaramunicipaldearez.rn.gov.br/": "https://camaramunicipaldearez.rn.gov.br/pdf/carta-usuario.pdf"
+    },
+    "municipal:legislative:25:2502607": {
+      "https://camaraigaracy.pb.gov.br/": "https://camaraigaracy.pb.gov.br/"
+    },
+    "municipal:legislative:25:2503605": {
+      "https://www.cmcaicara.pb.gov.br/": "https://www.cmcaicara.pb.gov.br/"
+    },
+    "municipal:legislative:25:2505600": {
+      "https://camaradiamante.pb.gov.br/": "https://camaradiamante.pb.gov.br/"
+    },
+    "municipal:legislative:25:2512002": {
+      "https://camarapocinhos.pb.gov.br/": "https://camarapocinhos.pb.gov.br/site/"
+    },
+    "municipal:legislative:25:2512309": {
+      "https://camaradeprincesaisabel.pb.gov.br/": "https://camaradeprincesaisabel.pb.gov.br/consulta/mapa-do-site"
+    },
+    "municipal:legislative:25:2515005": {
+      "https://cmsaomigueldetaipu.pb.gov.br/": "https://cmsaomigueldetaipu.pb.gov.br/",
+      "https://www.cmsaomigueldetaipu.pb.gov.br/": "https://www.cmsaomigueldetaipu.pb.gov.br/acesso-rapido/manual-de-navegacao"
+    },
+    "municipal:legislative:29:2904803": {
+      "https://www.camaracaatiba.ba.gov.br/": "https://www.camaracaatiba.ba.gov.br/"
+    },
+    "municipal:legislative:29:2910107": {
+      "https://www.camaradombasilio.ba.gov.br/": "https://www.camaradombasilio.ba.gov.br/"
+    },
+    "municipal:legislative:29:2915304": {
+      "https://camaraitagimirim.ba.gov.br/": "https://camaraitagimirim.ba.gov.br/"
+    },
+    "municipal:legislative:29:2925402": {
+      "https://www.camarapotiragua.ba.gov.br/": "https://www.camarapotiragua.ba.gov.br/"
+    },
+    "municipal:legislative:29:2925931": {
+      "https://www.camaraquixabeira.ba.gov.br/": "https://www.camaraquixabeira.ba.gov.br/"
+    },
+    "municipal:legislative:31:3105400": {
+      "https://www.cmbaraodecocais.mg.gov.br/": "https://www.cmbaraodecocais.mg.gov.br/abrir_arquivo.aspx?arquivo=%7BB73D4EEB-EEEA-ECB5-A1EA-AABCCED35A6D%7D.pdf&cdLocal=7"
+    },
+    "municipal:legislative:31:3105509": {
+      "https://cmbaraodomontealto.mg.gov.br/": "https://cmbaraodomontealto.mg.gov.br/",
+      "https://www.cmbaraodomontealto.mg.gov.br/": "https://www.cmbaraodomontealto.mg.gov.br/processos-licitatorios/111-dispensa-no-001-2026"
+    },
+    "municipal:legislative:31:3158003": {
+      "https://cmsantamariadeitabira.mg.gov.br/": "https://cmsantamariadeitabira.mg.gov.br/",
+      "https://www.cmsantamariadeitabira.mg.gov.br/": "https://www.cmsantamariadeitabira.mg.gov.br/"
+    },
+    "municipal:legislative:31:3160454": {
+      "https://www.camarasantoantoniodoretiro.mg.gov.br/": "https://www.camarasantoantoniodoretiro.mg.gov.br/",
+      "https://camarasantoantoniodoretiro.mg.gov.br/": "https://camarasantoantoniodoretiro.mg.gov.br/"
+    },
+    "municipal:legislative:42:4214300": {
+      "https://ranchoqueimadocamara.sc.gov.br/": "https://ranchoqueimadocamara.sc.gov.br/"
+    },
+    "municipal:legislative:43:4323705": {
+      "https://camaravistagaucha.rs.gov.br/": "https://camaravistagaucha.rs.gov.br/"
+    }
+  }
+}

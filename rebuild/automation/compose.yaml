@@ -96,7 +96,7 @@ services:
   source-scope-discovery:
     <<: *worker
     profiles: [scope-onboarding]
-    command: [rebuild.listings.source_discovery_worker, --work, /evidence, --interval, "60"]
+    command: [rebuild.listings.source_discovery_worker, --work, /evidence, --interval, "60", --workers, "${DENTRO_DISCOVERY_WORKERS:-1}"]
     environment: *iaia-env
     volumes:
       - ${DENTRO_RELEASE_ROOT:?set the clean release checkout}:/opt/dentro:ro
