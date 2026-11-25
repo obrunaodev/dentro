@@ -161,3 +161,26 @@ ASSOMASUL issue 4225 was acquired automatically in the November 25 scheduler run
 The November 25 publisher wave finished 38 of 48 routes cleanly. All ten incomplete routes were AMM-MT originals with an unverified issuer or edition date. All eight CIGA routes in that wave completed. The November 26 and 27 waves each have 48 scheduled routes.
 
 Acre's November 25 worker observation retained edition 14.400 from November 24. The official site now advertises edition 14.401 for November 25, and iaia downloaded the 10,655,585-byte original and verified its printed masthead. The automatic observation for that publication day is due November 26.
+
+## Nationwide registry and scheduler audit, November 25
+
+The read-only audit joined every applicable inventory scope to the current registry, discovery demand, enabled schedules and latest observation receipts under one PostgreSQL snapshot. It excluded two historical Belo Horizonte rows for inapplicable municipal powers. The denominator contains 5,569 municipal executive scopes, 5,569 municipal legislative scopes, and 27 scopes per state-level power, including DF. The four federal powers each have one scope. A scope can contain multiple institutions or publisher channels, so counts measure the presence of coverage at the stated level.
+
+| Level | Applicable scopes | Scopes with Diário records | Scopes with órgão records | Scopes with enabled associated schedule | Latest observed check with evidence |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Federal | 4 | 4 | 1 | 4 | 4 |
+| State/DF | 108 | 8 | 5 | 7 | 2 |
+| Municipal | 11,138 | 2,587 | 73 | 271 | 139 |
+| Total | 11,250 | 2,599 | 79 | 282 | 145 |
+
+Municipal Diário records break down into 2,126 executive and 461 legislative scopes. State Diário records cover five executive scopes and one each in legislative, judiciary and independent institutions. Shared schedules count only when their URL matches a registered Diário route. A completed shared run is an associated checkpoint, and may omit an individual issuer on a given day. Two scopes have banca records. Banca relationships are concurso-specific and do not have a meaningful fixed scope denominator.
+
+An evidence import registered 1,823 SIGPub and 515 CIGA routes from prior isolated runs. It matched each candidate to the inventoried scope, revalidated SIGPub's exact issuer and dated result cards, and verified 5,271 retained response hashes across the inputs. Embedded roster references are inventory provenance and their digest was matched to the stored inventory route when available. An additional 55 routes had already been registered. The import establishes source qualification; unattended scheduling is separately measured. Three small waves add four SIGPub and four CIGA checks per day on November 26–28.
+
+Among the earlier held-route cohort, 554 entries still have no registered Diário for their exact scope. The largest groups are AMM-MG (156), FEMURN (78), FAMEP (47), FAMURS (31), APPM (30), APRECE (26) and CIGA (16). This scope-based count can differ from the number of exact legacy route rows that still need replacement or daily verification.
+
+The [DOEMPI archive](https://sggp.com.br/doem) confirmed São João do Piauí against its live issuer roster. Isolated verification retained November 24 edition 462 and November 25 editions 463 and 464. The stable scheduler acquired edition 462 unattended, with 18 pages, a matching PDF hash and zero gaps. This closes one held APPM route through an operational alternative. The DOPP archive exposed dated issue 1357, with six held municipal names in its contents. That edition was about 90 MiB, and a contents match alone does not qualify an issuer route. AMM-MT sample failures were traced to acts rendered as SVG-only publication pages. They require verified extraction before those gaps can close.
+
+Acre's November 25 checkpoint retained issue 14.400 from November 24. The daily check for issue 14.401 is due November 26. The registry import added no service restarts. The DOEMPI rollout recreated only the scheduler, with other container IDs and PIDs unchanged. Nine reader compatibility and regression tests passed.
+
+The row-level audit, verification inputs, and importer receipts were retained on iaia under `/home/iaia/dentro-national-evidence-import.mcoamY`.
