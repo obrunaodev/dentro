@@ -1,6 +1,7 @@
 """Expose exact official Amazonas portal referrals reported by municipal authorities."""
 
 from functools import lru_cache
+from datetime import date
 import gzip
 import json
 from pathlib import Path
@@ -34,9 +35,9 @@ def mastheads(page, root):
     return list(found.values())
 
 
-@lru_cache(maxsize=1)
-def _rows():
-    with gzip.open(_FILE) as stream:
+@lru_cache(maxsize=2)
+def _rows(path):
+    with gzip.open(path) as stream:
         raw = stream.read(256*1024 + 1)
     if len(raw) > 256*1024:
         raise ValueError('Municipal directory capture exceeds its size limit')
@@ -47,4 +48,9 @@ def leads(scope):
     """Return a government-origin lead and its exact municipal association witnesses."""
     if not isinstance(scope, str) or not scope.startswith(('municipal:executive:13:', 'municipal:legislative:13:')):
         return []
-    return [row for row in _rows() if row['scope'] == scope]
+    rows = {row['url']: row for row in _rows(_FILE) if row['scope'] == scope}
+    for row in _rows(_FILE.with_name('am-auditor-portals.json.gz')):
+        if row['scope'] == scope and row['cycle'] == date.today().year:
+            rows.setdefault(row['url'], row)
+    return sorted(rows.values(), key=lambda r: (r.get('portal_validation') == 'directory_only',
+                                                r.get('portal_type') == 'hosted_transparency'))
