@@ -16,6 +16,7 @@ JOURNAL = 'd65936d7-1ca8-4267-934e-1dea132fa237'
 SECTION = 'b3477daf-479d-4f3d-7d60-08db6b94d2bf'
 QUALIFICATION = 'sp_doe_municipal_dated_issuer_original'
 PROTOCOL = 'sp-doe-municipal-daily'
+MAX_WITNESS_AGE = 90
 _UUID = re.compile(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}')
 _SLUG = re.compile(r'municipios/[a-z0-9]+(?:-[a-z0-9]+)*/[a-z0-9][a-z0-9-]{0,511}')
 _BRANCHES = {'executive': 'prefeitura municipal de ', 'legislative': 'camara municipal de '}

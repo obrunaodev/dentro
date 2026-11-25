@@ -65,7 +65,7 @@ def _lead(item, fetch, bodies, deadline):
             'recruitment_mention': bool(_RECRUITMENT.search(normalized((act.title + ' ' + text)[:100000])))}
 
 
-def collect(municipalities, end, days, bodies, deadline, fetch):
+def collect(municipalities, end, days, bodies, deadline, fetch, *, excluded_scopes=frozenset()):
     """Check all advertised dates, then verify one original per matched IBGE scope."""
     if type(end) is not date or type(days) is not int or not 1 <= days <= 30:
         raise ValueError('Choose a publication date and 1–30 days')
@@ -84,6 +84,8 @@ def collect(municipalities, end, days, bodies, deadline, fetch):
                     issues['municipality_or_power_unresolved'] += 1
                     continue
                 scope = f'municipal:{act.branch}:35:{code}'
+                if scope in excluded_scopes:
+                    continue
                 candidates[scope].append((act, response))
                 if _RECRUITMENT.search(normalized(act.title + ' ' + act.excerpt)):
                     leads.append((scope, act))
@@ -123,11 +125,12 @@ def main():
     parser.add_argument('--evidence', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--register', action='store_true')
+    parser.add_argument('--missing-only', action='store_true', help='Skip scopes with any existing Diário history')
     args = parser.parse_args()
     today = datetime.now(ZoneInfo('America/Sao_Paulo')).date()
     end = args.end or today
-    if end > today or (args.register and (today - end).days + args.days - 1 > 30):
-        parser.error('Registration requires dates within the last 30 days')
+    if end > today or (args.register and (today - end).days + args.days - 1 > source.MAX_WITNESS_AGE):
+        parser.error(f'Registration requires dates within the last {source.MAX_WITNESS_AGE} days')
     args.evidence.mkdir(parents=True, exist_ok=True)
     with gzip.open(INVENTORY) as stream:
         towns = json.load(stream)['municipalities']
@@ -137,12 +140,22 @@ def main():
             raise TimeoutError('DOESP blind scan deadline')
         return _one_request(url, 'GET', None, {}, 3 * 1024 * 1024, deadline, contexts={})
 
-    capture = collect(towns, end, args.days, args.evidence, time.monotonic() + args.seconds, fetch)
+    excluded = frozenset()
+    if args.missing_only:
+        from rebuild.listings.runner import connect
+
+        with connect() as connection:
+            excluded = frozenset(scope for scope, in connection.execute('''SELECT DISTINCT scope
+                FROM public.dentro_iaia_official_source_history WHERE kind='diario'
+                AND split_part(scope,':',1)='municipal' AND split_part(scope,':',3)='35' '''))
+    capture = collect(towns, end, args.days, args.evidence, time.monotonic() + args.seconds, fetch,
+                      excluded_scopes=excluded)
     args.output.write_bytes(gzip.compress(json.dumps(capture, ensure_ascii=False, sort_keys=True,
                                                       separators=(',', ':')).encode(), mtime=0))
     result = {'listed_acts': sum(row.get('listed_acts', 0) for row in capture['days']),
               'days_with_gaps': sum('gap' in row for row in capture['days']), 'issue_counts': capture['issue_counts'],
-              'candidate_scopes': capture['candidate_scopes'], 'verified_scopes': len(capture['scopes']),
+              'excluded_scopes': len(excluded), 'candidate_scopes': capture['candidate_scopes'],
+              'verified_scopes': len(capture['scopes']),
               'recruitment_mentions': sum(row.get('recruitment_mention', False) for row in capture['recruitment_leads'])}
     if args.register:
         from rebuild.listings.runner import connect

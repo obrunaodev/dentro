@@ -21,7 +21,7 @@ def _binding(scope, proof, first_day):
     if (not town or town['uf'] != 'SP' or proof['root'] != source.ROOT or proof['scope'] != scope
             or proof['branch'] != branch or normalized(proof['city']) != normalized(town['name'])
             or normalized(proof['authority']) != source._BRANCHES[branch] + normalized(town['name'])
-            or not 0 <= (first_day - date.fromisoformat(proof['edition_day'])).days <= 31
+            or not 0 <= (first_day - date.fromisoformat(proof['edition_day'])).days <= source.MAX_WITNESS_AGE + 1
             or not all(re.fullmatch(r'[a-f0-9]{64}', proof[key]) for key in ('listing_sha256', 'original_sha256'))):
         raise ValueError('DOESP qualification disagrees with its scheduled municipal scope')
     return {'city': proof['city'], 'branch': proof['branch'], 'issuer_id': proof['issuer_id']}

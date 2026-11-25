@@ -124,6 +124,10 @@ class OfficialSpDoeTest(unittest.TestCase):
                              ('municipal:executive:35:3509700', LISTING, original_url))
             self.assertTrue((Path(folder) / proof['original_sha256']).is_file())
             self.assertEqual([r['recruitment_mention'] for r in result['recruitment_leads']], [True])
+            del responses[original_url]
+            followup = collect(entries, DAY, 1, Path(folder), time.monotonic() + 20, fetch,
+                               excluded_scopes={scope})
+            self.assertEqual((followup['scopes'], followup['recruitment_leads']), ({}, []))
 
 
 if __name__ == '__main__':
