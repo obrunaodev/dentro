@@ -184,3 +184,24 @@ The [DOEMPI archive](https://sggp.com.br/doem) confirmed São João do Piauí ag
 Acre's November 25 checkpoint retained issue 14.400 from November 24. The daily check for issue 14.401 is due November 26. The registry import added no service restarts. The DOEMPI rollout recreated only the scheduler, with other container IDs and PIDs unchanged. Nine reader compatibility and regression tests passed.
 
 The row-level audit, verification inputs, and importer receipts were retained on iaia under `/home/iaia/dentro-national-evidence-import.mcoamY`.
+
+## November 25 AMM-MG holds
+
+All 156 held entries were included in the official-root pass. The inventory supplied official institution roots for 126. The navigation probe read an archive for 43 scopes. Two recurring source families supplied 22 candidates for original-document verification. Six exact issuer and date matches passed and entered the live PostgreSQL registry. The other 150 holds remain open; an archive link alone does not qualify them. The shared AMM-MG issue 4406 for November 23 had no exact issuer-heading match for the held cohort in the sampled text. Its public calendar can return both regular and extra issues, so the single-issue sample does not settle shared-publisher coverage.
+
+| Municipality | Verified issue | Original publication day | First scheduler day |
+| --- | --- | --- | --- |
+| Barbacena | 670 | 2026-11-24 | 2026-11-25 |
+| Central de Minas | 220 | 2026-10-29 | 2026-11-26 |
+| Engenheiro Caldas | 110 | 2026-11-25 | 2026-11-26 |
+| Onça de Pitangui | 216 | 2026-11-23 | 2026-11-26 |
+| Novo Cruzeiro | 431 | 2026-11-19 | 2026-11-26 |
+| Taiobeiras | 895 | 2026-11-25 | 2026-11-26 |
+
+Profiles derive the scoped URL and publisher checks from official institution evidence. The archive reader matches date and edition from the dated row or publisher viewer, then verifies the exact municipality, government branch and date in the original PDF. For county-named publisher storage, it accepts only the scoped tenant. Guessing download URLs would bypass the publisher's dated listing and was rejected.
+
+Barbacena's first unattended run retained all 12 pages, matched the SHA-256 and recorded zero gaps. The other five routes have enabled schedules and await their first receipts. The existing November 25 AMM-MT/CIGA wave remains 38 complete and ten incomplete. November 26 and 27 publisher waves were still pending. On iaia, the detailed root sweep and originals are in `/home/iaia/dentro-amm-mg-holds.Dn7ghP/out`.
+
+Acre 14.401 matched its original PDF masthead and SHA-256 `cfc383fbbf124130b75dd9037c8bbb8ec6032a653db87e4f6e8899e406cf3973`. It was still November 25 when checked. The next unattended observation is due November 26, and the watcher has no receipt for 14.401 yet.
+
+Twelve reader tests passed. The deployment commands recreated only the scheduler. The backup container separately changed PID during the second deployment comparison, retained its container ID and was running when checked. No action was taken on it.
