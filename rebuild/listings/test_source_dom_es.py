@@ -1,17 +1,18 @@
 """Regressions for shared editions that carry distinct municipal powers."""
 
 from collections import Counter
-from datetime import date
+from datetime import date, timedelta
 import json
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import monotonic
-from unittest import TestCase
+from unittest import TestCase, skipUnless
 
 from rebuild.listings.range_dom_es import scan
 from rebuild.listings.range_http import OfficialFetch, Response
 from rebuild.listings.source_dom_es import ORIGIN, ROOT, editions, original, qualify, witnesses
-from tools.seed_dom_es_publishers import collect
+from tools.seed_dom_es_publishers import collect, record
 
 
 DAY = date(2026, 4, 29)
@@ -115,3 +116,14 @@ class DOMESTests(TestCase):
             self.assertTrue(all('/edicoes_from_data/' in r['parent'] for r in shared))
             self.assertEqual({r['cached'] for r in shared}, {branch == 'legislative'})
         self.assertTrue(all(count == 1 for count in self.host.calls.values()))
+
+    @skipUnless(os.environ.get('DENTRO_TEST_DISCOVERY_DSN'), 'Isolated PostgreSQL required')
+    def test_fresh_verification_on_another_day_preserves_both_observations(self):
+        import psycopg
+        rows, _ = collect([{'name':'Lago','ibge_id':'3200102','uf':'ES'}],
+                          DAY, 1, self.path, float('inf'), self.host.fetch)
+        with psycopg.connect(os.environ['DENTRO_TEST_DISCOVERY_DSN'], autocommit=True) as connection:
+            with connection.transaction(force_rollback=True):
+                self.assertEqual(record(connection, rows, DAY), 2)
+                self.assertEqual(record(connection, rows, DAY), 0)
+                self.assertEqual(record(connection, rows, DAY + timedelta(days=1)), 2)

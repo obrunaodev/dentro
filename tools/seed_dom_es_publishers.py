@@ -52,8 +52,8 @@ def record(connection, proofs, today):
             connection.execute('SELECT pg_advisory_xact_lock(1313093)')
             seen = connection.execute("""SELECT 1 FROM public.dentro_iaia_official_source_history
                 WHERE scope=%s AND kind='diario' AND url=%s AND evidence->>'original_url'=%s
-                  AND evidence->>'original_sha256'=%s LIMIT 1""",
-                (scope, ROOT, proof['original_url'], proof['original_sha256'])).fetchone()
+                  AND evidence->>'original_sha256'=%s AND observed_on=%s LIMIT 1""",
+                (scope, ROOT, proof['original_url'], proof['original_sha256'], today)).fetchone()
             if not seen:
                 _record(connection, [scope], 'diario', 'dom-es:municipal-edition', today, ROOT, proof)
                 additions += 1
