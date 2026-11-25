@@ -1,0 +1,18 @@
+# Minas Gerais municipal Diário verification
+
+Two shared publisher readers ran unattended on November 25 and acquired the November 24 originals. The verified relationship is between a municipality, its printed branch and a dated official act on a physical page. The coverage exporter uses the latest completed scheduled receipt and the exact issuers proven on that date. The November 25 export assigned 351 executive and 66 legislative scopes the checked status.
+
+| Publisher | Blind window | Original issues | Exact scoped relationships registered | Previously missing scopes |
+| --- | --- | ---: | ---: | ---: |
+| Diário Oficial dos Municípios Mineiros, AMM-MG | October 11–November 25 | 44 | 435 | 4 |
+| Jornal Minas Gerais, Diário dos Municípios Mineiros caderno | October 11–November 24 | 27 | 566 | 388 |
+
+AMM-MG verified 346 executive and 89 legislative relationships. Its calendar confirmed both regular and extraordinary issues on 14 dates. Sixteen dates retained one or more originals with an unconfirmed calendar section, and 16 dates were blocked. A generic calendar error leaves the affected section unverified. The November 25 schedule finished the previous day's regular edition 4407 and extraordinary edition 4407a with 753 and three physical pages respectively. Both listing, original and native text digests matched. It attested 185 executive and 23 legislative issuers. [Official AMM-MG archive](https://www.diariomunicipal.com.br/amm-mg/) · [Edition 4407](https://www-storage.voxtecnologia.com.br/?m=sigpub.publicacao&f=182&i=publicado_118485_2026-11-23_c3f0b56561813e37c1778bbf01bea1df.pdf)
+
+The state-owned Jornal Minas Gerais caderno verified 500 executive and 66 legislative relationships. It returned 27 complete dated originals and 18 explicit empty dates. A dedicated scheduled reader verifies the full caderno and binds offices to a city heading and a printed act identifier. Reusing the statewide scheduler's shared receipt alone would leave city and branch attribution unresolved because that receipt covers multiple cadernos. [Jornal Minas Gerais](https://www.jornalminasgerais.mg.gov.br/)
+
+The November 25 JMG schedule finished the November 24 caderno 331358 with nine physical pages, zero gaps and zero retries. The retained API envelope and the extracted original PDF both matched their digests. A separate layout extraction confirmed that physical page 1 has the Alfenas Prefeitura's act 2283196 and the Câmara's act 2283323. Page 2 has Cedro do Abaeté's legislative act 2283276, and page 3 has Guanhães's executive act 2283200. The reader attested 93 executive and four legislative scopes from this caderno. [Official caderno endpoint](https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331358)
+
+The applicable registry now covers 686 of 853 executive scopes and 162 of 853 legislative scopes. Of 1,706 applicable scopes, 858 remain missing. The alternate Jornal Minas Gerais caderno recovered 72 of the earlier 147 AMM-MG holds. The additional 47 recruitment screening leads in the JMG window still require independent contest identity and catalog admission. Linked contests from these runs total zero.
+
+On an empty PostgreSQL 16 candidate the ordinary scheduler acquired caderno 331358 and registered all 97 newly encountered scopes automatically. The historical registry replay run immediately before production enrollment verified seven original cadernos and added zero duplicate relationships. The verification suite printed `Ran 45 tests in 0.564s` and `OK`. Retained replay originals are on iaia under `/home/iaia/dentro-mg-shared-proof.2CKdDW/replay` and `/home/iaia/dentro-mg-shared-proof.2CKdDW/jmg-municipal-broad`.
