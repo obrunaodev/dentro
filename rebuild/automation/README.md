@@ -84,3 +84,7 @@ Before starting the catalog sender, compare the acknowledged message IDs, envelo
 Apply both database migrations before enabling `DENTRO_ENABLE_SCOPE_ONBOARDING=1` on the preview API and starting the `scope-onboarding` profile on iaia. Saved preferences and the enabled public pilot contribute anonymous government-scope keys. The onboarding worker reads only those keys through the signed catalog connection and schedules each reviewed root once. Its first observation checks the active indexes and older official publications before switching to the daily overlap. A partial or blocked first observation keeps its coverage gaps in the source receipt.
 
 Scope resolution uses the reviewed territory and power bindings in `rebuild/listings/pilot_sources.json`. A location without qualified roots is recorded as `official_roots_unqualified` in the iaia scope activation table.
+
+## Organizer evidence from archived openings
+
+On iaia, apply the database migrations, then add `-f rebuild/automation/scout-opening.compose.yaml` after the base Compose file when starting `deepseek-source-scout`. The overlay mounts the existing public `DENTRO_RECHECK_EVIDENCE/bodies` directory read-only. Each check starts from a signed opening and retains the evidence for any verified organizer event in the scout’s evidence directory. The PDF check uses the official websites directly and consumes no model calls.

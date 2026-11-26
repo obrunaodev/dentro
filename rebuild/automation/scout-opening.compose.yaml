@@ -1,0 +1,11 @@
+services:
+  deepseek-source-scout:
+    environment:
+      DENTRO_SCOUT_OPENING_BODIES: /official-opening-bodies
+    volumes:
+      - type: bind
+        source: ${DENTRO_RECHECK_EVIDENCE:?set the dedicated public evidence directory}/bodies
+        target: /official-opening-bodies
+        read_only: true
+        bind:
+          create_host_path: false
