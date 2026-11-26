@@ -7,25 +7,11 @@ from urllib.parse import parse_qs, urlsplit
 
 from rebuild.institutions.source import canonical, digest
 from rebuild.listings import range_amm_mt, range_municipal_html, range_sigpub, source_amm_mt, source_sigpub
-from rebuild.listings.range_handoff import _body
-from rebuild.listings.range_http import MIB, Response
+from rebuild.listings.reader_capture import capture as _capture
 from rebuild.listings.reader_municipal_opening import qualify
 from rebuild.listings import reader_ciga, reader_dom_es, reader_sp_doe
 from rebuild.listings.scope_policy import applicable
 from rebuild.listings.scout_organizer import _parse_referral_html
-
-
-def _capture(receipts, url, directory, *, checksum=None, limit=3 * MIB):
-    edges = {(row['parent'], row['sha256']) for row in receipts
-             if row.get('url') == url and row.get('method') == 'GET' and row.get('status') == 200}
-    digests = {value for _, value in edges}
-    if len(digests) != 1:
-        raise ValueError('Original or containing listing has missing or conflicting capture receipts')
-    actual = digests.pop()
-    if checksum is not None and actual != checksum:
-        raise ValueError('Selected original differs from its captured digest')
-    raw = _body(directory, actual, limit)
-    return {parent for parent, _ in edges}, actual, Response(url, raw, 200, {})
 
 
 def _rooted(receipts, listing, root, reader):
@@ -94,6 +80,11 @@ def _qualified_reader(target):
     if not isinstance(proof, dict):
         raise ValueError('Current publisher verification is unavailable')
     protocol = profile.get('protocol', profile['adapter'])
+    if protocol == 'sp-doe-executive-chapter':
+        from rebuild.listings import reader_sp_chapter
+
+        reader_sp_chapter.authority(target)
+        return reader_sp_chapter.replay
     if protocol == 'ciga-entity-daily':
         reader_ciga.authority(target)
         return reader_ciga.reconstruct
@@ -135,6 +126,8 @@ def replay(payload, item, directory, trusted_target):
     if profile['adapter'] != payload['adapter']:
         raise ValueError('Reader adapter differs from its verified publisher enrollment')
     reader = _qualified_reader(trusted_target)
+    if profile.get('protocol') == 'sp-doe-executive-chapter':
+        return reader(payload, item, directory, trusted_target)
     scope = root['scope']
     if (not applicable(scope) or not scope.startswith('municipal:') or root['kind'] != 'publication_directory'
             or root['branch'] != scope.split(':')[1]):

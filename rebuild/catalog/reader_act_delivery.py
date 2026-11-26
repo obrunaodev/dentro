@@ -12,6 +12,13 @@ from rebuild.institutions.source import canonical, digest
 def _issuer_ids(beneficiary):
     territory = {key: beneficiary[key] for key in ('level','power','jurisdiction_uf','jurisdiction_city')}
     name = normalized(beneficiary['name'])
+    if territory['level'] == 'state':
+        # State publications use the existing exact territory/name identity. Two
+        # subordinate employers can share a secretariat and even an edital number.
+        expected = 'institution:' + digest(canonical([territory, name]))
+        if beneficiary['institution_id'] != expected:
+            raise ValueError('State original lacks the exact verified employer identity')
+        return {expected}
     prefixes = (('municipio', 'prefeitura', 'prefeitura municipal') if territory['power'] == 'executive'
                 else ('camara','camara municipal'))
     place = re.fullmatch('(?:' + '|'.join(prefixes) + r') (d[aeo] .+)', name)

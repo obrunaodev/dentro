@@ -61,7 +61,7 @@ def _daily_portal(profile):
     # The supplement form checks 26 volumes per day using the same request
     # budget as the other portal readers. Persist each day independently.
     return profile['adapter'] == 'portal' and (
-        profile.get('protocol') == 'sp-doe-municipal-daily' or
+        profile.get('protocol') in ('sp-doe-municipal-daily', 'sp-doe-executive-chapter') or
         profile.get('protocol') == 'ba-imap-daily' or
         profile.get('protocol') in ('scoped-edition-daily', 'acre-diary-month', 'ciga-entity-daily', 'dom-es-daily', 'rr-diary-month',
                                     'tocantins-diary-search', 'amm-mt-entity-daily', 'assomasul-gazette',
@@ -188,6 +188,10 @@ def _portal_inventory(root, window, fetch, profile, deadline, anchors=()):
         from rebuild.listings.range_sp_doe import scan
 
         return scan(root, window[0], fetch, profile)
+    if protocol == 'sp-doe-executive-chapter':
+        from rebuild.listings.range_sp_chapter import scan
+
+        return scan(root, window[0], fetch)
     if protocol == 'doempi-issuer':
         from rebuild.listings.range_doempi import scan
 

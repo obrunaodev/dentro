@@ -1,0 +1,236 @@
+{
+  "acquisition_host": "iaia",
+  "reader": "sp-doe-executive-chapter",
+  "starting_url": "https://www.doe.sp.gov.br/sumario",
+  "input_scope": "state:executive:35:-",
+  "days": [
+    {
+      "day": "2026-11-10",
+      "state": "checked",
+      "checkpoint_sha256": "123c3c9cdcff4a6ec3e06d4d9d669c42df8e111ab1a4f31b0bac8989f243fd81",
+      "qualification_sha256": "619a0e9597e2b12909ca4c5b353846af15c8ddb010b06be271fa0df8433e2d0e",
+      "sections": [
+        {
+          "date": "2026-11-10",
+          "listed_acts": 401,
+          "other_summary_rows": 396,
+          "recruitment_leads": 5,
+          "section": "Atos Normativos",
+          "sha256": "e6e70f5d738bea525f70f2570d6910e8942dede9ded3f594ac2525b35992df85",
+          "url": "https://do-api-web-search.doe.sp.gov.br/v2/summary/list?Date=2026-11-10&JournalId=ca96256b-6ca1-407f-866e-567ef9430123&SectionId=257b103f-1eb2-4f24-a170-4e553c7e4aac"
+        },
+        {
+          "date": "2026-11-10",
+          "listed_acts": 1938,
+          "other_summary_rows": 1934,
+          "recruitment_leads": 4,
+          "section": "Atos de Pessoal",
+          "sha256": "413fd9626ad883aa5013511745ffc5f4ed73d6d2105d6961f96ab77f97db3e6a",
+          "url": "https://do-api-web-search.doe.sp.gov.br/v2/summary/list?Date=2026-11-10&JournalId=ca96256b-6ca1-407f-866e-567ef9430123&SectionId=e6c70876-31ee-4b9a-8840-b8d5ea12352d"
+        },
+        {
+          "date": "2026-11-10",
+          "listed_acts": 806,
+          "other_summary_rows": 751,
+          "recruitment_leads": 55,
+          "section": "Atos de Gestão e Despesas",
+          "sha256": "d01af471cedcdfe6d427a3c29685f50e059ba771ef4fa7cd2dede6a5cb1f0b16",
+          "url": "https://do-api-web-search.doe.sp.gov.br/v2/summary/list?Date=2026-11-10&JournalId=ca96256b-6ca1-407f-866e-567ef9430123&SectionId=43e6eab1-caa1-41ba-ac1c-659cb871e265"
+        }
+      ],
+      "verified_originals": 64,
+      "downloaded_pdfs": 5,
+      "gaps": [],
+      "opening_qualifications": [
+        {
+          "beneficiary": {
+            "institution_id": "institution:11d5305bc1b5f69487ec7e3752bae4527b161b299ac2bbeb197b55dc880b6a54",
+            "jurisdiction_city": null,
+            "jurisdiction_uf": "35",
+            "level": "state",
+            "name": "Companhia Ambiental do Estado de São Paulo",
+            "power": "executive"
+          },
+          "facts": {
+            "it_status": "unresolved"
+          },
+          "identity": {
+            "identifier": "2/2026",
+            "issuer_id": "institution:11d5305bc1b5f69487ec7e3752bae4527b161b299ac2bbeb197b55dc880b6a54",
+            "kind": "edital",
+            "signed_on": "2026-11-09"
+          },
+          "lifecycle": "edital_published",
+          "published_on": "2026-11-10",
+          "references": [],
+          "source": {
+            "document_digest": "3d97421680df82e18daa63eb282209f40bd91d9b18f53e0f2afbe5e15f41ea8c",
+            "proof_id": "119d5f424f82791856481086138f24397cf66d43dc16e46f0dd544531e2104a3",
+            "url": "https://www.doe.sp.gov.br/executivo/secretaria-de-meio-ambiente-infraestrutura-e-logistica/edital-de-9-de-novembro-de-2026-2026110913311662267028"
+          }
+        },
+        {
+          "beneficiary": {
+            "institution_id": "institution:11d5305bc1b5f69487ec7e3752bae4527b161b299ac2bbeb197b55dc880b6a54",
+            "jurisdiction_city": null,
+            "jurisdiction_uf": "35",
+            "level": "state",
+            "name": "Companhia Ambiental do Estado de São Paulo",
+            "power": "executive"
+          },
+          "facts": {
+            "it_status": "unresolved"
+          },
+          "identity": {
+            "identifier": "1/2026",
+            "issuer_id": "institution:11d5305bc1b5f69487ec7e3752bae4527b161b299ac2bbeb197b55dc880b6a54",
+            "kind": "edital",
+            "signed_on": "2026-11-09"
+          },
+          "lifecycle": "edital_published",
+          "published_on": "2026-11-10",
+          "references": [],
+          "source": {
+            "document_digest": "f6810a1b1c6c7d76925cd5f0e647351d8dda64e14e3826378f2d447438421e96",
+            "proof_id": "cedf7f5143f2c81431bfc3a411400fecc50f221c2f27bf8fa797fb9535c1ff2a",
+            "url": "https://www.doe.sp.gov.br/executivo/secretaria-de-meio-ambiente-infraestrutura-e-logistica/edital-de-9-de-novembro-de-2026-2026110913311662266985"
+          }
+        },
+        {
+          "beneficiary": {
+            "institution_id": "institution:3814ee606c25dd317c53094ceee39df4ebd3a48494144160dd12caa92460dfbe",
+            "jurisdiction_city": null,
+            "jurisdiction_uf": "35",
+            "level": "state",
+            "name": "Agência de Águas do Estado de São Paulo - SP-Águas",
+            "power": "executive"
+          },
+          "facts": {
+            "it_status": "unresolved"
+          },
+          "identity": {
+            "identifier": "1/2026",
+            "issuer_id": "institution:3814ee606c25dd317c53094ceee39df4ebd3a48494144160dd12caa92460dfbe",
+            "kind": "edital",
+            "signed_on": "2026-11-10"
+          },
+          "lifecycle": "edital_published",
+          "published_on": "2026-11-10",
+          "references": [],
+          "source": {
+            "document_digest": "07d1f4bdef0408b45df6a5affe8736dcfcc78a2c83aab3f56003f96ffe476eed",
+            "proof_id": "4105983d2feb6b659cf4442a508a576e10d6ee998321f00434136c5f29b4c3c3",
+            "url": "https://www.doe.sp.gov.br/executivo/secretaria-de-meio-ambiente-infraestrutura-e-logistica/edital-n-01-2026-2026110913311162268742"
+          }
+        }
+      ],
+      "withheld_by_reason": {
+        "State executive beneficiary affiliation requires independent proof": 39,
+        "Original is a selection or follow-up and needs its own qualification": 6,
+        "Original needs a unique numbered opening heading": 16
+      }
+    },
+    {
+      "day": "2026-11-25",
+      "state": "checked",
+      "checkpoint_sha256": "9a2ad5f78eeb4d87891ec2979f62376c2dbf34117540410f90daed038dc839a2",
+      "qualification_sha256": "c45a58e5d0a27d575f70029dab37fa98214a8837161ec3c2654c2dd91d50426e",
+      "sections": [
+        {
+          "date": "2026-11-25",
+          "listed_acts": 490,
+          "other_summary_rows": 488,
+          "recruitment_leads": 2,
+          "section": "Atos Normativos",
+          "sha256": "89e01582654b6be95c923b2932e15389e1c28caa834a41d974d232deec099b17",
+          "url": "https://do-api-web-search.doe.sp.gov.br/v2/summary/list?Date=2026-11-25&JournalId=ca96256b-6ca1-407f-866e-567ef9430123&SectionId=257b103f-1eb2-4f24-a170-4e553c7e4aac"
+        },
+        {
+          "date": "2026-11-25",
+          "listed_acts": 2053,
+          "other_summary_rows": 2049,
+          "recruitment_leads": 4,
+          "section": "Atos de Pessoal",
+          "sha256": "d9a23e93abf7d4098d451a07e7b2a95fb5c34fa5c458a27340737cbb5d0f04af",
+          "url": "https://do-api-web-search.doe.sp.gov.br/v2/summary/list?Date=2026-11-25&JournalId=ca96256b-6ca1-407f-866e-567ef9430123&SectionId=e6c70876-31ee-4b9a-8840-b8d5ea12352d"
+        },
+        {
+          "date": "2026-11-25",
+          "listed_acts": 468,
+          "other_summary_rows": 441,
+          "recruitment_leads": 27,
+          "section": "Atos de Gestão e Despesas",
+          "sha256": "7eba5307d275258c1a429bca006fb3c0c0abdc4e390dd36ad03a139e8da4d539",
+          "url": "https://do-api-web-search.doe.sp.gov.br/v2/summary/list?Date=2026-11-25&JournalId=ca96256b-6ca1-407f-866e-567ef9430123&SectionId=43e6eab1-caa1-41ba-ac1c-659cb871e265"
+        }
+      ],
+      "verified_originals": 33,
+      "downloaded_pdfs": 0,
+      "gaps": [],
+      "opening_qualifications": [],
+      "withheld_by_reason": {
+        "State executive beneficiary affiliation requires independent proof": 29,
+        "Original is a selection or follow-up and needs its own qualification": 2,
+        "Official publisher does not declare this opening": 1,
+        "Original needs a unique numbered opening heading": 1
+      }
+    },
+    {
+      "day": "2026-11-26",
+      "state": "checked",
+      "checkpoint_sha256": "9a8a18be126d10c879b5b3f4958b4abfac729e52275c838c987221c607545bfa",
+      "qualification_sha256": "8d7ad94e31030ab3f2831ba3be2dea7a231bcbdd9691832c5e086a77b66943a9",
+      "sections": [
+        {
+          "date": "2026-11-26",
+          "listed_acts": 721,
+          "other_summary_rows": 719,
+          "recruitment_leads": 2,
+          "section": "Atos Normativos",
+          "sha256": "d856639d900a6eb519c481faef1639ae2e413ed9f1a7dd5cffa23a9ca47e8643",
+          "url": "https://do-api-web-search.doe.sp.gov.br/v2/summary/list?Date=2026-11-26&JournalId=ca96256b-6ca1-407f-866e-567ef9430123&SectionId=257b103f-1eb2-4f24-a170-4e553c7e4aac"
+        },
+        {
+          "date": "2026-11-26",
+          "listed_acts": 2421,
+          "other_summary_rows": 2416,
+          "recruitment_leads": 5,
+          "section": "Atos de Pessoal",
+          "sha256": "f15cc4ae14b7ad780fb1b146d20b03dae2dc9a215d6019b8b6e45d6482290ab7",
+          "url": "https://do-api-web-search.doe.sp.gov.br/v2/summary/list?Date=2026-11-26&JournalId=ca96256b-6ca1-407f-866e-567ef9430123&SectionId=e6c70876-31ee-4b9a-8840-b8d5ea12352d"
+        },
+        {
+          "date": "2026-11-26",
+          "listed_acts": 914,
+          "other_summary_rows": 844,
+          "recruitment_leads": 70,
+          "section": "Atos de Gestão e Despesas",
+          "sha256": "302ae4f35a077f437f4d77a83c411804b833c852362c4c3df666669a65c23c62",
+          "url": "https://do-api-web-search.doe.sp.gov.br/v2/summary/list?Date=2026-11-26&JournalId=ca96256b-6ca1-407f-866e-567ef9430123&SectionId=43e6eab1-caa1-41ba-ac1c-659cb871e265"
+        }
+      ],
+      "verified_originals": 77,
+      "downloaded_pdfs": 0,
+      "gaps": [],
+      "opening_qualifications": [],
+      "withheld_by_reason": {
+        "State executive beneficiary affiliation requires independent proof": 63,
+        "Original needs a unique numbered opening heading": 10,
+        "Original is a selection or follow-up and needs its own qualification": 4
+      }
+    }
+  ],
+  "isolated_postgres": {
+    "major": 16,
+    "migrations": 167,
+    "verified_2026_11_10_openings_in_outbox": 3,
+    "contest_count_before_and_after_replay": [
+      3,
+      3
+    ],
+    "revision_count_before_and_after_replay": [
+      3,
+      3
+    ]
+  }
+}
