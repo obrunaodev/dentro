@@ -110,6 +110,8 @@ def _verified_pdf(urls, root, expected, profile, fetch, deadline):
             check = _masthead
             if issuer['scope'].startswith('municipal:'):
                 from rebuild.listings.range_municipal_referral import masthead as check
+                if profile.get('edition_journal'):
+                    issuer['edition_journal'] = profile['edition_journal']
             if check(pages, issuer, expected) == expected.isoformat():
                 return url, original.raw, pages
         except (ValueError, OSError):
@@ -122,6 +124,9 @@ def scan(root, day, fetch, profile, deadline):
     listing = fetch(root, timeout=20)
     if listing.url != root or listing.status != 200:
         raise ValueError('unavailable_scoped_gazette_archive')
+    if profile.get('edition_journal'):
+        from rebuild.listings.range_municipal_referral import attest_listing
+        attest_listing(listing, profile)
     sha = retain(fetch.directory, listing.raw)
     groups, more = _listing(listing, day.isoformat())
     result = {'editions': [], 'publications': [], 'gaps': []}
@@ -143,10 +148,26 @@ def scan(root, day, fetch, profile, deadline):
         result['editions'].append({'edition_url': url, 'date': day.isoformat(), 'edition_sha256': checksum,
                                    'listing_sha256': sha, 'page_text_sha256': text_hash, 'pages': len(pages),
                                    'reader': 'dated_pdf_archive'})
-        for n, page in enumerate(pages, 1):
-            if not page.strip():
-                result['gaps'].append({'url': url, 'date': day.isoformat(), 'page': n, 'reason': 'native_pdf_text_missing'})
-            elif any(PUBLICATION.search(normalized(page[i:i+32064])) for i in range(0, len(page), 32000)):
-                result['publications'].append({'url': url, 'date': day.isoformat(), 'page': n, 'kind': 'page_lead',
-                                               'pdf_sha256': checksum, 'page_text_sha256': text_hash})
+        _screen(result, pages, url, day.isoformat(), fetch.directory, checksum, text_hash, deadline)
     return result
+
+
+def _screen(result, pages, url, day, directory, checksum, text_hash, deadline):
+    from rebuild.listings.edition_scan_screening import screen
+    screened = screen(directory, checksum, pages, deadline)
+    for n, page in enumerate(pages, 1):
+        row = {'url': url, 'date': day, 'page': n}
+        observed = screened.get(n, {})
+        recovered = observed.get('text', '')
+        issue = observed.get('reason')
+        if issue or not (page.strip() or recovered):
+            result['gaps'].append({**row, 'reason': issue or 'native_pdf_text_missing'})
+        if any(PUBLICATION.search(normalized(value[i:i+32064])) for value in (page, recovered)
+               for i in range(0, len(value), 32000)):
+            lead = {**row, 'kind': 'page_lead', 'pdf_sha256': checksum, 'page_text_sha256': text_hash}
+            if recovered:
+                lead['screening_text_sha256'] = observed['screening_text_sha256']
+            result['publications'].append(lead)
+    receipts = {str(n): r['screening_text_sha256'] for n, r in screened.items() if 'screening_text_sha256' in r}
+    if receipts:
+        result['editions'][-1]['screened_pages'] = receipts

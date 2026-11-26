@@ -1,0 +1,82 @@
+{
+  "url": "https://guaratingueta.sp.gov.br/wp-content/uploads/2026/11/Diario-25-nov-5549.pdf",
+  "pdf_sha256": "7aa947abfa8460eb71479236703e9c71f79d376921c395af31ff72420c32d9fc",
+  "pages": 13,
+  "initial_native_recruitment_pages": [
+    8,
+    9,
+    12
+  ],
+  "passes": [
+    {
+      "seconds": 9.3,
+      "screened": 9,
+      "unresolved": 0
+    }
+  ],
+  "screening": {
+    "1": {
+      "state": "screened",
+      "screening_text_sha256": "e0b8ce7d5833d3a86a7c03550d62b36b038c9c4977e22fe3118b19ef78d0bc98",
+      "native_words": 44,
+      "screened_words": 197,
+      "recruitment_language": true
+    },
+    "2": {
+      "state": "screened",
+      "screening_text_sha256": "409174128840bd3af21eeb9283ce798c3239aeeca9f671b7a28b379174470b1f",
+      "native_words": 44,
+      "screened_words": 319,
+      "recruitment_language": true
+    },
+    "3": {
+      "state": "screened",
+      "screening_text_sha256": "e0bc985e042d1ebf1ec6fa93b06ac740a41e00a624a47c5750da16985cdf8ffa",
+      "native_words": 44,
+      "screened_words": 130,
+      "recruitment_language": false
+    },
+    "4": {
+      "state": "screened",
+      "screening_text_sha256": "5a8df4f038bd66705906a04d375001c4aaeb72d295bea5198630e4d63f9b5a6a",
+      "native_words": 44,
+      "screened_words": 188,
+      "recruitment_language": false
+    },
+    "5": {
+      "state": "screened",
+      "screening_text_sha256": "9edc87f7c91bf6ca995ed168bffbcd38451e04d1b5512afcf054acb9c24c1f1d",
+      "native_words": 44,
+      "screened_words": 186,
+      "recruitment_language": false
+    },
+    "6": {
+      "state": "screened",
+      "screening_text_sha256": "d911f90fb2efed2aec06295a1412dbbf545def4d853c5a56ae5b753d059472af",
+      "native_words": 44,
+      "screened_words": 213,
+      "recruitment_language": false
+    },
+    "7": {
+      "state": "screened",
+      "screening_text_sha256": "c8ef34e1f62902fc7842d5d503703bdc49be405d598ccb976223983643fc1ae3",
+      "native_words": 44,
+      "screened_words": 220,
+      "recruitment_language": false
+    },
+    "8": {
+      "state": "screened",
+      "screening_text_sha256": "6c2378bda35c7e4ce2fd7e6533289e7511bd715c06e3cf0a21823fff6ddb1b0c",
+      "native_words": 44,
+      "screened_words": 305,
+      "recruitment_language": true
+    },
+    "9": {
+      "state": "screened",
+      "screening_text_sha256": "f907a0d886b1a2a2b248e7a2ec0a94bcbcd74504aceef3276d196d285c0d0b02",
+      "native_words": 44,
+      "screened_words": 325,
+      "recruitment_language": false
+    }
+  }
+}
