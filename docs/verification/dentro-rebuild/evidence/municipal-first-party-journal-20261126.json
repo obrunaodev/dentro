@@ -1,0 +1,58 @@
+{
+  "scope": "municipal:executive:35:3518404",
+  "origin": {
+    "directory": "https://www.al.sp.gov.br/documentacao/links-de-interesse/",
+    "directory_sha256": "ba4ec3a356776c35b291c83264cd41605f130aff445549b88d94cdcf226dd296",
+    "portal": "https://guaratingueta.sp.gov.br/",
+    "portal_sha256": "9484e4ed6d1a09b275ce34feff2e6d6ac5c86c25f3f73396a1563309862c9526",
+    "portal_title": "Prefeitura Estância Turística Guaratinguetá – Prefeitura Estância Turística Guaratinguetá"
+  },
+  "discovery_edition": {
+    "listing_sha256": "27bda4fbe3f44712b4839f61dec76579382d085a57f6e813836694ffc91fae9a",
+    "edition_day": "2026-11-25",
+    "daily_reader": {
+      "state": "ready",
+      "protocol": "scoped-edition-daily",
+      "scope": "municipal:executive:35:3518404",
+      "edition_day": "2026-11-25",
+      "issuer": "prefeitura municipal de guaratingueta",
+      "listing_sha256": "27bda4fbe3f44712b4839f61dec76579382d085a57f6e813836694ffc91fae9a",
+      "originals": {
+        "https://guaratingueta.sp.gov.br/wp-content/uploads/2026/11/Diario-25-nov-5549.pdf": "7aa947abfa8460eb71479236703e9c71f79d376921c395af31ff72420c32d9fc"
+      },
+      "edition_journal": {
+        "title": "diario oficial da estancia turistica de guaratingueta",
+        "scope": "municipal:executive:35:3518404",
+        "issuer_portal": "https://guaratingueta.sp.gov.br/",
+        "archive": "https://guaratingueta.sp.gov.br/diariooficial/"
+      }
+    },
+    "original_url": "https://guaratingueta.sp.gov.br/wp-content/uploads/2026/11/Diario-25-nov-5549.pdf",
+    "original_sha256": "7aa947abfa8460eb71479236703e9c71f79d376921c395af31ff72420c32d9fc",
+    "root": "https://guaratingueta.sp.gov.br/diariooficial/",
+    "root_sha256": "27bda4fbe3f44712b4839f61dec76579382d085a57f6e813836694ffc91fae9a",
+    "authority": "prefeitura municipal de guaratingueta",
+    "issuer_portal": "https://guaratingueta.sp.gov.br/",
+    "issuer_portal_sha256": "9484e4ed6d1a09b275ce34feff2e6d6ac5c86c25f3f73396a1563309862c9526",
+    "referral": "official_portal_referral",
+    "verification": "issuer_portal_and_dated_edition"
+  },
+  "historical_archive_replay": {
+    "date": "2026-11-03",
+    "original_url": "https://guaratingueta.sp.gov.br/wp-content/uploads/2026/11/Diario-03-nov-5534.pdf",
+    "original_sha256": "bd8863cce9514ada6759bfb958479808281a0e462a75487f0763cb3235ecb45a",
+    "native_text_sha256": "e409a6c1be1bb5c8e5145211154b127c23ac6525e82227f09ddcd499337b16cf",
+    "pages": 133,
+    "screened_pages": {
+      "124": "d2d4e22a18f134fa8c13ec209574d3f3ef1342c282f785d5a5b8b4b95f9a06ef",
+      "125": "2317675c018b8cdcff45a082a035b5a5833c931ff71df518afedbb0621b911c2",
+      "126": "ba1da3f44144afaba964def474628ca4ff41da06e22763e518eeb8f8baebe8be"
+    },
+    "lead_pages": 128,
+    "held_by_reason": {},
+    "opening_evidence_page": 1,
+    "opening_heading": "CONCURSO PÚBLICO Nº 001/2026",
+    "printed_issuer": "PREFEITURA MUNICIPAL DA ESTÂNCIA TURÍSTICA DE GUARATINGUETÁ"
+  },
+  "boundary": "Journal ownership verifies the dated edition. Individual acts require independent issuer, kind and identity checks before catalog intake."
+}

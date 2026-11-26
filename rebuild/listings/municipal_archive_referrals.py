@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 
 from rebuild.blind.handoff_html import dates, normalized
 from rebuild.blind.handoff_trust import canonical_url
+from rebuild.institutions.source import digest
 from rebuild.listings.range_content import _pdf_text
 from rebuild.listings.range_http import retain
 
@@ -44,7 +45,9 @@ def _targets(links, portal, suggested):
             url = canonical_url(href, portal)
         except ValueError:
             continue
-        if _CAPTION.fullmatch(caption) or url in suggested:
+        same_site_journal = (_authority(url) == _authority(portal) and not caption
+                             and urlsplit(url).path.rstrip('/').rsplit('/',1)[-1].lower() in ('diariooficial','diario-oficial'))
+        if _CAPTION.fullmatch(caption) or url in suggested or same_site_journal:
             found[url] = "official_portal_referral"
     for url in suggested:
         if _authority(url) == _authority(portal):
@@ -69,25 +72,31 @@ def _editions(links, archive, today):
     return sorted(candidates, reverse=True)[:2]
 
 
-def _verify_archive(scope, archive, authority, today, bodies, deadline, fetch):
+def _verify_archive(scope, archive, authority, today, bodies, deadline, fetch, *, referred_by=None):
+    from rebuild.inventory.municipal_portals import issuer_in_title
+    from rebuild.listings.national_source_leads import municipal_identity
+    from rebuild.listings.range_municipal_referral import journal_for, masthead, prove
     from rebuild.listings.source_discovery_worker import DirectoryLinks
     listing = fetch(archive, deadline)
     if (listing.url != archive or listing.status != 200 or
             "text/html" not in listing.headers.get("content-type", "").lower()):
         raise ValueError("municipal_archive_listing_unavailable")
     links = DirectoryLinks(listing.raw.decode("utf-8", "replace")).links
-    # Require the exact issuer in the edition masthead, before the body of any unrelated act.
+    expected = municipal_identity(scope)
+    journal = (journal_for(listing, scope, referred_by)
+               if referred_by and expected and issuer_in_title(expected, authority) else None)
+    issuer = normalized(expected) if journal else authority
+    route = {'scope': scope, 'edition_issuer': issuer, 'edition_journal': journal}
     for day, original in _editions(links, archive, today):
         response = fetch(original, deadline)
         if response.status != 200 or response.url != original or not response.raw.startswith(b"%PDF-"):
             continue
         pages = _pdf_text(response.raw, deadline, page=1)
-        cover = "\n".join(pages[0].splitlines()[:15])
-        if (not re.search(r"\bdiario (?:oficial|da justica|de justica|eletronico|legislativo)\b", normalized(cover)) or day not in dates(cover)
-                or not any(normalized(line).strip(" -|") == authority for line in cover.splitlines())):
+        try:
+            masthead(pages, route, date.fromisoformat(day))
+        except ValueError:
             continue
-        from rebuild.listings.range_municipal_referral import prove
-        ready = prove(scope, authority, listing, response, date.fromisoformat(day), bodies, deadline, fetch)
+        ready = prove(scope, issuer, listing, response, date.fromisoformat(day), bodies, deadline, fetch, journal=journal)
         return {"listing_sha256": retain(bodies, listing.raw), "edition_day": day, "daily_reader": ready,
                 "original_url": original, "original_sha256": retain(bodies, response.raw)}
     raise ValueError("municipal_archive_dated_issuer_original_missing")
@@ -99,16 +108,20 @@ def qualify(scope, institution, today, bodies, deadline, fetch, suggested):
     url = institution["root"]
     authority = normalized(institution["authority"])
     portal = (bodies / institution["root_sha256"]).read_bytes()
+    if digest(portal) != institution["root_sha256"]:
+        raise ValueError("municipal_issuer_portal_digest_mismatch")
     links = DirectoryLinks(portal.decode("utf-8", "replace")).links
     issues = []
     for archive, origin in _targets(links, url, suggested):
         try:
-            evidence = _verify_archive(scope, archive, authority, today, bodies, deadline, fetch)
+            evidence = _verify_archive(scope, archive, authority, today, bodies, deadline, fetch,
+                                       referred_by=url if origin == 'official_portal_referral' else None)
         except (OSError, ValueError) as error:
             issues.append(str(error)[:240])
             continue
         proof = {**evidence, "root": archive, "root_sha256": evidence["listing_sha256"],
-                 "authority": institution["authority"], "issuer_portal": url,
+                 "authority": (evidence['daily_reader']['issuer'] if evidence['daily_reader'].get('edition_journal')
+                               else institution["authority"]), "issuer_portal": url,
                  "issuer_portal_sha256": institution["root_sha256"], "referral": origin,
                  "verification": "issuer_portal_and_dated_edition"}
         return [("diario", archive, [scope], proof)], issues

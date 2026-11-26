@@ -66,7 +66,7 @@ def leads(scope, town):
 def issuer_in_title(authority, title):
     """Match the complete city name with ordinary portal qualifiers and Portuguese issuer variants."""
     name, title = normalized(authority), normalized(title)
-    if (name.startswith("prefeitura") and re.search(r"\bcamara (?:municipal|de vereadores) de ", title)
+    if (name.startswith("prefeitura") and re.search(r"\bcamara (?:municipal|de vereadores)\b", title)
             or name.startswith("camara") and re.search(r"\bprefeitura (?:municipal )?de ", title)):
         return False
     prefixes = {"prefeitura municipal de ": ("prefeitura municipal de ", "prefeitura de ", "municipio de "),
@@ -75,5 +75,8 @@ def issuer_in_title(authority, title):
         if name.startswith(prefix):
             city = name[len(prefix):]
             markers = "|".join(re.escape(v + city) for v in variants)
+            if prefix == "prefeitura municipal de ":
+                markers += (r"|prefeitura (?:municipal )?(?:da )?estancia (?:turistica|balnearia|hidromineral)"
+                            r" (?:de )?" + re.escape(city))
             return re.search(r"(?:^|[-|–—:]\s*|^portal (?:oficial )?(?:da |do )?)(?:" + markers + r")(?=$|\s*[-|–—:/,.(])", title) is not None
     return False

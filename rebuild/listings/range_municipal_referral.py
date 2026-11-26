@@ -12,6 +12,55 @@ from rebuild.listings.scope_policy import applicable
 QUALIFICATION = 'issuer_portal_and_dated_edition'
 PROTOCOL = 'scoped-edition-daily'
 _ISSUER = {'executive':'prefeitura municipal de ', 'legislative':'camara municipal de '}
+_CONTENT_GAPS = {'native_pdf_text_missing', 'edition_scan_body_unresolved', 'edition_scan_screening_deferred'}
+
+
+def journal_for(listing, scope, portal):
+    """Bind a city-named journal to the issuing portal through its own archive heading and title."""
+    from rebuild.inventory.municipal_portals import issuer_in_title
+    from rebuild.listings.national_source_leads import municipal_identity, municipal_uf
+    from rebuild.listings.range_archive import read_archive_html
+
+    issuer, uf = municipal_identity(scope), municipal_uf(scope)
+    host = urlsplit(portal).netloc
+    if (not scope.startswith('municipal:executive:') or not issuer or not uf
+            or not host.endswith('.' + uf.lower() + '.gov.br') or urlsplit(listing.url).netloc != host):
+        return None
+    city = normalized(issuer).removeprefix(_ISSUER['executive'])
+    pattern = (r'diario oficial (?:do municipio|municipal|da estancia (?:turistica|balnearia|hidromineral)) de '
+               + re.escape(city))
+    headings = {'h1': set(), 'title': set()}
+    for node in read_archive_html(listing).nodes:
+        if node['tag'] in headings:
+            text = ' '.join(node['text'])
+            if 0 < len(text) < 400:
+                headings[node['tag']].add(normalized(text))
+    if len(headings['h1']) != 1 or len(headings['title']) != 1:
+        return None
+    name, title = next(iter(headings['h1'])), next(iter(headings['title']))
+    if re.fullmatch(pattern, name) and re.split(r'\s+[-|–—]\s+', title)[0] == name and issuer_in_title(issuer, title):
+        return {'title': name, 'scope': scope, 'issuer_portal': portal, 'archive': listing.url}
+    return None
+
+
+def attest_listing(listing, profile):
+    """Recheck the enrolled first-party journal title and territorial owner on each dated listing."""
+    expected = profile['edition_journal']
+    if (not isinstance(expected, dict) or not isinstance(expected.get('issuer_portal'), str)
+            or expected != journal_for(listing, profile['edition_scope'], expected['issuer_portal'])):
+        raise ValueError('Municipal journal archive ownership changed')
+
+
+def edition_gaps(result, original):
+    """Separate missing dated originals from incomplete text on a retained edition."""
+    originals = {row['edition_url']:row['edition_sha256'] for row in result['editions']}
+    content = {}
+    for gap in result['gaps']:
+        if gap['reason'] not in _CONTENT_GAPS or gap.get('url') not in originals:
+            return originals, content, gap['reason']
+        content[gap['reason']] = content.get(gap['reason'], 0) + 1
+    missing = originals.get(original.url) != digest(original.raw)
+    return originals, content, 'original_missing_from_daily_reader' if missing else None
 
 
 def masthead(pages, route, day):
@@ -22,14 +71,20 @@ def masthead(pages, route, day):
         if re.match(r'^(?:atos? (?:d[oa]s?|oficiais)\b|(?:decreto|portaria|resolucao|edital|lei)\s+(?:n[º°o.]|\d))', line):
             break
         banner.append(line)
-    if (normalized(route['edition_issuer']) not in banner or dates('\n'.join(banner)) != {day.isoformat()}
+    journal = route.get('edition_journal')
+    named = False
+    if journal and journal['scope'] == route['scope']:
+        # A municipality-named journal establishes the edition source, never the author of an act.
+        lines = [line for line in banner if line]
+        named = any(' '.join(lines[:i]) == journal['title'] for i in range(1, min(4, len(lines)) + 1))
+    if ((not named and normalized(route['edition_issuer']) not in banner) or dates('\n'.join(banner)) != {day.isoformat()}
             or not any(re.search(r'\bdiario (?:oficial|da justica|de justica|eletronico|legislativo)\b', line)
                        for line in banner)):
         raise ValueError('Municipal edition masthead has no exact issuer and publication date')
     return day.isoformat()
 
 
-def prove(scope, authority, listing, original, day, bodies, deadline, fetch):
+def prove(scope, authority, listing, original, day, bodies, deadline, fetch, *, journal=None):
     """Replay discovery bytes through the daily reader and require all advertised editions."""
     from rebuild.listings.range_directory_edition import scan
 
@@ -43,15 +98,18 @@ def prove(scope, authority, listing, original, day, bodies, deadline, fetch):
         return fetch(url, deadline)
     read.directory = bodies
     try:
-        result = scan(listing.url, day, read, {'edition_scope':scope, 'edition_issuer':authority}, deadline)
+        profile = {'edition_scope':scope, 'edition_issuer':authority}
+        if journal:
+            profile['edition_journal'] = journal
+        result = scan(listing.url, day, read, profile, deadline)
     except (ValueError, OSError) as error:
         return {'state':'held', 'reason':str(error)[:180]}
-    originals = {row['edition_url']:row['edition_sha256'] for row in result['editions']}
-    if result['gaps'] or originals.get(original.url) != digest(original.raw):
-        reason = next((r['reason'] for r in result['gaps']), 'original_missing_from_daily_reader')
+    originals, content, reason = edition_gaps(result, original)
+    if reason:
         return {'state':'held', 'reason':reason}
     return {'state':'ready', 'protocol':PROTOCOL, 'scope':scope, 'edition_day':day.isoformat(),
-            'issuer':normalized(authority), 'listing_sha256':digest(listing.raw), 'originals':originals}
+            'issuer':normalized(authority), 'listing_sha256':digest(listing.raw), 'originals':originals,
+            **({'content_gaps': content} if content else {}), **({'edition_journal': journal} if journal else {})}
 
 
 def enroll(connection, scope, first_day, lookback, *, only_url=None, window=None):
@@ -91,6 +149,12 @@ def enroll(connection, scope, first_day, lookback, *, only_url=None, window=None
         root = {'id':identity,'kind':'publication_directory','scope':scope,'branch':power}
         profile = {'adapter':'portal','protocol':PROTOCOL,'hosts':[urlsplit(url).hostname],
                    'edition_scope':scope,'edition_issuer':issuer}
+        if journal := ready.get('edition_journal'):
+            if (not isinstance(journal, dict) or set(journal) != {'scope','title','archive','issuer_portal'}
+                    or journal['issuer_portal'] != proof['issuer_portal'] or journal['archive'] != url
+                    or journal['scope'] != scope or proof.get('referral') != 'official_portal_referral'):
+                raise ValueError('Municipal journal lacks its owning portal referral')
+            profile['edition_journal'] = journal
         target = {'root':root,'profile':profile,'url':url,'lookback':lookback}
         schedules.append(daily_store.enroll(connection,'range',identity,target,first_day,window=window,proof=proof))
     return schedules
