@@ -253,3 +253,22 @@ class CatchupPostgreSQL(TestCase):
             archive._choose_day(self.db,window,row,datetime.now(timezone.utc))
         remaining,=archive._routes(self.db,window,self.today)
         self.assertNotIn(remaining[0],{row[0] for row in rows})
+
+    def test_short_daily_read_can_use_the_remaining_hourly_allowance(self):
+        from rebuild.listings import archive_publisher_budget as limits
+        from rebuild.listings.test_ciga_window import listing
+        key,target=self.enroll(120)
+        self.db.execute("UPDATE public.dentro_iaia_source_recheck_schedule SET available_at=now()+interval '1 day' WHERE schedule_key=%s",(key,))
+        lower,=self.db.execute("SELECT clock_timestamp()-interval '10 minutes'").fetchone()
+        self.addCleanup(self.db.execute,f'DELETE FROM {limits.TABLE} WHERE started_at>=%s',(lower,))
+        self.db.execute(f'''INSERT INTO {limits.TABLE}(started_at,charged_bytes)
+            SELECT %s::timestamptz + n*interval '1 millisecond',12 FROM generate_series(1,620) n''',(lower,))
+        publisher=limits.PublisherBudget(self.db)
+        day=self.window.end
+        response=listing(target['profile']['entity_label'],day,day,0,[])
+        publisher.fetch=partial(publisher.fetch,network=lambda url,*a,**kw:Response(url,response,200,{}))
+        result=archive.tick(self.db,self.window,self.work,publisher=publisher)
+        self.run_ids.append(result['run_id'])
+        self.assertEqual(result['state'],'no_publications')
+        count,=self.db.execute(f'SELECT count(*) FROM {limits.TABLE} WHERE started_at>=%s',(lower,)).fetchone()
+        self.assertEqual(count,622)

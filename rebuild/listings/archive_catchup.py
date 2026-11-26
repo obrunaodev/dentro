@@ -207,7 +207,8 @@ def tick(db, window, work, *, now=None, fetch_class=BudgetFetch, publisher=None)
         if publisher is None and (count>=24 or (last and last+timedelta(hours=1)>now)):
             return {'state':'rate_limited'}
         if publisher is not None:
-            reason = publisher.status(90, 160, DAY_BYTES)
+            # Reserve headroom for a listing and several originals. Every subsequent hop is metered.
+            reason = publisher.status(90, 16, DAY_BYTES)
             if reason:
                 return {'state':reason}
             fetch_class = publisher.fetch
