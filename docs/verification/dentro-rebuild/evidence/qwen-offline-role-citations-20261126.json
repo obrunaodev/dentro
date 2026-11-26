@@ -1,0 +1,553 @@
+{
+  "tested_on": "2026-11-26",
+  "host": "iaia",
+  "model": "Qwen3.6-35B-A3B-Q4_K_M.gguf",
+  "model_image_id": "sha256:721d41c4a628347d3b15e6acbba0379a234f46de28bae0e367f29c6fd5b19f43",
+  "test_cpu_cores": 2,
+  "gpu_devices": [],
+  "network_checks": {
+    "interfaces": [
+      "lo"
+    ],
+    "concurso.unimontes.br": [
+      "gaierror",
+      -3
+    ],
+    "conhecimento.fgv.br": [
+      "gaierror",
+      -3
+    ],
+    "public_ipv4_tcp_errno": 101
+  },
+  "retained_originals": [
+    {
+      "contest": "6fe33668-0bab-4fa8-b575-9543fc5a8395",
+      "act": "c3f51cfb8ab9df34f99173a5f50a8df5ca0e56f5c60c31d390e37fc8670ab217",
+      "title": "3/2026 - 4ª retificação",
+      "pages": 1,
+      "sha256": "de87da6d820307565502772d02793877e18e44146b44ec6ea61ab0cdebb76350",
+      "source_url": "https://concurso.unimontes.br/wp-content/uploads/2026/11/EDITAL-No-03-%E2%80%93-4a-RETIFICACAO.pdf"
+    },
+    {
+      "contest": "6fe33668-0bab-4fa8-b575-9543fc5a8395",
+      "act": "289a2cc80cbb2d32e8299052dc07d18b293f2364face047759168092652bf9a7",
+      "title": "3/2026 - 3ª retificação",
+      "pages": 1,
+      "sha256": "d6f8ed7033f677c0a5c25f599bb3ac756539075dbcad9d6d6a19e97467231679",
+      "source_url": "https://concurso.unimontes.br/wp-content/uploads/2026/10/EDITAL-No-03-2026-%E2%80%93-3a-RETIFICACAO.pdf"
+    },
+    {
+      "contest": "6fe33668-0bab-4fa8-b575-9543fc5a8395",
+      "act": "b3d83f06cc5c306112eb625082f87baa7026bf76fe1b0511fb731fc73da5c00c",
+      "title": "3/2026 - 2ª retificação",
+      "pages": 5,
+      "sha256": "3dd542bb503e5a2a32bcae092d8f324418d12b35501efb347c2980823aafa489",
+      "source_url": "https://concurso.unimontes.br/wp-content/uploads/2026/10/2o-Retificacao-Edital-03.pdf"
+    },
+    {
+      "contest": "6fe33668-0bab-4fa8-b575-9543fc5a8395",
+      "act": "eb7dc5a9d16d831e0ef0f6f03606a14958a927287363f199cee75d643ba376e4",
+      "title": "3/2026 - 1ª retificação",
+      "pages": 2,
+      "sha256": "203ba3ccb2319d0f8fd729d14399d059a4ac1cd68d7a5e43807afeee4870a4fc",
+      "source_url": "https://concurso.unimontes.br/wp-content/uploads/2026/08/Edital-03-Historia_1a-retificacao.pdf"
+    },
+    {
+      "contest": "6fe33668-0bab-4fa8-b575-9543fc5a8395",
+      "act": "437fa7561b4f2ed3dc653c8e631fe94bb2b67e745d619bcad27d7b0ef7d99eaf",
+      "title": "3/2026",
+      "pages": 81,
+      "sha256": "0dbdfa6d53d698db58a37ff4306ae124c4742f70f0cf0d184a8942e1b1b68092",
+      "source_url": "https://concurso.unimontes.br/wp-content/uploads/2026/08/Edital-03_2026-do-Departamentode-de-Historia.pdf"
+    },
+    {
+      "contest": "fbf742d3-1f70-485c-9d9c-d16c6db98fe7",
+      "act": "afd609ae000115428a13ffe68feee1513885df63383ee97c030f8b5c35f45a7f",
+      "title": "2ª Retificação",
+      "pages": 3,
+      "sha256": "1b1ef5210b4e0422d8dd9683db7f676323889f90129f70aa6bbdf9d0f90518bb",
+      "source_url": "https://conhecimento.fgv.br/sites/default/files/concursos/retificacao-2-inb.pdf"
+    },
+    {
+      "contest": "fbf742d3-1f70-485c-9d9c-d16c6db98fe7",
+      "act": "f0b0983f0b18e83797df57ab6cae22b4293fa299b8d38049822e80302a9d7c28",
+      "title": "1ª Retificação",
+      "pages": 3,
+      "sha256": "a73067c39ed3d86e4445eb17b371904ef9f435611b5ec1c71b5efdc023837b5f",
+      "source_url": "https://conhecimento.fgv.br/sites/default/files/concursos/retificacao-1-inb.pdf"
+    },
+    {
+      "contest": "fbf742d3-1f70-485c-9d9c-d16c6db98fe7",
+      "act": "703cdf235acf959bbcabfc2cc9977548cf03d51208cbeac1963298051f1dc4a6",
+      "title": "1/2026",
+      "pages": 77,
+      "sha256": "9f7ae27502f7a61adfefa45a13b5b025cee148162bac11551acdcd2b20174c47",
+      "source_url": "https://conhecimento.fgv.br/sites/default/files/concursos/minuta-edital-inb-2026-revisao-09.10-alterado-002-fgv-versao-final.pdf?hl=pt-BR"
+    }
+  ],
+  "consultation_scope": {
+    "fbf742d3-1f70-485c-9d9c-d16c6db98fe7": {
+      "revision": 9,
+      "admitted_digests": [
+        "9f7ae27502f7a61adfefa45a13b5b025cee148162bac11551acdcd2b20174c47"
+      ]
+    },
+    "6fe33668-0bab-4fa8-b575-9543fc5a8395": {
+      "revision": 7,
+      "admitted_digests": [
+        "0dbdfa6d53d698db58a37ff4306ae124c4742f70f0cf0d184a8942e1b1b68092",
+        "203ba3ccb2319d0f8fd729d14399d059a4ac1cd68d7a5e43807afeee4870a4fc",
+        "3dd542bb503e5a2a32bcae092d8f324418d12b35501efb347c2980823aafa489",
+        "d6f8ed7033f677c0a5c25f599bb3ac756539075dbcad9d6d6a19e97467231679",
+        "de87da6d820307565502772d02793877e18e44146b44ec6ea61ab0cdebb76350"
+      ]
+    }
+  },
+  "production_code_with_isolated_qwen": [
+    {
+      "case": "u_salary",
+      "question": "Qual é o vencimento básico e a remuneração inicial total para Professor de Educação Superior de História, nível VI Doutor, código 01?",
+      "budget_seconds": 4,
+      "reply_mode": "excerpts",
+      "elapsed_seconds": 4.76,
+      "model_reply": {
+        "error": "TimeoutError('timed out')"
+      },
+      "offered_pages": [
+        [
+          "0dbdfa6d53d6",
+          5
+        ],
+        [
+          "3dd542bb503e",
+          3
+        ],
+        [
+          "0dbdfa6d53d6",
+          11
+        ]
+      ],
+      "returned_offsets_verified": true,
+      "qwen_citation": null
+    },
+    {
+      "case": "u_city",
+      "question": "Considerando as retificações, qual é a lotação atual do Professor de Educação Superior de História, código 01?",
+      "budget_seconds": 4,
+      "reply_mode": "excerpts",
+      "elapsed_seconds": 4.95,
+      "model_reply": {
+        "error": "TimeoutError('timed out')"
+      },
+      "offered_pages": [
+        [
+          "de87da6d8203",
+          1
+        ],
+        [
+          "d6f8ed7033f6",
+          1
+        ],
+        [
+          "3dd542bb503e",
+          1
+        ]
+      ],
+      "returned_offsets_verified": true,
+      "qwen_citation": null
+    },
+    {
+      "case": "salary",
+      "question": "Qual é o salário-base do cargo de Analista de Sistemas da INB?",
+      "budget_seconds": 4,
+      "reply_mode": "excerpts",
+      "elapsed_seconds": 5.33,
+      "model_reply": {
+        "error": "TimeoutError('timed out')"
+      },
+      "offered_pages": [
+        [
+          "9f7ae27502f7",
+          61
+        ],
+        [
+          "9f7ae27502f7",
+          67
+        ],
+        [
+          "9f7ae27502f7",
+          60
+        ]
+      ],
+      "returned_offsets_verified": true,
+      "qwen_citation": null
+    },
+    {
+      "case": "city",
+      "question": "Qual é a lotação prevista para o cargo de Analista de Sistemas da INB?",
+      "budget_seconds": 4,
+      "reply_mode": "excerpts",
+      "elapsed_seconds": 4.78,
+      "model_reply": {
+        "error": "TimeoutError('timed out')"
+      },
+      "offered_pages": [
+        [
+          "9f7ae27502f7",
+          61
+        ],
+        [
+          "9f7ae27502f7",
+          36
+        ],
+        [
+          "9f7ae27502f7",
+          1
+        ]
+      ],
+      "returned_offsets_verified": true,
+      "qwen_citation": null
+    },
+    {
+      "case": "deadline",
+      "question": "Após as retificações, até que dia e horário foi possível fazer a inscrição?",
+      "budget_seconds": 4,
+      "reply_mode": "excerpts",
+      "elapsed_seconds": 4.71,
+      "model_reply": {
+        "error": "TimeoutError('timed out')"
+      },
+      "offered_pages": [
+        [
+          "9f7ae27502f7",
+          7
+        ],
+        [
+          "9f7ae27502f7",
+          8
+        ],
+        [
+          "9f7ae27502f7",
+          6
+        ]
+      ],
+      "returned_offsets_verified": true,
+      "qwen_citation": null
+    },
+    {
+      "case": "u_salary",
+      "question": "Qual é o vencimento básico e a remuneração inicial total para Professor de Educação Superior de História, nível VI Doutor, código 01?",
+      "budget_seconds": 120,
+      "reply_mode": "excerpts",
+      "elapsed_seconds": 3.13,
+      "model_reply": {
+        "quote": ""
+      },
+      "offered_pages": [
+        [
+          "0dbdfa6d53d6",
+          5
+        ],
+        [
+          "3dd542bb503e",
+          3
+        ],
+        [
+          "0dbdfa6d53d6",
+          11
+        ]
+      ],
+      "returned_offsets_verified": true,
+      "qwen_citation": null
+    },
+    {
+      "case": "u_city",
+      "question": "Considerando as retificações, qual é a lotação atual do Professor de Educação Superior de História, código 01?",
+      "budget_seconds": 120,
+      "reply_mode": "excerpts",
+      "elapsed_seconds": 16.31,
+      "model_reply": {
+        "quote": ""
+      },
+      "offered_pages": [
+        [
+          "de87da6d8203",
+          1
+        ],
+        [
+          "d6f8ed7033f6",
+          1
+        ],
+        [
+          "3dd542bb503e",
+          1
+        ]
+      ],
+      "returned_offsets_verified": true,
+      "qwen_citation": null
+    },
+    {
+      "case": "salary",
+      "question": "Qual é o salário-base do cargo de Analista de Sistemas da INB?",
+      "budget_seconds": 120,
+      "reply_mode": "qwen",
+      "elapsed_seconds": 22.65,
+      "model_reply": {
+        "quote": "SALÁRIO BASE: R$ 7.221,00"
+      },
+      "offered_pages": [
+        [
+          "9f7ae27502f7",
+          61
+        ]
+      ],
+      "returned_offsets_verified": true,
+      "qwen_citation": {
+        "act": "703cdf235acf959bbcabfc2cc9977548cf03d51208cbeac1963298051f1dc4a6",
+        "sha256": "9f7ae27502f7a61adfefa45a13b5b025cee148162bac11551acdcd2b20174c47",
+        "page": 61,
+        "offset": 677,
+        "quote": "SALÁRIO BASE: R$ 7.221,00"
+      }
+    },
+    {
+      "case": "city",
+      "question": "Qual é a lotação prevista para o cargo de Analista de Sistemas da INB?",
+      "budget_seconds": 120,
+      "reply_mode": "excerpts",
+      "elapsed_seconds": 2.1,
+      "model_reply": {
+        "quote": ""
+      },
+      "offered_pages": [
+        [
+          "9f7ae27502f7",
+          61
+        ],
+        [
+          "9f7ae27502f7",
+          36
+        ],
+        [
+          "9f7ae27502f7",
+          1
+        ]
+      ],
+      "returned_offsets_verified": true,
+      "qwen_citation": null
+    },
+    {
+      "case": "deadline",
+      "question": "Após as retificações, até que dia e horário foi possível fazer a inscrição?",
+      "budget_seconds": 120,
+      "reply_mode": "qwen",
+      "elapsed_seconds": 25.73,
+      "model_reply": {
+        "quote": "4.5   Após às 16h de 11 de novembro de 2026, de acordo com o horário oficial de Brasília/DF, não será\n      mais possível acessar o formulário de requerimento de inscrição."
+      },
+      "offered_pages": [
+        [
+          "9f7ae27502f7",
+          7
+        ]
+      ],
+      "returned_offsets_verified": true,
+      "qwen_citation": {
+        "act": "703cdf235acf959bbcabfc2cc9977548cf03d51208cbeac1963298051f1dc4a6",
+        "sha256": "9f7ae27502f7a61adfefa45a13b5b025cee148162bac11551acdcd2b20174c47",
+        "page": 7,
+        "offset": 715,
+        "quote": "4.5   Após às 16h de 11 de novembro de 2026, de acordo com o horário oficial de Brasília/DF, não será\n      mais possível acessar o formulário de requerimento de inscrição."
+      }
+    }
+  ],
+  "selected_page_control": {
+    "u": {
+      "answers": {
+        "salary": {
+          "answer": "Indeterminado. O edital não especifica a titulação do candidato para o código 01, apresentando valores para Especialista, Mestre e Doutor. Não é possível determinar o vencimento e a remuneração inicial sem essa informação.",
+          "citations": [
+            {
+              "label": "U0:5",
+              "sha256": "0dbdfa6d53d698db58a37ff4306ae124c4742f70f0cf0d184a8942e1b1b68092",
+              "pdf_page": 5,
+              "quote": "Tabela 1 - A remuneração inicial fixada para o cargo de Professor de Educação Superior, considerando a carga horária semanal e o nível de ingresso, compreende, além do vencimento básico, as gratificações descritas na tabela abaixo: Titulação Nível Carga Horária Semanal Vencimento Básico GDPES Inicial Gratificação de Incentivo à Docência Remuneração Inicial Especialista I A 40 horas R$ 2.149,69 R$ 737,16 R$ 429,94 R$ 3.316,79 Mestre IV A 40 horas R$ 3.355,43 R$ 1.599,83 R$ 671,09 R$ 5.626,35 Doutor VI A 40 horas R$ 4.831,81 R$ 2.459,32 R$ 966,36 R$ 8.257,49",
+              "exact_offset": null,
+              "whitespace_normalized_match": false,
+              "occurrences": 0
+            }
+          ]
+        },
+        "city": {
+          "answer": "A lotação atual é no Campus Janaúba. O Edital original (U0) previa o Campus Montes Claros, mas a 1ª Retificação (U1) alterou para o Campus Janaúba. As retificações subsequentes (U2, U3, U4) mantiveram essa alteração.",
+          "citations": [
+            {
+              "label": "U0:5",
+              "sha256": "0dbdfa6d53d698db58a37ff4306ae124c4742f70f0cf0d184a8942e1b1b68092",
+              "pdf_page": 5,
+              "quote": "2.11. Lotação: as vagas oferecidas neste Edital serão lotadas na Universidade Estadual de Montes Claros - Unimontes, no Campus Montes Claros.",
+              "exact_offset": null,
+              "whitespace_normalized_match": true,
+              "occurrences": 0
+            },
+            {
+              "label": "U1:1",
+              "sha256": "203ba3ccb2319d0f8fd729d14399d059a4ac1cd68d7a5e43807afeee4870a4fc",
+              "pdf_page": 1,
+              "quote": "II – No item 2, Das especificações do cargo, subitem 2.11, FICA ALTERADA a lotação das vagas. ONDE SE LÊ: (…) 2.11. Lotação: as vagas oferecidas neste Edital serão lotadas na Universidade Estadual de Montes Claros - Unimontes, no Campus Montes Claros. LEIA-SE: (…) 2.11. Lotação: as vagas oferecidas neste Edital serão lotadas na Universidade Estadual de Montes Claros - Unimontes, no Campus Janaúba.",
+              "exact_offset": null,
+              "whitespace_normalized_match": true,
+              "occurrences": 0
+            },
+            {
+              "label": "U2:2",
+              "sha256": "3dd542bb503e5a2a32bcae092d8f324418d12b35501efb347c2980823aafa489",
+              "pdf_page": 2,
+              "quote": "03/2026 e de sua 1ª Retificação que não tenham sido expressamente alteradas por este ato, inclusive a lotação no Campus Janaúba",
+              "exact_offset": 2774,
+              "whitespace_normalized_match": true,
+              "occurrences": 1
+            },
+            {
+              "label": "U3:1",
+              "sha256": "d6f8ed7033f677c0a5c25f599bb3ac756539075dbcad9d6d6a19e97467231679",
+              "pdf_page": 1,
+              "quote": "II – Permanecem inalteradas as demais disposições do Edital nº 03/2026 e de suas retificações anteriores que não tenham sido expressamente modificadas por este ato.",
+              "exact_offset": null,
+              "whitespace_normalized_match": true,
+              "occurrences": 0
+            },
+            {
+              "label": "U4:1",
+              "sha256": "de87da6d820307565502772d02793877e18e44146b44ec6ea61ab0cdebb76350",
+              "pdf_page": 1,
+              "quote": "III – Permanecem inalteradas as demais disposições do Edital nº 03/2026 e de suas retificações anteriores que não tenham sido expressamente modificadas por este ato.",
+              "exact_offset": null,
+              "whitespace_normalized_match": true,
+              "occurrences": 0
+            }
+          ]
+        }
+      },
+      "model_alias": "qwen",
+      "usage": {
+        "completion_tokens": 814,
+        "prompt_tokens": 3064,
+        "total_tokens": 3878,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "elapsed_seconds": 269.54,
+      "finish_reason": "stop"
+    },
+    "i": {
+      "answers": {
+        "salary": {
+          "answer": "Salário-base: R$ 7.221,00; Jornada: 40 horas",
+          "citations": [
+            {
+              "label": "E:61",
+              "sha256": "9f7ae27502f7a61adfefa45a13b5b025cee148162bac11551acdcd2b20174c47",
+              "pdf_page": 61,
+              "quote": "FUNÇÃO: ANALISTA DE SISTEMAS\nCARGA HORÁRIA: 40 HORAS\nSALÁRIO BASE: R$ 7.221,00",
+              "exact_offset": 624,
+              "whitespace_normalized_match": true,
+              "occurrences": 1
+            }
+          ]
+        },
+        "city": {
+          "answer": "Resende/RJ",
+          "citations": [
+            {
+              "label": "E:61",
+              "sha256": "9f7ae27502f7a61adfefa45a13b5b025cee148162bac11551acdcd2b20174c47",
+              "pdf_page": 61,
+              "quote": "LOCAIS DAS VAGAS(CR): Resende/RJ",
+              "exact_offset": 1476,
+              "whitespace_normalized_match": true,
+              "occurrences": 2
+            }
+          ]
+        },
+        "deadline": {
+          "answer": "Prazo final para inscrição: 18 de novembro de 2026 (16h). Prazo final para pagamento do boleto: 19 de novembro de 2026.",
+          "citations": [
+            {
+              "label": "R2:1",
+              "sha256": "1b1ef5210b4e0422d8dd9683db7f676323889f90129f70aa6bbdf9d0f90518bb",
+              "pdf_page": 1,
+              "quote": "4.1 As inscrições para o Concurso Público estarão abertas no período das 16h do dia 13 de outubro de 2026 até as 16h do dia 18 de novembro de 2026",
+              "exact_offset": null,
+              "whitespace_normalized_match": true,
+              "occurrences": 0
+            },
+            {
+              "label": "R2:2",
+              "sha256": "1b1ef5210b4e0422d8dd9683db7f676323889f90129f70aa6bbdf9d0f90518bb",
+              "pdf_page": 2,
+              "quote": "g) pagar o boleto em qualquer banco ou por meio eletrônico, até o dia 19 de novembro de 2026",
+              "exact_offset": 7,
+              "whitespace_normalized_match": true,
+              "occurrences": 1
+            }
+          ]
+        }
+      },
+      "model_alias": "qwen",
+      "usage": {
+        "completion_tokens": 297,
+        "prompt_tokens": 5019,
+        "total_tokens": 5316,
+        "prompt_tokens_details": {
+          "cached_tokens": 154
+        }
+      },
+      "elapsed_seconds": 267.16,
+      "finish_reason": "stop"
+    },
+    "operator_context": {
+      "i": "Full INB opening page 61 and all pages of amendments 1 and 2.",
+      "u": "Opening pages 5 and 48 and selected operative passages of the four amendments. The second, narrower pay-table probe reused the same salary question asked in the deployed path and returned the matching row."
+    }
+  },
+  "role_and_pay_table_control": {
+    "finish": "stop",
+    "usage": {
+      "completion_tokens": 111,
+      "prompt_tokens": 941,
+      "total_tokens": 1052,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "elapsed_including_queue": 284.13,
+    "decoded_answer": {
+      "base": "R$ 4.831,81",
+      "total": "R$ 8.257,49",
+      "pay_page": "5",
+      "role_page": "48",
+      "pay_quote": "  Doutor        VI     A     40 horas   R$ 4.831,81   R$ 2.459,32     R$ 966,36       R$ 8.257,49"
+    },
+    "quote_exact_offset": 883,
+    "quote_whitespace_normalized": true
+  },
+  "service_check": {
+    "running_before": 56,
+    "running_after": 56,
+    "missing_names": [],
+    "new_names": [],
+    "changed_container_ids": [],
+    "changed_process_or_restart_counter": {
+      "dentro-dailycatalog-source-recheck-1": {
+        "before_restarts": "171",
+        "after_restarts": "175"
+      },
+      "dentro-database-backup-1": {
+        "before_restarts": "13623",
+        "after_restarts": "13626"
+      }
+    }
+  }
+}
