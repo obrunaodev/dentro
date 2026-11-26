@@ -87,9 +87,10 @@ class CalendarTests(TestCase):
         self.assertFalse(any(url==INDEX for url,_ in self.calls))
 
     def test_original_requires_exact_number_page_count_and_supplement(self):
-        pages = ['DIARIO OFICIAL\nNo 1.801\nATOS DO PODER EXECUTIVO\nDecreto No 420']
+        pages = ['DIARIO OFICIAL\nNo 1.801\nPODER EXECUTIVO\nFUNDAMENTO LEGAL: Lei Federal No 450\n'
+                 'ATOS DO PODER EXECUTIVO\nDecreto No 420']
         calendar.verify_original(pages, (1801,1,0))
-        for member in ((420,1,0),(1801,2,0),(1801,1,1)):
+        for member in ((420,1,0),(450,1,0),(1801,2,0),(1801,1,1)):
             with self.subTest(member=member), self.assertRaisesRegex(ValueError,'identity_mismatch'):
                 calendar.verify_original(pages,member)
 

@@ -93,7 +93,18 @@ def listed(script_url, base, day, get, directory):
 def verify_original(pages, member):
     """Check the edition number, supplement marker and page count independently of its download URL."""
     number, total, supplement = member
-    heading = normalized(' '.join(pages[0].splitlines()[:11])).split('atos do poder', 1)[0]
-    ids = {int(n.replace('.', '')) for n in re.findall(r'\bn[º°o]\.?\s*([\d.]+)\b', heading)}
+    lines = [normalized(line) for line in pages[0].splitlines()[:11]]
+    heading = ' '.join(lines).split('atos do poder', 1)[0]
+    # A two-column first page can begin a law citation alongside the first government section.
+    # Only the printed masthead or a separate edition-number line identifies the issue.
+    printed = r'\bn[º°o]\.?\s*(\d+(?:\.\d{3})*)\b'
+    ids = set()
+    for line in lines:
+        if 'atos do poder' in line:
+            break
+        matched = (re.search(printed, line) if 'diario oficial' in line
+                   else re.fullmatch(r'(?:edicao\s+)?' + printed, line))
+        if matched:
+            ids.add(int(matched[1].replace('.', '')))
     if ids != {number} or len(pages) != total or bool(re.search(r'\bsuplemento\b', heading)) != bool(supplement):
         raise ValueError('issue_calendar_original_identity_mismatch')

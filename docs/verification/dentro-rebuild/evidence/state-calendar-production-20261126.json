@@ -1,0 +1,265 @@
+{
+  "qualification_and_replayed_enrollment": {
+    "at": "2026-11-26T21:10:46.771993+00:00",
+    "scope": "state:executive:52:-",
+    "url": "https://www.diariooficial.abc.go.gov.br/",
+    "verified_on": "2026-11-26",
+    "original": "https://www.diariooficial.abc.go.gov.br/portal/edicoes/download/7459",
+    "original_sha256": "c463fc3cd1a167268ad6777660e80bfc222641c844454e1e4993aed2196b28ca",
+    "day": "2026-11-26",
+    "calendar_index": "https://www.diariooficial.abc.go.gov.br/apifront/portal/edicoes/edicoes_from_data/2026-11-26.json",
+    "schedule": "036c47d1d594ea18417638cd36c03f08c215ed9d518978de89d5bdb7c53b7389",
+    "matching_schedules_after_replay": 1,
+    "recorded": 1,
+    "available": "2026-11-26 21:10:50.752817+00:00"
+  },
+  "unattended_schedule": {
+    "at": "2026-11-26T21:13:04.999603+00:00",
+    "job": [
+      "2026-11-27",
+      "2026-11-27 19:12:01+00:00",
+      false,
+      null,
+      true
+    ],
+    "earlier_due": 0,
+    "observed_day": "2026-11-26",
+    "state": "incomplete",
+    "recorded_at": "2026-11-26 21:12:55.912677+00:00",
+    "result": {
+      "phase": "observe",
+      "run_id": "bef17a86501491e5b72bbda0ddeb96ea9f7cdb26049388998a770213b83c63be",
+      "states": {
+        "partial": 2
+      },
+      "root_id": "official-edition-985d9b3f3b2257ed00598c024b0bf508689ab744",
+      "task_count": 2,
+      "failed_retries": 0,
+      "checkpoint_file": "checkpoints-b5c9568e656a408e87d9149e427c9d6e.jsonl",
+      "retries_pending": 0,
+      "scope_bootstrap": false
+    },
+    "checkpoint_tables": [
+      "dentro_iaia_date_range_checkpoint"
+    ]
+  },
+  "first_original_title_correction": {
+    "at": "2026-11-26T21:15:11.434317+00:00",
+    "run": {
+      "run_id": "995ca55bcb2983ff45b6415690b945bf046e4bb6dcbf628b29dd2cbe61ed4039",
+      "task_count": 1,
+      "new_checkpoints": 1,
+      "states": {
+        "partial": 1
+      },
+      "retries_pending": 1,
+      "failed_retries_with_preserved_evidence": []
+    },
+    "observation": "calendar-original-title-20261126",
+    "export": "checkpoints-87f1af9ea5464d999ec9b2330a9d8aab.jsonl",
+    "digest": "66ad141938a938653fab721b4e9a0cc490695d243ef10e91bd19eae27fe6373a",
+    "editions": [
+      {
+        "edition_url": "https://www.diariooficial.abc.go.gov.br/portal/edicoes/download/7456",
+        "edition_sha256": "b13b2ac2e3bd93337816a87e616f1497bdc4c1b54a612f2ddb37f3e75bc8ab0d",
+        "pages": 5,
+        "listing_sha256": "b54b4c2fde0f4ffb06719ab2f3bc4cf67c11fc4be2cd502a940aac6716327c6a"
+      },
+      {
+        "edition_url": "https://www.diariooficial.abc.go.gov.br/portal/edicoes/download/7455",
+        "edition_sha256": "92d49e280128e9ceae0d12ec1399aa7bc0e45cef33c6d01eb731502a9b562524",
+        "pages": 69,
+        "listing_sha256": "b54b4c2fde0f4ffb06719ab2f3bc4cf67c11fc4be2cd502a940aac6716327c6a"
+      }
+    ],
+    "gap_counts": {
+      "edition_scan_body_unresolved": 70
+    },
+    "page_leads": 39,
+    "preserved_prior_schedule": [
+      "incomplete",
+      "bef17a86501491e5b72bbda0ddeb96ea9f7cdb26049388998a770213b83c63be",
+      "2026-11-26 21:12:55.912677+00:00"
+    ]
+  },
+  "final_retained_original_replay": {
+    "at": "2026-11-26T21:17:48.332222+00:00",
+    "source_run": "995ca55bcb2983ff45b6415690b945bf046e4bb6dcbf628b29dd2cbe61ed4039",
+    "source_digest": "66ad141938a938653fab721b4e9a0cc490695d243ef10e91bd19eae27fe6373a",
+    "run_id": "3e51af97fdf30629cc3be59f1511b8a1d31aa06c3355ae33bfcff1b4d10185c1",
+    "digest": "dfce59be70b6d2e431c51e16d13bcf1e555e06dcd7700d727113d7e75a531077",
+    "export": "checkpoints-2ee85a8b4f0e4cd291082d2ed248ca53.jsonl",
+    "state": "partial",
+    "network_requests": 0,
+    "cached_requests": 5,
+    "page_leads": 39,
+    "editions": [
+      {
+        "pages": 5,
+        "reader": "dated_pdf_archive",
+        "edition_url": "https://www.diariooficial.abc.go.gov.br/portal/edicoes/download/7456",
+        "edition_sha256": "b13b2ac2e3bd93337816a87e616f1497bdc4c1b54a612f2ddb37f3e75bc8ab0d",
+        "held_pages": [
+          5
+        ]
+      },
+      {
+        "pages": 69,
+        "reader": "dated_pdf_archive",
+        "edition_url": "https://www.diariooficial.abc.go.gov.br/portal/edicoes/download/7455",
+        "edition_sha256": "92d49e280128e9ceae0d12ec1399aa7bc0e45cef33c6d01eb731502a9b562524",
+        "screening_warnings": {
+          "invalid_font_weight": 1
+        },
+        "held_pages": [
+          69
+        ]
+      }
+    ],
+    "gaps": [
+      [
+        "2026-11-24",
+        5,
+        "edition_scan_body_unresolved"
+      ],
+      [
+        "2026-11-24",
+        69,
+        "edition_scan_body_unresolved"
+      ]
+    ]
+  },
+  "verified_dates": [
+    {
+      "date": "2026-11-26",
+      "originals": 1,
+      "pages": 42,
+      "held_pages": 0,
+      "candidate_pages": 23
+    },
+    {
+      "date": "2026-11-25",
+      "originals": 2,
+      "pages": 74,
+      "held_pages": 4,
+      "candidate_pages": 37
+    },
+    {
+      "date": "2026-11-24",
+      "originals": 2,
+      "pages": 74,
+      "held_pages": 2,
+      "candidate_pages": 39
+    },
+    {
+      "date": "2026-11-22",
+      "originals": 0,
+      "pages": 0,
+      "held_pages": 0,
+      "candidate_pages": 0
+    }
+  ],
+  "releases": [
+    {
+      "release": "dentro-shared-calendar.qns1UK3c",
+      "existing_running": 59,
+      "changed_existing": [
+        "/dentro-dailycatalog-source-recheck-1",
+        "/dentro-dailycatalog-source-scope-discovery-1"
+      ],
+      "removed_existing": [],
+      "services": [
+        {
+          "utc": "2026-11-26T21:09:36.535186+00:00",
+          "service": "dentro-dailycatalog-source-recheck-1",
+          "from_id": "6b9c84e61ee62635a4c37e87e023e0053cf787152dd8d97550c2d9e251388dca",
+          "to_id": "b3668da004f347729fa075cfed57c1b66272fc0dbc933e7af1b14d833891272f",
+          "restarts": 0,
+          "pid": 512593,
+          "runtime_image": "sha256:649c8030b78d2cc335e3bdaaedb1fb309e5f2f1a8577006800ea544f309599d1",
+          "previous_source": "/home/iaia/dentro-edition-screen.NV7jfI6M/source",
+          "candidate_source": "/home/iaia/dentro-shared-calendar.qns1UK3c/source"
+        },
+        {
+          "utc": "2026-11-26T21:09:25.562384+00:00",
+          "service": "dentro-dailycatalog-source-scope-discovery-1",
+          "from_id": "69f4276af516edc508ae88ece1605636abfe7a05b03e4fed0a353d1bb12206d5",
+          "to_id": "6adf2f1defc92341a2c42e2f3ba09677f282bb2377566cd191902f091495767a",
+          "restarts": 0,
+          "pid": 509053,
+          "runtime_image": "sha256:649c8030b78d2cc335e3bdaaedb1fb309e5f2f1a8577006800ea544f309599d1",
+          "previous_source": "/home/iaia/dentro-edition-screen.NV7jfI6M/discovery",
+          "candidate_source": "/home/iaia/dentro-shared-calendar.qns1UK3c/discovery"
+        }
+      ]
+    },
+    {
+      "release": "dentro-calendar-title.e2ZT2Uoo",
+      "existing_running": 59,
+      "changed_existing": [
+        "/dentro-dailycatalog-source-recheck-1",
+        "/dentro-dailycatalog-source-scope-discovery-1"
+      ],
+      "removed_existing": [],
+      "services": [
+        {
+          "utc": "2026-11-26T21:14:25.250203+00:00",
+          "service": "dentro-dailycatalog-source-recheck-1",
+          "from_id": "b3668da004f347729fa075cfed57c1b66272fc0dbc933e7af1b14d833891272f",
+          "to_id": "f92cd89d271c65a45bb11f69d266007826561fb7ffd9dc1238a94d3e4c0b8d12",
+          "restarts": 0,
+          "pid": 593468,
+          "runtime_image": "sha256:649c8030b78d2cc335e3bdaaedb1fb309e5f2f1a8577006800ea544f309599d1",
+          "previous_source": "/home/iaia/dentro-shared-calendar.qns1UK3c/source",
+          "candidate_source": "/home/iaia/dentro-calendar-title.e2ZT2Uoo/source"
+        },
+        {
+          "utc": "2026-11-26T21:14:14.126284+00:00",
+          "service": "dentro-dailycatalog-source-scope-discovery-1",
+          "from_id": "6adf2f1defc92341a2c42e2f3ba09677f282bb2377566cd191902f091495767a",
+          "to_id": "c9ebfbf37cf6a6ccfd0b7f4e2cf98494a00dcaaf6457bb726191dc4240f34afb",
+          "restarts": 0,
+          "pid": 590237,
+          "runtime_image": "sha256:649c8030b78d2cc335e3bdaaedb1fb309e5f2f1a8577006800ea544f309599d1",
+          "previous_source": "/home/iaia/dentro-shared-calendar.qns1UK3c/discovery",
+          "candidate_source": "/home/iaia/dentro-calendar-title.e2ZT2Uoo/discovery"
+        }
+      ]
+    },
+    {
+      "release": "dentro-calendar-font.0sd8O3f3",
+      "existing_running": 59,
+      "changed_existing": [
+        "/dentro-dailycatalog-source-recheck-1",
+        "/dentro-dailycatalog-source-scope-discovery-1"
+      ],
+      "removed_existing": [],
+      "services": [
+        {
+          "utc": "2026-11-26T21:17:13.461164+00:00",
+          "service": "dentro-dailycatalog-source-recheck-1",
+          "from_id": "f92cd89d271c65a45bb11f69d266007826561fb7ffd9dc1238a94d3e4c0b8d12",
+          "to_id": "999e541ea8c2d6cd7d4bd8297433252e211b4aebc7b8cac2dfe7739a7d6a33c5",
+          "restarts": 0,
+          "pid": 641394,
+          "runtime_image": "sha256:649c8030b78d2cc335e3bdaaedb1fb309e5f2f1a8577006800ea544f309599d1",
+          "previous_source": "/home/iaia/dentro-calendar-title.e2ZT2Uoo/source",
+          "candidate_source": "/home/iaia/dentro-calendar-font.0sd8O3f3/source"
+        },
+        {
+          "utc": "2026-11-26T21:17:02.524750+00:00",
+          "service": "dentro-dailycatalog-source-scope-discovery-1",
+          "from_id": "c9ebfbf37cf6a6ccfd0b7f4e2cf98494a00dcaaf6457bb726191dc4240f34afb",
+          "to_id": "84d311e72c6436760db47196302ce6fc2ef1d3e0e4eed9106e0599fcce5e75cb",
+          "restarts": 0,
+          "pid": 637766,
+          "runtime_image": "sha256:649c8030b78d2cc335e3bdaaedb1fb309e5f2f1a8577006800ea544f309599d1",
+          "previous_source": "/home/iaia/dentro-calendar-title.e2ZT2Uoo/discovery",
+          "candidate_source": "/home/iaia/dentro-calendar-font.0sd8O3f3/discovery"
+        }
+      ]
+    }
+  ],
+  "final_smoke": "Both workers running with zero restarts; source idle after cutover.",
+  "tests": "Ran 14 tests in 1.048s — OK (calendar, directory and image screening)"
+}
