@@ -160,6 +160,29 @@ def _read_root(rule, evidence_dir, deadline, fetch):
     return routes, issue
 
 
+def _directory_masthead(candidate, final_url, headings):
+    from rebuild.inventory.municipal_portals import issuer_in_title
+    from rebuild.listings.national_source_leads import municipal_identity, municipal_uf
+
+    scope = candidate.get('scope', '')
+    if (not scope.startswith('municipal:') or not candidate.get('directory_url')
+            or not re.fullmatch('[a-f0-9]{64}', candidate.get('directory_sha256', ''))
+            or candidate.get('portal_type') == 'hosted_transparency'):
+        return None
+    uf, authority = municipal_uf(scope), municipal_identity(scope)
+    portal = urlsplit(final_url)
+    if (portal.path not in ('', '/') or portal.query or not uf or not authority
+            or not portal.hostname.endswith((f'.{uf.lower()}.gov.br', f'.{uf.lower()}.leg.br'))):
+        return None
+    if not issuer_in_title(authority, candidate['authority']):
+        return None
+    for heading in headings:
+        explicit_uf = re.search(r'[-/(]\s*([A-Za-z]{2})\s*\)?\s*$', heading)
+        if (not explicit_uf or explicit_uf[1].upper() == uf) and issuer_in_title(authority, heading):
+            return heading
+    return None
+
+
 def _verified_portal(candidate, bodies, deadline, fetch):
     from rebuild.listings.scout_organizer import _ReferralHTML, _text
     from rebuild.listings.source_portal_html import decode
@@ -201,7 +224,14 @@ def _verified_portal(candidate, bodies, deadline, fetch):
     else:
         matches = any(re.search(r'(?<!\w)' + re.escape(marker) + r'(?!\w)', title) for title in titles)
     if not matches:
-        raise ValueError('inventory_portal_authority_unverified')
+        from rebuild.inventory.authority_directories import retired_portal
+        # A shortened city-hall name is useful only when the directory, UF and masthead agree.
+        headings = [_text(node) for node in page.nodes if node['tag'] == 'title'
+                    and 0 < len(_text(node)) <= 300]
+        heading = _directory_masthead(candidate, proof['url'], headings)
+        if not heading or retired_portal(titles):
+            raise ValueError('inventory_portal_authority_unverified')
+        candidate = {**candidate, 'issuer_masthead': heading}
     return {
         **candidate, 'root': proof['url'], 'root_sha256': proof['sha256'],
         'root_charset': charset, 'root_content_type': proof['content_type'],

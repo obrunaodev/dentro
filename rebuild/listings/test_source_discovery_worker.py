@@ -35,6 +35,30 @@ class PublisherReachabilityTests(TestCase):
 
 
 class PortalCharsetTests(TestCase):
+    def test_official_state_domain_and_directory_alias_bind_the_same_ibge_authority(self):
+        candidate = {'url': 'https://portal.ac.gov.br/', 'scope': 'municipal:executive:12:1200807',
+                     'authority': 'Prefeitura Municipal de Porto Acre', 'directory_sha256': 'a' * 64,
+                     'directory_url': 'https://directory.gov.br/municipios'}
+        cases = [(candidate['url'], 'Prefeitura de Porto Acre - AC', True),
+                 (candidate['url'], 'Prefeitura de Porto Acre do Sul', False),
+                 (candidate['url'], 'Câmara Municipal de Porto Acre', False),
+                 (candidate['url'], 'Prefeitura de Porto Acre - AM', False),
+                 ('https://portal.am.gov.br/', 'Prefeitura de Porto Acre - AC', False),
+                 ('https://portal.ac.gov.br/noticias/edital', 'Prefeitura de Porto Acre - AC', False),
+                 ('https://ac.gov.br.example.org/', 'Prefeitura de Porto Acre - AC', False)]
+        with TemporaryDirectory() as folder:
+            for url, title, should_bind in cases:
+                raw = f'<html><title>{title}</title></html>'.encode()
+                def fetch(address, deadline):
+                    return Response(address, raw, 200, {'content-type': 'text/html'})
+                with self.subTest(url=url, title=title):
+                    if should_bind:
+                        proof = _verified_portal({**candidate,'url':url}, Path(folder), 100, fetch)
+                        self.assertEqual(proof['issuer_masthead'], title)
+                    else:
+                        with self.assertRaisesRegex(ValueError, 'authority_unverified'):
+                            _verified_portal({**candidate,'url':url}, Path(folder), 100, fetch)
+
     def test_scoped_portal_verifies_declared_encoding_and_keeps_original_bytes(self):
         url = 'https://camara.example.gov.br/'
         candidate = {'url': url, 'authority': 'Câmara Municipal de Exemplo'}
