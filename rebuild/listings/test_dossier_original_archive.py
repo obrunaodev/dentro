@@ -35,6 +35,36 @@ def _offline(*_args, **_kwargs):
 
 
 class OriginalArchiveTests(TestCase):
+    @skipUnless(os.environ.get('DENTRO_TEST_OFFICIAL_ACT_DSN'), 'isolated PostgreSQL required')
+    def test_signed_phase_notice_archives_and_indexes_its_verified_original_offline(self):
+        opening = opening_snapshot()['acts'][0]
+        source = b'<html><body>Resultado dos recursos do concurso publico. Local das provas.</body></html>'
+        notice = {**opening, 'identity': {**opening['identity'], 'kind': 'publicacao', 'identifier': 'Resultado'},
+                  'source': {**opening['source'], 'document_digest': digest(source)},
+                  'references': [opening['identity']], 'lifecycle': None, 'facts': {}}
+        with (psycopg.connect(os.environ['DENTRO_TEST_OFFICIAL_ACT_DSN'], autocommit=True) as db,
+              db.transaction(force_rollback=True), TemporaryDirectory() as tmp):
+            root = Path(tmp)
+            (root/digest(source)).write_bytes(source)
+            contest = publish_act(db, opening)['contest_id']
+            published = publish_act(db, notice, contest_id=contest)
+            self.assertEqual(published['status'], 'queued')
+            self.assertEqual(publish_act(db, notice, contest_id=contest)['status'], 'replayed')
+            from rebuild.listings.dossier_original_archive import replay
+            replay(db, after=published['sequence']-1, through=published['sequence'])
+            storage = _Objects()
+            # Keep the fixture opening out of this isolated work queue.
+            db.execute("UPDATE dentro_iaia_original_acquisition SET next_attempt='infinity' WHERE content_digest=%s",
+                       (opening['source']['document_digest'],))
+            self.assertEqual(advance(db, storage, root, (root,), network=_offline), 'archived')
+            worker = Worker(storage)
+            self.addCleanup(worker.close)
+            worker.run(db, limit=10, seconds=15)
+            self.assertEqual(storage[digest(source)], source)
+            self.assertEqual(db.execute("""SELECT state,text_content FROM dentro_iaia_dossier_extraction_unit
+                WHERE content_digest=%s""", (digest(source),)).fetchall(), [('indexed',
+                'Resultado dos recursos do concurso publico. Local das provas.')])
+
     def test_corrupt_retained_copy_cannot_become_an_original(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)

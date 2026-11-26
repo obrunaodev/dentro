@@ -20,8 +20,13 @@ def is_opening(act):
 
 
 def is_original_document(act):
-    """Identify signed editais, their corrections, and separately published annexes."""
+    """Recognize signed originals, including later publications tied to an opening."""
     identity = act['identity']
+    # Signed intake resolves every referenced identity before admitting the act.
+    # A result or summons can have a readable original without changing the contest stage.
+    if identity['kind'].casefold() in ('publicacao', 'publicação') and any(
+            ref['kind'].casefold() == 'edital' for ref in act.get('references', ())):
+        return True
     return (is_opening(act) or is_amendment(act)
             or bool(re.match(r'^(?:edital|anexo|annex)(?:$|[\W_])', identity['kind'], re.I))
             or bool(re.match(r'^(?:anexo|annex)(?:$|[\W_])', identity['identifier'], re.I)))

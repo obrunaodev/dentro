@@ -66,6 +66,16 @@ class OriginalComponentTests(TestCase):
                 self.assertTrue(is_original_document(act))
         self.assertFalse(is_original_document({'identity':{'kind':'editalicio','identifier':'21'},'lifecycle':None}))
 
+    def test_parented_publication_is_readable_without_opening_or_closing_a_contest(self):
+        opening = opening_snapshot()['acts'][0]
+        act = {**opening, 'identity': {**opening['identity'], 'kind': 'publicação',
+               'identifier': 'Local de provas'}, 'references': [opening['identity']], 'lifecycle': None}
+        self.assertTrue(is_original_document(act))
+        self.assertFalse(is_opening(act))
+        self.assertFalse(is_original_document({**act, 'references': []}))
+        self.assertFalse(is_original_document({**act, 'references': [{**opening['identity'], 'kind': 'portaria'}]}))
+        self.assertFalse(is_original_document({**act, 'identity': {**act['identity'], 'kind': 'resumo'}}))
+
     def test_rejects_switched_article_or_altered_proof(self):
         signed,proof,_ = _fixture()
         with self.assertRaisesRegex(ValueError, 'exact signed article'):
