@@ -8,11 +8,12 @@ type DocumentPage = {
   text: string;
   original_available: boolean;
   version?: string;
+  verification?: 'current' | 'last_verified';
   source_scope?: 'signed_publication' | 'event_attachment';
   state: 'indexed' | 'pending' | 'blank' | 'unavailable';
 };
 type Inventory = {
-  attachments: {id: string; title: string; source_url: string; format: string}[];
+  attachments: {id: string; title: string; source_url: string; format: string; verification?: 'current' | 'last_verified'}[];
   next_page: number | null;
 };
 
@@ -54,7 +55,7 @@ function RelatedDocuments({locator}: {locator: string}) {
   return <section className="related-documents"><h3>Documentos vinculados</h3>
     <ul>{inventory.attachments.map(file => <li key={file.id}>
       <a href={readerUrl(locator, 1, file.id)}>{file.title || 'Documento oficial'}</a>
-      {' · '}{file.format.toUpperCase()}
+      {' · '}{file.format.toUpperCase()}{file.verification === 'last_verified' && ' · Última versão verificada'}
     </li>)}</ul>
     {(page > 1 || inventory.next_page) && <nav aria-label="Páginas de documentos vinculados">
       {page > 1 && <button onClick={() => setPage(page - 1)}>Anteriores</button>}
@@ -82,6 +83,7 @@ export function OfficialDocument({locator, page, attachment, version}: {locator:
   return <article className="official-document">
     <h2>{record.identifier}</h2>
     {record.source_scope === 'signed_publication' && <p>Publicação oficial do ato</p>}
+    {record.verification === 'last_verified' && <p role="status">Última versão verificada. A nova consulta à fonte ainda não confirmou se houve alterações.</p>}
     <p>{record.original_available ? <a href={base + '/original' + (params.size ? '?' + params : '')} download>Baixar original arquivado</a>
       : 'Original ainda não disponível no acervo.'}
       {' · '}<a href={record.source_url} target="_blank" rel="noopener noreferrer">Fonte oficial</a></p>
