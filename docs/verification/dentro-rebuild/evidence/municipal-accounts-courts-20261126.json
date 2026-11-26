@@ -1,0 +1,49 @@
+{
+  "checked_on": "2026-11-26",
+  "environment": "stable iaia; PostgreSQL read-only, independent HTTP reads",
+  "official_classification": "https://mp.tcu.gov.br/2025/01/17/dia-nacional-dos-tribunais-de-contas-celebrando-a-fiscalizacao-e-controle-das-contas-publicas-no-brasil/",
+  "directory_checkpoint": {
+    "publisher_url": "https://www.tce.mg.gov.br/Noticia/Detalhe/37",
+    "root_id": "oversight-directory",
+    "day": "2026-11-19",
+    "listed_members": 34,
+    "body_sha256": "03e76c8be8b968137471dc229de410805b192968d2d4dba233f0f00381c2a0e6",
+    "receipt_digest": "808d764aeb30f4db1f0b7f3718769c8d32327776ce4766158e543d8f6670300f",
+    "member_scope_inherited": "federal_and_mg_oversight",
+    "member_branch_inherited": "independent_oversight",
+    "both_member_outcomes": {"state": "partial", "publications": 0, "reason": "member_archive_not_discovered"}
+  },
+  "courts": [
+    {
+      "institution": "Tribunal de Contas do Município de São Paulo",
+      "municipality_ibge": "3550308",
+      "directory_listed_url": "http://www.tcm.sp.gov.br/",
+      "member_id": "member-c0b5cf954b0f7be4a56c204e4c80a0ac0cb62674cba6775f36ddbcf7eff9d14a",
+      "member_receipt_digest": "c254d8a389bc93b1d8a915c4dbe4e2b2de8ae0e82c3e4c93f6b9c2dc7835ab28",
+      "recruitment_url": "https://portal.tcm.sp.gov.br/Pagina/38123",
+      "recruitment_body_sha256": "047f9b5c34be891c99e439830463f5e1dbe1ac0433bb8dc9af2cdb47570f2c4b",
+      "dated_witness": "2026-02-25, Atos do TCM-SP 1930786, document 151662960. The recruitment archive embeds this extension of Concurso 01/2020. It extends validity, names Auditor and Auxiliar TI specialties, and supplies no new registration period.",
+      "original_pdf": "https://portal.tcm.sp.gov.br/Management/GestaoPublicacao/DocumentoId?idFile=46c938ef-31cb-4318-94d0-6f04cbceabae",
+      "original_pdf_sha256": "1b87c692f83d603995a017a6eb4cd360b530b7ad20522ae459506f1a46ccc624",
+      "city_diario": "https://diariooficial.prefeitura.sp.gov.br/",
+      "existing_city_diario_scopes": ["municipal:executive:35:3550308", "municipal:legislative:35:3550308"]
+    },
+    {
+      "institution": "Tribunal de Contas do Município do Rio de Janeiro",
+      "municipality_ibge": "3304557",
+      "directory_listed_url": "http://www.tcm.rj.gov.br/",
+      "member_id": "member-316d3db71623dbed7dfddb3e49794465154f5d15a3eca5a6b04cbddc89e3cb8f",
+      "member_receipt_digest": "24d4d051b195511dfecc2d7d89eb19578285742776bbe52ff0873059a93d1fea",
+      "directory_to_recruitment": "https://www.tcmrio.tc.br/WEB/Site/Destaques.aspx?group=ControleSocial",
+      "recruitment_url": "https://www.tcmrio.tc.br/WEB/Site/Noticia_Detalhe.aspx?noticia=12771&detalhada=2&downloads=0&group=ControleSocial",
+      "recruitment_body_sha256": "3d38dbbd65351397ec5069d45b1b0ea2e7d2e29418b78eff19636e4db9079692",
+      "dated_witness": "Historical Edital 01/2016 from organizer IBFC identifies TCMRJ as issuer and D.O. Rio for notices after homologação in section 12.3.1. The tribunal's independently checked recruitment index links separate new, ongoing and closed categories. Current opening status was outside this check.",
+      "original_pdf": "https://fs.ibfc.org.br/arquivos/f672b42c2edec6e4cbfab047c8130d6f.pdf",
+      "original_pdf_sha256": "c83052cf90e9708cae7a56dba42ebe77f74d3d94d75f2ee8bf1648b932d7006a",
+      "city_diario": "https://doweb.rio.rj.gov.br/",
+      "city_diario_root_referral": "https://prefeitura.rio/",
+      "existing_city_diario_scopes": []
+    }
+  ],
+  "binding_gap": "The stable institution and directory-member tables returned no named municipal accounts court for these two authorities. The separate date-range checkpoint table retained both as exact official roster members. Source history had no URL on either tribunal domain. Existing city Diário scopes refer only to city executive or legislative records. No court-specific relationship to a verified daily reader or city-level coverage credit was established."
+}
