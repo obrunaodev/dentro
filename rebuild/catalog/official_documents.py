@@ -6,31 +6,45 @@ from rebuild.events.lifecycle_document_scope import is_opening, is_original_docu
 
 PAGE_SIZE = 30
 
-# A newer inventory attempt supersedes the previous observation, including when its
-# downloads are still pending. An old attachment must never appear as the new version.
+# A complete event listing can prove absence. An interrupted listing or a failed GET
+# only establishes that the recheck is unfinished; the last acquired file remains cited.
 CURRENT_DOCUMENTS = """WITH authority AS (
     SELECT q.contest_id,q.generation,q.state,s.snapshot FROM public.dentro_iaia_dossier_queue q
     JOIN public.dentro_iaia_official_act_snapshot s ON (s.contest_id,s.revision)=(q.contest_id,q.act_revision)
     WHERE q.contest_id=%s AND NOT EXISTS (SELECT FROM public.dentro_iaia_official_act_snapshot n
       WHERE n.contest_id=s.contest_id AND n.revision>s.revision)
-), observation AS (
-    SELECT a.*, (SELECT max(scan.observation) FROM public.dentro_iaia_dossier_inventory_scan scan
-      WHERE (scan.contest_id,scan.generation)=(a.contest_id,a.generation)) AS observation FROM authority a
+), latest AS (
+    SELECT scan.* FROM authority a JOIN public.dentro_iaia_dossier_inventory_scan scan
+      USING (contest_id,generation) WHERE a.state='event_resolved' ORDER BY observation DESC LIMIT 1
+), scans AS (
+    SELECT s.*,l.observation AS newest,max(s.observation) FILTER (WHERE s.state='complete') OVER () AS complete_from
+    FROM latest l JOIN public.dentro_iaia_dossier_inventory_scan s
+      USING (contest_id,generation,proof_digest,resolution_attempt)
 ), items AS (
-    SELECT i.* FROM observation a JOIN public.dentro_iaia_dossier_inventory_attachment i
-      USING (contest_id,generation,observation) WHERE a.state='event_resolved'
+    SELECT i.*,s.newest FROM scans s JOIN public.dentro_iaia_dossier_inventory_attachment i
+      USING (contest_id,generation,observation) WHERE s.observation>=coalesce(s.complete_from,1)
+), observations AS (
+    SELECT source_url,observation,min(newest) AS newest,
+       min(content_digest) AS content_digest,count(DISTINCT content_digest) AS versions,
+       min(listing->>'title') FILTER (WHERE state='acquired') AS title,
+       min(listing->>'format') FILTER (WHERE state='acquired') AS format,
+       bool_or(state='gap' AND result->>'issue'='http_410') IS TRUE AS withdrawn
+    FROM items WHERE source_url IS NOT NULL GROUP BY source_url,observation
+), decisions AS (
+    SELECT DISTINCT ON (source_url) * FROM observations WHERE versions>0 OR withdrawn
+    ORDER BY source_url,observation DESC
 ), acquired AS (
-    SELECT i.source_url,i.content_digest,min(i.listing->>'title') AS title,min(i.listing->>'format') AS format,
-      encode(sha256(convert_to(i.source_url,'UTF8') || decode(i.content_digest,'hex')),'hex') AS id
-    FROM items i WHERE i.state='acquired' AND NOT EXISTS (SELECT FROM items other WHERE other.source_url=i.source_url
-          AND (other.state<>'acquired' OR other.content_digest<>i.content_digest))
-    GROUP BY i.source_url,i.content_digest
+    SELECT s.source_url,s.content_digest,s.title,s.format,
+      CASE WHEN s.observation=s.newest THEN 'current' ELSE 'last_verified' END AS verification,
+      encode(sha256(convert_to(s.source_url,'UTF8') || decode(s.content_digest,'hex')),'hex') AS id
+    FROM decisions s WHERE s.versions=1 AND NOT s.withdrawn
 )"""
 
-_ATTACHMENTS = """SELECT a.id,a.content_digest,a.title,a.source_url,coalesce(d.format,a.format,'bin'),b.byte_count,true
-    FROM acquired a JOIN public.dentro_iaia_dossier_body b USING (content_digest)
+_ATTACHMENTS = """SELECT a.id,a.content_digest,a.title,a.source_url,coalesce(d.format,a.format,'bin'),b.byte_count,
+    true,a.verification FROM acquired a JOIN public.dentro_iaia_dossier_body b USING (content_digest)
     LEFT JOIN public.dentro_iaia_dossier_extraction_document d USING (content_digest)"""
-_FIELDS = ('id','digest','title','source_url','format','size','via_event')
+_FIELDS = ('id','digest','title','source_url','format','size','via_event','verification')
+
 
 
 def readable(act):
@@ -54,23 +68,57 @@ def _event_for_opening(connection, contest, act):
     return current is not None and current['identity'] == act['identity']
 
 
+# Legacy signed openings sometimes identify an evidence bundle instead of a file.
+# A verified bridge must bind its proof, signed locator and contest before reading bytes.
+_COMPONENTS = CURRENT_DOCUMENTS + """, mapped AS (
+    SELECT m.* FROM public.dentro_iaia_original_component m
+    JOIN public.dentro_iaia_original_acquisition parent
+      ON (parent.contest_id,parent.source_url,parent.content_digest)=(m.contest_id,m.source_url,m.signed_digest)
+    WHERE parent.state='composite' AND (m.contest_id,m.source_url,m.signed_digest,m.proof_id)=(%s,%s,%s,%s)
+)
+SELECT encode(sha256(convert_to(m.component_url,'UTF8') || decode(m.content_digest,'hex')),'hex'),
+    m.content_digest, m.component_role, m.component_url, b.byte_count
+FROM mapped m JOIN public.dentro_iaia_original_acquisition receipt
+    ON (receipt.contest_id,receipt.source_url,receipt.content_digest)=(m.contest_id,m.component_url,m.content_digest)
+JOIN public.dentro_iaia_dossier_body b ON b.content_digest=m.content_digest AND b.byte_count=receipt.byte_count
+WHERE receipt.state='archived' AND m.component_role IN ('opening_pdf','gazette_article')
+  AND NOT EXISTS (SELECT FROM decisions i WHERE i.source_url=m.component_url
+      AND (i.withdrawn OR i.versions<>1 OR i.content_digest<>m.content_digest))
+ORDER BY (m.component_role='opening_pdf') DESC"""
+
+
+def _components(connection, contest, act):
+    source = act['source']
+    if not is_opening(act) or 'proof_id' not in source:
+        return []
+    rows = connection.execute(_COMPONENTS, (contest,contest,source['url'],source['document_digest'],
+                                            source['proof_id'])).fetchall()
+    return [{'id': identity, 'digest': checksum, 'proof_role': role, 'source_url': url,
+             'title': ('Edital integral · ' if role == 'opening_pdf' else 'Publicação no Diário · ')
+                      + act['identity']['identifier'], 'format': 'pdf' if role == 'opening_pdf' else 'html',
+             'size': size, 'via_event': False, 'verification': 'current'} for identity,checksum,role,url,size in rows]
+
+
 def attachment_page(connection, contest, act, page):
-    """List verified event documents for the canonical opening, plus a pagination sentinel."""
+    """List proved companion files and current event attachments with a pagination sentinel."""
     if type(page) is not int or not 1 <= page <= 10000:
         raise ValueError('Invalid attachment page')
+    components = _components(connection, contest, act)
+    companions = components[1:]
     if not _event_for_opening(connection, contest, act):
-        return []
+        return companions if page == 1 else []
     source = act['source']
+    start = (page-1)*PAGE_SIZE
+    retained = companions[start:]
     rows = connection.execute(CURRENT_DOCUMENTS + _ATTACHMENTS + """
-        WHERE (a.source_url,a.content_digest)<>(%s,%s) ORDER BY a.source_url,a.content_digest LIMIT %s OFFSET %s""",
-        (contest,source['url'],source['document_digest'],PAGE_SIZE+1,(page-1)*PAGE_SIZE)).fetchall()
-    return [dict(zip(_FIELDS,row)) for row in rows]
+        WHERE (a.source_url,a.content_digest)<>(%s,%s) AND NOT (a.id=ANY(%s::text[]))
+        ORDER BY a.source_url,a.content_digest LIMIT %s OFFSET %s""",
+        (contest,source['url'],source['document_digest'],[doc['id'] for doc in components],
+         PAGE_SIZE+1-len(retained),max(0,start-len(companions)))).fetchall()
+    return retained + [dict(zip(_FIELDS,row)) for row in rows]
 
 
-def select_document(connection, contest, act, attachment=''):
-    """Resolve a signed primary or a specific verified attachment within this contest."""
-    if not readable(act):
-        return None
+def _direct_document(connection, contest, act, attachment):
     source = act['source']
     if attachment:
         if not _event_for_opening(connection, contest, act):
@@ -78,7 +126,8 @@ def select_document(connection, contest, act, attachment=''):
         row = connection.execute(CURRENT_DOCUMENTS + _ATTACHMENTS + ' WHERE a.id=%s', (contest,attachment)).fetchone()
     else:
         row = connection.execute(CURRENT_DOCUMENTS + """
-            SELECT '',b.content_digest,%s::text,%s::text,coalesce(d.format,a.format,'bin'),b.byte_count,a.id IS NOT NULL
+            SELECT '',b.content_digest,%s::text,%s::text,coalesce(d.format,a.format,'bin'),b.byte_count,
+                a.id IS NOT NULL,coalesce(a.verification,'current')
             FROM public.dentro_iaia_dossier_body b
             LEFT JOIN public.dentro_iaia_dossier_extraction_document d USING (content_digest)
             LEFT JOIN acquired a ON a.source_url=%s AND a.content_digest=b.content_digest
@@ -86,13 +135,23 @@ def select_document(connection, contest, act, attachment=''):
                 SELECT FROM public.dentro_iaia_original_acquisition proof WHERE proof.contest_id=%s
                 AND proof.source_url=%s AND proof.content_digest=b.content_digest AND proof.state='archived')
                 OR EXISTS (SELECT FROM public.dentro_iaia_dossier_inventory_origin o
-                WHERE o.contest_id=%s
-                  AND o.source_url=%s AND o.content_digest=b.content_digest))
-              AND NOT EXISTS (SELECT FROM items i WHERE i.source_url=%s
-                AND (i.state<>'acquired' OR i.content_digest<>b.content_digest))""",
+                WHERE o.contest_id=%s AND o.source_url=%s AND o.content_digest=b.content_digest))
+              AND NOT EXISTS (SELECT FROM decisions i WHERE i.source_url=%s
+                AND (i.withdrawn OR i.versions<>1 OR i.content_digest<>b.content_digest))""",
             (contest,act['identity']['identifier'],source['url'],source['url'],source['document_digest'],
              contest,source['url'],contest,source['url'],source['url'])).fetchone()
     return dict(zip(_FIELDS,row)) if row else None
+
+
+def select_document(connection, contest, act, attachment='', *, version=''):
+    """Resolve direct archival bytes or a proven component of the current signed opening."""
+    if not readable(act):
+        return None
+    direct = _direct_document(connection, contest, act, attachment)
+    if direct and (not version or version == direct['digest']):
+        return direct
+    return next((doc for doc in _components(connection,contest,act)
+                 if (not attachment or attachment == doc['id']) and (not version or version == doc['digest'])), None)
 
 
 def current_act(connection, query):
@@ -103,7 +162,7 @@ def current_act(connection, query):
         for act in row[0]['acts']:
             if (readable(act) and act_key(act['identity']) == query['act']
                     and act['source']['document_digest'] == query['digest']
-                    and ('locator' not in query or digest(act['source']['url']) == query['locator'])):
+                    and ('locator' not in query or digest(act['source']) == query['locator'])):
                 return act
     return None
 

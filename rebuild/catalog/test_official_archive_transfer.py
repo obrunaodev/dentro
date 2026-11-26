@@ -16,7 +16,7 @@ from uuid import uuid4
 from official_archive import _original, _REQUEST, _RESULT, receive
 from rebuild.accounts import private_transport, upload_capability
 from rebuild.evidence.storage import StorageError
-from wire import digest
+from wire import ContractError, digest
 
 
 @contextmanager
@@ -79,12 +79,12 @@ class ArchiveTransferTests(unittest.TestCase):
 
     def test_browser_gets_a_download_only_after_the_signed_bytes_match(self):
         keys, passed, checksum = self.keys, [], self.checksum
-        payload, original = [self.raw], self.raw
+        payload, original, binding = [self.raw], self.raw, ['direct']
         class Peer(BaseHTTPRequestHandler):
             def do_POST(self):
                 request = self.rfile.read(int(self.headers['Content-Length']))
                 passed.append(private_transport.verify(self.path,request,_REQUEST,keys['official-page-request']))
-                proof = private_transport.sign(self.path, {'format':'html','sha256':checksum}, _RESULT,
+                proof = private_transport.sign(self.path, {'format':'html','sha256':checksum,'binding':binding[0]}, _RESULT,
                                                keys['official-page-response'], request=request)
                 self.send_response(200)
                 self.send_header('Content-Type','application/octet-stream')
@@ -101,7 +101,15 @@ class ArchiveTransferTests(unittest.TestCase):
             self.assertTrue(response.headers['Content-Disposition'].startswith('attachment;'))
             self.assertEqual(response.headers['X-Content-Type-Options'],'nosniff')
             self.assertEqual(asyncio.run(body(response)),original)
+            bundle_query = self.query | {'digest':'b'*64, 'version':checksum}
+            with self.assertRaises(ContractError):
+                receive('original', bundle_query)
+            binding[0] = 'gazette_article'
+            self.assertEqual(asyncio.run(body(receive('original',bundle_query))),original)
+            with self.assertRaises(ContractError):
+                receive('original',bundle_query | {'version':'c'*64})
+            binding[0] = 'direct'
             payload[0] = b'x'*len(original)
             with self.assertRaises(upload_capability.AuthorityUnavailable):
                 receive('original', self.query)
-        self.assertEqual(passed,[self.query,self.query])
+        self.assertEqual(passed,[self.query,bundle_query,bundle_query,bundle_query | {'version':'c'*64},self.query])

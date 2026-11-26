@@ -27,7 +27,8 @@ _OPERATIONS = ('original','attachments','page')
 _OPTIONAL_DIGEST = ('str',0,64,r'(?:[a-f0-9]{64})?')
 _REQUEST = {'contest': UUID, 'revision': REV, 'act': DIGEST, 'digest': DIGEST, 'locator': DIGEST,
             'attachment': _OPTIONAL_DIGEST, 'version': _OPTIONAL_DIGEST, 'page': ('int',1,10000)}
-_RESULT = {'format': ('enum','bin','pdf','html','json','missing'), 'sha256': DIGEST}
+_RESULT = {'format': ('enum','bin','pdf','html','json','missing'), 'sha256': DIGEST,
+           'binding': ('enum','direct','opening_pdf','gazette_article')}
 _MEDIA = 'application/octet-stream'
 _JSON_LIMIT = 2 * 1024 * 1024
 
@@ -46,20 +47,18 @@ def _resolve(connection, operation, query):
     act = documents.current_act(connection, query)
     if act is None:
         return None
-    selected = documents.select_document(connection, query['contest'], act, query['attachment'])
+    selected = documents.select_document(connection, query['contest'], act, query['attachment'], version=query.get('version',''))
     if operation == 'attachments':
         rows = documents.attachment_page(connection, query['contest'], act, query['page'])
         return {'original_available': selected is not None, 'attachments': [
-            {k: row[k] for k in ('id','title','source_url','format')} for row in rows[:documents.PAGE_SIZE]],
+            {k: row[k] for k in ('id','title','source_url','format','verification')} for row in rows[:documents.PAGE_SIZE]],
             'next_page': query['page'] + 1 if len(rows) > documents.PAGE_SIZE else None}
-    if selected and query.get('version') and selected['digest'] != query['version']:
-        return None
     if selected is None or operation == 'original':
         return selected
     state, total, body = documents.page_text(connection, selected['digest'], query['page'])
     return {'state': state, 'total': total, 'original_available': True, 'version': selected['digest'], 'text': body.decode('utf-8'), 'page': query['page'],
             'identifier': selected['title'] or act['identity']['identifier'], 'source_url': selected['source_url'],
-            'source_scope': 'event_attachment' if selected['via_event'] else 'signed_publication'}
+            'verification': selected['verification'], 'source_scope': 'event_attachment' if selected['via_event'] else 'signed_publication'}
 
 
 def _original(document, headers):
@@ -87,7 +86,8 @@ def _serve(path, operation, raw):
         selected = _resolve(connection, operation, query)
 
     def headers(form, checksum):
-        signed = private_transport.sign(path, {'format': form, 'sha256': checksum}, _RESULT,
+        binding = selected.get('proof_role','direct') if operation == 'original' and selected else 'direct'
+        signed = private_transport.sign(path, {'format': form, 'sha256': checksum, 'binding': binding}, _RESULT,
                                         transport.key('official-page-response'), request=raw)
         return {'X-Dentro-Document': signed.decode('ascii'), 'Cache-Control': 'no-store'}
 
@@ -137,7 +137,10 @@ def receive(operation, query):
                 if form != 'json' or len(data) != size or sha256(data).hexdigest() != checksum:
                     raise ContractError('Invalid archive metadata')
                 return json.loads(data)
-            if (form not in ('pdf','html','bin') or (not query['attachment'] and checksum != query['digest'])
+            if (form not in ('pdf','html','bin')
+                    or (proof['binding'] == 'direct' and not query['attachment'] and checksum != query['digest'])
+                    or (proof['binding'] == 'opening_pdf' and form != 'pdf')
+                    or (proof['binding'] == 'gazette_article' and form != 'html')
                     or (query['version'] and checksum != query['version'])):
                 raise ContractError('Unexpected original')
             size = private_transport.framed_length(reply, _MEDIA, MAX_REVIEWED_PDF_BYTES)

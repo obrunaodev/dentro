@@ -109,7 +109,7 @@ def _retained(request, contest, key, operation, attachment, page, version=''):
         if not act or not documents.readable(act):
             return response({'error': 'document_unavailable'}, 404)
         query = {'contest': contest, 'revision': snapshot['revision'], 'act': key, 'digest': act['source']['document_digest'],
-                 'locator': digest(act['source']['url']), 'attachment': attachment, 'page': page, 'version': version}
+                 'locator': digest(act['source']), 'attachment': attachment, 'page': page, 'version': version}
         result = official_archive.receive(operation, query)
         if result is None:
             if operation == 'page':
