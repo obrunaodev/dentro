@@ -1,0 +1,106 @@
+{
+  "date": "2026-11-26",
+  "environment": "iaia stable scout and public preview at localhost:18129",
+  "acquisition": "The ordinary signed-PDF queue on the running worker was drained in acknowledged-revision order. The operator supplied no contest, city, edital or organizer to the queue. A later scoped verification fetched the official event and PDFs again.",
+  "scope": "municipal:legislative:42:4200556",
+  "contest_id": "09978b62-54ce-46c7-832d-fd2e84a47eeb",
+  "revision": 2,
+  "official_acts": [
+    [
+      "edital",
+      "1.1/2026",
+      "2026-11-13"
+    ],
+    [
+      "retificacao",
+      "1/2026 (Edital 1.1/2026)",
+      "2026-11-17"
+    ]
+  ],
+  "before": {
+    "history_rows": 0,
+    "organizer_in_brief": null
+  },
+  "first_binding": {
+    "state": "linked",
+    "event": "https://www.fundacaofafipa.org.br/concurso/4231-concurso-publico-da-camara-municipal-de-aguas-frias-sc",
+    "executor": {
+      "cnpj": "05.566.804/0001-76",
+      "name": "Fundação FAFIPA",
+      "page": 1,
+      "root_url": "https://www.fundacaofafipa.org.br/"
+    },
+    "evidence_sha256": "5f23634d0f9883b0cd12a32894561490c33c44c3bf031123a6f4c0366890191f",
+    "checksum_verified": true,
+    "official_chain": [
+      {
+        "url": "https://s3cache.dom.sc.gov.br/atos/2026/11/1794578102_1._edital_de_abertura_n._01.01.2026__cm_guas_frias__sc.pdf",
+        "sha256": "c2af1126862195b6845b58b80995a092c53ab31d2a808ef62ffc68a0751a4dd7"
+      },
+      {
+        "url": "https://www.fundacaofafipa.org.br/",
+        "sha256": "8dbd420d6e2ad6840b82d194278abded769b0736522d1c0e0e9e85f9e22940a7"
+      },
+      {
+        "url": "https://www.fundacaofafipa.org.br/concurso/4231-concurso-publico-da-camara-municipal-de-aguas-frias-sc",
+        "sha256": "6dd2b9083c7b1e259b9a2f4a64d963e06739f2988ce6874da4ff816b8474884a"
+      },
+      {
+        "url": "https://anexos-r2.selecao.net.br/uploads/281/concursos/4231/anexos/aab67935-f2af-4f3a-83e1-ff09453b95d4.pdf",
+        "sha256": "8c1f270ede8e2df937afae53addd35486e6b30e847f52469c698982f9a99ae60"
+      },
+      {
+        "url": "https://s3cache.dom.sc.gov.br/atos/2026/11/1794921610_2._retificao_n._01__dispe_do_ajuste_da_carga_horria_dos_cargos_ofertados.pdf",
+        "sha256": "0a3e2b7cf8df67b0ef39c7793da6fe202578a24c14ee5c719737aa942d07adda"
+      },
+      {
+        "url": "https://anexos-r2.selecao.net.br/uploads/281/concursos/4231/anexos/4fecde46-dc0b-4a80-b0c0-333d0a9083a1.pdf",
+        "sha256": "f2338fe572d8e155a2de7c3dab0d21e2808030a3052a385579fed7c3509743da"
+      }
+    ]
+  },
+  "after_replay": {
+    "state": "linked",
+    "history_rows": 1,
+    "distinct_events": 1,
+    "revision": 2,
+    "evidence_sha256": "5f23634d0f9883b0cd12a32894561490c33c44c3bf031123a6f4c0366890191f"
+  },
+  "stable_catalog": {
+    "concurso_rows_for_opening": 1,
+    "total_current_rows": 57,
+    "existing_records_at_unchanged_revisions": 57,
+    "official_documents": {
+      "retificacao": {
+        "act": "b2ed814a8c1494532b7e888f3da698c2cf1a900e9d37a7dab6e32764e508bc8a",
+        "pages": 2,
+        "sha256": "0a3e2b7cf8df67b0ef39c7793da6fe202578a24c14ee5c719737aa942d07adda",
+        "executor_result": {
+          "executor": null
+        }
+      },
+      "edital": {
+        "act": "005c899ebce013f79b7fe8ee5c9f2df440b2608065c45d213db1baba15664250",
+        "pages": 29,
+        "sha256": "c2af1126862195b6845b58b80995a092c53ab31d2a808ef62ffc68a0751a4dd7",
+        "executor_result": {
+          "executor": {
+            "event_url": "https://www.fundacaofafipa.org.br/concurso/4231-concurso-publico-da-camara-municipal-de-aguas-frias-sc",
+            "name": "Fundação FAFIPA",
+            "page": 1,
+            "version": "c2af1126862195b6845b58b80995a092c53ab31d2a808ef62ffc68a0751a4dd7"
+          }
+        }
+      }
+    }
+  },
+  "browser": {
+    "brief": "http://localhost:18129/?abrangencia=brasil&area=todas&q=%C3%81guas+Frias&concurso=09978b62-54ce-46c7-832d-fd2e84a47eeb",
+    "event": "https://www.fundacaofafipa.org.br/concurso/4231-concurso-publico-da-camara-municipal-de-aguas-frias-sc",
+    "citation": "/?edital=09978b62-54ce-46c7-832d-fd2e84a47eeb%2F005c899ebce013f79b7fe8ee5c9f2df440b2608065c45d213db1baba15664250&pagina=1&versao=c2af1126862195b6845b58b80995a092c53ab31d2a808ef62ffc68a0751a4dd7&abrangencia=brasil",
+    "external_requests": [],
+    "api": 200
+  },
+  "regression": "33 signed-PDF, deterministic scout, registry and legacy referral tests passed on PostgreSQL 16; 13 archive and browser-facing backend tests passed.",
+  "public_read_model": "The contest brief shows the signed-opening executor. The unchanged base snapshot still has no standalone organizer appointment act."
+}
