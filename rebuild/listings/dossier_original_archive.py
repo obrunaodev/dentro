@@ -9,6 +9,7 @@ from rebuild.events.lifecycle_document_scope import is_original_document
 from rebuild.evidence.spool import MAX_REVIEWED_PDF_BYTES, replay_spool
 from rebuild.evidence.storage import StorageError, bounded_html
 from rebuild.institutions.source import digest
+from rebuild.listings import dossier_publisher_original as publisher
 from rebuild.listings.dossier_event_discovery import EventFetch
 from rebuild.listings.dossier_original_components import reconcile as reconcile_components
 from rebuild.listings.range_handoff import _body
@@ -64,6 +65,7 @@ def _seed_page(connection, after, through):
                 connection.execute(f"""INSERT INTO {_JOBS}(contest_id,source_url,content_digest,sequence)
                     VALUES (%s,%s,%s,%s) ON CONFLICT DO NOTHING""",
                     (contest, source['url'], source['document_digest'], sequence))
+                publisher.enroll(connection, contest, sequence, source)
     return (rows[-1][0] if rows else after), len(rows)
 
 
@@ -112,6 +114,13 @@ def _record(connection, key, raw):
             form = 'pdf'
         elif bounded_html(raw):
             form = 'html'
+        elif publisher.supports(key[1]) and raw.lstrip().startswith(b'{'):
+            try:
+                publisher.sections(raw, key[1])
+            except (UnicodeError, ValueError, RecursionError):
+                pass  # Malformed or foreign publisher data stays archived as opaque evidence.
+            else:
+                form = 'gazette_json'
         # This only schedules validation. Search must still prove the page and its act scope.
         if form:
             connection.execute("""INSERT INTO public.dentro_iaia_dossier_extraction_document (content_digest,format)

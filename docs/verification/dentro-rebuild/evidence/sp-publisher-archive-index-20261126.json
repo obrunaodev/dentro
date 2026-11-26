@@ -1,0 +1,251 @@
+{
+  "verified_utc": "2026-11-26T21:22:40.381262+00:00",
+  "source": "Signed DOI chapter receipts on iaia; immutable archived JSON and PDFs on public object storage",
+  "environment": "Stable iaia CPU dossier worker and archive peer; localhost:18129 public national catalog",
+  "schema": {
+    "previous": 167,
+    "current": 169,
+    "applied": 2,
+    "second_apply": 0,
+    "pre_migration_extraction_document_rows": 198,
+    "pre_migration_relation_total_bytes": 98304
+  },
+  "replay": {
+    "after": 600,
+    "through": 603,
+    "revisions": 3,
+    "catalog_and_citations_unchanged_after_final_replay": true
+  },
+  "scheduled_cpu_counts": {
+    "pdf_pages": 98,
+    "html_publication_sections": 14,
+    "indexed": 112,
+    "pending": 0
+  },
+  "network": {
+    "isolated_canary": "Source fetch raised on every call; all admitted evidence was replayed offline.",
+    "live_chrome": {
+      "cases": [
+        {
+          "contest": "71ed7c63-5557-44d8-a7c9-d5e7b1106d06",
+          "source_host_access": "blocked",
+          "reader": "http://localhost:18129/?edital=71ed7c63-5557-44d8-a7c9-d5e7b1106d06%2F5601f6aa9b96d4935537fc7bbe4a5dbd9172c7e8ed3813a3ff4e40e3d013dd1d&pagina=1&attachment=aef7efaad08e66e6059d26d48f734226c80b5e1e2a4049e56ee74072d01750b7&abrangencia=brasil",
+          "verified": true
+        },
+        {
+          "contest": "8ff002f8-edd5-4039-b4ef-59e4a38c021e",
+          "source_host_access": "blocked",
+          "reader": "http://localhost:18129/?edital=8ff002f8-edd5-4039-b4ef-59e4a38c021e%2F7ddd920ee7360b778e21bc29f3a87cab19e9b3c003975be5ac6993053c54d831&pagina=1&attachment=ac1a969108e313f286a1b6948b258759d14dc94cc352e5e25c0331c1719f8c70&abrangencia=brasil",
+          "verified": true
+        },
+        {
+          "contest": "18bd6842-4a03-404a-80a2-356f2223047d",
+          "source_host_access": "blocked",
+          "reader": "http://localhost:18129/?edital=18bd6842-4a03-404a-80a2-356f2223047d%2F5c33b831449248101cdc8ffa7ee1b2df58e50704b5033ea0101506c06cbbd4fb&abrangencia=brasil",
+          "verified": true
+        }
+      ],
+      "external_requests": []
+    },
+    "live_citation_check": "Read-only search on the live archive peer; confirmed all nine exact digest, page/section, quoted text offsets and act keys. No LLM inference requested."
+  },
+  "cases": [
+    {
+      "contest": "71ed7c63-5557-44d8-a7c9-d5e7b1106d06",
+      "act": "5601f6aa9b96d4935537fc7bbe4a5dbd9172c7e8ed3813a3ff4e40e3d013dd1d",
+      "edital": "2/2026",
+      "single_catalog_occurrence": 1,
+      "signed_original_sha256": "3d97421680df82e18daa63eb282209f40bd91d9b18f53e0f2afbe5e15f41ea8c",
+      "official_source": "https://www.doe.sp.gov.br/executivo/secretaria-de-meio-ambiente-infraestrutura-e-logistica/edital-de-9-de-novembro-de-2026-2026110913311662267028",
+      "semantic_unit": "logical HTML section",
+      "units": 1,
+      "state": "indexed",
+      "first_verified_excerpt": "CONCURSO PÚBLICO \n EDITAL Nº 02/2026 - ABERTURA DE INSCRIÇÕES PARA EMPREGOS DE NÍVEL MÉDIO E TÉCNICO \n A CETESB – Companhia Ambiental do Estado de São Paul",
+      "attachments": [
+        {
+          "id": "aef7efaad08e66e6059d26d48f734226c80b5e1e2a4049e56ee74072d01750b7",
+          "title": "Edital 02_Abertura de Inscricao_ENSINO MÉDIO E TÉCNICO (DOE).pdf",
+          "url": "https://do-api-web-search.doe.sp.gov.br/v2/publications/attachment/downloadattachment/2b41dd09-b35f-44a2-9d7a-9e57d30b437e",
+          "sha256": "a0726717351fc68365e24d5d3642cdadf4e10eab831dfca6c9e007b75af9a8e0",
+          "bytes": 650627,
+          "pages": 34,
+          "first_state": "indexed",
+          "last_state": "indexed",
+          "first_text": "GOVERNO DO ESTADO DE SÃO PAULO SECRETARIA DE MEIO AMBIENTE, INFRAESTRUTURA E LOGÍSTICA CETESB - COMPANHIA AMBIENTAL DO ESTADO DE SÃO PAULO CONCURSO PÚBLICO 2026 EDITAL Nº 02/2026 -"
+        }
+      ],
+      "extraction": [
+        {
+          "digest": "3d97421680df82e18daa63eb282209f40bd91d9b18f53e0f2afbe5e15f41ea8c",
+          "states": {
+            "indexed": 1
+          }
+        },
+        {
+          "digest": "a0726717351fc68365e24d5d3642cdadf4e10eab831dfca6c9e007b75af9a8e0",
+          "states": {
+            "indexed": 34
+          }
+        }
+      ],
+      "citation_checks": [
+        {
+          "digest": "3d97421680df82e18daa63eb282209f40bd91d9b18f53e0f2afbe5e15f41ea8c",
+          "attachment": "",
+          "page": 1,
+          "quote": "CONCURSO PÚBLICO \n EDITAL Nº 02/2026 - ABERTURA DE INSCRIÇÕES PARA EMPREGOS DE NÍVEL MÉDIO E TÉ",
+          "offset": 0,
+          "literal": true
+        },
+        {
+          "digest": "a0726717351fc68365e24d5d3642cdadf4e10eab831dfca6c9e007b75af9a8e0",
+          "attachment": "aef7efaad08e66e6059d26d48f734226c80b5e1e2a4049e56ee74072d01750b7",
+          "page": 1,
+          "quote": "ULO\n\n                                     CONCURSO PÚBLICO 2026\n       EDITAL Nº 02/2026 - ABER",
+          "offset": 220,
+          "literal": true
+        },
+        {
+          "digest": "a0726717351fc68365e24d5d3642cdadf4e10eab831dfca6c9e007b75af9a8e0",
+          "attachment": "aef7efaad08e66e6059d26d48f734226c80b5e1e2a4049e56ee74072d01750b7",
+          "page": 4,
+          "quote": "exual se identifica e é socialmente\n         reconhecida.\n4.2.2. Para inclusão do nome social n",
+          "offset": 440,
+          "literal": true
+        }
+      ],
+      "signed_sequence": 601,
+      "catalog_revision": 1
+    },
+    {
+      "contest": "8ff002f8-edd5-4039-b4ef-59e4a38c021e",
+      "act": "7ddd920ee7360b778e21bc29f3a87cab19e9b3c003975be5ac6993053c54d831",
+      "edital": "1/2026",
+      "single_catalog_occurrence": 1,
+      "signed_original_sha256": "f6810a1b1c6c7d76925cd5f0e647351d8dda64e14e3826378f2d447438421e96",
+      "official_source": "https://www.doe.sp.gov.br/executivo/secretaria-de-meio-ambiente-infraestrutura-e-logistica/edital-de-9-de-novembro-de-2026-2026110913311662266985",
+      "semantic_unit": "logical HTML section",
+      "units": 1,
+      "state": "indexed",
+      "first_verified_excerpt": "CONCURSO PÚBLICO \n EDITAL Nº 01/2026 - ABERTURA DE INSCRIÇÕES PARA EMPREGOS DE NÍVEL SUPERIOR \n A CETESB – Companhia Ambiental do Estado de São Paulo, vinc",
+      "attachments": [
+        {
+          "id": "ac1a969108e313f286a1b6948b258759d14dc94cc352e5e25c0331c1719f8c70",
+          "title": "Edital 01_Abertura de Inscricao_ENSINO SUPERIOR (DOE).pdf",
+          "url": "https://do-api-web-search.doe.sp.gov.br/v2/publications/attachment/downloadattachment/14d42a7e-7554-4573-aee4-adedaec75185",
+          "sha256": "628a1d3764eae181379b4a37a99fbc4a7694e8d9b43365793d3b11dea7d79654",
+          "bytes": 1019659,
+          "pages": 64,
+          "first_state": "indexed",
+          "last_state": "indexed",
+          "first_text": "GOVERNO DO ESTADO DE SÃO PAULO SECRETARIA DE MEIO AMBIENTE, INFRAESTRUTURA E LOGÍSTICA CETESB - COMPANHIA AMBIENTAL DO ESTADO DE SÃO PAULO CONCURSO PÚBLICO 2026 EDITAL Nº 01/2026 -"
+        }
+      ],
+      "extraction": [
+        {
+          "digest": "f6810a1b1c6c7d76925cd5f0e647351d8dda64e14e3826378f2d447438421e96",
+          "states": {
+            "indexed": 1
+          }
+        },
+        {
+          "digest": "628a1d3764eae181379b4a37a99fbc4a7694e8d9b43365793d3b11dea7d79654",
+          "states": {
+            "indexed": 64
+          }
+        }
+      ],
+      "citation_checks": [
+        {
+          "digest": "628a1d3764eae181379b4a37a99fbc4a7694e8d9b43365793d3b11dea7d79654",
+          "attachment": "ac1a969108e313f286a1b6948b258759d14dc94cc352e5e25c0331c1719f8c70",
+          "page": 7,
+          "quote": "civil e o nome social.\n4.3.     As inscrições ficarão abertas, exclusivamente via internet, no ",
+          "offset": 2640,
+          "literal": true
+        },
+        {
+          "digest": "628a1d3764eae181379b4a37a99fbc4a7694e8d9b43365793d3b11dea7d79654",
+          "attachment": "ac1a969108e313f286a1b6948b258759d14dc94cc352e5e25c0331c1719f8c70",
+          "page": 1,
+          "quote": "ULO\n\n                                       CONCURSO PÚBLICO 2026\n            EDITAL Nº 01/2026",
+          "offset": 220,
+          "literal": true
+        },
+        {
+          "digest": "628a1d3764eae181379b4a37a99fbc4a7694e8d9b43365793d3b11dea7d79654",
+          "attachment": "ac1a969108e313f286a1b6948b258759d14dc94cc352e5e25c0331c1719f8c70",
+          "page": 8,
+          "quote": "crição no certame.\n4.4.8. Efetivada a inscrição, não será permitida a alteração ou troca de emp",
+          "offset": 2860,
+          "literal": true
+        }
+      ],
+      "signed_sequence": 602,
+      "catalog_revision": 1
+    },
+    {
+      "contest": "18bd6842-4a03-404a-80a2-356f2223047d",
+      "act": "5c33b831449248101cdc8ffa7ee1b2df58e50704b5033ea0101506c06cbbd4fb",
+      "edital": "1/2026",
+      "single_catalog_occurrence": 1,
+      "signed_original_sha256": "07d1f4bdef0408b45df6a5affe8736dcfcc78a2c83aab3f56003f96ffe476eed",
+      "official_source": "https://www.doe.sp.gov.br/executivo/secretaria-de-meio-ambiente-infraestrutura-e-logistica/edital-n-01-2026-2026110913311162268742",
+      "semantic_unit": "logical HTML section",
+      "units": 12,
+      "state": "indexed",
+      "first_verified_excerpt": "ABERTURA DE CONCURSO PÚBLICO PARA PROVIMENTO DE 190 VAGAS DE EMPREGOS PÚBLICOS PERMANENTES DA AGÊNCIA DE ÁGUAS DO ESTADO DE SÃO PAULO – SP ÁGUAS \n A Agênci",
+      "attachments": [],
+      "extraction": [
+        {
+          "digest": "07d1f4bdef0408b45df6a5affe8736dcfcc78a2c83aab3f56003f96ffe476eed",
+          "states": {
+            "indexed": 12
+          }
+        }
+      ],
+      "citation_checks": [
+        {
+          "digest": "07d1f4bdef0408b45df6a5affe8736dcfcc78a2c83aab3f56003f96ffe476eed",
+          "attachment": "",
+          "page": 11,
+          "quote": "didos de isenção \n 07 e 08/12/2026 \n Resultado definitivo dos pedidos de isenção \n 17/12/2026 \n",
+          "offset": 13200,
+          "literal": true
+        },
+        {
+          "digest": "07d1f4bdef0408b45df6a5affe8736dcfcc78a2c83aab3f56003f96ffe476eed",
+          "attachment": "",
+          "page": 1,
+          "quote": "Complementar nº 1.413, de 23 de setembro de 2024, que instituiu o Quadro de Empregos Públicos P",
+          "offset": 440,
+          "literal": true
+        },
+        {
+          "digest": "07d1f4bdef0408b45df6a5affe8736dcfcc78a2c83aab3f56003f96ffe476eed",
+          "attachment": "",
+          "page": 2,
+          "quote": "de autodeclaração, nos termos da legislação aplicável. \n 5.4 A opção pela utilização do sistema",
+          "offset": 8580,
+          "literal": true
+        }
+      ],
+      "signed_sequence": 603,
+      "catalog_revision": 1
+    }
+  ],
+  "tests": [
+    "Ran 14 tests in 0.402s. OK",
+    "Ran 40 tests in 37.110s. OK (skipped=1, optional pinned RapidOCR container)",
+    "Ran 34 tests in 0.565s. OK"
+  ],
+  "recreated_services": [
+    "dentro-signed-dossier-dossier-daily-1",
+    "dentro-official-archive-peer-1"
+  ],
+  "other_running_containers_recreated": 0,
+  "limitations": [
+    "The archived source for SP-Águas contains HTML and offers no attached PDF. Search uses logical text sections.",
+    "Extraction and citation evidence establish source text availability; these receipts do not infer workplace, salary, eligibility or current registration status."
+  ]
+}

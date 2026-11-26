@@ -8,7 +8,7 @@ import time
 from rebuild.evidence.spool import MAX_REVIEWED_PDF_BYTES
 from rebuild.evidence.storage import MAX_PUBLIC_HTML_BYTES, StorageError
 from rebuild.institutions.source import digest
-from rebuild.listings import dossier_extraction_store as store
+from rebuild.listings import dossier_extraction_store as store, dossier_publisher_original as publisher
 from rebuild.listings.dossier_extraction_page import Evidence, extract_html, extract_pdf_page, image_inventory
 from rebuild.native.adapter import NativeExtractionError, SECONDS, open_document
 
@@ -32,6 +32,8 @@ class Worker:
             return
         self.close()
         limit = MAX_REVIEWED_PDF_BYTES if form == 'pdf' else MAX_PUBLIC_HTML_BYTES
+        if form == 'gazette_json':
+            limit = publisher.chapter.ORIGINAL_LIMIT
         if not 0 < size <= limit:
             raise ValueError('dossier_object_outside_format_bound')
         raw = self.storage.read(checksum)
@@ -40,6 +42,8 @@ class Worker:
         if form == 'pdf':
             deadline = time.monotonic() + SECONDS
             self.document = self.cached.enter_context(open_document(raw, deadline=deadline, max_pdf_bytes=limit))
+        elif form == 'gazette_json':
+            self.html = publisher.sections(raw)
         else:
             self.html = raw
         self.checksum = checksum
@@ -49,22 +53,27 @@ class Worker:
         checksum, form, size, _ = task
         try:
             self.open(checksum, form, size)
-        except (OSError, StorageError, ValueError) as error:
+        except (OSError, StorageError, ValueError, RecursionError) as error:
             return store.save_document(connection, task, issue=str(error)[:240])
-        return store.save_document(connection, task, units=1 if form == 'html' else self.document.page_count)
+        units = self.document.page_count if form == 'pdf' else len(self.html) if form == 'gazette_json' else 1
+        return store.save_document(connection, task, units=units)
 
     def page(self, connection, task):
         """Run exactly one CPU page attempt and checkpoint its outcome."""
         checksum, unit, form, size, count, _ = task
         try:
             self.open(checksum, form, size)
-            if form == 'html':
+            if form == 'gazette_json':
+                if count != len(self.html) or not 1 <= unit <= count:
+                    raise ValueError('publisher_article_section_count_changed')
+                result = self.html[unit - 1]
+            elif form == 'html':
                 result = extract_html(self.html)
             else:
                 if self.document.page_count != count:
                     raise ValueError('dossier_page_count_mismatch')
                 result = extract_pdf_page(self.document, unit, self.page_images(unit))
-        except (OSError, StorageError, ValueError) as error:
+        except (OSError, StorageError, ValueError, RecursionError) as error:
             result = Evidence('cpu_failed', 'cpu-extraction', '1', issue=str(error)[:240])
         return store.save_cpu(connection, task, result)
 

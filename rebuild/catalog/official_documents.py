@@ -99,21 +99,48 @@ def _components(connection, contest, act):
              'size': size, 'via_event': False, 'verification': 'current'} for identity,checksum,role,url,size in rows]
 
 
+def publisher_attachments(connection, contest, act):
+    """List archived PDFs bound to this precise current public notice and its signed proof."""
+    source = act['source']
+    if not is_opening(act) or not source.get('proof_id'):
+        return []
+    rows = connection.execute(CURRENT_DOCUMENTS + """
+        SELECT encode(sha256(convert_to(m.component_url,'UTF8') || decode(m.content_digest,'hex')),'hex'),
+            m.content_digest,m.title,m.component_url,'pdf',b.byte_count,false,'current'
+        FROM public.dentro_iaia_publisher_attachment m
+        JOIN public.dentro_iaia_original_acquisition p ON (p.contest_id,p.source_url,p.content_digest)=
+            (m.contest_id,m.source_url,m.signed_digest) AND p.state='archived'
+        JOIN public.dentro_iaia_original_acquisition a ON (a.contest_id,a.source_url,a.content_digest)=
+            (m.contest_id,m.component_url,m.content_digest) AND a.state='archived'
+        JOIN public.dentro_iaia_dossier_body b ON b.content_digest=m.content_digest AND b.byte_count=a.byte_count
+        JOIN public.dentro_iaia_dossier_extraction_document d ON d.content_digest=b.content_digest AND d.format='pdf'
+        WHERE (m.contest_id,m.source_url,m.signed_digest,m.proof_id)=(%s,%s,%s,%s)
+          AND NOT EXISTS (SELECT FROM decisions i WHERE i.source_url=m.component_url
+              AND (i.withdrawn OR i.versions<>1 OR i.content_digest<>m.content_digest))
+          AND NOT EXISTS (SELECT FROM decisions i WHERE i.source_url=m.source_url
+              AND (i.withdrawn OR i.versions<>1 OR i.content_digest<>m.signed_digest))
+        ORDER BY m.component_url,m.content_digest LIMIT 100""",
+        (contest,contest,source['url'],source['document_digest'],source['proof_id'])).fetchall()
+    return [dict(zip(_FIELDS,r)) for r in rows]
+
+
 def attachment_page(connection, contest, act, page):
     """List proved companion files and current event attachments with a pagination sentinel."""
     if type(page) is not int or not 1 <= page <= 10000:
         raise ValueError('Invalid attachment page')
     components = _components(connection, contest, act)
-    companions = components[1:]
-    if not _event_for_opening(connection, contest, act):
-        return companions if page == 1 else []
-    source = act['source']
+    companions = components[1:] + publisher_attachments(connection,contest,act)
     start = (page-1)*PAGE_SIZE
-    retained = companions[start:]
+    retained = companions[start:start+PAGE_SIZE+1]
+    if not _event_for_opening(connection, contest, act):
+        return retained
+    source = act['source']
+    if len(retained) > PAGE_SIZE:
+        return retained
     rows = connection.execute(CURRENT_DOCUMENTS + _ATTACHMENTS + """
         WHERE (a.source_url,a.content_digest)<>(%s,%s) AND NOT (a.id=ANY(%s::text[]))
         ORDER BY a.source_url,a.content_digest LIMIT %s OFFSET %s""",
-        (contest,source['url'],source['document_digest'],[doc['id'] for doc in components],
+        (contest,source['url'],source['document_digest'],[doc['id'] for doc in components+companions],
          PAGE_SIZE+1-len(retained),max(0,start-len(companions)))).fetchall()
     return retained + [dict(zip(_FIELDS,row)) for row in rows]
 
@@ -150,7 +177,10 @@ def select_document(connection, contest, act, attachment='', *, version=''):
     direct = _direct_document(connection, contest, act, attachment)
     if direct and (not version or version == direct['digest']):
         return direct
-    return next((doc for doc in _components(connection,contest,act)
+    components = _components(connection,contest,act)
+    if attachment:
+        components.extend(publisher_attachments(connection,contest,act))
+    return next((doc for doc in components
                  if (not attachment or attachment == doc['id']) and (not version or version == doc['digest'])), None)
 
 

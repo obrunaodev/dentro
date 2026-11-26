@@ -1,6 +1,7 @@
 """Search current contest-bound archival text and issue verifiable page citations."""
 
 from collections import Counter
+from hashlib import sha256
 import re
 
 from rebuild.events.act_snapshots_evidence import act_key
@@ -9,12 +10,12 @@ from rebuild.events.reviewed_notice_proof import notice_proof_id
 if __package__:
     from .consultation_fields import specific_question
     from .consultation_field_search import field_hits, field_pages
-    from .official_documents import CURRENT_DOCUMENTS, event_opening, readable, select_document
+    from .official_documents import CURRENT_DOCUMENTS, event_opening, publisher_attachments, readable, select_document
     from .wire import digest
 else:
     from consultation_fields import specific_question
     from consultation_field_search import field_hits, field_pages
-    from official_documents import CURRENT_DOCUMENTS, event_opening, readable, select_document
+    from official_documents import CURRENT_DOCUMENTS, event_opening, publisher_attachments, readable, select_document
     from wire import digest
 
 _DOCS = CURRENT_DOCUMENTS + """, docs AS (
@@ -86,6 +87,8 @@ def _verified_primary(connection, contest, act, openings, opening):
         return None
     if doc.get('proof_role') == 'opening_pdf':
         return doc if doc['format'] == 'pdf' else None
+    if is_opening(act) and doc['format'] == 'gazette_json' and act['source'].get('proof_id'):
+        return doc
     if _reviewed_amendment(act, opening, doc):
         return doc
     facts = act.get('facts', {})
@@ -115,6 +118,9 @@ def _citation(connection, contest, primary, opening, row):
     if act is None:
         return None
     doc = select_document(connection, contest, act, attachment)
+    if act and (not doc or doc['digest'] != checksum) and (url, checksum) in primary:
+        attachment = sha256(url.encode() + bytes.fromhex(checksum)).hexdigest()
+        doc = select_document(connection, contest, act, attachment)
     if not doc or doc['digest'] != checksum:
         return None
     return {'act': act_key(act['identity']), 'attachment': attachment, 'digest': checksum,
@@ -135,6 +141,11 @@ def _scope(connection, contest, snapshot):
             if act['source']['document_digest'] in shared:
                 shared.append(doc['digest'])
             primary[doc['source_url'], doc['digest']] = act
+            if doc['format'] == 'gazette_json':
+                for child in publisher_attachments(connection,contest,act):
+                    primary[child['source_url'], child['digest']] = act
+                    if act['source']['document_digest'] in shared:
+                        shared.append(child['digest'])
     urls, checksums = zip(*primary) if primary else ((), ())
     return primary, opening, (contest, list(urls), list(checksums), opening is not None, shared)
 
