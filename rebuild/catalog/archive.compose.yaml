@@ -1,0 +1,75 @@
+name: dentro-official-archive
+x-runtime: &runtime
+  image: ${ARCHIVE_IMAGE:?set the tested catalog image}
+  pull_policy: never
+  user: "1000:1000"
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  tmpfs: ["/tmp:rw,nosuid,nodev,size=128m,mode=1777"]
+  cpus: 1
+  mem_limit: 256m
+  pids_limit: 64
+x-signatures: &signatures
+  PRIVATE_TRANSFER_CREDENTIAL_DIR: /run/archive-keys
+  PRIVATE_TRANSFER_CA_FILE: /run/secrets/archive_ca
+  PRIVATE_TRANSFER_PEER: https://dentro-archive-peer:8443
+  DATABASE_PASSWORD_FILE: /run/secrets/database_password
+services:
+  peer:
+    <<: *runtime
+    command: [python, -m, uvicorn, official_archive_services:iaia, --host, 0.0.0.0, --port, "8443", --ssl-certfile, /run/secrets/archive_ca, --ssl-keyfile, /run/secrets/archive_tls, --limit-concurrency, "8", --no-access-log]
+    environment:
+      <<: *signatures
+      DATABASE_DSN: ${ARCHIVE_IAIA_DSN:?required}
+      S3_PUBLIC_CREDENTIAL_FILE: /run/secrets/storage_reader
+      S3_PUBLIC_ENDPOINT: ${ARCHIVE_STORAGE_ENDPOINT:?required}
+      S3_PUBLIC_BUCKET: ${ARCHIVE_STORAGE_BUCKET:?required}
+    volumes:
+      - ${ARCHIVE_KEYS:?required}:/run/archive-keys:ro
+    secrets:
+      - archive_ca
+      - archive_tls
+      - storage_reader
+      - source: iaia_password
+        target: database_password
+    networks:
+      transfer:
+        aliases: [dentro-archive-peer]
+      iaia_db: {}
+      objects: {}
+  browser:
+    <<: *runtime
+    command: [python, -m, uvicorn, official_archive_services:browser, --host, 0.0.0.0, --port, "8000", --limit-concurrency, "8", --no-access-log]
+    environment:
+      <<: *signatures
+      DATABASE_DSN: ${ARCHIVE_VPS_DSN:?required}
+      APP_MODE: local
+      APP_ORIGIN: ${ARCHIVE_ORIGIN:?required}
+      ENABLE_OFFICIAL_REFERENCE_PREVIEW: "1"
+      ENABLE_LOCAL_PILOT_CATALOG: "1"
+      ENABLE_OFFICIAL_PAGE_READER: "1"
+    volumes:
+      - ${ARCHIVE_KEYS:?required}:/run/archive-keys:ro
+    secrets:
+      - archive_ca
+      - source: vps_password
+        target: database_password
+    networks:
+      application:
+        aliases: [dentro-archive-browser]
+      vps_db: {}
+      transfer: {}
+secrets:
+  archive_ca: {file: "${ARCHIVE_CA:?required}"}
+  archive_tls: {file: "${ARCHIVE_TLS_KEY:?required}"}
+  storage_reader: {file: "${ARCHIVE_STORAGE_CREDENTIAL:?required}"}
+  iaia_password: {file: "${ARCHIVE_IAIA_PASSWORD:?required}"}
+  vps_password: {file: "${ARCHIVE_VPS_PASSWORD:?required}"}
+networks:
+  application: {external: true, name: "${ARCHIVE_BROWSER_NETWORK:?required}"}
+  transfer: {external: true, name: "${ARCHIVE_TRANSFER_NETWORK:?required}"}
+  objects: {external: true, name: "${ARCHIVE_OBJECT_NETWORK:?required}"}
+  vps_db: {external: true, name: "${ARCHIVE_VPS_NETWORK:?required}"}
+  iaia_db: {external: true, name: "${ARCHIVE_IAIA_NETWORK:?required}"}

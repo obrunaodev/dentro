@@ -18,7 +18,7 @@ const pageHeadings: Record<View, [string, string?]> = {
   history: ['Editais históricos', 'Editais e cargos preservados para consulta.'],
   reference: ['Edital histórico'],
   coverage: ['Cobertura das fontes', 'Consulte a situação dos Diários Oficiais por localidade, esfera e poder.'],
-  document: ['Leitura do edital'],
+  document: ['Acervo do concurso'],
   account: ['Área pessoal', 'Entre para editar suas preferências ou consultar seus documentos.'],
 };
 
@@ -97,7 +97,7 @@ function App() {
       <CurrentContests history={view === 'closed'}
         allAreas={query.get('area') === 'todas'}
         pilotScope={access?.access === 'pilot' ? access.scope : undefined} />}
-    {canRead && view === 'document' && <OfficialDocument locator={query.get('edital')!} page={query.get('pagina')} />}
+    {canRead && view === 'document' && <OfficialDocument locator={query.get('edital')!} page={query.get('pagina')} attachment={query.get('attachment')} version={query.get('versao')} />}
     {canRead && view === 'history' && <HistoricalReferences after={query.get('depois')} />}
     {canRead && view === 'reference' && <HistoricalReference offeringId={query.get('referencia')!} />}
     {showAccount && <AccountPanel onSessionChange={setSignedIn} />}

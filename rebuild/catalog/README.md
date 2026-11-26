@@ -273,22 +273,12 @@ fingerprint corruption, enqueue precommit rollback, contiguous allocation,
 unchanged normal publication rules, changed-old-revision rejection, exact saved
 stale ACK replay and unchanged withdrawal synchronization time.
 
-### Official edital reader
+### Archived official documents
 
-The local preview can show **Ler edital** beside **Original oficial** with
-`ENABLE_OFFICIAL_PAGE_READER=1`. The link opens a separate Dentro tab and fetches
-one page at a time. Missing attachments, unverified text and blank pages have
-separate states. The reader displays literal text with its line spacing preserved.
+**Ler no Dentro** opens the stored publication. **Baixar original arquivado** downloads the verified publisher bytes. **Fonte oficial** opens the publisher's website. A document can be downloadable while individual pages still await text validation.
 
-The VPS keeps its own database credential. It requests a page from the internal
-iaia API at `/transfer/v1/official-page` using the configured TLS peer. Keep this
-route on the service network and provision the dedicated `official-page-request`
-and `official-page-response` credentials through the existing credential
-directory mechanism. The response signature is bound to the exact request and
-the SHA-256 of the page bytes. The browser never calls iaia directly.
+The dossier worker on iaia reconciles signed publications, including earlier revisions. The event resolver and attachment inventory follow verified official listings. The public object store keeps bytes under their SHA-256 digest. PostgreSQL retains the concurso, act, source URL, version and extraction decisions. Only text accepted for that page enters the reader. Questions retrieve literal passages with an internal citation bound to a document version and page. Consultation uses stored excerpts by default. Local Qwen can select a quote when configured.
 
-Only a PDF whose exact URL and digest match both the current catalog act and a
-current acquired dossier attachment is eligible. Gazette editions and organizer
-copies with different bytes need a separately verified document association.
-A page is displayed only with indexed text and an affirmative literal
-validation decision. The reader needs no new database migration.
+The stable preview runs the two services defined in `archive.compose.yaml`. Give the browser service its catalog database credential and the iaia peer its own database credential and a read-only key restricted to the public evidence bucket. Connect the peer and browser on an internal network with TLS and the purpose-specific signing keys `official-page-request` and `official-page-response`. The public web server proxies document, consultation and contest-list requests to the browser service. The peer accepts signed requests only. Both read services can operate with no external network route.
+
+To test the outage behavior, use `verify_offline_consultation_browser.py --help`. Supply the stable preview URL, published act identifiers and independent expected SHA-256 values. The test blocks external publisher access, downloads the files through Dentro, and checks an answer against the literal text at the cited offset in the reader.

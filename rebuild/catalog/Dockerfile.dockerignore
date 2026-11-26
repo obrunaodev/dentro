@@ -7,6 +7,12 @@
 !rebuild/events/
 !rebuild/events/act_snapshots_evidence.py
 !rebuild/events/historical_it_evidence.py
+!rebuild/events/lifecycle_document_scope.py
+!rebuild/events/homologation_scope.py
+!rebuild/blind/
+!rebuild/blind/handoff_html.py
+!rebuild/listings/
+!rebuild/listings/dossier_analysis.py
 !rebuild/events/gazette_correction.py
 !rebuild/institutions/
 !rebuild/institutions/source.py
@@ -15,6 +21,7 @@
 !rebuild/accounts/careers.json
 !rebuild/evidence/
 !rebuild/evidence/spool.py
+!rebuild/evidence/storage.py
 !rebuild/storage/
 !rebuild/storage/verify.py
 !rebuild/storage/fixture.txt

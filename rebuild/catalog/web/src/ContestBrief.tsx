@@ -1,4 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
+import {ContestConsultation} from './ContestConsultation';
 import type {Act, Contest} from './CurrentContests';
 import {formatDay, loadReference, type Reference} from './HistoricalReference';
 
@@ -62,8 +63,8 @@ function Timeline({acts, contestId, actTitle}: {acts: Act[]; contestId: string; 
   return <section className="brief-timeline"><h3>Publicações oficiais</h3>
     {acts.length ? <ol>{acts.map(act => <li key={act.act_id}>
       <time dateTime={act.published_on}>{formatDay(act.published_on)}</time>
-      <a href={act.source_url}>{actTitle(act)}</a>
-      {act.reader && <a href={`/?edital=${contestId}/${act.act_id}`} target="_blank" rel="noopener">Ler texto validado</a>}
+      <a href={act.reader ? `/?edital=${contestId}/${act.act_id}` : act.source_url}>{actTitle(act)}</a>
+      {act.reader && <a href={act.source_url} target="_blank" rel="noopener noreferrer">Fonte oficial</a>}
     </li>)}</ol> : <p>Nenhuma publicação disponível nesta consulta.</p>}
   </section>;
 }
@@ -93,8 +94,9 @@ export function ContestBrief({contest, cities, title, stage, actTitle}: {
       {' '}Consulte o edital para verificar as vagas abertas.{organizer.scope_source_url && <> <a href={organizer.scope_source_url}>Fonte do contrato</a></>}</p>}
     {contest.role_homologation && <p>Homologação por cargo · {contest.role_homologation.verified} de {contest.role_homologation.total} alocações verificadas.</p>}
     {latest && <section className="brief-latest"><h3>Última publicação</h3>
-      <p><a href={latest.source_url}>{actTitle(latest)}</a> · <time dateTime={latest.published_on}>{formatDay(latest.published_on)}</time></p>
+      <p><a href={latest.reader ? `/?edital=${contest.contest_id}/${latest.act_id}` : latest.source_url}>{actTitle(latest)}</a> · <time dateTime={latest.published_on}>{formatDay(latest.published_on)}</time></p>
     </section>}
     <Timeline acts={acts} contestId={contest.contest_id} actTitle={actTitle} />
+    <ContestConsultation key={contest.contest_id} contestId={contest.contest_id} />
   </article>;
 }

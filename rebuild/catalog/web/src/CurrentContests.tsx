@@ -46,9 +46,9 @@ export type ScopeEntry = {label: string; value: string; powers?: string[]};
 
 function ActLinks({acts, contestId}: {acts: Act[]; contestId: string}) {
   return <ul className="act-links">{acts.map(act => <li key={act.act_id}>
-    <span>{act.reader && <><a href={`/?edital=${contestId}/${act.act_id}`} target="_blank" rel="noopener">Ler edital {act.identifier}</a>
+    <span>{act.reader && <><a href={`/?edital=${contestId}/${act.act_id}`} target="_blank" rel="noopener">{actTitle(act)} · Ler no Dentro</a>
       {' · '}</>}
-      <a href={act.source_url}>{act.reader ? 'Original oficial' : actKinds[act.kind.toLowerCase()] ?? 'Ato oficial'}
+      <a href={act.source_url}>{act.reader ? 'Fonte oficial' : actKinds[act.kind.toLowerCase()] ?? 'Ato oficial'}
         {!act.reader && act.kind !== 'organizer_selection' && ` ${act.identifier}`}</a></span>
     <time dateTime={act.published_on}>{formatDay(act.published_on)}</time>
   </li>)}</ul>;
@@ -103,7 +103,7 @@ function ContestCard({contest, navigate}: {contest: Contest; navigate: BriefNavi
         {contest.lotation_match === 'confirmed' ? 'Cidade de lotação confirmada' : 'Cidade de lotação a confirmar'}
       </p>}
       <p className="summary-source">Consultar {contest.lotation_match === 'confirmed' ? 'cargo e remuneração' : 'cargo, remuneração e cidade'}{' '}
-        {lead ? <a href={lead.source_url}>na publicação oficial</a> : 'nas publicações do órgão'}.</p>
+        {lead ? <a href={lead.reader ? `/?edital=${contest.contest_id}/${lead.act_id}` : lead.source_url}>na publicação oficial</a> : 'nas publicações do órgão'}.</p>
       {contest.pending.some(field => field !== 'lotation') && <p className="pending-text">
         A confirmar: {contest.pending.flatMap(field => field === 'lotation' ? [] : [pendingLabels[field]]).join(', ')}
       </p>}
