@@ -10,6 +10,7 @@ from rebuild.catalog.edition_opening_policy import _ACT, _MONTHS
 from rebuild.events.act_snapshots_evidence import validate_evidence
 from rebuild.institutions.source import canonical, digest
 from rebuild.listings.scope_policy import applicable
+from rebuild.listings.reader_statutory_opening import statutory_identity
 
 
 _DATE = r'(?:[0-3]?[0-9] de (?:' + '|'.join(_MONTHS) + r') de [0-9]{4}|[0-9]{2}/[0-9]{2}/[0-9]{4})'
@@ -154,6 +155,9 @@ def qualify(scope, issuer, text, published, source):
         kind, stage = 'retificacao', None
     elif 'convocacao' in title and not re.search(r'\b(?:retific\w*|suspens\w*|cancel\w*|resultado)\b',title):
         kind, signed, parents, stage = _convocation(head, heading, city, authority, institution, published)
+    elif separate := statutory_identity(head, heading, text, city, uf, published, executive=branch == 'executive'):
+        identifier, signed = separate
+        kind, parents, stage = 'edital', [], 'edital_published'
     else:
         _opening(head, heading, authority, city)
         date_text = head if len(text) <= 5000 else head + ' ' + normalized(text[-1800:])
