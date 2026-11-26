@@ -1,5 +1,6 @@
 """Verify a retained original outside SQL locks and publish under a revocable job claim."""
 import argparse
+from datetime import date
 import json
 from pathlib import Path
 import time
@@ -156,28 +157,43 @@ def _publish_item(connection, key, payload, kind, item):
     return publish_availability(connection,item)
 
 
-def _claim(connection):
+def _claim(connection, only=None, recheck=False):
     from rebuild.catalog.legacy_edition_store import release_recovered_authorization
+    if only is not None and (not isinstance(only, tuple) or len(only) != 5
+            or not all(isinstance(v, str) and v for v in only[:2]) or not isinstance(only[2], date)
+            or type(only[3]) is not int or only[3] < 1 or type(only[4]) is not int or only[4] < 0):
+        raise ValueError('Expected the complete immutable official intake key')
+    if recheck and (only is None or not only[1].startswith('ciga-')):
+        raise ValueError('Scoped CIGA retries require the exact immutable CIGA intake key')
     with connection.transaction():
-        release_recovered_authorization(connection)
+        if only is None:
+            release_recovered_authorization(connection)
+        selected = (' AND '+_KEY) if only is not None else ''
+        available = "state='pending' AND available_at<=clock_timestamp()"
+        if recheck:
+            # Supported-reader upgrades may reclaim their specific old format hold;
+            # never reset attempt history or take another worker's active lease.
+            available = f"(({available}) OR (state='held' AND claim_token IS NULL AND tries<5 AND reason=ANY(%s)))"
+        args = ((['CIGA page does not belong to a retained dated original','unresolved_opening_anchor'],)
+                if recheck else ()) + tuple(only or ())
         job = connection.execute('''SELECT run_id,root_id,publication_day,attempt,ordinal,tries
-            FROM public.dentro_iaia_official_act_intake WHERE state='pending' AND available_at<=clock_timestamp()
-            ORDER BY available_at,publication_day,run_id,root_id,ordinal LIMIT 1 FOR UPDATE SKIP LOCKED''').fetchone()
+            FROM public.dentro_iaia_official_act_intake WHERE '''+available+selected+'''
+            ORDER BY available_at,publication_day,run_id,root_id,ordinal LIMIT 1 FOR UPDATE SKIP LOCKED''',args).fetchone()
         if job is None:
             return None
         *key, tries = job
         token = uuid4()
         # Expiry permits a new owner to verify the immutable source after process loss.
-        connection.execute("UPDATE public.dentro_iaia_official_act_intake SET claim_token=%s,"
+        connection.execute("UPDATE public.dentro_iaia_official_act_intake SET state='pending',claim_token=%s,"
             "available_at=clock_timestamp()+interval '3 minutes' WHERE "+_KEY, (token,*key))
         payload, checksum, inputs = connection.execute('''SELECT payload,receipt_digest,input_digest FROM public.dentro_iaia_date_range_checkpoint
             WHERE (run_id,root_id,publication_day,attempt)=(%s,%s,%s,%s)''',key[:4]).fetchone()
     return key, tries, token, payload, checksum, inputs
 
 
-def process_one(connection, directory):
+def process_one(connection, directory, *, only=None, recheck=False):
     """Recheck one trusted original and preserve ambiguous associations for bounded retry."""
-    job = _claim(connection)
+    job = _claim(connection, only, recheck)
     if job is None:
         return {'state':'idle'}
     key,tries,token,payload,checksum,inputs = job

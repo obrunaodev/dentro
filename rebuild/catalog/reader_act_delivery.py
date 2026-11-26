@@ -66,10 +66,17 @@ def publish(connection, evidence):
         if not prior:
             return publish_act(connection, evidence)
         authority = prior[0]['beneficiary']
+        if (evidence['identity']['kind'] == 'publicacao' and len(matches)==2 and matches[1]
+                and re.fullmatch(r'https://diariomunicipal[.]sc[.]gov[.]br/atos/[1-9][0-9]*',evidence['source']['url'])):
+            same = _reissued_post(connection, matches[1][0]['identity'], evidence)
+            if same is not None:
+                return publish_act(connection,same)
         if matches[0]:
             act = matches[0][0]
             if (act['source']['document_digest'] != evidence['source']['document_digest']
-                    or act['published_on'] != evidence['published_on'] or act['lifecycle'] != evidence['lifecycle']
+                    or (act['published_on'] != evidence['published_on'] and not all(
+                        re.fullmatch(r'https://diariomunicipal[.]sc[.]gov[.]br/atos/[1-9][0-9]*',a['source']['url'])
+                        for a in (act,evidence))) or act['lifecycle'] != evidence['lifecycle']
                     or any(not group for group in matches[1:])
                     or act['references'] != [group[0]['identity'] for group in matches[1:]]):
                 return {'status':'pending', 'reason':'conflicting_municipal_original'}
@@ -78,3 +85,20 @@ def publish(connection, evidence):
         return publish_act(connection, dict(evidence, beneficiary=authority,
                            identity=dict(evidence['identity'],issuer_id=issuer),
                            references=[dict(ref,issuer_id=issuer) for ref in evidence['references']]))
+
+
+def _reissued_post(connection, parent, evidence):
+    # A republication can receive a fresh publisher ID and date with identical original
+    # bytes. Keep both acquisition receipts and reuse the one existing catalog posting.
+    row = connection.execute('''SELECT s.snapshot FROM public.dentro_iaia_official_act_contest b
+        JOIN LATERAL (SELECT snapshot FROM public.dentro_iaia_official_act_snapshot
+            WHERE contest_id=b.contest_id ORDER BY revision DESC LIMIT 1) s ON true
+        WHERE b.act_key=%s''', (act_key(parent),)).fetchone()
+    if row is None:
+        return None
+    for prior in row[0]['acts']:
+        if (prior['identity']['kind']=='publicacao' and prior['references']==[parent]
+                and re.fullmatch(r'https://diariomunicipal[.]sc[.]gov[.]br/atos/[1-9][0-9]*',prior['source']['url'])
+                and prior['source']['document_digest']==evidence['source']['document_digest']):
+            return prior
+    return None

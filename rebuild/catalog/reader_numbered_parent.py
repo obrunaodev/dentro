@@ -42,6 +42,10 @@ def references(connection, notice):
 
 def materialize(notice, parent, directory):
     """Require the concurso number in the opening text as well as the independently verified correction."""
+    from rebuild.listings.reader_ciga_notices import MunicipalNotice
+
+    if isinstance(notice, MunicipalNotice):
+        return _ciga_materialize(notice, parent, directory)
     if urlsplit(parent['source']['url']).netloc != urlsplit(notice.source['url']).netloc:
         raise ValueError('Opening needs independent cross-publisher evidence')
     from rebuild.listings.range_http import MAX_RESPONSE
@@ -74,5 +78,26 @@ def materialize(notice, parent, directory):
                              identifier=notice.identifier,signed_on=notice.signed.isoformat()),
                references=[parent['identity']],beneficiary=notice.beneficiary,lifecycle=None,
                published_on=notice.published.isoformat(),source=source,facts={})
+    validate_evidence(act)
+    return act
+
+
+def _ciga_materialize(notice, parent, directory):
+    expected = parent['identity']
+    # A CIGA posting can have an exact number on its official listing while the PDF
+    # announces opening registrations without repeating that number. The signed opening
+    # revision has already required both facts together; its retained bytes must still exist.
+    if (parent['lifecycle'] != 'edital_published' or expected['kind'] != 'edital'
+            or expected['identifier'] != notice.opening or expected['signed_on'] > str(notice.signed)
+            or expected['issuer_id'] != notice.beneficiary['institution_id'] or parent['beneficiary'] != notice.beneficiary
+            or urlsplit(parent['source']['url']).hostname != 'diariomunicipal.sc.gov.br'
+            or urlsplit(notice.source['url']).hostname != 'diariomunicipal.sc.gov.br'):
+        raise ValueError('Referred publication differs from its verified issuer or opening')
+    from rebuild.listings.range_http import MIB
+    _body(directory, parent['source']['document_digest'], 16 * MIB)
+    source = dict(notice.source, proof_id=digest(canonical([notice.source['proof_id'],parent['source'],expected])))
+    act = dict(identity=dict(issuer_id=expected['issuer_id'],kind=notice.kind,identifier=notice.identifier,
+                             signed_on=str(notice.signed)),references=[expected],beneficiary=parent['beneficiary'],
+               lifecycle=notice.lifecycle,published_on=str(notice.published),source=source,facts={})
     validate_evidence(act)
     return act

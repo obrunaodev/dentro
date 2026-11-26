@@ -122,6 +122,18 @@ def same_qualification(original, current):
             and _qualified_reader(current) is _qualified_reader(original))
 
 
+def _ciga_act(scope, issuer, text, day, source, *, publisher_title=''):
+    from rebuild.listings.reader_compound_correction import inspect
+
+    from rebuild.listings.reader_ciga_notices import inspect as referred_notice
+
+    amendment = inspect(scope, issuer, text, day, source)
+    if amendment is not None:
+        return amendment
+    notice = referred_notice(scope, issuer, text, day, source, publisher_title=publisher_title)
+    return notice if notice is not None else qualify(scope, issuer, text, day, source)
+
+
 def replay(payload, item, directory, trusted_target):
     """Reconstruct an act from the enrolled source, retained dating card and original article."""
     if (not isinstance(payload, dict) or not isinstance(item, dict) or not isinstance(trusted_target, dict)
@@ -139,15 +151,25 @@ def replay(payload, item, directory, trusted_target):
         raise ValueError('A municipality and its enrolled Diário branch are required')
     stamp, url = payload['day'], item.get('url')
     if reader is reader_ciga.reconstruct:
+        if item.get('kind') == 'ciga_open_data':
+            from rebuild.listings.reader_ciga_archive import reconstruct
+
+            issuer, text, source = reconstruct(payload, item, directory, trusted_target)
+            day = date.fromisoformat(stamp)
+            if payload.get('ciga_parent_search'):
+                from rebuild.listings.reader_historic_opening import qualify as historic_opening
+
+                result = historic_opening(scope, issuer, text, day, source, item['title'])
+                if result is None:
+                    raise ValueError('Historical search candidate is not an original opening')
+                return result
+            return _ciga_act(scope, issuer, text, day, source, publisher_title=item['title'])
         original = {k: v for k, v in item.items() if k != 'page'}
         if (item.get('kind') != 'ciga_original' or item.get('date') != stamp
                 or original not in payload.get('original_documents', ()) or item not in payload.get('publications', ())):
             raise ValueError('CIGA page does not belong to a retained dated original')
         issuer, text, source = reader(payload, item, directory, trusted_target)
-        from rebuild.listings.reader_compound_correction import inspect
-        day = date.fromisoformat(stamp)
-        amendment = inspect(scope, issuer, text, day, source)
-        return amendment if amendment is not None else qualify(scope, issuer, text, day, source)
+        return _ciga_act(scope, issuer, text, date.fromisoformat(stamp), source)
     formats = {reader_dom_es.reconstruct: ('html_article', 'pdf_article'),
                reader_sp_doe.reconstruct: ('json_article',)}.get(reader, ('html_article',))
     if (item.get('kind') not in formats or item.get('date') != stamp or item not in payload.get('original_documents', [])
