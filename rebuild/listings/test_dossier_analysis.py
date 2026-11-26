@@ -62,4 +62,7 @@ class DossierAnalysisTests(unittest.TestCase):
             db.execute("""INSERT INTO dentro_iaia_dossier_inventory_scan
                 (contest_id,generation,observation,resolution_attempt,proof_digest,frontier)
                 VALUES (%s,1,2,1,%s,'[]')""", (contest, proof))
+            self.assertIsNotNone(approved_passage(db, contest, checksum, 1, 1))
+            db.execute("""UPDATE dentro_iaia_dossier_inventory_scan SET state='complete', finished_at=clock_timestamp()
+                WHERE contest_id=%s AND observation=2""", (contest,))
             self.assertIsNone(approved_passage(db, contest, checksum, 1, 1))

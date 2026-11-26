@@ -1,6 +1,6 @@
 import React, {useEffect, useRef, useState} from 'react';
 
-type Citation = {act: string; attachment: string; digest: string; title: string; page: number; quote: string};
+type Citation = {act: string; attachment: string; digest: string; title: string; page: number; quote: string; verification?: 'current' | 'last_verified'};
 type Answer = {mode: 'qwen' | 'excerpts' | 'no_match' | 'changed'; citations: Citation[]};
 
 function pageLink(contest: string, citation: Citation) {
@@ -54,6 +54,6 @@ export function ContestConsultation({contestId}: {contestId: string}) {
     <p role="status">{status}</p>
     {answer?.citations.map(item => <blockquote key={item.digest + ':' + item.page}>
       <p>{item.quote}</p><cite><a href={pageLink(contestId, item)} target="_blank" rel="noopener">
-        {item.title} · página {item.page}</a></cite></blockquote>)}
+        {item.title} · página {item.page}</a>{item.verification === 'last_verified' && ' · Última versão verificada; nova consulta à fonte pendente.'}</cite></blockquote>)}
   </section>;
 }

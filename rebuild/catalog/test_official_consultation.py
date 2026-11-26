@@ -24,6 +24,11 @@ class ArchivedQuestionTests(TestCase):
         self.db = self.archive.connection
         self.stored = partial(search, self.db)
 
+    def replace_official_bytes(self):
+        checksum = uuid4().hex + uuid4().hex
+        self.db.execute('INSERT INTO dentro_iaia_dossier_body VALUES (%s,100)', (checksum,))
+        self.archive._observe(2, checksum)
+
     def query(self, question):
         contest = self.archive.contest
         snapshot, = self.db.execute('SELECT snapshot FROM dentro_iaia_official_act_snapshot '
@@ -45,8 +50,13 @@ class ArchivedQuestionTests(TestCase):
         query = self.query('Vagas')
         self.assertEqual(self.stored(query | {'contest': str(uuid4())})['mode'], 'changed')
         self.assertEqual(self.stored(query | {'scope': 'a' * 64})['mode'], 'changed')
-        self.archive._observe(2, None)
+        self.replace_official_bytes()
         self.assertEqual(self.stored(query)['citations'], [])
+
+    def test_interrupted_source_recheck_labels_the_last_verified_citation(self):
+        self.archive._observe(2, None)
+        cite, = self.stored(self.query('Vagas'))['citations']
+        self.assertEqual((cite['digest'], cite['verification']), (self.archive.checksum, 'last_verified'))
 
     def test_whole_gazette_origin_does_not_supply_adjoining_act(self):
         url, digest = self.archive.url, self.archive.checksum
@@ -91,6 +101,17 @@ class ArchivedQuestionTests(TestCase):
                         (self.archive.contest,))
         self.assertEqual(self.stored(self.query('Vagas'))['citations'][0]['quote'], 'Vagas de TI')
 
+    def test_pay_question_prefers_a_role_amount_over_social_declaration_or_syllabus(self):
+        for page, text in [(1,'O comprovante é obrigatório.'), (2,'Declarar a remuneração dos familiares residentes.'),
+                           (3,'Programa: Administração e remuneração.'), (4,'FUNÇÃO: arquivista. SALÁRIO BASE: R$ 4.300,00.')]:
+            self.db.execute("""UPDATE dentro_iaia_dossier_extraction_unit SET state='indexed',text_content=%s,
+                decision='{"literal_verified":true}' WHERE content_digest=%s AND unit=%s""",
+                            (text, self.archive.checksum, page))
+        result = self.stored(self.query('Qual é a remuneração?'))
+        self.assertEqual(result['citations'][0]['page'], 4)
+        self.assertNotIn(1, [item['page'] for item in result['citations']])
+        self.assertIn('R$ 4.300,00', result['citations'][0]['quote'])
+
     def test_vacancy_table_requires_exact_signed_parent_and_operative_proof(self):
         checksum = uuid4().hex + uuid4().hex
         source = {'document_digest': checksum, 'url': 'https://banca.invalid/quadro.pdf'}
@@ -118,7 +139,7 @@ class ArchivedQuestionTests(TestCase):
         self.assertEqual(consult(query,self.stored,lambda *_: 'another contest')['mode'], 'excerpts')
 
         def revoke(*_):
-            self.archive._observe(2,None)
+            self.replace_official_bytes()
             return 'Vagas de TI'
 
         self.assertEqual(consult(query,self.stored,revoke)['citations'], [])
