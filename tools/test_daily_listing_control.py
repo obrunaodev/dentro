@@ -37,6 +37,29 @@ class DailyControlTests(unittest.TestCase):
             receipt = json.loads(gzip.decompress((folder/'2026-01-01'/'pci.json.gz').read_bytes()))
             self.assertEqual(receipt['index']['unique_articles'], 1)
 
+    def test_changed_section_retains_partial_receipt_and_retries_that_provider(self):
+        now = datetime(2026, 1, 2, 14, tzinfo=timezone.utc)
+        states = [{'uf': uf, 'name': name} for uf, name in [('SP','São Paulo'), ('MG','Minas Gerais')]]
+        coverage = lambda: {'as_of': now.isoformat(), 'rows': []}
+        geo = lambda: {'municipalities': [], 'states': states}
+        url = 'https://www.acheconcursos.com.br/concursos-sp/edital-123'
+        good = f'<h2 id="sao-paulo">SP</h2><table class="tbl-conc"><a href="{url}"><span class="titulo">Teste</span></a></table>'
+        wrong = '<h2 id="minas-gerais">MG</h2><table class="tbl-conc"><tr><td>Conteúdo em outro formato</td></tr></table>'
+        def fetch(key):
+            if key == 'pci':
+                raise OSError('unavailable')
+            return (good+wrong).encode()
+        with TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            result = run(base, now, coverage, geo, lambda: [], fetch)
+            self.assertEqual(result['ache']['partial'], ['MG'])
+            folder = base/'2026-01-02'
+            self.assertTrue((folder/'ache.partial.json.gz').exists())
+            self.assertFalse((folder/'ache.json.gz').exists())
+            result = run(base, now, coverage, geo, lambda: [], lambda key: good.encode() if key=='ache' else b'x')
+            self.assertNotIn('partial', result['ache'])
+            self.assertTrue((folder/'ache.json.gz').exists())
+
     def test_stale_coverage_stops_before_fetch(self):
         with TemporaryDirectory() as tmp, self.assertRaisesRegex(ValueError, 'stale'):
             run(Path(tmp), datetime(2026, 1, 3, tzinfo=timezone.utc),

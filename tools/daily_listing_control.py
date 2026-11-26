@@ -75,10 +75,15 @@ def run(destination, now, snapshot, geography, catalog, fetch):
             raw = fetch(provider)
             control = compare(raw, provider, states, rows)
             scoped = audit(provider, raw, states, names, statuses, control)
-            publish(folder / (provider + '.json.gz'), {
+            unread = sorted(key for key, state in control['section_status'].items()
+                            if state in ('partial', 'unread', 'conflicting'))
+            suffix = '.partial.json.gz' if unread else '.json.gz'
+            publish(folder / (provider + suffix), {
                 'captured_at': now.isoformat(), 'catalog_count': len(rows), 'coverage_as_of': coverage['as_of'],
-                'index': control, 'municipalities': scoped})
+                'unread_sections': unread, 'index': control, 'municipalities': scoped})
             result[provider] = {'articles': control['unique_articles'], 'municipal': scoped['counts_by_route_state']}
+            if unread:
+                result[provider]['partial'] = unread
         except (OSError, ValueError) as error:
             result[provider] = {'failed': str(error)[:180]}
     return result
@@ -102,9 +107,8 @@ def main():
 
     result = run(args.destination, datetime.now(timezone.utc), lambda: json.loads(args.coverage.read_bytes()),
                  geography, catalog, get_index)
-    if result:
-        print(json.dumps(result, sort_keys=True))
-    return int(any('failed' in receipt for receipt in result.values()))
+    print(json.dumps(result or {'state': 'already_recorded'}, sort_keys=True))
+    return int(any('failed' in receipt or 'partial' in receipt for receipt in result.values()))
 
 
 if __name__ == '__main__':
