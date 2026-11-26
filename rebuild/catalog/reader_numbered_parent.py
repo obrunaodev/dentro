@@ -7,6 +7,7 @@ from rebuild.events.act_snapshots import _lock
 from rebuild.events.act_snapshots_evidence import act_key, validate_evidence
 from rebuild.institutions.source import canonical,digest
 from rebuild.listings.reader_numbered_correction import printed_contests
+from rebuild.listings.reader_compound_correction import CompoundCorrection
 from rebuild.listings.source_dom_es import original_html_text
 from rebuild.listings.range_handoff import _body
 
@@ -43,14 +44,30 @@ def materialize(notice, parent, directory):
     """Require the concurso number in the opening text as well as the independently verified correction."""
     if urlsplit(parent['source']['url']).netloc != urlsplit(notice.source['url']).netloc:
         raise ValueError('Opening needs independent cross-publisher evidence')
-    raw = _body(directory,parent['source']['document_digest'],3*1024*1024)
+    from rebuild.listings.range_http import MAX_RESPONSE
+    compound = isinstance(notice, CompoundCorrection)
+    raw = _body(directory,parent['source']['document_digest'],MAX_RESPONSE if compound else 3*1024*1024)
+    if compound and not raw.startswith(b'%PDF-'):
+        raise ValueError('Compound reference requires the retained publisher opening PDF')
     if raw.startswith(b'%PDF-'):
         from time import monotonic
         from rebuild.listings.range_content import _pdf_text
-        text = '\n'.join(_pdf_text(raw,monotonic()+15))
+        text = '\f'.join(_pdf_text(raw,monotonic()+15))
     else:
         text = original_html_text(raw)
-    if printed_contests(text)!={notice.opening}:
+    if compound:
+        from rebuild.listings.reader_municipal_opening import qualify
+        party = notice.beneficiary
+        scope = ':'.join(party[key] for key in ('level','power','jurisdiction_uf','jurisdiction_city'))
+        published = date.fromisoformat(parent['published_on'])
+        original = qualify(scope,party['name'],text,published,parent['source'])
+        identity = parent['identity']
+        if (original['lifecycle'] != 'edital_published' or original['identity'] != identity
+                or original['beneficiary'] != party or identity['identifier'] != notice.opening
+                or identity['signed_on'] > notice.signed.isoformat()
+                or notice.parent_signed and notice.parent_signed != identity['signed_on']):
+            raise ValueError('Retained opening differs from the dated compound edital reference')
+    elif printed_contests(text)!={notice.opening}:
         raise ValueError('Original opening does not print the same unique concurso number')
     source = dict(notice.source,proof_id=digest(canonical([notice.source['proof_id'],parent['source'],parent['identity']])))
     act = dict(identity=dict(issuer_id=notice.beneficiary['institution_id'],kind='retificacao',

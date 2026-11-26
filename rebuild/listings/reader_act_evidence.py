@@ -144,7 +144,10 @@ def replay(payload, item, directory, trusted_target):
                 or original not in payload.get('original_documents', ()) or item not in payload.get('publications', ())):
             raise ValueError('CIGA page does not belong to a retained dated original')
         issuer, text, source = reader(payload, item, directory, trusted_target)
-        return qualify(scope, issuer, text, date.fromisoformat(stamp), source)
+        from rebuild.listings.reader_compound_correction import inspect
+        day = date.fromisoformat(stamp)
+        amendment = inspect(scope, issuer, text, day, source)
+        return amendment if amendment is not None else qualify(scope, issuer, text, day, source)
     formats = {reader_dom_es.reconstruct: ('html_article', 'pdf_article'),
                reader_sp_doe.reconstruct: ('json_article',)}.get(reader, ('html_article',))
     if (item.get('kind') not in formats or item.get('date') != stamp or item not in payload.get('original_documents', [])
