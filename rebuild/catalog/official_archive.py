@@ -15,6 +15,7 @@ from starlette.requests import ClientDisconnect
 
 from database import connect
 import official_documents as documents
+from opening_executor import opening_executor
 from rebuild.accounts import private_http, private_transport
 from rebuild.accounts.store import Denied
 from rebuild.evidence.spool import CHUNK_BYTES, MAX_REVIEWED_PDF_BYTES
@@ -23,7 +24,7 @@ from wire import ContractError, DIGEST, REV, UUID, canonical
 
 router = APIRouter()
 _PREFIX = '/transfer/v1/official-documents/'
-_OPERATIONS = ('original','attachments','page')
+_OPERATIONS = ('original','attachments','page','executor')
 _OPTIONAL_DIGEST = ('str',0,64,r'(?:[a-f0-9]{64})?')
 _REQUEST = {'contest': UUID, 'revision': REV, 'act': DIGEST, 'digest': DIGEST, 'locator': DIGEST,
             'attachment': _OPTIONAL_DIGEST, 'version': _OPTIONAL_DIGEST, 'page': ('int',1,10000)}
@@ -47,6 +48,8 @@ def _resolve(connection, operation, query):
     act = documents.current_act(connection, query)
     if act is None:
         return None
+    if operation == 'executor':
+        return {'executor': opening_executor(connection, query['contest'], act)}
     selected = documents.select_document(connection, query['contest'], act, query['attachment'], version=query.get('version',''))
     if operation == 'attachments':
         rows = documents.attachment_page(connection, query['contest'], act, query['page'])

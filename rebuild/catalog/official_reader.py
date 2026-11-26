@@ -97,7 +97,7 @@ def authorized_snapshot(request, contest):
     return snapshot, None
 
 
-def _retained(request, contest, key, operation, attachment, page, version=''):
+def _retained(request, contest, key, operation, attachment, page, version='', *, revision=None):
     if (not re.fullmatch(DIGEST[3], key) or any(value and not re.fullmatch(DIGEST[3],value) for value in (attachment, version))
             or not 1 <= page <= (10000 if operation == 'attachments' else 2000)):
         return response({'error': 'invalid_document'}, 400)
@@ -105,6 +105,10 @@ def _retained(request, contest, key, operation, attachment, page, version=''):
         snapshot, error = authorized_snapshot(request, contest)
         if error is not None:
             return error
+        if revision is not None and snapshot['revision'] != revision:
+            return response({'error': 'document_changed'}, 409)
+        if operation == 'executor' and any('organizer' in act['facts'] for act in snapshot['acts']):
+            return response({'executor': None})
         act = _act(snapshot, key)
         if not act or not documents.readable(act):
             return response({'error': 'document_unavailable'}, 404)
@@ -133,6 +137,12 @@ def official_document(request: Request, contest: str, key: str, page: int = 1, a
 def official_attachments(request: Request, contest: str, key: str, page: int = 1):
     """List current retained event attachments under the verified opening."""
     return _retained(request, contest, key, 'attachments', '', page)
+
+
+@router.get('/api/catalog/document/{contest}/{key}/executor')
+def official_executor(request: Request, contest: str, key: str, revision: int | None = None):
+    """Read the executor and its event verified from this exact opening."""
+    return _retained(request, contest, key, 'executor', '', 1, revision=revision)
 
 
 @router.get('/api/catalog/document/{contest}/{key}/original')

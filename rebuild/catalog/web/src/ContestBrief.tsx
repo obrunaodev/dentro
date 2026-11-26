@@ -1,6 +1,7 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {publicScopeLink} from './catalogScope';
 import {ContestConsultation} from './ContestConsultation';
+import {useCatalogRead} from './OfficialDocument';
 import type {Act, Contest} from './CurrentContests';
 import {formatDay, loadReference, type Reference} from './HistoricalReference';
 
@@ -29,6 +30,20 @@ function OpeningRole({contest}: {contest: Contest}) {
     Cargo e especialidade por vaga a confirmar.
     {contest.offering_id && <> <a href={'/?referencia=' + encodeURIComponent(contest.offering_id)}>Consultar referência do edital</a></>}
   </>;
+}
+
+function OpeningExecutor({contest}: {contest: Contest}) {
+  const openings = contest.acts.filter(act => act.reader && act.kind === 'edital' &&
+    ['edital_published', 'registration_open', 'registration_closed'].includes(act.stage ?? ''));
+  const locator = openings.length === 1 ? contest.contest_id + '/' + openings[0].act_id : null;
+  const url = locator && !contest.organizer ? publicScopeLink('/api/catalog/document/' + locator + '/executor?revision=' + contest.revision) : null;
+  const result = useCatalogRead<{executor: {name: string; event_url: string; page: number; version: string} | null}>(url);
+  if (contest.organizer) return <a href={contest.organizer.source_url}>{contest.organizer.name}</a>;
+  const executor = result?.value?.executor;
+  if (!locator || !executor) return <>A confirmar em ato oficial.</>;
+  const citation = new URLSearchParams({edital: locator, pagina: String(executor.page), versao: executor.version});
+  return <><a href={executor.event_url}>{executor.name}</a>{' · '}
+    <a href={publicScopeLink('/?' + citation)}>Edital, página {executor.page}</a></>;
 }
 
 function Workplace({cities, match}: {cities: string; match: Contest['lotation_match']}) {
@@ -89,7 +104,7 @@ export function ContestBrief({contest, cities, title, stage, actTitle}: {
       <div><dt>Cargo e especialidade</dt><dd><OpeningRole contest={contest} /></dd></div>
       <div><dt>Remuneração garantida</dt><dd>Valor por cargo a confirmar na tabela de remuneração vigente.</dd></div>
       <div><dt>Cidade de lotação</dt><dd><Workplace cities={cities} match={contest.lotation_match} /></dd></div>
-      <div><dt>Banca organizadora</dt><dd>{organizer ? <a href={organizer.source_url}>{organizer.name}</a> : 'A confirmar em ato oficial.'}</dd></div>
+      <div><dt>Banca organizadora</dt><dd><OpeningExecutor contest={contest} /></dd></div>
     </dl>
     {!!organizer?.roles?.length && <p>Cargos citados no contrato da banca · {organizer.roles.map(role => role.title).join(', ')}.
       {' '}Consulte o edital para verificar as vagas abertas.{organizer.scope_source_url && <> <a href={organizer.scope_source_url}>Fonte do contrato</a></>}</p>}

@@ -31,7 +31,8 @@ function readerUrl(locator: string, page: number, attachment: string | null, ver
   return publicScopeLink('/?' + query);
 }
 
-function useCatalogRead<T>(url: string | null) {
+/** Fetch the current scoped archive record and discard a response for a previous URL. */
+export function useCatalogRead<T>(url: string | null) {
   const [result, setResult] = useState<{url: string; value?: T; failed?: boolean} | null>(null);
   useEffect(() => {
     if (!url) return;

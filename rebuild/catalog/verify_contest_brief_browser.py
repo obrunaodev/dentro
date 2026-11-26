@@ -17,7 +17,7 @@ def row(number):
            'source_url': f'https://orgao.example/edital/{number}'}
     amendment = dict(act, act_id='a' * 64, kind='retificacao', identifier='R1/2026', stage=None,
                      published_on='2026-11-13', source_url=f'https://orgao.example/emenda/{number}')
-    return {'contest_id': str(UUID(int=number)), 'institution': 'Órgão do teste', 'lifecycle': 'edital_published',
+    return {'contest_id': str(UUID(int=number)), 'revision': 1, 'institution': 'Órgão do teste', 'lifecycle': 'edital_published',
             'acts': [act, amendment], 'lotation_match': 'confirmed', 'pending': [], 'match': 'confirmed',
             'it_status': 'eligible', 'organizer': {'name': 'Banca do teste', 'roles': [{'title': 'Analista', 'vacancies': 2}],
                                                    'source_url': 'https://orgao.example/contrato'}}
@@ -29,6 +29,8 @@ def exercise(page, dist):
     records = [row(1), row(2)]
     for index, record in enumerate(records, start=1):
         record['offering_id'] = str(UUID(int=index + 100))
+    records[1]['organizer'] = None
+    records[1]['acts'][0].update(kind='edital', reader=True)
     requests, response = [], {'status': 200}
     offering_requests, offering_response = [], {'status': 200}
 
@@ -37,6 +39,11 @@ def exercise(page, dist):
         if url.path == '/api/catalog/concursos':
             requests.append(parse_qs(url.query))
             return route.fulfill(status=response['status'], json={'items': records, 'scope': 'pilot', 'next_cursor': None})
+        if url.path.endswith('/executor'):
+            assert url.path == '/api/catalog/document/' + records[1]['contest_id'] + '/' + '2' * 64 + '/executor'
+            assert parse_qs(url.query)['revision'] == ['1']
+            return route.fulfill(json={'executor': {'name': 'Fundação Modelo', 'page': 1, 'version': '3' * 64,
+                                                     'event_url': 'https://banca.example/concurso-2'}})
         if url.path.startswith('/api/catalog/references/'):
             offering_id = url.path.rsplit('/', 1)[-1]
             offering_requests.append(offering_id)
@@ -81,6 +88,10 @@ def exercise(page, dist):
     direct = page.url
     page.reload()
     expect(brief.get_by_role('heading', name='Edital 02/2026')).to_be_visible()
+    expect(brief.get_by_role('link', name='Fundação Modelo')).to_have_attribute('href', 'https://banca.example/concurso-2')
+    citation = brief.get_by_role('link', name='Edital, página 1')
+    assert parse_qs(urlsplit(citation.get_attribute('href')).query) == {
+        'edital': [records[1]['contest_id'] + '/' + '2' * 64], 'pagina': ['1'], 'versao': ['3' * 64]}
     expect(brief.get_by_role('link', name='Consultar referência do edital')).to_be_visible()
     assert records[1]['offering_id'] in offering_requests
     expect(brief.get_by_text('Analista · Sistemas', exact=True)).to_have_count(0)

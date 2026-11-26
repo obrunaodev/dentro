@@ -27,7 +27,7 @@ const actKinds: Record<string, string> = {
 
 export type Act = {act_id: string; reader?: boolean; kind: string; identifier: string; stage: keyof typeof stages | null; published_on: string; source_url: string};
 export type Contest = {
-  contest_id: string; institution: string; lifecycle: keyof typeof stages; acts: Act[];
+  contest_id: string; revision: number; institution: string; lifecycle: keyof typeof stages; acts: Act[];
   lotation_match?: 'confirmed' | 'unresolved' | null;
   role_homologation?: {verified: number; total: number; complete: boolean} | null;
   authorization_members?: {authorization: {issuer_id: string; identifier: string; signed_on: string};
@@ -92,7 +92,8 @@ function ContestCard({contest, navigate}: {contest: Contest; navigate: BriefNavi
       <dl className="brief-facts">
         <div><dt>Inscrição</dt><dd>{contest.lifecycle === 'registration_closed' ? 'Encerrada' :
           ['finalized','cancelled'].includes(contest.lifecycle) ? stages[contest.lifecycle] : 'Prazo a confirmar'}</dd></div>
-        <div><dt>Banca</dt><dd>{contest.organizer ? <a href={contest.organizer.source_url}>{contest.organizer.name}</a> : 'A confirmar'}</dd></div>
+        <div><dt>Banca</dt><dd>{contest.organizer ? <a href={contest.organizer.source_url}>{contest.organizer.name}</a> :
+          lead?.reader && lead.kind === 'edital' ? <a href={briefHref(contest.contest_id)} onClick={event => navigate(event, contest.contest_id)}>Consultar na ficha</a> : 'A confirmar'}</dd></div>
       </dl>
       {contest.organizer?.roles?.length ? <p>Cargos no contrato da banca · {contest.organizer.roles.map(role =>
         `${role.title} (${role.vacancies})`).join(', ')}</p> : null}
