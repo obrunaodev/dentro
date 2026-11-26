@@ -1,0 +1,11 @@
+services:
+  archive-catchup:
+    environment:
+      DENTRO_CIGA_DISCOVERY_BODIES: /discovery-bodies
+    volumes:
+      - type: bind
+        source: ${DENTRO_CATCHUP_DISCOVERY_BODIES:?}
+        target: /discovery-bodies
+        read_only: true
+        bind:
+          create_host_path: false
