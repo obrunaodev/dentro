@@ -59,4 +59,4 @@ class HistoricOpeningTests(TestCase):
 
     def test_split_date_and_signed_on_one_line(self):
         split = BODY.replace('14 de julho', '14\nde julho').replace('Marina Alves\nPresidente', 'Marina Alves Presidente')
-        self.assertEqual(read(split)['identity']['signed_on'], '2025-07-14')
+        self.assertEqual(read(split + '\nANEXO I – ATRIBUIÇÕES')['identity']['signed_on'], '2025-07-14')

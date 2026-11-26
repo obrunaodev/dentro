@@ -83,12 +83,12 @@ def _signature(lines, city, uf, year, day, branch):
             if not stamp or stamp[2] and _UF_CODES.get(stamp[2]) != uf:
                 continue
             names = [s for s in lines[i+width:i+width+4] if s.strip('_ .-')]
-            signer = ' '.join(names[:2])
+            signers = [' '.join(names[:count]) for count in (1, 2)]
             local = stamp[1] == city
-            recognized = re.fullmatch(_NAME + ' ' + role + office_title + r'\.?', signer)
-            office = re.fullmatch(_NAME + ' ' + exact + r'\.?', signer)
+            recognized = any(re.fullmatch(_NAME + ' ' + role + office_title + r'\.?', s) for s in signers)
+            office = any(re.fullmatch(_NAME + ' ' + exact + r'\.?', s) for s in signers)
             same_issuer = re.search(r'\b' + exact + r'\b', ' '.join(names[:3]))
-            if (local and (recognized or office)) or (same_issuer and re.search(r'\b'+role+r'\b', signer)):
+            if (local and (recognized or office)) or (same_issuer and re.search(r'\b'+role+r'\b', signers[-1])):
                 signed.update(dates(stamp[3]))
     if len(signed) == 1:
         only = signed.pop()
