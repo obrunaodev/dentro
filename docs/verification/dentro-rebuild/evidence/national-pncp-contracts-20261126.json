@@ -1,0 +1,196 @@
+{
+  "at": "2026-11-26T20:50:04.942169+00:00",
+  "start_inputs": [
+    "official PNCP national publication-date endpoint",
+    "2026-11-24"
+  ],
+  "control_count": 9051,
+  "distinct_control_count": 9051,
+  "pages": [
+    [
+      1,
+      500,
+      "https://pncp.gov.br/api/consulta/v1/contratos?dataInicial=20261124&dataFinal=20261124&pagina=1&tamanhoPagina=500",
+      "92dcac4434b4038a9fcd15e6fcade6730ed6a9a38cb99f67207d67a8221a54e4"
+    ],
+    [
+      2,
+      500,
+      "https://pncp.gov.br/api/consulta/v1/contratos?dataInicial=20261124&dataFinal=20261124&pagina=2&tamanhoPagina=500",
+      "ea7abe3617e5e0e5919f7e977a0de3fe314603a840eed2090c811d2b1fe653de"
+    ],
+    [
+      3,
+      500,
+      "https://pncp.gov.br/api/consulta/v1/contratos?dataInicial=20261124&dataFinal=20261124&pagina=3&tamanhoPagina=500",
+      "acdca2c88490ef3ee609fc0e9118c96601c262736b1200ede1adb09ce474e22f"
+    ],
+    [
+      4,
+      500,
+      "https://pncp.gov.br/api/consulta/v1/contratos?dataInicial=20261124&dataFinal=20261124&pagina=4&tamanhoPagina=500",
+      "4cc64d87e86e589279e174c75d0ffee62bfb59b7ed605e0fa930df3b66adbc40"
+    ],
+    [
+      5,
+      500,
+      "https://pncp.gov.br/api/consulta/v1/contratos?dataInicial=20261124&dataFinal=20261124&pagina=5&tamanhoPagina=500",
+      "97ddd5910ed0ebea4cae992cb477959202a2726ed9d4ead6b198154c6d475d86"
+    ],
+    [
+      6,
+      500,
+      "https://pncp.gov.br/api/consulta/v1/contratos?dataInicial=20261124&dataFinal=20261124&pagina=6&tamanhoPagina=500",
+      "fc4ad1b6d8abb7d96997cfd3c2d963ab26caf49ee39d02e0e00b67ddb029730d"
+    ],
+    [
+      7,
+      500,
+      "https://pncp.gov.br/api/consulta/v1/contratos?dataInicial=20261124&dataFinal=20261124&pagina=7&tamanhoPagina=500",
+      "5cee1548c5bbe15a8fca22db8c50fff3d772ef866c306e0e284299e7af90a51b"
+    ],
+    [
+      8,
+      500,
+      "https://pncp.gov.br/api/consulta/v1/contratos?dataInicial=20261124&dataFinal=20261124&pagina=8&tamanhoPagina=500",
+      "bbbb91d0700eb4fe03b1fc68d3f0c85b43f49a0a418468093f8437203b5ea110"
+    ],
+    [
+      9,
+      500,
+      "https://pncp.gov.br/api/consulta/v1/contratos?dataInicial=20261124&dataFinal=20261124&pagina=9&tamanhoPagina=500",
+      "9bf933aa5c31f63c8034f90cf5d91275850b25f1b96b4caf902c5fab17b24e77"
+    ],
+    [
+      10,
+      500,
+      "https://pncp.gov.br/api/consulta/v1/contratos?dataInicial=20261124&dataFinal=20261124&pagina=10&tamanhoPagina=500",
+      "aaee54541a75361e619c371485747404a32e62c182a9cc3c4aecc630b425d609"
+    ],
+    [
+      11,
+      500,
+      "https://pncp.gov.br/api/consulta/v1/contratos?dataInicial=20261124&dataFinal=20261124&pagina=11&tamanhoPagina=500",
+      "e62d3d8ab98c1050c3961dacb4dd4cd7d1c7500ac90fd7102b94ca6f1d5f04b2"
+    ],
+    [
+      12,
+      500,
+      "https://pncp.gov.br/api/consulta/v1/contratos?dataInicial=20261124&dataFinal=20261124&pagina=12&tamanhoPagina=500",
+      "2d4df7bbf08ab720fb2cfb86ef93e85fc49e8fceac5be16c2c494d0378fc9a28"
+    ],
+    [
+      13,
+      500,
+      "https://pncp.gov.br/api/consulta/v1/contratos?dataInicial=20261124&dataFinal=20261124&pagina=13&tamanhoPagina=500",
+      "f1d2fe78822611575b7356734acdd006e71c44a79e72851dfb100b66d447a830"
+    ],
+    [
+      14,
+      500,
+      "https://pncp.gov.br/api/consulta/v1/contratos?dataInicial=20261124&dataFinal=20261124&pagina=14&tamanhoPagina=500",
+      "36b020abd33c0825e81fe62ccd779cc6a992809dd36a6bbe233b9e56ca6bebe4"
+    ],
+    [
+      15,
+      500,
+      "https://pncp.gov.br/api/consulta/v1/contratos?dataInicial=20261124&dataFinal=20261124&pagina=15&tamanhoPagina=500",
+      "b1fd06f8ca311172cf1386bf5a8f42a52765e191f6ffc9e7bd6a4709782e48e7"
+    ],
+    [
+      16,
+      500,
+      "https://pncp.gov.br/api/consulta/v1/contratos?dataInicial=20261124&dataFinal=20261124&pagina=16&tamanhoPagina=500",
+      "bf1bb81198a04cc2321099d28daa3befa0a6f1a64b8f5efb43c1c123064b09aa"
+    ],
+    [
+      17,
+      500,
+      "https://pncp.gov.br/api/consulta/v1/contratos?dataInicial=20261124&dataFinal=20261124&pagina=17&tamanhoPagina=500",
+      "d6fc26cdbaf317e2ac44e02c874eb779943fb456f6b9188c739bdbd12e76e062"
+    ],
+    [
+      18,
+      500,
+      "https://pncp.gov.br/api/consulta/v1/contratos?dataInicial=20261124&dataFinal=20261124&pagina=18&tamanhoPagina=500",
+      "8f9e48eee0a4b6e45de2399507913851c4e7a8c8f86acd9af797cba5e1ed755f"
+    ],
+    [
+      19,
+      51,
+      "https://pncp.gov.br/api/consulta/v1/contratos?dataInicial=20261124&dataFinal=20261124&pagina=19&tamanhoPagina=500",
+      "73b568a663d354388afa36e40223ec5da0e48cf1f160b64f8c1ac7988854a419"
+    ]
+  ],
+  "verified_supplier_leads": [
+    {
+      "url": "https://pncp.gov.br/api/pncp/v1/orgaos/02506012000118/contratos/2026/13",
+      "power": "N",
+      "issuer": "MUNICIPIO DE GOIANAPOLIS",
+      "sha256": "dafbd937f79c03c252e9767feefbe56fab99c2f8e97a8e162bc395c44dcfe842",
+      "sphere": "M",
+      "control": "02506012000118-2-000013/2026",
+      "unit_uf": "GO",
+      "supplier": "ITAME - INSTITUTO DE APOIO ADMINISTRATIVO MUNICIPAL E EDUCACIONAL LTDA",
+      "signed_on": "2026-11-24",
+      "unit_ibge": "5208400",
+      "eligibility": "signed_recruitment_lead",
+      "issuer_cnpj": "02506012000118",
+      "published_on": "2026-11-24",
+      "supplier_cnpj": "17382982000126",
+      "purpose_sha256": "cfd79058b39acdb6244a1be6de465252b364ca9da6964ce4819f21ae7f8c8799"
+    }
+  ],
+  "discovery_queue": [
+    [
+      "municipal:executive:52:5208400",
+      "banca",
+      "pending"
+    ],
+    [
+      "municipal:executive:52:5208400",
+      "diario",
+      "pending"
+    ],
+    [
+      "municipal:executive:52:5208400",
+      "orgao",
+      "pending"
+    ],
+    [
+      "municipal:legislative:52:5208400",
+      "banca",
+      "pending"
+    ],
+    [
+      "municipal:legislative:52:5208400",
+      "diario",
+      "pending"
+    ],
+    [
+      "municipal:legislative:52:5208400",
+      "orgao",
+      "pending"
+    ]
+  ],
+  "known_official_institution_routes": {
+    "municipal:executive:52:5208400": [],
+    "municipal:legislative:52:5208400": []
+  },
+  "completed_day_replay": {
+    "day": "2026-11-24",
+    "next_page": null,
+    "records_seen": 9051,
+    "staged_leads": 0,
+    "total_records": 9051,
+    "complete": true
+  },
+  "unattended_next_day": {
+    "day": "2026-11-25",
+    "next_page": 6,
+    "records_seen": 2500,
+    "staged_leads": 0,
+    "total_records": 8055,
+    "complete": false
+  }
+}
