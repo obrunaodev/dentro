@@ -1,0 +1,48 @@
+services:
+  archive-catchup:
+    image: ${DENTRO_CATCHUP_IMAGE:?}
+    pull_policy: never
+    user: "1000:1000"
+    working_dir: /opt/dentro
+    entrypoint: ["nice", "-n", "12", "python", "-B", "-m"]
+    command:
+      - rebuild.listings.archive_catchup
+      - --protocol
+      - ${DENTRO_CATCHUP_PROTOCOL:?}
+      - --family
+      - ${DENTRO_CATCHUP_FAMILY:?}
+      - --start
+      - ${DENTRO_CATCHUP_START:?}
+      - --end
+      - ${DENTRO_CATCHUP_END:?}
+      - --work
+      - /evidence
+    environment:
+      DATABASE_DSN: ${DENTRO_CATCHUP_DSN:?}
+      DATABASE_PASSWORD_FILE: /run/secrets/database_password
+      PYTHONPATH: /opt/dentro
+      OMP_NUM_THREADS: "1"
+    volumes:
+      - ${DENTRO_CATCHUP_SOURCE:?}:/opt/dentro:ro
+      - ${DENTRO_CATCHUP_EVIDENCE:?}:/evidence:rw
+      - ${DENTRO_CATCHUP_PASSWORD_FILE:?}:/run/secrets/database_password:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 64
+    cpus: 0.50
+    mem_limit: 256m
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=64m"]
+    restart: unless-stopped
+    networks: [database, official-egress]
+    logging:
+      options:
+        max-size: "1m"
+        max-file: "3"
+networks:
+  database:
+    external: true
+    name: ${DENTRO_CATCHUP_DB_NETWORK:?}
+  official-egress:
+    external: true
+    name: ${DENTRO_CATCHUP_EGRESS_NETWORK:?}

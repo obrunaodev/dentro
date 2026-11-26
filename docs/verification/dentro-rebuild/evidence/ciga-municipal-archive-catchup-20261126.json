@@ -1,0 +1,422 @@
+{
+  "as_of": "2026-11-26T21:40:01.310084+00:00",
+  "window": [
+    "2026-11-09",
+    "2026-11-22"
+  ],
+  "family": "municipal:legislative:42",
+  "publisher": "ciga-entity-daily",
+  "enrolled_family_routes": 255,
+  "reference_run": "835959b5e0eaa2b9b7ae6c6fe2ad80761e2ed1de2e43ed0f1d2dc0b110068e23",
+  "days": [
+    {
+      "date": "2026-11-09",
+      "state": "checked",
+      "archive_coverage": [
+        {
+          "date": "2026-11-09",
+          "pages": [
+            {
+              "url": "https://diariomunicipal.sc.gov.br/?r=site%2Fportal&codigoEntidade=6645&q=%2A%3A%2A&dataInicial=09%2F11%2F2026&dataFinal=09%2F11%2F2026",
+              "sha256": "d73bd75de8a86a9b29d827b54270e7aee339a4051b7e2c01fcaa304743b0bac5"
+            }
+          ],
+          "next_url": null
+        }
+      ],
+      "originals": [
+        {
+          "page": "https://diariomunicipal.sc.gov.br/atos/8898432",
+          "url": "https://s3cache.dom.sc.gov.br/atos/2026/11/1794233696_rreo_anexo_14__demonstrativo_simplificado_do_relatorio_resumido_da_execucao_orcamentaria__05_bimestre.pdf",
+          "type": "publisher_original_pdf",
+          "pdf_sha256": "8f7f643b49dcb526dffabf744520572f76045265d7e990cf12a9df11402264c5",
+          "text_sha256": "2a1ba87f202dd4a41863d842afdae4976f21030c33db18141f8b44e8f9db0e42"
+        },
+        {
+          "page": "https://diariomunicipal.sc.gov.br/atos/8898407",
+          "url": "https://s3cache.dom.sc.gov.br/atos/2026/11/1794233280_rreo_anexo_11__demonstrativo_da_receita_de_alienao_de_ativos_e_aplicao_dos_recursos__05_bimestre.pdf",
+          "type": "publisher_original_pdf",
+          "pdf_sha256": "09c7c609e686b4b006a266db17424d47627f825c10f1f69a16b701eb5d0371bc",
+          "text_sha256": "7cc898b2940cddd8316b511470a8c93d00a69441f92dd87c217874cc84413a79"
+        },
+        {
+          "page": "https://diariomunicipal.sc.gov.br/atos/8898376",
+          "url": "https://s3cache.dom.sc.gov.br/atos/2026/11/1794232922_rreo_anexo_07__demonstrativo_dos_restos_a_pagar_por_poder_e_rgo__05_bimestre.pdf",
+          "type": "publisher_original_pdf",
+          "pdf_sha256": "77fad6b2ad884e09ca4f106ad2fa8de17105173952fce6b9c069b20122e62918",
+          "text_sha256": "1847bb9492c42a8267e5bd582ec5e7dfca2e489978babdbaf1ad328815f1177b"
+        },
+        {
+          "page": "https://diariomunicipal.sc.gov.br/atos/8898334",
+          "url": "https://s3cache.dom.sc.gov.br/atos/2026/11/1794232550_rreo_anexo_06__demonstrativo_dos_resultados_primrio_e_nominal__05_bimestre.pdf",
+          "type": "publisher_original_pdf",
+          "pdf_sha256": "90eaca4f879a4bd2c79c523ab34d86d6c86d0884372769d510e40d6a61cb0469",
+          "text_sha256": "32bb9684d4d2db5b4a7ce568bbe103d4971b0af9e9f6b54a4fe31096b5411c87"
+        },
+        {
+          "page": "https://diariomunicipal.sc.gov.br/atos/8898291",
+          "url": "https://s3cache.dom.sc.gov.br/atos/2026/11/1794232093_rreo_anexo_03__demonstrativo_da_receita_corrente_lquida__05_bimestre.pdf",
+          "type": "publisher_original_pdf",
+          "pdf_sha256": "89be54bd0d42d716aaee8f2a97b18c8a3cfa0b5e098ab7d7c9108153a272aff0",
+          "text_sha256": "f3290758c8d9f784f01bfae889cf24ce9aac26481d2ab5182697b4b41a31ae72"
+        },
+        {
+          "page": "https://diariomunicipal.sc.gov.br/atos/8898247",
+          "url": "https://s3cache.dom.sc.gov.br/atos/2026/11/1794231608_rreo_anexo_02__demonstrativo_da_execuo_das_despesas_por_funosubfuno__05_bimestre.pdf",
+          "type": "publisher_original_pdf",
+          "pdf_sha256": "dd3da739573b381ff882f336dd11802d0e8a685da576c1b9866cc44ced97eeb7",
+          "text_sha256": "7618a0f6c2eb874ccd86d6541cd844d1f6efb41caa6783b340a4ca8ecf32527a"
+        },
+        {
+          "page": "https://diariomunicipal.sc.gov.br/atos/8898189",
+          "url": "https://s3cache.dom.sc.gov.br/atos/2026/11/1794230824_rreo_anexo_01__balano_oramentrio__05_bimestre.pdf",
+          "type": "publisher_original_pdf",
+          "pdf_sha256": "2bf2af798fdfde6dd2f0a4ee1e303b8126045ef557d854d5c5e88a109a01077a",
+          "text_sha256": "16e39eabc433c89524970c1656803db8e3754638ac428e49c91f1a89fe5c380e"
+        }
+      ],
+      "screened_candidate_acts": 0
+    },
+    {
+      "date": "2026-11-10",
+      "state": "no_publications",
+      "archive_coverage": [
+        {
+          "date": "2026-11-10",
+          "pages": [
+            {
+              "url": "https://diariomunicipal.sc.gov.br/?r=site%2Fportal&codigoEntidade=6645&q=%2A%3A%2A&dataInicial=10%2F11%2F2026&dataFinal=10%2F11%2F2026",
+              "sha256": "92e18ce3a29a382c7495ebddd3d4abcd4fa370978717df04296067417b423c2f"
+            }
+          ],
+          "next_url": null
+        }
+      ],
+      "originals": [],
+      "screened_candidate_acts": 0
+    },
+    {
+      "date": "2026-11-11",
+      "state": "checked",
+      "archive_coverage": [
+        {
+          "date": "2026-11-11",
+          "pages": [
+            {
+              "url": "https://diariomunicipal.sc.gov.br/?r=site%2Fportal&codigoEntidade=6645&q=%2A%3A%2A&dataInicial=11%2F11%2F2026&dataFinal=11%2F11%2F2026",
+              "sha256": "539e1c9eb32ca4f9092816c9ebb3ca9421cb095dc3784c7190864e0ed5c8c03b"
+            }
+          ],
+          "next_url": null
+        }
+      ],
+      "originals": [
+        {
+          "page": "https://diariomunicipal.sc.gov.br/atos/8905310",
+          "url": "https://s3cache.dom.sc.gov.br/atos/2026/11/1794395715_contrato_assinado_abastecimento_carro_cincataina.pdf",
+          "type": "publisher_original_pdf",
+          "pdf_sha256": "0d808360b3b5aa5da343b83ee08ff45ea0acdf214a2c273c543e2051e7a208da",
+          "text_sha256": "9bc2367d71653cde4d7a9d1a94bc5139788541e5ad5ade500c987ed4ea46191e"
+        }
+      ],
+      "screened_candidate_acts": 1
+    },
+    {
+      "date": "2026-11-12",
+      "state": "no_publications",
+      "archive_coverage": [
+        {
+          "date": "2026-11-12",
+          "pages": [
+            {
+              "url": "https://diariomunicipal.sc.gov.br/?r=site%2Fportal&codigoEntidade=6645&q=%2A%3A%2A&dataInicial=12%2F11%2F2026&dataFinal=12%2F11%2F2026",
+              "sha256": "ce00648743b71d5f37bdfb34925446b1035d4be268a061f9b0e9b69223ade8f9"
+            }
+          ],
+          "next_url": null
+        }
+      ],
+      "originals": [],
+      "screened_candidate_acts": 0
+    },
+    {
+      "date": "2026-11-13",
+      "state": "checked",
+      "archive_coverage": [
+        {
+          "date": "2026-11-13",
+          "pages": [
+            {
+              "url": "https://diariomunicipal.sc.gov.br/?r=site%2Fportal&codigoEntidade=6645&q=%2A%3A%2A&dataInicial=13%2F11%2F2026&dataFinal=13%2F11%2F2026",
+              "sha256": "cf3c2af5996ab0a03e1bdba37d4c279a812a7cc11c54c80645e094fdbc1957bc"
+            }
+          ],
+          "next_url": null
+        }
+      ],
+      "originals": [
+        {
+          "page": "https://diariomunicipal.sc.gov.br/atos/8914127",
+          "url": "https://s3cache.dom.sc.gov.br/atos/2026/11/1794578102_1._edital_de_abertura_n._01.01.2026__cm_guas_frias__sc.pdf",
+          "type": "publisher_original_pdf",
+          "pdf_sha256": "c2af1126862195b6845b58b80995a092c53ab31d2a808ef62ffc68a0751a4dd7",
+          "text_sha256": "cec93100b6b57980e6529a2e1da4cb9e9a3b66785c3593a71926f549a8eefbdb"
+        },
+        {
+          "page": "https://diariomunicipal.sc.gov.br/atos/8913961",
+          "url": "https://s3cache.dom.sc.gov.br/atos/2026/11/1794576628_termo_aditivo_ciga_assinado.pdf",
+          "type": "publisher_original_pdf",
+          "pdf_sha256": "8c13ec241eef1543553ef26ab7254b285af3f6b0596fc1456cc1a990d0592f69",
+          "text_sha256": "5b2ee4970418c856fdedebd464a15817773374eafb2c8b3633e1619395981f32"
+        }
+      ],
+      "screened_candidate_acts": 1
+    },
+    {
+      "date": "2026-11-14",
+      "state": "no_publications",
+      "archive_coverage": [
+        {
+          "date": "2026-11-14",
+          "pages": [
+            {
+              "url": "https://diariomunicipal.sc.gov.br/?r=site%2Fportal&codigoEntidade=6645&q=%2A%3A%2A&dataInicial=14%2F11%2F2026&dataFinal=14%2F11%2F2026",
+              "sha256": "6dfd197e02dc4b0989b7747daaaa1df751a95c0349bd6880bb38e44bc2bbbb4e"
+            }
+          ],
+          "next_url": null
+        }
+      ],
+      "originals": [],
+      "screened_candidate_acts": 0
+    },
+    {
+      "date": "2026-11-15",
+      "state": "no_publications",
+      "archive_coverage": [
+        {
+          "date": "2026-11-15",
+          "pages": [
+            {
+              "url": "https://diariomunicipal.sc.gov.br/?r=site%2Fportal&codigoEntidade=6645&q=%2A%3A%2A&dataInicial=15%2F11%2F2026&dataFinal=15%2F11%2F2026",
+              "sha256": "4225ee6651d6c0e838c0320075c3d1b644be3f851f38c1922cf684a5a44b2067"
+            }
+          ],
+          "next_url": null
+        }
+      ],
+      "originals": [],
+      "screened_candidate_acts": 0
+    },
+    {
+      "date": "2026-11-16",
+      "state": "no_publications",
+      "archive_coverage": [
+        {
+          "date": "2026-11-16",
+          "pages": [
+            {
+              "url": "https://diariomunicipal.sc.gov.br/?r=site%2Fportal&codigoEntidade=6645&q=%2A%3A%2A&dataInicial=16%2F11%2F2026&dataFinal=16%2F11%2F2026",
+              "sha256": "c4ae15a3584926dbe411619509dba69ec455f9c06a934b0faebe236cf7e7d224"
+            }
+          ],
+          "next_url": null
+        }
+      ],
+      "originals": [],
+      "screened_candidate_acts": 0
+    },
+    {
+      "date": "2026-11-17",
+      "state": "checked",
+      "archive_coverage": [
+        {
+          "date": "2026-11-17",
+          "pages": [
+            {
+              "url": "https://diariomunicipal.sc.gov.br/?r=site%2Fportal&codigoEntidade=6645&q=%2A%3A%2A&dataInicial=17%2F11%2F2026&dataFinal=17%2F11%2F2026",
+              "sha256": "5e48e1b92be00f5eca051122f1a1bd604190b581866cff474980797eb925124f"
+            }
+          ],
+          "next_url": null
+        }
+      ],
+      "originals": [
+        {
+          "page": "https://diariomunicipal.sc.gov.br/atos/8923011",
+          "url": "https://s3cache.dom.sc.gov.br/atos/2026/11/1794921610_2._retificao_n._01__dispe_do_ajuste_da_carga_horria_dos_cargos_ofertados.pdf",
+          "type": "publisher_original_pdf",
+          "pdf_sha256": "0a3e2b7cf8df67b0ef39c7793da6fe202578a24c14ee5c719737aa942d07adda",
+          "text_sha256": "4c41a4211d15c01ef5cfdac23067b898259c982a17eefd794bb0b547b57d0c9e"
+        }
+      ],
+      "screened_candidate_acts": 1
+    },
+    {
+      "date": "2026-11-18",
+      "state": "checked",
+      "archive_coverage": [
+        {
+          "date": "2026-11-18",
+          "pages": [
+            {
+              "url": "https://diariomunicipal.sc.gov.br/?r=site%2Fportal&codigoEntidade=6645&q=%2A%3A%2A&dataInicial=18%2F11%2F2026&dataFinal=18%2F11%2F2026",
+              "sha256": "8ae94469a0dc292d3b8f84ace23e6c8ef39ec53c1902b5152e57dcfbb25b64c4"
+            }
+          ],
+          "next_url": null
+        }
+      ],
+      "originals": [
+        {
+          "page": "https://diariomunicipal.sc.gov.br/atos/8928738",
+          "url": "https://s3cache.dom.sc.gov.br/atos/2026/11/1795019534_2_termo_aditivo_ipm_ct._062024_assinado_completo__prorrogao_e_reajuste.pdf",
+          "type": "publisher_original_pdf",
+          "pdf_sha256": "e512770cbd75dec553eb11cff9eee07068f8c9961f78e75a5d955c943fb351f6",
+          "text_sha256": "c5e050f009a276f36bc11be2c29911c3b8213d1e53beb995724204251ad9ef80"
+        }
+      ],
+      "screened_candidate_acts": 0
+    },
+    {
+      "date": "2026-11-19",
+      "state": "checked",
+      "archive_coverage": [
+        {
+          "date": "2026-11-19",
+          "pages": [
+            {
+              "url": "https://diariomunicipal.sc.gov.br/?r=site%2Fportal&codigoEntidade=6645&q=%2A%3A%2A&dataInicial=19%2F11%2F2026&dataFinal=19%2F11%2F2026",
+              "sha256": "70fc605c90d071b4c259461d76441f050544332372d6dfb6fdb28aeb7794981b"
+            }
+          ],
+          "next_url": null
+        }
+      ],
+      "originals": [
+        {
+          "page": "https://diariomunicipal.sc.gov.br/atos/8935085",
+          "url": "https://s3cache.dom.sc.gov.br/atos/2026/11/1795108680_portaria__suspenso_do_expediente_presencial_extrato.pdf",
+          "type": "publisher_rendered_pdf",
+          "pdf_sha256": "392507a1881c97ebbb0ad23e244e07abb5007e6ea0246bc8c2880cf774dc84ad",
+          "text_sha256": "73fc1559e07d5b08f79df8b9993e9fa848614cc9bcb3a8046c6b0647593bbc1c"
+        }
+      ],
+      "screened_candidate_acts": 0
+    },
+    {
+      "date": "2026-11-20",
+      "state": "no_publications",
+      "archive_coverage": [
+        {
+          "date": "2026-11-20",
+          "pages": [
+            {
+              "url": "https://diariomunicipal.sc.gov.br/?r=site%2Fportal&codigoEntidade=6645&q=%2A%3A%2A&dataInicial=20%2F11%2F2026&dataFinal=20%2F11%2F2026",
+              "sha256": "9966a91b036f257650cb7fc44e35e48f3b52508e28e2837d61ea7fc902064b1f"
+            }
+          ],
+          "next_url": null
+        }
+      ],
+      "originals": [],
+      "screened_candidate_acts": 0
+    },
+    {
+      "date": "2026-11-21",
+      "state": "no_publications",
+      "archive_coverage": [
+        {
+          "date": "2026-11-21",
+          "pages": [
+            {
+              "url": "https://diariomunicipal.sc.gov.br/?r=site%2Fportal&codigoEntidade=6645&q=%2A%3A%2A&dataInicial=21%2F11%2F2026&dataFinal=21%2F11%2F2026",
+              "sha256": "7426814c6ef81f261ca0c531f06b0f2d25005c8a6a40078fd1593e79d5132c36"
+            }
+          ],
+          "next_url": null
+        }
+      ],
+      "originals": [],
+      "screened_candidate_acts": 0
+    },
+    {
+      "date": "2026-11-22",
+      "state": "no_publications",
+      "archive_coverage": [
+        {
+          "date": "2026-11-22",
+          "pages": [
+            {
+              "url": "https://diariomunicipal.sc.gov.br/?r=site%2Fportal&codigoEntidade=6645&q=%2A%3A%2A&dataInicial=22%2F11%2F2026&dataFinal=22%2F11%2F2026",
+              "sha256": "048af7b0d8c00a83e690699d76836ce1882b8d4894ebddb2f24e5d97b766a0f1"
+            }
+          ],
+          "next_url": null
+        }
+      ],
+      "originals": [],
+      "screened_candidate_acts": 0
+    }
+  ],
+  "first_unattended": {
+    "worker": "dentro-sc-archive-history-archive-catchup-1",
+    "started_at": "2026-11-26 21:39:12.727275+00:00",
+    "run_id": "02989df0d6fd2ac88d5459d8e93128dfc179bdb14aa3ea9dd3ee41b0c89e5b0e",
+    "receipt": "e787b2ed50964cae0f1172a1e40efac98411e4bd152e67fbad0a8ac11d4230c7",
+    "date": "2026-11-22",
+    "outcome": "no_publications",
+    "attempt": 1,
+    "root": "https://diariomunicipal.sc.gov.br/?r=site%2Fportal&codigoEntidade=6726",
+    "scope": "municipal:legislative:42:4202156",
+    "authority": "Câmara de Vereadores de Belmonte",
+    "coverage": [
+      {
+        "date": "2026-11-22",
+        "pages": [
+          {
+            "url": "https://diariomunicipal.sc.gov.br/?r=site%2Fportal&codigoEntidade=6726&q=%2A%3A%2A&dataInicial=22%2F11%2F2026&dataFinal=22%2F11%2F2026",
+            "sha256": "1db68203986fc6c60a3c5eacd8cfc67ca16cce68a7fc01f8411c9a74a765ea9a"
+          }
+        ],
+        "next_url": null
+      }
+    ]
+  },
+  "replay": {
+    "outcome": "rate_limited",
+    "charged_units_before": 1,
+    "charged_units_after": 1
+  },
+  "reference_replay": {
+    "failed_retries_with_preserved_evidence": [],
+    "new_checkpoints": 0,
+    "retries_pending": 0,
+    "run_id": "835959b5e0eaa2b9b7ae6c6fe2ad80761e2ed1de2e43ed0f1d2dc0b110068e23",
+    "states": {
+      "checked": 14
+    },
+    "task_count": 14
+  },
+  "shared_intake": {
+    "checked_utc": "2026-11-26T21:40Z",
+    "rows": [
+      {
+        "date": "2026-11-11",
+        "state": "held",
+        "reason": "A unique original opening heading is required"
+      },
+      {
+        "date": "2026-11-13",
+        "state": "delivered_to_outbox",
+        "tries": 2
+      },
+      {
+        "date": "2026-11-17",
+        "state": "delivered_to_outbox",
+        "tries": 2
+      }
+    ],
+    "boundary": "The signed sender outbox is upstream of public catalog verification."
+  }
+}

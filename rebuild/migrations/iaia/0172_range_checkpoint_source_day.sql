@@ -1,0 +1,1 @@
+CREATE INDEX dentro_range_checkpoint_source_day ON public.dentro_iaia_date_range_checkpoint(root_id,publication_day,input_digest)

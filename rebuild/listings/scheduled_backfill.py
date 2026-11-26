@@ -8,10 +8,10 @@ from pathlib import Path
 
 from rebuild.institutions.source import canonical, digest
 from rebuild.listings import date_range
-from rebuild.listings.range_http import issuer_contexts
+from rebuild.listings.range_http import OfficialFetch, issuer_contexts
 
 
-def backfill(connection, key, start, end, work, *, tasks, seconds, tls=None):
+def backfill(connection, key, start, end, work, *, tasks, seconds, tls=None, fetch_class=OfficialFetch, expected_identity=None):
     """Resume one explicit window on an enabled daily reader."""
     if (type(start) is not date or type(end) is not date or
             not timedelta(0) <= end - start <= timedelta(days=30) or
@@ -25,6 +25,8 @@ def backfill(connection, key, start, end, work, *, tasks, seconds, tls=None):
         raise ValueError('An enabled range schedule is required')
     target, = row
     root, url, profile = (target[name] for name in ('root', 'url', 'profile'))
+    if expected_identity is not None and (root, url, profile) != expected_identity:
+        raise ValueError('Registered route changed before historical acquisition')
     window = (start, end)
     roots = [(root, url, profile)]
     observation = 'scheduled-backfill-v1'
@@ -33,7 +35,7 @@ def backfill(connection, key, start, end, work, *, tasks, seconds, tls=None):
     contexts = issuer_contexts(tls, set(profile['hosts']), selected_only=True) if tls else {}
     return date_range.run(connection, roots, window, observation, work,
                           max_tasks=tasks, seconds=seconds, retry_gaps=True, blind=True,
-                          observer=partial(date_range.observe, contexts=contexts), export_name=export)
+                          observer=partial(date_range.observe, contexts=contexts, fetch_class=fetch_class), export_name=export)
 
 
 def main():

@@ -1,0 +1,1 @@
+CREATE INDEX dentro_archive_catchup_charged ON public.dentro_iaia_archive_catchup(started_at) WHERE attempt>0
