@@ -174,7 +174,8 @@ def _claim(connection, only=None, recheck=False):
             # Supported-reader upgrades may reclaim their specific old format hold;
             # never reset attempt history or take another worker's active lease.
             available = f"(({available}) OR (state='held' AND claim_token IS NULL AND tries<5 AND reason=ANY(%s)))"
-        args = ((['CIGA page does not belong to a retained dated original','unresolved_opening_anchor'],)
+        args = ((['CIGA page does not belong to a retained dated original','unresolved_opening_anchor',
+                  'conflicting_municipal_original','Opening needs independent cross-publisher evidence'],)
                 if recheck else ()) + tuple(only or ())
         job = connection.execute('''SELECT run_id,root_id,publication_day,attempt,ordinal,tries
             FROM public.dentro_iaia_official_act_intake WHERE '''+available+selected+'''
@@ -205,7 +206,11 @@ def process_one(connection, directory, *, only=None, recheck=False):
             from rebuild.listings.reader_act_evidence import replay
 
             authority = reader_intake.verified_target(connection, key[1], key[2], inputs, payload)
-            item = replay(payload, item, directory, authority)
+            lead = item
+            item = replay(payload, lead, directory, authority)
+            if lead.get('kind') == 'ciga_open_data':
+                from .reader_ciga_rendition import prefer_signed_pdf
+                item = prefer_signed_pdf(connection,key[1],key[2],inputs,lead,item,directory,authority)
             from rebuild.listings.reader_numbered_correction import NumberedCorrection
             if isinstance(item, NumberedCorrection):
                 from rebuild.catalog import reader_numbered_parent as parents

@@ -122,9 +122,21 @@ def same_qualification(original, current):
             and _qualified_reader(current) is _qualified_reader(original))
 
 
-def _ciga_act(scope, issuer, text, day, source, *, publisher_title=''):
+def _ciga_act(scope, issuer, text, day, source, *, publisher_title='', opening_only=False):
+    from rebuild.blind.handoff_html import normalized
     from rebuild.listings.reader_compound_correction import inspect
+    from rebuild.listings.reader_compound_opening import TITLE
 
+    # The card may name the parent concurso; the signed edital carries the full compound number.
+    if TITLE.match(normalized(text[:5000])):
+        return qualify(scope,issuer,text,day,source)
+    if opening_only:
+        from rebuild.listings.reader_historic_opening import qualify as historic_opening
+
+        result = historic_opening(scope,issuer,text,day,source,publisher_title)
+        if result is None:
+            raise ValueError('Historical search candidate is not an original opening')
+        return result
     from rebuild.listings.reader_ciga_notices import inspect as referred_notice
 
     amendment = inspect(scope, issuer, text, day, source)
@@ -156,14 +168,8 @@ def replay(payload, item, directory, trusted_target):
 
             issuer, text, source = reconstruct(payload, item, directory, trusted_target)
             day = date.fromisoformat(stamp)
-            if payload.get('ciga_parent_search'):
-                from rebuild.listings.reader_historic_opening import qualify as historic_opening
-
-                result = historic_opening(scope, issuer, text, day, source, item['title'])
-                if result is None:
-                    raise ValueError('Historical search candidate is not an original opening')
-                return result
-            return _ciga_act(scope, issuer, text, day, source, publisher_title=item['title'])
+            return _ciga_act(scope,issuer,text,day,source,publisher_title=item['title'],
+                             opening_only=payload.get('ciga_parent_search') is True)
         original = {k: v for k, v in item.items() if k != 'page'}
         if (item.get('kind') != 'ciga_original' or item.get('date') != stamp
                 or original not in payload.get('original_documents', ()) or item not in payload.get('publications', ())):

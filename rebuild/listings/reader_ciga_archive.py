@@ -103,6 +103,7 @@ def reconstruct(payload, item, directory, target):
         raise ValueError('CIGA ZIP did not originate from the monthly package')
     result = ciga_open_data.verify_act(listing, {**resource, 'sha256': sha}, response.raw)
     if (result['title'] != item['title'] or result['source_row_sha256'] != item['source_row_sha256']
+            or result['original_url'] != item['original_url']
             or result['text_sha256'] != item['page_text_sha256']
             or result['original_xhtml_sha256'] != item['original_xhtml_sha256']):
         raise ValueError('Retained CIGA act differs from the official archive row')

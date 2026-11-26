@@ -32,7 +32,7 @@ def archived_fixture(folder):
     official=dict(id=ACT['codigo'],url=url,title='Aviso',issuer=label,date=str(DAY),listing_sha256=lsha)
     result=ciga_open_data.verify_act(official,resource,data)
     item=dict(kind='ciga_open_data',url=url,title='Aviso',date=str(DAY),original_format='publisher_embedded_xhtml',
-              resource_url=resource['url'],doc_sha256=retain(folder,data),listing_sha256=lsha,
+              resource_url=resource['url'],original_url=result['original_url'],doc_sha256=retain(folder,data),listing_sha256=lsha,
               source_row_sha256=result['source_row_sha256'],page_text_sha256=retain(folder,result['text'].encode()),
               original_xhtml_sha256=retain(folder,document['texto'].encode()))
     requests=[dict(url=api,parent=None,method='GET',status=200,sha256=dataset_sha),
@@ -50,11 +50,12 @@ class CigaArchiveReader(TestCase):
             self.assertEqual((issuer,body,source['document_digest']), (target['profile']['entity_label'],
                 'Cargo técnico\nR$ 900',item['original_xhtml_sha256']))
             self.assertNotEqual(source['document_digest'],item['doc_sha256'])
-            for change in ('wrong_title','foreign_zip','missing_bytes','redirected_receipt'):
+            for change in ('wrong_title','foreign_zip','wrong_rendering','missing_bytes','redirected_receipt'):
                 with self.subTest(change=change),self.assertRaises(ValueError):
                     p=deepcopy(payload); original=p['publications'][0]
                     if change=='wrong_title': original['title']='Outro edital'
                     if change=='foreign_zip': p['requests'][1]['parent']='https://elsewhere.invalid/'
+                    if change=='wrong_rendering': original['original_url']='https://diariomunicipal.sc.gov.br/arquivosbd/atos/other.pdf'
                     if change=='missing_bytes': original['original_xhtml_sha256']=item['doc_sha256']
                     if change=='redirected_receipt': p['requests'][0]['url']='https://elsewhere.invalid/'
                     reader_ciga_archive.reconstruct(p,original,folder,target)
