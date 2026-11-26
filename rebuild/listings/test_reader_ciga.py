@@ -120,3 +120,11 @@ class CigaReplayTests(TestCase):
             self.assertEqual(recheck(db, folder, DAY, apply=True)['queued'], 0)
             self.assertEqual(db.execute('SELECT state,tries FROM dentro_iaia_official_act_intake WHERE run_id=%s',
                                         (run,)).fetchall(), [('pending',1)])
+            for reason, tries, queued in (('unverified authority', 1, 0),
+                        ('A unique original opening heading is required', 5, 0),
+                        ('Article lacks an operative original opening declaration', 2, 1)):
+                db.execute("UPDATE dentro_iaia_official_act_intake SET state='held',tries=%s,reason=%s WHERE run_id=%s",
+                           (tries,reason,run))
+                self.assertEqual(recheck(db, folder, DAY, apply=True)['queued'], queued)
+                self.assertEqual(db.execute('SELECT tries FROM dentro_iaia_official_act_intake WHERE run_id=%s',
+                                            (run,)).fetchone(), (tries,))

@@ -12,9 +12,13 @@ from rebuild.listings.reader_municipal_opening import qualify
 
 
 UNSUPPORTED = 'Original act verification is pending for this official reader format'
+_OLD_CIGA_HOLDS = [UNSUPPORTED, 'A unique original opening heading is required',
+                   'Article lacks an operative original opening declaration']
 
 
 def _candidates(payload, target, directory):
+    from rebuild.listings.reader_compound_correction import inspect
+
     label = reader_ciga.authority(target)
     seen = set()
     prefix = sum(len(payload.get(key, ())) for key in reader_intake.TYPED)
@@ -31,13 +35,13 @@ def _candidates(payload, target, directory):
             # Screening only chooses which held row to retry. The normal worker opens
             # the actual PDF and replays every publisher edge before signing.
             text = _body(directory, lead['page_text_sha256'], 16 * MIB).decode()
-            candidate = qualify(target['root']['scope'], label, text, date.fromisoformat(payload['day']),
-                                dict(url=lead['resolved_original_url'], document_digest=lead['doc_sha256'],
-                                     proof_id=lead['act_sha256']))
+            args = (target['root']['scope'], label, text, date.fromisoformat(payload['day']),
+                    dict(url=lead['resolved_original_url'], document_digest=lead['doc_sha256'],
+                         proof_id=lead['act_sha256']))
+            if inspect(*args) or qualify(*args)['identity']['kind'] == 'edital':
+                yield prefix + index
         except (OSError,ValueError):
             continue
-        if candidate['identity']['kind'] == 'edital':
-            yield prefix + index
 
 
 def _municipal_editions(payload, target, directory):
@@ -61,12 +65,13 @@ def recheck(connection, directory, day, *, after=('', '', 0), checkpoints=32, ap
             or not isinstance(after, (tuple, list)) or len(after) != 3
             or not all(isinstance(x, str) for x in after[:2]) or type(after[2]) is not int):
         raise ValueError('A valid CIGA replay date, cursor and bounded batch are required')
+    reasons = _OLD_CIGA_HOLDS if family == 'ciga' else [UNSUPPORTED]
     rows = connection.execute('''SELECT root_id,run_id,attempt,input_digest FROM public.dentro_iaia_date_range_checkpoint p
         WHERE publication_day=%s AND root_id LIKE %s AND (root_id,run_id,attempt)>(%s,%s,%s)
           AND EXISTS (SELECT 1 FROM public.dentro_iaia_official_act_intake i WHERE
           (i.run_id,i.root_id,i.publication_day,i.attempt)=(p.run_id,p.root_id,p.publication_day,p.attempt)
-          AND i.state='held' AND i.reason=%s)
-        ORDER BY root_id,run_id,attempt LIMIT %s''', (day, family+'-%', *after, UNSUPPORTED, checkpoints + 1)).fetchall()
+          AND i.state='held' AND i.reason=ANY(%s))
+        ORDER BY root_id,run_id,attempt LIMIT %s''', (day, family+'-%', *after, reasons, checkpoints + 1)).fetchall()
     found, updated, held_routes = 0, 0, 0
     for root, run, attempt, inputs in rows[:checkpoints]:
         key = (run, root, day, attempt)
@@ -81,8 +86,8 @@ def recheck(connection, directory, day, *, after=('', '', 0), checkpoints=32, ap
         if not ordinals:
             continue
         where = ''' WHERE (run_id,root_id,publication_day,attempt)=(%s,%s,%s,%s)
-                  AND ordinal=ANY(%s) AND state='held' AND reason=%s AND claim_token IS NULL AND tries<5'''
-        args = (*key, ordinals, UNSUPPORTED)
+                  AND ordinal=ANY(%s) AND state='held' AND reason=ANY(%s) AND claim_token IS NULL AND tries<5'''
+        args = (*key, ordinals, reasons)
         found += connection.execute('SELECT count(*) FROM public.dentro_iaia_official_act_intake' + where, args).fetchone()[0]
         if apply:
             updated += connection.execute("""UPDATE public.dentro_iaia_official_act_intake
