@@ -1,0 +1,221 @@
+{
+  "verified_utc": "2026-11-26T21:29:49.836917+00:00",
+  "service": "dentro-dailycatalog-source-scope-discovery-1",
+  "service_restart_count": 0,
+  "other_service_recreations": 0,
+  "rules": "Retain original bytes and require the directory and portal masthead. Accept equivalent HTML encoding labels or identical ASCII. Where labels conflict, accept a UTF-8 BOM or strictly valid HTTP UTF-8 when the alternative decoding would require invalid characters. Two valid different texts and unsupported charset labels stay held.",
+  "standards": [
+    "https://encoding.spec.whatwg.org/#names-and-labels",
+    "https://html.spec.whatwg.org/multipage/parsing.html#determining-the-character-encoding"
+  ],
+  "sample": "14 distinct scopes from the existing unverified Diário queue across the two reported charset failure classes, chosen across UFs. This is a bounded diagnostic sample. It does not estimate national recovery.",
+  "summary": {
+    "distinct_scopes_tested": 14,
+    "previously_unverified_orgao_scopes_registered": 2,
+    "previously_verified_orgao_scopes_with_new_alternate": 1,
+    "diario_scopes_registered": 0,
+    "retry_budgets_unchanged": 14,
+    "national_unregistered_diario_in_queue_after": 7242,
+    "still_reported_conflict": 340,
+    "still_reported_unsupported": 64
+  },
+  "regression": "Ran 7 tests in 0.146s. OK (isolated migrated PostgreSQL).",
+  "live_receipts": [
+    {
+      "scope": "municipal:legislative:41:4115853",
+      "kind": "orgao",
+      "url": "https://camarademercedes.pr.gov.br/",
+      "date": "2026-11-26",
+      "body_sha256": "d0e5c57196fcb822b9f14f06b3e1ae245898f412f6e972fd16d727495a8df9ad",
+      "proof_sha256": "ff6c963a807c2576a6db234357148ec6518a7b8279a5b98f5e8a605b831a29c8",
+      "charset": "utf-8"
+    },
+    {
+      "scope": "municipal:legislative:51:5103452",
+      "kind": "orgao",
+      "url": "https://www.denise.mt.leg.br/",
+      "date": "2026-11-26",
+      "body_sha256": "4e2d2a084856dc04d2cfc329ef1964a0ae98cf5df8eba2ff0c73385e96439e65",
+      "proof_sha256": "cdbd185ec307897955177740d1a47bb2f42e1b40f875075c71d9ff6da93e2bf4",
+      "charset": "utf-8"
+    },
+    {
+      "scope": "municipal:legislative:50:5002902",
+      "kind": "orgao",
+      "url": "https://www.cassilandia.ms.leg.br/",
+      "date": "2026-11-26",
+      "body_sha256": "3e4d996160c20d4d645b3cf879244ea5fc74e7910fb700b869a9410a44bdbe30",
+      "proof_sha256": "57c0e5104905aa9aa6235b22db6174363fd7abc15f8e2b1de9cc58f3d064df84",
+      "charset": "utf-8"
+    },
+    {
+      "scope": "municipal:legislative:41:4115853",
+      "kind": "orgao",
+      "url": "https://sapl.mercedes.pr.leg.br/",
+      "date": "2026-11-25",
+      "body_sha256": "2d8192b4e800fffbb019ec7a3ee86266da7ce8be84776e1af8f7123202439190",
+      "proof_sha256": "7886f0d290f0e6ce09b06b825798a0fa54ccc2608e9230b2a7b497e918782f1a",
+      "charset": "utf-8"
+    }
+  ],
+  "scope_results": [
+    {
+      "scope": "municipal:legislative:26:2608701",
+      "orgao_before": "pending",
+      "orgao_after": "pending",
+      "diario_after": "pending",
+      "old_reader_would_reject": [],
+      "remaining_issues": [
+        "Conflicting source portal HTML charset declarations"
+      ]
+    },
+    {
+      "scope": "municipal:legislative:35:3527603",
+      "orgao_before": "pending",
+      "orgao_after": "pending",
+      "diario_after": "pending",
+      "old_reader_would_reject": [],
+      "remaining_issues": [
+        "Conflicting source portal HTML charset declarations",
+        "inventory_portal_authority_unverified"
+      ]
+    },
+    {
+      "scope": "municipal:legislative:50:5002902",
+      "orgao_before": "pending",
+      "orgao_after": "verified",
+      "diario_after": "pending",
+      "old_reader_would_reject": [
+        "https://www.cassilandia.ms.leg.br/"
+      ],
+      "remaining_issues": [
+        "municipal_archive_dated_issuer_original_missing"
+      ]
+    },
+    {
+      "scope": "municipal:executive:43:4313441",
+      "orgao_before": "pending",
+      "orgao_after": "pending",
+      "diario_after": "pending",
+      "old_reader_would_reject": [],
+      "remaining_issues": [
+        "inventory_portal_authority_unverified",
+        "sibling_official_referral_missing"
+      ]
+    },
+    {
+      "scope": "municipal:executive:35:3506607",
+      "orgao_before": "pending",
+      "orgao_after": "pending",
+      "diario_after": "pending",
+      "old_reader_would_reject": [],
+      "remaining_issues": [
+        "Unsupported source portal HTML charset",
+        "transport_SSLCertVerificationError"
+      ]
+    },
+    {
+      "scope": "municipal:executive:41:4124905",
+      "orgao_before": "verified",
+      "orgao_after": "verified",
+      "diario_after": "pending",
+      "old_reader_would_reject": [],
+      "remaining_issues": [
+        "Conflicting source portal HTML charset declarations"
+      ]
+    },
+    {
+      "scope": "municipal:executive:25:2509396",
+      "orgao_before": "pending",
+      "orgao_after": "pending",
+      "diario_after": "pending",
+      "old_reader_would_reject": [],
+      "remaining_issues": [
+        "Conflicting source portal HTML charset declarations",
+        "transport_gaierror"
+      ]
+    },
+    {
+      "scope": "municipal:executive:29:2915304",
+      "orgao_before": "pending",
+      "orgao_after": "pending",
+      "diario_after": "pending",
+      "old_reader_would_reject": [],
+      "remaining_issues": [
+        "inventory_portal_authority_unverified",
+        "sibling_official_referral_missing",
+        "transport_SSLCertVerificationError"
+      ]
+    },
+    {
+      "scope": "municipal:legislative:31:3170750",
+      "orgao_before": "verified",
+      "orgao_after": "verified",
+      "diario_after": "pending",
+      "old_reader_would_reject": [],
+      "remaining_issues": [
+        "Conflicting source portal HTML charset declarations"
+      ]
+    },
+    {
+      "scope": "municipal:legislative:32:3204203",
+      "orgao_before": "pending",
+      "orgao_after": "pending",
+      "diario_after": "pending",
+      "old_reader_would_reject": [],
+      "remaining_issues": [
+        "Unsupported source portal HTML charset",
+        "inventory_portal_authority_unverified",
+        "transport_gaierror"
+      ]
+    },
+    {
+      "scope": "municipal:legislative:25:2514701",
+      "orgao_before": "verified",
+      "orgao_after": "verified",
+      "diario_after": "pending",
+      "old_reader_would_reject": [],
+      "remaining_issues": [
+        "Unsupported source portal HTML charset",
+        "transport_gaierror"
+      ]
+    },
+    {
+      "scope": "municipal:legislative:51:5103452",
+      "orgao_before": "pending",
+      "orgao_after": "verified",
+      "diario_after": "pending",
+      "old_reader_would_reject": [
+        "https://www.denise.mt.leg.br/"
+      ],
+      "remaining_issues": [
+        "AMM-MT issuer has no readable dated original in its public results",
+        "no_qualified_municipal_archive_referral"
+      ]
+    },
+    {
+      "scope": "municipal:legislative:41:4115853",
+      "orgao_before": "verified",
+      "orgao_after": "verified",
+      "diario_after": "pending",
+      "old_reader_would_reject": [
+        "https://camarademercedes.pr.gov.br/"
+      ],
+      "remaining_issues": [
+        "inventory_portal_authority_unverified",
+        "no_qualified_municipal_archive_referral"
+      ]
+    },
+    {
+      "scope": "municipal:legislative:31:3131406",
+      "orgao_before": "pending",
+      "orgao_after": "pending",
+      "diario_after": "pending",
+      "old_reader_would_reject": [],
+      "remaining_issues": [
+        "Conflicting source portal HTML charset declarations"
+      ]
+    }
+  ],
+  "additional_evidence": "Mercedes previously had its SAPL legislative portal; its independently proven Câmara URL was retained under a separate route key. None of the three organs yielded a qualifying dated original through the existing Diário verifier in this run."
+}

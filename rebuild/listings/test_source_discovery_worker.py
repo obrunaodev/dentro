@@ -76,6 +76,22 @@ class PortalCharsetTests(TestCase):
                 self.assertEqual(proof['root_content_type'], header)
                 self.assertEqual((Path(folder) / proof['root_sha256']).read_bytes(), raw)
 
+    def test_compatible_conflicts_require_html_and_preserve_literal_text(self):
+        utf8 = 'text/html; charset=UTF-8'
+        legacy = '<meta charset="windows-1252">'
+        self.assertEqual(decode((legacy+'<title>Itajá – Área</title>').encode(), utf8)[1], 'utf-8')
+        self.assertEqual(decode((legacy+'<title>Local</title>').encode(), utf8)[1], 'utf-8')
+        dash = legacy+'<title>Câmara – atos</title>'
+        self.assertEqual(decode(dash.encode('windows-1252'),'text/html; charset=ISO-8859-1'), (dash,'windows-1252'))
+        from codecs import BOM_UTF8
+        clear = '<meta charset="iso-8859-1"><title>Órgão</title>'
+        self.assertEqual(decode(BOM_UTF8+clear.encode(),'text/html; charset=iso-8859-1'),(clear,'utf-8'))
+        for raw, header in (((legacy+'<title>Câmara</title>').encode(), utf8),
+                            ((legacy+'<title>\u0081</title>').encode(), utf8),
+                            ((legacy+'<title>Itajá – Área</title>').encode(), 'application/json; charset=UTF-8')):
+            with self.subTest(header=header), self.assertRaisesRegex(ValueError, 'Conflicting'):
+                decode(raw, header)
+
     def test_charset_conflicts_and_undeclared_legacy_bytes_are_held(self):
         mixed = b'<head><meta charset="UTF-8"><title>C\xe2mara</title></head>'
         legacy = b'<head><title>C\xe2mara</title></head>'

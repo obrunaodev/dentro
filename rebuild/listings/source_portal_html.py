@@ -3,6 +3,7 @@
 from codecs import BOM_UTF8
 from email.message import Message
 from html.parser import HTMLParser
+import re
 
 
 _ENCODINGS = {'utf-8': 'utf-8', 'utf8': 'utf-8', 'iso-8859-1': 'iso-8859-1',
@@ -40,6 +41,33 @@ class _HtmlCharsets(HTMLParser):
             self.in_preamble = False
 
 
+def _agreed_html(raw, content_type, header, encodings):
+    if (content_type or '').partition(';')[0].strip().lower() not in ('text/html','application/xhtml+xml'):
+        raise ValueError('Conflicting source portal HTML charset declarations')
+    if raw.startswith(BOM_UTF8):
+        return raw.decode('utf-8-sig'), 'utf-8'
+    # The HTML Encoding Standard defines Latin-1 and Windows-1252 as labels for the same decoder.
+    if encodings == {'iso-8859-1','windows-1252'}:
+        return raw.decode('windows-1252'), 'windows-1252'
+    if raw.isascii():
+        return raw.decode('ascii'), 'utf-8'
+    # Reject an alternative that would require replacing bytes or introducing forbidden HTML controls.
+    # Other valid, different readings remain ambiguous even if the HTTP header prefers one.
+    declared = {_ENCODINGS.get(label.strip().casefold()) for label in header if isinstance(label,str)}
+    if declared == {'utf-8'} and 'utf-8' in encodings:
+        try:
+            text = raw.decode('utf-8')
+        except UnicodeDecodeError:
+            pass
+        else:
+            if not re.search(r'[\x00-\x08\x0b\x0e-\x1f\x7f-\x9f]', text):
+                try:
+                    raw.decode('windows-1252')
+                except UnicodeDecodeError:
+                    return text, 'utf-8'
+    raise ValueError('Conflicting source portal HTML charset declarations')
+
+
 def decode(raw, content_type):
     """Return strict portal text and the agreed charset, with UTF-8 as the only default."""
     if not isinstance(raw, bytes) or content_type is not None and not isinstance(content_type, str):
@@ -48,13 +76,14 @@ def decode(raw, content_type):
     # Latin-1 preserves every byte during ASCII declaration inspection. It does not select an encoding.
     prefix.feed(raw[:8192].decode('iso-8859-1'))
     prefix.close()
-    declarations = _charsets(content_type) + prefix.declarations
+    header = _charsets(content_type)
+    declarations = header + prefix.declarations
     if raw.startswith(BOM_UTF8):
         declarations.append('utf-8')
     encodings = {_ENCODINGS.get(value.strip().casefold()) if isinstance(value, str) else None for value in declarations}
     if None in encodings:
         raise ValueError('Unsupported source portal HTML charset')
     if len(encodings) > 1:
-        raise ValueError('Conflicting source portal HTML charset declarations')
+        return _agreed_html(raw, content_type, header, encodings)
     charset = encodings.pop() if encodings else 'utf-8'
     return raw.decode('utf-8-sig' if charset == 'utf-8' else charset), charset
