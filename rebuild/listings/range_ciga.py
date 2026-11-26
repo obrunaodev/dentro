@@ -1,5 +1,7 @@
 """Acquire originals for one reviewed CIGA entity and publication day."""
 
+from collections import Counter
+import re
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
 from rebuild.blind.handoff_html import normalized
@@ -65,42 +67,87 @@ def _next_page(listing, query, number):
     return min(urls) if urls else None
 
 
-def scan(root, day, fetch, profile, deadline):
-    """Read exact date pages, original PDFs and publication leads within the request budget."""
-    entity, label = (profile[key] for key in ('entity_id', 'entity_label'))
-    if root != entity_root(entity):
-        raise ValueError('CIGA root does not match its reviewed issuer')
-    fetch(root)
+def _declared_total(page, label, start, end):
+    stamp = start.strftime('%d/%m/%Y')
+    dates = ['data: ' + stamp] if start == end else ['a partir de: ' + stamp, 'ate: ' + end.strftime('%d/%m/%Y')]
+    filters = [normalized(_text(node)) for node in page.nodes if node['tag'] == 'li'
+               and any(parent['attrs'].get('id') == 'listaConsulta' for parent in node['parents'])]
+    if Counter(filters) != Counter(['entidade: ' + normalized(label), 'contendo os termos: *:*', *dates]):
+        raise ValueError('Official query did not echo the exact issuer, dates and unfiltered search')
+    totals = []
+    for node in page.nodes:
+        if node['tag'] == 'p' and 'quiet' in node['attrs'].get('class', '').split():
+            count = re.fullmatch(r'fo(?:i encontrada|ram encontradas) ([0-9]{1,8}) publica(?:cao|coes) '
+                                 r'para a seguinte pesquisa:', normalized(_text(node)))
+            if count:
+                totals.append(int(count[1]))
+    if len(totals) != 1 or totals[0] > 1200:
+        raise ValueError('Official search total missing, ambiguous or above budget')
+    return totals[0]
+
+
+def verified_rows(response, root, label, start, end):
+    """Read dated act identities only from a listing that echoes the complete official query."""
+    page = ciga_html(response)
+    if response.status != 200 or not _issuer_heading(page, root, label):
+        raise ValueError('Publisher did not confirm the specific issuer')
+    total = _declared_total(page, label, start, end)
+    headings = [url for node, url in _links(page, response.url) if any(p['tag'] == 'h4' for p in node['parents'])]
+    rows = list(_rows(response, label, start.isoformat(), end.isoformat()))
+    if Counter(url for _, url in rows) != Counter(headings) or len(set(headings)) != len(headings):
+        raise ValueError('Unidentified, out-of-range, duplicate or wrong-issuer original row')
+    empty = any(node['tag'] == 'strong' and normalized(_text(node)) == 'nao encontramos nenhum resultado para sua consulta.'
+                for node in page.nodes)
+    if (total == 0) != empty or (total > 0) != bool(rows):
+        raise ValueError('Publisher total, rows and no-results message disagree')
+    return total, rows
+
+
+def _daily_listing(root, day, fetch, label, gaps):
     query = search_url(root, day, day)
     url, parents, listings = query, {}, []
-    result = {'editions': [], 'publications': [], 'gaps': [], 'original_documents': []}
     stamp = day.isoformat()
+    total = None
     for number in range(1, 13):
         try:
             listing = fetch(url, parent=listings[-1]['url'] if listings else root)
             if listing.url != url:
                 raise ValueError('CIGA dated listing URL changed')
-            page = ciga_html(listing)
-            if not _issuer_heading(page, root, label):
-                raise ValueError('CIGA dated listing did not confirm the issuer')
-            rows = list(_rows(listing, label, stamp, stamp))
-            empty = any(normalized(_text(node)) == 'nao encontramos nenhum resultado para sua consulta.'
-                        for node in page.nodes if node['tag'] == 'strong')
-            if not rows and (number != 1 or not empty):
-                raise ValueError('CIGA dated listing did not confirm results or an explicit empty day')
+            expected, rows = verified_rows(listing, root, label, day, day)
+            if (total is not None and expected != total) or any(link in parents for _, link in rows):
+                raise ValueError('Publisher total changed or result duplicated across pages')
+            total = expected
             following = _next_page(listing, query, number)
+            listings.append({'url': url, 'sha256': retain(fetch.directory, listing.raw)})
+            parents.update((link, url) for _, link in rows)
+            # A missing last page cannot prove a quiet day. Keep independently located originals.
+            if following is None and len(parents) != total:
+                raise ValueError('Pagination ended before every official result was accounted for')
+            if following and len(parents) >= total:
+                raise ValueError('Continuation exceeds official total')
         except (OSError, ValueError) as error:
-            result['gaps'].append({'url': url, 'date': stamp, 'reason': str(error)})
+            gaps.append({'url': url, 'date': stamp, 'reason': str(error)})
             break
-        listings.append({'url': url, 'sha256': retain(fetch.directory, listing.raw)})
-        for _, act_url in rows:
-            parents.setdefault(act_url, url)
         url = following
         if url is None:
             break
     else:
-        result['gaps'].append({'url': url, 'date': stamp, 'reason': 'ciga_listing_page_limit'})
-    result['archive_coverage'] = [{'date': stamp, 'pages': listings, 'next_url': url}]
+        gaps.append({'url': url, 'date': stamp, 'reason': 'ciga_listing_page_limit'})
+    return parents, {'date': stamp, 'pages': listings, 'next_url': url}
+
+
+def scan(root, day, fetch, profile, deadline):
+    """Read exact date pages, original PDFs and publication leads within the request budget."""
+    entity, label = (profile[key] for key in ('entity_id', 'entity_label'))
+    if root != entity_root(entity):
+        raise ValueError('CIGA root does not match its reviewed issuer')
+    landing = fetch(root)
+    if landing.url != root or landing.status != 200:
+        raise ValueError('Official entity landing page unavailable')
+    result = {'editions': [], 'publications': [], 'gaps': [], 'original_documents': []}
+    stamp = day.isoformat()
+    parents, coverage = _daily_listing(root, day, fetch, label, result['gaps'])
+    result['archive_coverage'] = [coverage]
     for act_url, parent in parents.items():
         try:
             def request(target, _deadline):

@@ -67,3 +67,36 @@ class PublisherWindow(TestCase):
                           ('changed total',listing(self.label,self.start,self.end,3,[(321,self.end,self.label)]))]:
             with self.subTest(case=case),self.assertRaises(ValueError):
                 self.read({self.query:listing(self.label,self.start,self.end,2,[row],self.next),self.next:last})
+
+    def test_daily_fallback_only_certifies_the_exact_complete_day(self):
+        from rebuild.listings.range_ciga import scan
+
+        day = self.start
+        query = source_ciga.search_url(self.root, day, day)
+        following = query + '&AtoASolrDocument_page=2'
+        row = (123, day, self.label)
+        empty = listing(self.label, day, day, 0, [])
+        cases = (
+            ({query: empty}, None, False),
+            ({query: empty.replace(b'</ul>', b'<li>Categoria: Concursos</li></ul>')}, 'exact issuer', False),
+            ({query: listing(self.label, day, day, 2, [row])}, 'Pagination ended', True),
+            ({query: listing(self.label, day, day, 2, [row], following),
+              following: listing(self.label, day, day, 2, [row])}, 'duplicated across pages', True),
+        )
+        for pages, expected_gap, has_located_act in cases:
+            with self.subTest(reason=expected_gap):
+                requested = []
+                def network(url, *args, **kwargs):
+                    requested.append(url)
+                    return Response(url, pages.get(url, b'<html></html>'), 200, {})
+                until = time.monotonic() + 10
+                fetch = OfficialFetch(self.root, self.target['profile'], self.folder, until, network=network)
+                result = scan(self.root, day, fetch, self.target['profile'], until)
+                coverage, = result['archive_coverage']
+                self.assertEqual(source_ciga.ROOT + 'atos/123' in requested, has_located_act)
+                if expected_gap is None:
+                    self.assertEqual(result['gaps'], [])
+                    self.assertIsNone(coverage['next_url'])
+                else:
+                    self.assertTrue(any(expected_gap in gap['reason'] for gap in result['gaps']))
+                    self.assertIn(coverage['next_url'], pages)

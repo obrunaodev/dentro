@@ -14,6 +14,7 @@ from rebuild.listings import range_ciga, reader_act_evidence, source_ciga
 from rebuild.listings.national_source_leads import publisher_candidates
 from rebuild.listings.range_http import OfficialFetch, Response
 from rebuild.listings.reader_municipal_opening import qualify
+from rebuild.listings.test_ciga_window import listing
 from rebuild.listings.test_municipal_archive_referrals import pdf
 
 
@@ -31,8 +32,7 @@ def fixture(folder, scope=SCOPE):
                 'A ' + normalized(label) + ', no uso de suas atribuicoes,',
                 'torna publica a abertura de concurso publico para cargos efetivos.'])
     query = source_ciga.search_url(root, DAY, DAY)
-    files = {root: b'<h1>Portal</h1>', query: (f'<h1>{label}</h1><h4><a href="{act}">Edital</a></h4>'
-              f'<span class="quiet">N.º 9876 - 24/11/2026 - {label}</span>').encode(),
+    files = {root: b'<h1>Portal</h1>', query: listing(label, DAY, DAY, 1, [(9876, DAY, label)]),
              act: '<a href="/arquivosbd/atos/file.pdf">Salvar original</a>'.encode(), advertised: body}
     profile = dict(entity_label=label, entity_id=route['entity_id'], adapter='portal',
                    protocol='ciga-entity-daily', hosts=['diariomunicipal.sc.gov.br'])
