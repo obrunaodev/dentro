@@ -1,0 +1,152 @@
+{
+  "before": {
+    "worker": {
+      "id": "36fca3f3e3df22364ecdad909b703e39713c7b55f961a5188f6722d8aff012b6",
+      "state": "running",
+      "pid": "3801973",
+      "restarts": "187",
+      "started": "2026-11-26T20:15:57.383387936Z"
+    },
+    "schedule": {
+      "due_day": "2026-11-26",
+      "leased_until": "2026-11-26 20:20:54.739404+00:00",
+      "observation_state": null,
+      "recorded_at": null,
+      "next_at": "2026-11-26 03:00:00+00:00",
+      "run_id": null,
+      "source": null,
+      "states": null,
+      "checkpoint": null,
+      "days": null,
+      "directory": {},
+      "directory_fields": [],
+      "delivery": null
+    },
+    "error_occurrences_in_last_2000_lines": 51,
+    "last_error": "2026-11-26T20:15:56.993430639Z TypeError: advance_federal_directories() got an unexpected keyword argument 'connection'"
+  },
+  "new_instance": {
+    "id": "6f54925c48ac9461b191c3c5b623cec77e0eb69b17b7e5ed246f57a481349b90",
+    "state": "running",
+    "pid": "3919525",
+    "restarts": "0",
+    "started": "2026-11-26T20:23:00.019652713Z"
+  },
+  "after": {
+    "id": "6f54925c48ac9461b191c3c5b623cec77e0eb69b17b7e5ed246f57a481349b90",
+    "state": "running",
+    "pid": "3919525",
+    "restarts": "0",
+    "started": "2026-11-26T20:23:00.019652713Z"
+  },
+  "observed_at": "2026-11-26T20:27:48.931031+00:00",
+  "schedule_key": "9e9d2f378ad3420fe84d8189a372a021b333c21e6a18a26c5823903f61e4d1a6",
+  "day": "2026-11-26",
+  "persisted_observation": {
+    "due_day": "2026-11-27",
+    "leased_until": null,
+    "observation_state": "complete",
+    "recorded_at": "2026-11-26 20:27:37.715736+00:00",
+    "next_at": "2026-11-27 03:00:00+00:00",
+    "run_id": "33fe1510e2804f309578290f90d5a69a2bf4239feb7b565a85fc55376c7bbf49",
+    "source": "federal-publication-discovery",
+    "states": {
+      "checked": 2
+    },
+    "checkpoint": "checkpoints-9091d4e488da491bbcbe3e25e6e00af3.jsonl",
+    "days": [
+      "2026-11-24",
+      "2026-11-25"
+    ],
+    "directory": {
+      "status": "bounded",
+      "artifact_dir": "institution-handoffs/d989e79281f4d87170b133829f42bf447cf39d253229f359380b8dcf3cbe72e2"
+    },
+    "directory_fields": [
+      "additional_candidates",
+      "artifact_dir",
+      "checkpoint_sha256",
+      "policy_sha256",
+      "reports",
+      "root_id",
+      "roots",
+      "run_id",
+      "signed_delivery",
+      "status",
+      "version",
+      "window"
+    ],
+    "delivery": {
+      "referrals": 1,
+      "unprocessed": 0,
+      "attempts": 1
+    }
+  },
+  "log_first_settlement": {
+    "at": "2026-11-26T20:25:04.467032195Z",
+    "state": "complete",
+    "schedule": "fbc0f4546f5914b1d5ce3b2985b1ed77c17ef64acfa5c8d6383b18dee2951d7e",
+    "day": "2026-11-26",
+    "root": "sigpub-9f560781fae5167a139dc765592d02edbf6fb9d3"
+  },
+  "log_federal": {
+    "at": "2026-11-26T20:27:37.718125650Z",
+    "state": "complete",
+    "schedule": "9e9d2f378ad3420fe84d8189a372a021b333c21e6a18a26c5823903f61e4d1a6",
+    "day": "2026-11-26",
+    "root": "federal-publication-discovery"
+  },
+  "log_next_poll": {
+    "at": "2026-11-26T20:27:40.322746386Z",
+    "state": "complete",
+    "schedule": "a5d2cecc0864c987f430c3c4a56f395a131cfaccf5474959ed99b31405e27385",
+    "day": "2026-11-26",
+    "root": "sigpub-1a1f86a14b1165dde16dac03ef6d70d6df708211"
+  },
+  "events": 13,
+  "post_deploy_errors": [],
+  "containers": {
+    "before": 58,
+    "after": 58,
+    "added": [],
+    "missing": [],
+    "replaced": [
+      "/dentro-dailycatalog-source-recheck-1"
+    ],
+    "other_state_changes": [
+      "/dentro-database-backup-1"
+    ]
+  },
+  "acquisition_detail": {
+    "status": "bounded",
+    "roots": 2,
+    "reports": 2,
+    "additional_candidates": 0,
+    "delivery": [
+      {
+        "reason": "Exact initial URL and bounded response required",
+        "status": "held"
+      }
+    ]
+  },
+  "deployment": {
+    "release": "/home/iaia/dentro-source-contract.oLvT4niW",
+    "runtime_change": "rebuild/listings/daily_notice_handoff.py (8afed35)",
+    "regression_commit": "fd6740a",
+    "production_bundle_before": "TypeError: advance_federal_directories() got an unexpected keyword argument 'connection'",
+    "production_bundle_after": "Ran 1 test, OK",
+    "isolated_pg16": "Ran 2 tests, OK",
+    "cutover": {
+      "cutover_utc": "2026-11-26T20:22:49.412311+00:00",
+      "service": "source-recheck",
+      "old_id": "0fade73a4d10db5bd594b858f444981d0d181b469d0ddffba8b698706ad3e681",
+      "new_id": "6f54925c48ac9461b191c3c5b623cec77e0eb69b17b7e5ed246f57a481349b90",
+      "old_restart_count": 0,
+      "new_restart_count": 0,
+      "image_sha": "sha256:649c8030b78d2cc335e3bdaaedb1fb309e5f2f1a8577006800ea544f309599d1",
+      "source": "/home/iaia/dentro-source-contract.oLvT4niW/source",
+      "compose_delta": "one read-only source bind"
+    },
+    "cutover_note": "An initial verification compared the order of environment entries and triggered rollback. The final verification checked the same environment values independently of ordering."
+  }
+}
