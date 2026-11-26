@@ -49,12 +49,14 @@ def _record(connection, scopes, kind, key, day, url, evidence):
                 WHERE scope=%s AND kind=%s AND state='pending' ''', (scope,kind))
 
 
-def record_banca_binding(connection, scope, day, contest, checksum, referral):
+def record_banca_binding(connection, scope, day, contest, checksum, referral, *, opening_executor=None):
     """Retain a verified organizer route against its exact signed opening."""
     event = referral['candidate']
     proof = {'contest_id': contest, 'opening_url': referral['edital_url'], 'opening_sha256': checksum,
              'official_chain': referral['official_chain'],
              'organizer_evidence_sha256': referral.get('candidate_sha256') or referral['edital_sha256']}
+    if opening_executor is not None:
+        proof['opening_executor'] = opening_executor
     _record(connection, [scope], 'banca', contest + ':' + digest(event.encode()), day, event, proof)
 
 

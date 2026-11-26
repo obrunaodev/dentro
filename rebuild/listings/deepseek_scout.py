@@ -297,12 +297,22 @@ def poll(db, key, work, provider_name):
     """Poll source discovery and feed fresh referrals into the signed-opening registry."""
     from rebuild.listings.scout_banca_intake import advance
 
-    result = run_once(db, key, work, provider_name)
+    if credential_matches(key, provider_name):
+        result = run_once(db, key, work, provider_name)
+    else:
+        result = {'status': 'awaiting_credential'}
     try:
         intake = advance(db, TABLE, work, organizer_receipt, _fetch)
     except (OSError, ValueError) as error:
         intake = {'status': 'held', 'reason': str(error)[:240]}
-    return result if intake is None else {**result, 'banca_intake': intake}
+    if intake is not None:
+        result = {**result, 'banca_intake': intake}
+    if bodies := os.getenv('DENTRO_SCOUT_OPENING_BODIES'):
+        from rebuild.listings.scout_signed_organizer import check_one
+        checked = check_one(db, Path(bodies).resolve(), work, _fetch)
+        if checked is not None:
+            result = {**result, 'signed_pdf_organizer': checked}
+    return result
 
 
 def main():
@@ -318,7 +328,7 @@ def main():
             key = args.key_file.read_text().strip()
         except OSError:
             key = ''
-        if not credential_matches(key, args.provider):
+        if not credential_matches(key, args.provider) and not os.getenv('DENTRO_SCOUT_OPENING_BODIES'):
             result = {'status':'awaiting_credential'}
         else:
             try:

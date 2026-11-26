@@ -55,7 +55,7 @@ def _reviewed_capture(work, raw, routes, checksum):
     return checksum
 
 
-def bind_referral(db, scope, day, referral, fetch, *, work=None, reference=None):
+def bind_referral(db, scope, day, referral, fetch, *, work=None, reference=None, opening_executor=None, guard=None):
     """Register a verified event only for the signed opening with the same URL and verified document."""
     if (referral.get('status') != 'evidence_ready' or not referral.get('official_chain')
             or not (referral.get('edital_sha256') or referral.get('candidate_sha256'))):
@@ -92,6 +92,8 @@ def bind_referral(db, scope, day, referral, fetch, *, work=None, reference=None)
     contest = parent['contest_id']
     with db.transaction():
         _lock(db, contest)
+        if guard is not None:
+            guard(contest)
         # The current revision must still identify the exact beneficiary and opening.
         row = db.execute("""SELECT snapshot FROM public.dentro_iaia_official_act_snapshot
             WHERE contest_id=%s ORDER BY revision DESC LIMIT 1""", (contest,)).fetchone()
@@ -104,8 +106,18 @@ def bind_referral(db, scope, day, referral, fetch, *, work=None, reference=None)
                 or opening['source']['document_digest'] != checksum):
             return {'status': 'held', 'reason': 'opening_scope_or_identity_changed'}
         if (contest, checksum) in _known_routes(db, scope, event, edital):
-            return {'status': 'linked', 'contest_id': contest}
-        record_banca_binding(db, scope, day, contest, checksum, referral)
+            if opening_executor is None:
+                return {'status': 'linked', 'contest_id': contest}
+            existing = db.execute("""SELECT DISTINCT evidence->'opening_executor'
+                FROM public.dentro_iaia_official_source_history
+                WHERE scope=%s AND kind='banca' AND url=%s AND evidence->>'contest_id'=%s
+                  AND evidence->>'opening_url'=%s AND evidence->>'opening_sha256'=%s
+                  AND evidence ? 'opening_executor'""", (scope, event, contest, edital, checksum)).fetchall()
+            if existing == [(opening_executor,)]:
+                return {'status': 'linked', 'contest_id': contest}
+            if existing:
+                return {'status': 'held', 'reason': 'signed_executor_conflict'}
+        record_banca_binding(db, scope, day, contest, checksum, referral, opening_executor=opening_executor)
         return {'status': 'linked', 'contest_id': contest}
 
 
