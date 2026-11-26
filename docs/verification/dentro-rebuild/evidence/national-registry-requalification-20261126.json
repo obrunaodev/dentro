@@ -1,0 +1,528 @@
+{
+  "coverage_as_of": "2026-11-26T17:30:02-03:00",
+  "scopes": 11250,
+  "by_uf": {
+    "AC": {
+      "missing": 47,
+      "checked": 1
+    },
+    "AL": {
+      "checked": 89,
+      "missing": 119
+    },
+    "AM": {
+      "checked": 118,
+      "missing": 10
+    },
+    "AP": {
+      "missing": 36
+    },
+    "BA": {
+      "checked": 150,
+      "missing": 688
+    },
+    "CE": {
+      "checked": 84,
+      "missing": 288
+    },
+    "DF": {
+      "registered": 1,
+      "missing": 3
+    },
+    "ES": {
+      "checked": 105,
+      "missing": 54,
+      "enrolled": 1
+    },
+    "GO": {
+      "missing": 370,
+      "checked": 126
+    },
+    "MA": {
+      "missing": 377,
+      "registered": 61
+    },
+    "MG": {
+      "checked": 518,
+      "enrolled": 337,
+      "missing": 855
+    },
+    "MS": {
+      "missing": 126,
+      "checked": 34,
+      "enrolled": 2
+    },
+    "MT": {
+      "checked": 148,
+      "missing": 86,
+      "enrolled": 54
+    },
+    "PA": {
+      "checked": 136,
+      "missing": 156
+    },
+    "PB": {
+      "checked": 106,
+      "missing": 343,
+      "enrolled": 1
+    },
+    "PE": {
+      "checked": 175,
+      "missing": 197
+    },
+    "PI": {
+      "missing": 451,
+      "checked": 1
+    },
+    "PR": {
+      "checked": 159,
+      "missing": 642,
+      "enrolled": 1
+    },
+    "RJ": {
+      "missing": 183,
+      "checked": 5
+    },
+    "RN": {
+      "checked": 136,
+      "missing": 201,
+      "enrolled": 1
+    },
+    "RO": {
+      "checked": 34,
+      "missing": 66,
+      "enrolled": 8
+    },
+    "RR": {
+      "checked": 18,
+      "missing": 15,
+      "enrolled": 1
+    },
+    "RS": {
+      "checked": 240,
+      "missing": 758
+    },
+    "SC": {
+      "checked": 531,
+      "enrolled": 14,
+      "missing": 48,
+      "registered": 1
+    },
+    "SE": {
+      "missing": 154
+    },
+    "SP": {
+      "checked": 598,
+      "missing": 693,
+      "registered": 3
+    },
+    "TO": {
+      "missing": 281,
+      "checked": 1
+    },
+    "União": {
+      "enrolled": 4
+    }
+  },
+  "scope_status": {
+    "enrolled": 424,
+    "checked": 3513,
+    "missing": 7247,
+    "registered": 66
+  },
+  "municipal_authority_check": {
+    "sampling": "At most two previously held municipal scopes per UF with the authority mismatch; first two directory candidates for each. Two sampled scopes yielded no candidate.",
+    "scopes_sampled": 52,
+    "scopes_with_candidates": 50,
+    "candidates_replayed": 69,
+    "newly_qualified_candidates": 17,
+    "verified_in_registry": 16,
+    "uf_count": 12,
+    "source_proofs": [
+      {
+        "url": "https://coloradodooeste.ro.gov.br/",
+        "scope": "municipal:executive:11:1100064",
+        "authority": "Prefeitura Municipal de Colorado do Oeste",
+        "directory_url": "https://cdn.atricon.org.br/2026/08/dados_pntp_2025.zip",
+        "directory_sha256": "9081ba2b302e5bc031b2f89415ddddf24a403a48d61a597e1ec21c00dd00c50f",
+        "issuer_masthead": "Home - Prefeitura de Colorado do Oeste",
+        "root": "https://coloradodooeste.ro.gov.br/",
+        "root_sha256": "cd0e5970314c7f3d0c51bbfcbc3015b8dd54a27061ad6561196e236b16b1dc52",
+        "root_charset": "utf-8",
+        "root_content_type": "text/html; charset=UTF-8",
+        "verification": "official_directory_and_live_portal"
+      },
+      {
+        "url": "https://www.tarauaca.ac.gov.br/",
+        "scope": "municipal:executive:12:1200609",
+        "authority": "Prefeitura Municipal de Tarauacá",
+        "directory_url": "https://cdn.atricon.org.br/2026/08/dados_pntp_2025.zip",
+        "directory_sha256": "9081ba2b302e5bc031b2f89415ddddf24a403a48d61a597e1ec21c00dd00c50f",
+        "issuer_masthead": "Prefeitura de Tarauacá",
+        "root": "https://www.tarauaca.ac.gov.br/",
+        "root_sha256": "60105c86a1467bc66ed531445ed44c46caaed80606aa3c9ad3587daf05af36e8",
+        "root_charset": "utf-8",
+        "root_content_type": "text/html; charset=UTF-8",
+        "verification": "official_directory_and_live_portal"
+      },
+      {
+        "url": "https://www.portoacre.ac.gov.br/",
+        "scope": "municipal:executive:12:1200807",
+        "authority": "Prefeitura Municipal de Porto Acre",
+        "directory_url": "https://cdn.atricon.org.br/2026/08/dados_pntp_2025.zip",
+        "directory_sha256": "9081ba2b302e5bc031b2f89415ddddf24a403a48d61a597e1ec21c00dd00c50f",
+        "issuer_masthead": "Prefeitura de Porto Acre - AC",
+        "root": "https://www.portoacre.ac.gov.br/",
+        "root_sha256": "9b39c533d719a009890b214c75f1c22737afd772542863aafca6ae7c436a3f35",
+        "root_charset": "utf-8",
+        "root_content_type": "text/html; charset=UTF-8",
+        "verification": "official_directory_and_live_portal"
+      },
+      {
+        "url": "https://novarosalandia.to.gov.br/",
+        "scope": "municipal:executive:17:1715002",
+        "authority": "Prefeitura Municipal de Nova Rosalândia",
+        "directory_url": "https://cdn.atricon.org.br/2026/08/dados_pntp_2025.zip",
+        "directory_sha256": "9081ba2b302e5bc031b2f89415ddddf24a403a48d61a597e1ec21c00dd00c50f",
+        "issuer_masthead": "Prefeitura de Nova Rosalândia | Rosalândia para todos",
+        "root": "https://novarosalandia.to.gov.br/",
+        "root_sha256": "5df2a6d672d2de522681e64d36bcc5bbdedc83fe41498a6faa9973ed15efc9fb",
+        "root_charset": "utf-8",
+        "root_content_type": "text/html; charset=UTF-8",
+        "verification": "official_directory_and_live_portal"
+      },
+      {
+        "url": "https://www.josedefreitas.pi.gov.br/",
+        "scope": "municipal:executive:22:2205508",
+        "authority": "Prefeitura de José de Freitas",
+        "directory_url": "https://sistemas.tce.pi.gov.br/api/portaldacidadania/prefeituras",
+        "directory_sha256": "a6164dc400c7858d08a841a56119807e9008b048f5fcb308d767b3fc87c6130f",
+        "issuer_masthead": "Prefeitura Municipal de José de Freitas",
+        "root": "https://www.josedefreitas.pi.gov.br/",
+        "root_sha256": "01d56e391a9012b401f95bf3f005509f1e51b6b99c4c0649fd770ae21cedc9e6",
+        "root_charset": "utf-8",
+        "root_content_type": "text/html; charset=UTF-8",
+        "verification": "official_directory_and_live_portal"
+      },
+      {
+        "url": "https://www.porto.pi.gov.br/",
+        "scope": "municipal:executive:22:2208502",
+        "authority": "Prefeitura de Porto",
+        "directory_url": "https://sistemas.tce.pi.gov.br/api/portaldacidadania/prefeituras",
+        "directory_sha256": "a6164dc400c7858d08a841a56119807e9008b048f5fcb308d767b3fc87c6130f",
+        "issuer_masthead": "Prefeitura Municipal de Porto - PI",
+        "root": "https://www.porto.pi.gov.br/",
+        "root_sha256": "6734e6a15ae8fb50fb8c8a41bfd8df1d92d00e1e93ae5b00f2f1d2ffdfe94a0a",
+        "root_charset": "utf-8",
+        "root_content_type": "text/html; charset=UTF-8",
+        "verification": "official_directory_and_live_portal"
+      },
+      {
+        "url": "https://www.doutorseveriano.rn.leg.br/",
+        "scope": "municipal:legislative:24:2403202",
+        "authority": "Câmara Municipal de Doutor Severiano",
+        "directory_url": "https://cdn.atricon.org.br/2026/08/dados_pntp_2025.zip",
+        "directory_sha256": "9081ba2b302e5bc031b2f89415ddddf24a403a48d61a597e1ec21c00dd00c50f",
+        "issuer_masthead": "Câmara de Doutor Severiano",
+        "root": "https://www.doutorseveriano.rn.leg.br/",
+        "root_sha256": "4d57c9fea897d75732c2541b5d35aca075b25b1b22b69b91fd3c185f0667de15",
+        "root_charset": "utf-8",
+        "root_content_type": "text/html; charset=UTF-8",
+        "verification": "official_directory_and_live_portal"
+      },
+      {
+        "url": "https://doutorseveriano.rn.leg.br/",
+        "scope": "municipal:legislative:24:2403202",
+        "authority": "Câmara Municipal de Doutor Severiano",
+        "directory_url": "https://sigi.interlegis.leg.br/api/servicos/?page=47",
+        "directory_sha256": "97460212df34288e9aa32477bedad85ce12b6620b2a6552381f9475996955bef",
+        "issuer_masthead": "Câmara de Doutor Severiano",
+        "root": "https://doutorseveriano.rn.leg.br/",
+        "root_sha256": "4d57c9fea897d75732c2541b5d35aca075b25b1b22b69b91fd3c185f0667de15",
+        "root_charset": "utf-8",
+        "root_content_type": "text/html; charset=UTF-8",
+        "verification": "official_directory_and_live_portal"
+      },
+      {
+        "url": "https://www.terranova.pe.gov.br/",
+        "scope": "municipal:executive:26:2615201",
+        "authority": "Prefeitura Municipal de Terra Nova",
+        "directory_url": "https://cdn.atricon.org.br/2026/08/dados_pntp_2025.zip",
+        "directory_sha256": "9081ba2b302e5bc031b2f89415ddddf24a403a48d61a597e1ec21c00dd00c50f",
+        "issuer_masthead": "Prefeitura de Terra Nova-PE",
+        "root": "https://www.terranova.pe.gov.br/",
+        "root_sha256": "6fca150df42ac485860e12b1c835818e458d421106987a9ae616fa26b8d141bf",
+        "root_charset": "utf-8",
+        "root_content_type": "text/html; charset=UTF-8",
+        "verification": "official_directory_and_live_portal"
+      },
+      {
+        "url": "https://www.extrema.mg.gov.br/",
+        "scope": "municipal:executive:31:3125101",
+        "authority": "Prefeitura Municipal de Extrema",
+        "directory_url": "https://cdn.atricon.org.br/2026/08/dados_pntp_2025.zip",
+        "directory_sha256": "9081ba2b302e5bc031b2f89415ddddf24a403a48d61a597e1ec21c00dd00c50f",
+        "issuer_masthead": "Prefeitura de Extrema",
+        "root": "https://www.extrema.mg.gov.br/",
+        "root_sha256": "bbc5b9dc1ca4cbc392df9348df00f3154de75ad1c2bfc244a3686f54088f6cf4",
+        "root_charset": "utf-8",
+        "root_content_type": "text/html; charset=utf-8",
+        "verification": "official_directory_and_live_portal"
+      },
+      {
+        "url": "https://conceicaodabarra.es.gov.br/",
+        "scope": "municipal:executive:32:3201605",
+        "authority": "Prefeitura Municipal de Conceição da Barra",
+        "directory_url": "https://cdn.atricon.org.br/2026/08/dados_pntp_2025.zip",
+        "directory_sha256": "9081ba2b302e5bc031b2f89415ddddf24a403a48d61a597e1ec21c00dd00c50f",
+        "issuer_masthead": "PMCB - Prefeitura de Conceição da Barra",
+        "root": "https://conceicaodabarra.es.gov.br/",
+        "root_sha256": "befb2bcd4586c10f0e7bf6f126ca389aff8f5b653b63a3f6997a091016905ce9",
+        "root_charset": "utf-8",
+        "root_content_type": "text/html; charset=utf-8",
+        "verification": "official_directory_and_live_portal"
+      },
+      {
+        "url": "https://www.santoantoniodepadua.rj.gov.br/",
+        "scope": "municipal:executive:33:3304706",
+        "authority": "Prefeitura Municipal de Santo Antônio de Pádua",
+        "directory_url": "https://cdn.atricon.org.br/2026/08/dados_pntp_2025.zip",
+        "directory_sha256": "9081ba2b302e5bc031b2f89415ddddf24a403a48d61a597e1ec21c00dd00c50f",
+        "issuer_masthead": "Prefeitura de Santo Antônio de Pádua-RJ",
+        "root": "https://www.santoantoniodepadua.rj.gov.br/",
+        "root_sha256": "ddc0bba57ef51d09ff51f3a80bfbac05aeeb3e10cc6c4a721a5ff008c8104532",
+        "root_charset": "utf-8",
+        "root_content_type": "text/html; charset=UTF-8",
+        "verification": "official_directory_and_live_portal"
+      },
+      {
+        "url": "https://www.camaramontealegredoscampos.rs.gov.br/",
+        "scope": "municipal:legislative:43:4312377",
+        "authority": "Câmara Municipal de Monte Alegre dos Campos",
+        "directory_url": "https://cdn.atricon.org.br/2026/08/dados_pntp_2025.zip",
+        "directory_sha256": "9081ba2b302e5bc031b2f89415ddddf24a403a48d61a597e1ec21c00dd00c50f",
+        "issuer_masthead": "Câmara de Vereadores de Monte Alegre Dos Campos / RS",
+        "root": "https://www.camaramontealegredoscampos.rs.gov.br/",
+        "root_sha256": "19225306b9c9848fed07a92def2a414f84887657dddc094c818fd9b5dbafb21d",
+        "root_charset": "utf-8",
+        "root_content_type": "text/html; charset=UTF-8",
+        "verification": "official_directory_and_live_portal"
+      },
+      {
+        "url": "https://www.guarantadonorte.mt.gov.br/",
+        "scope": "municipal:executive:51:5104104",
+        "authority": "Prefeitura Municipal de Guarantã do Norte",
+        "directory_url": "https://cdn.atricon.org.br/2026/08/dados_pntp_2025.zip",
+        "directory_sha256": "9081ba2b302e5bc031b2f89415ddddf24a403a48d61a597e1ec21c00dd00c50f",
+        "issuer_masthead": "Página Inicial - Prefeitura de Guarantã do Norte - MT",
+        "root": "https://www.guarantadonorte.mt.gov.br/",
+        "root_sha256": "e318f0329ac21cb85347ec1b80b70c04ea1a51501213315fb0f7a00f37850ae3",
+        "root_charset": "utf-8",
+        "root_content_type": "text/html; charset=UTF-8",
+        "verification": "official_directory_and_live_portal"
+      },
+      {
+        "url": "https://www.peixotodeazevedo.mt.gov.br/",
+        "scope": "municipal:executive:51:5106422",
+        "authority": "Prefeitura Municipal de Peixoto de Azevedo",
+        "directory_url": "https://cdn.atricon.org.br/2026/08/dados_pntp_2025.zip",
+        "directory_sha256": "9081ba2b302e5bc031b2f89415ddddf24a403a48d61a597e1ec21c00dd00c50f",
+        "issuer_masthead": "Página Inicial - Prefeitura de Peixoto de Azevedo - MT",
+        "root": "https://www.peixotodeazevedo.mt.gov.br/",
+        "root_sha256": "391cfe430f2a68aae0c48c3c5a9c1152e621759adb95905aa976e17c96e7ae79",
+        "root_charset": "utf-8",
+        "root_content_type": "text/html; charset=UTF-8",
+        "verification": "official_directory_and_live_portal"
+      },
+      {
+        "url": "https://www.jatai.go.gov.br/",
+        "scope": "municipal:executive:52:5211909",
+        "authority": "Prefeitura Municipal de Jataí",
+        "directory_url": "https://cdn.atricon.org.br/2026/08/dados_pntp_2024.zip",
+        "directory_sha256": "2bf7c0a9d29ad45460903ce750968c34a81a2af5686fa4a94141a07fc8ed95d3",
+        "issuer_masthead": "Prefeitura de Jataí",
+        "root": "https://www.jatai.go.gov.br/",
+        "root_sha256": "16daff5aa53e0af884bdca8a9c3809502a8a7848174c7733fdc50f68bee507ca",
+        "root_charset": "utf-8",
+        "root_content_type": "text/html; charset=UTF-8",
+        "verification": "official_directory_and_live_portal"
+      },
+      {
+        "url": "https://itaguaru.go.leg.br/",
+        "scope": "municipal:legislative:52:5210604",
+        "authority": "Câmara Municipal de Itaguaru",
+        "directory_url": "https://cdn.atricon.org.br/2026/08/dados_pntp_2025.zip",
+        "directory_sha256": "9081ba2b302e5bc031b2f89415ddddf24a403a48d61a597e1ec21c00dd00c50f",
+        "issuer_masthead": "Câmara de Itaguaru",
+        "root": "https://itaguaru.go.leg.br/",
+        "root_sha256": "51975200516bf30cadea20c49ca0b502b7036aed3426bbf2d265785a95ca6672",
+        "root_charset": "utf-8",
+        "root_content_type": "text/html; charset=UTF-8",
+        "verification": "official_directory_and_live_portal"
+      }
+    ],
+    "registry_receipts": [
+      [
+        "municipal:executive:11:1100064",
+        "verified",
+        "https://coloradodooeste.ro.gov.br/",
+        "Home - Prefeitura de Colorado do Oeste",
+        2,
+        []
+      ],
+      [
+        "municipal:executive:12:1200609",
+        "verified",
+        "https://www.tarauaca.ac.gov.br/",
+        "Prefeitura de Tarauacá",
+        2,
+        [
+          "response_byte_limit"
+        ]
+      ],
+      [
+        "municipal:executive:12:1200807",
+        "verified",
+        "https://www.portoacre.ac.gov.br/",
+        "Prefeitura de Porto Acre - AC",
+        2,
+        [
+          "response_byte_limit"
+        ]
+      ],
+      [
+        "municipal:executive:17:1715002",
+        "verified",
+        "https://novarosalandia.to.gov.br/",
+        "Prefeitura de Nova Rosalândia | Rosalândia para todos",
+        2,
+        [
+          "municipal_archive_dated_issuer_original_missing"
+        ]
+      ],
+      [
+        "municipal:executive:22:2205508",
+        "verified",
+        "https://www.josedefreitas.pi.gov.br/",
+        "Prefeitura Municipal de José de Freitas",
+        2,
+        [
+          "no_qualified_municipal_archive_referral"
+        ]
+      ],
+      [
+        "municipal:executive:22:2208502",
+        "verified",
+        "https://www.porto.pi.gov.br/",
+        "Prefeitura Municipal de Porto - PI",
+        2,
+        [
+          "no_qualified_municipal_archive_referral"
+        ]
+      ],
+      [
+        "municipal:executive:26:2615201",
+        "verified",
+        "https://www.terranova.pe.gov.br/",
+        "Prefeitura de Terra Nova-PE",
+        2,
+        []
+      ],
+      [
+        "municipal:executive:31:3125101",
+        "verified",
+        "https://www.extrema.mg.gov.br/",
+        "Prefeitura de Extrema",
+        2,
+        [
+          "municipal_archive_dated_issuer_original_missing"
+        ]
+      ],
+      [
+        "municipal:executive:32:3201605",
+        "verified",
+        "https://conceicaodabarra.es.gov.br/",
+        "PMCB - Prefeitura de Conceição da Barra",
+        2,
+        []
+      ],
+      [
+        "municipal:executive:33:3304706",
+        "verified",
+        "https://www.santoantoniodepadua.rj.gov.br/",
+        "Prefeitura de Santo Antônio de Pádua-RJ",
+        2,
+        [
+          "no_qualified_municipal_archive_referral"
+        ]
+      ],
+      [
+        "municipal:executive:51:5104104",
+        "verified",
+        "https://www.guarantadonorte.mt.gov.br/",
+        "Página Inicial - Prefeitura de Guarantã do Norte - MT",
+        2,
+        []
+      ],
+      [
+        "municipal:executive:51:5106422",
+        "verified",
+        "https://www.peixotodeazevedo.mt.gov.br/",
+        "Página Inicial - Prefeitura de Peixoto de Azevedo - MT",
+        2,
+        []
+      ],
+      [
+        "municipal:executive:52:5211909",
+        "verified",
+        "https://www.jatai.go.gov.br/",
+        "Prefeitura de Jataí",
+        2,
+        [
+          "municipal_archive_dated_issuer_original_missing",
+          "municipal_archive_dated_issuer_original_missing"
+        ]
+      ],
+      [
+        "municipal:legislative:24:2403202",
+        "verified",
+        "https://www.doutorseveriano.rn.leg.br/",
+        "Câmara de Doutor Severiano",
+        2,
+        [
+          "SIGPub entity has no verified dated result in the sample",
+          "no_qualified_municipal_archive_referral"
+        ]
+      ],
+      [
+        "municipal:legislative:43:4312377",
+        "verified",
+        "https://www.camaramontealegredoscampos.rs.gov.br/",
+        "Câmara de Vereadores de Monte Alegre Dos Campos / RS",
+        2,
+        [
+          "no_qualified_municipal_archive_referral"
+        ]
+      ],
+      [
+        "municipal:legislative:52:5210604",
+        "verified",
+        "https://itaguaru.go.leg.br/",
+        "Câmara de Itaguaru",
+        2,
+        [
+          "no_qualified_municipal_archive_referral"
+        ]
+      ]
+    ]
+  },
+  "pending_scope_requalification": {
+    "window_hours": 24,
+    "planned": 657,
+    "enrolled_earlier": 657,
+    "ufs": 24,
+    "second_application_advanced": 0,
+    "lease_and_attempts_preserved": true,
+    "plan_sha256": "08317125052fd1c26157228d78458701d94231bd9e38cf1c1f34e3bcbc868765"
+  }
+}
