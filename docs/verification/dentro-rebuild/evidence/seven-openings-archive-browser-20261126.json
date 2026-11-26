@@ -1,0 +1,230 @@
+{
+  "verified_utc": "2026-11-26T21:39:32.750088+00:00",
+  "method": "Public Brasil browser view with external requests blocked; read every archived page endpoint and SHA-256-checked both original downloads. Separate six-contest probe checked all page endpoints and original hashes.",
+  "seven_contest_totals": {
+    "distinct_contests": 7,
+    "archived_files_verified": 10,
+    "pdf_pages_or_html_sections_checked": 374,
+    "indexed": 371,
+    "withheld": 3
+  },
+  "aguas_frias": {
+    "contest": "09978b62-54ce-46c7-832d-fd2e84a47eeb",
+    "revision": 2,
+    "national_catalog_count": 1,
+    "organizer": null,
+    "it_status": "unresolved",
+    "acts": [
+      {
+        "kind": "retificacao",
+        "identifier": "1/2026 (Edital 1.1/2026)",
+        "act_id": "b2ed814a8c1494532b7e888f3da698c2cf1a900e9d37a7dab6e32764e508bc8a",
+        "official_publication": "https://diariomunicipal.sc.gov.br/atos/8923011",
+        "official_pdf": "https://s3cache.dom.sc.gov.br/atos/2026/11/1794921610_2._retificao_n._01__dispe_do_ajuste_da_carga_horria_dos_cargos_ofertados.pdf",
+        "published": "2026-11-17",
+        "archive_bytes": 283063,
+        "digest_sha256": "0a3e2b7cf8df67b0ef39c7793da6fe202578a24c14ee5c719737aa942d07adda",
+        "pages": 2,
+        "states": {
+          "indexed": 2
+        },
+        "attachments": 0,
+        "organizer_mentions": [],
+        "hour_rows": [
+          {
+            "role": "Tesoureiro",
+            "weekly_hours": 10,
+            "page": 1
+          },
+          {
+            "role": "Contador",
+            "weekly_hours": 10,
+            "page": 1
+          },
+          {
+            "role": "Controle Interno",
+            "weekly_hours": 10,
+            "page": 1
+          },
+          {
+            "role": "Tesoureiro",
+            "weekly_hours": 12,
+            "page": 1
+          },
+          {
+            "role": "Contador",
+            "weekly_hours": 20,
+            "page": 1
+          },
+          {
+            "role": "Controle Interno",
+            "weekly_hours": 12,
+            "page": 1
+          }
+        ]
+      },
+      {
+        "kind": "edital",
+        "identifier": "1.1/2026",
+        "act_id": "005c899ebce013f79b7fe8ee5c9f2df440b2608065c45d213db1baba15664250",
+        "official_publication": "https://diariomunicipal.sc.gov.br/atos/8914127",
+        "official_pdf": "https://s3cache.dom.sc.gov.br/atos/2026/11/1794578102_1._edital_de_abertura_n._01.01.2026__cm_guas_frias__sc.pdf",
+        "published": "2026-11-13",
+        "archive_bytes": 793309,
+        "digest_sha256": "c2af1126862195b6845b58b80995a092c53ab31d2a808ef62ffc68a0751a4dd7",
+        "pages": 29,
+        "states": {
+          "indexed": 29
+        },
+        "attachments": 0,
+        "organizer_mentions": [
+          {
+            "page": 1,
+            "text": "te Edital será executado pela Fundação FAFIPA – Campus de Paranavaí, CNPJ"
+          },
+          {
+            "page": 3,
+            "text": "al de Águas Frias – SC e/ou a Fundação FAFIPA excluí-lo do Concurso Público, decisão"
+          }
+        ],
+        "hour_rows": []
+      }
+    ],
+    "brief": "http://localhost:18129/?abrangencia=brasil&area=todas&q=%C3%81guas+Frias&concurso=09978b62-54ce-46c7-832d-fd2e84a47eeb",
+    "browser_timeline": [
+      {
+        "text": "17/11/2026Retificação 1/2026 (Edital 1.1/2026)Fonte oficial",
+        "date": "2026-11-17",
+        "link": "http://localhost:18129/?edital=09978b62-54ce-46c7-832d-fd2e84a47eeb%2Fb2ed814a8c1494532b7e888f3da698c2cf1a900e9d37a7dab6e32764e508bc8a&abrangencia=brasil"
+      },
+      {
+        "text": "13/11/2026Edital 1.1/2026Fonte oficial",
+        "date": "2026-11-13",
+        "link": "http://localhost:18129/?edital=09978b62-54ce-46c7-832d-fd2e84a47eeb%2F005c899ebce013f79b7fe8ee5c9f2df440b2608065c45d213db1baba15664250&abrangencia=brasil"
+      }
+    ],
+    "browser_brief_facts": [
+      "Inscrições",
+      "Data-limite a confirmar no edital e nas retificações.",
+      "Cargo e especialidade",
+      "Cargo e especialidade por vaga a confirmar.",
+      "Remuneração garantida",
+      "Valor por cargo a confirmar na tabela de remuneração vigente.",
+      "Cidade de lotação",
+      "A confirmar no quadro de vagas vigente.",
+      "Banca organizadora",
+      "A confirmar em ato oficial."
+    ],
+    "external_browser_requests": [],
+    "signed_sequences": [
+      605,
+      606
+    ],
+    "field_visibility": {
+      "official_sources": "Both timeline rows link to Dentro’s reader and the official source.",
+      "organizer": "Public opening page 1 names Fundação FAFIPA as executor. The catalog organizer field remains null and the brief displays “A confirmar em ato oficial.”",
+      "weekly_hours": "Amendment page 1 shows the original 10h/week for all three roles and the corrected figures: Tesoureiro 12h, Contador 20h, Controle Interno 12h. Hours are available in the archived text; the brief has no structured weekly-hours field."
+    }
+  },
+  "previous_six": [
+    {
+      "issuer": "Prefeitura municipal de Faxinal dos Guedes",
+      "opening": "2/2026",
+      "id": "4d2ec15f-59d2-454a-8321-02b2755f48e3",
+      "catalog_count": 1,
+      "documents": [
+        {
+          "pages_or_logical_sections": 43,
+          "indexed": 43,
+          "original_sha256_matched_reader": true
+        }
+      ],
+      "pending": []
+    },
+    {
+      "issuer": "Prefeitura municipal de Chapecó",
+      "opening": "1/2026 (Concurso Público 3/2026)",
+      "id": "2d31ba53-5da5-46b2-85ac-df209a3dcec9",
+      "catalog_count": 1,
+      "documents": [
+        {
+          "pages_or_logical_sections": 55,
+          "indexed": 55,
+          "original_sha256_matched_reader": true
+        }
+      ],
+      "pending": []
+    },
+    {
+      "issuer": "Companhia Ambiental do Estado de São Paulo",
+      "opening": "2/2026",
+      "id": "71ed7c63-5557-44d8-a7c9-d5e7b1106d06",
+      "catalog_count": 1,
+      "documents": [
+        {
+          "pages_or_logical_sections": 1,
+          "indexed": 1,
+          "original_sha256_matched_reader": true
+        },
+        {
+          "pages_or_logical_sections": 34,
+          "indexed": 34,
+          "original_sha256_matched_reader": true
+        }
+      ],
+      "pending": []
+    },
+    {
+      "issuer": "Companhia Ambiental do Estado de São Paulo",
+      "opening": "1/2026",
+      "id": "8ff002f8-edd5-4039-b4ef-59e4a38c021e",
+      "catalog_count": 1,
+      "documents": [
+        {
+          "pages_or_logical_sections": 1,
+          "indexed": 1,
+          "original_sha256_matched_reader": true
+        },
+        {
+          "pages_or_logical_sections": 64,
+          "indexed": 64,
+          "original_sha256_matched_reader": true
+        }
+      ],
+      "pending": []
+    },
+    {
+      "issuer": "Agência de Águas do Estado de São Paulo - SP-Águas",
+      "opening": "1/2026",
+      "id": "18bd6842-4a03-404a-80a2-356f2223047d",
+      "catalog_count": 1,
+      "documents": [
+        {
+          "pages_or_logical_sections": 12,
+          "indexed": 12,
+          "original_sha256_matched_reader": true
+        }
+      ],
+      "pending": []
+    },
+    {
+      "issuer": "Prefeitura Municipal de Guaratinguetá",
+      "opening": "1/2026",
+      "id": "f39ae86e-a959-4503-ae5e-94525fa523ab",
+      "catalog_count": 1,
+      "documents": [
+        {
+          "pages_or_logical_sections": 133,
+          "indexed": 130,
+          "original_sha256_matched_reader": true
+        }
+      ],
+      "pending": [
+        124,
+        125,
+        126
+      ]
+    }
+  ],
+  "three_withheld": "Guaratinguetá whole Diário pages 124–126 remain vision_pending with ocr_low_confidence_or_encoding; no unchecked text was served. Its opening evidence on 1, 8 and 34 is indexed."
+}
