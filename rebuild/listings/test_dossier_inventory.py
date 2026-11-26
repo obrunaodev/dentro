@@ -194,7 +194,10 @@ class InventoryPersistenceTests(TestCase):
             self.assertEqual([attempt.get('issue') for attempt in attempts], ['incomplete_response', None])
             mutation = PDF.replace(b'example', b'changed')
             network.responses[original] = Response(original, mutation, 200, {'content-type': 'application/pdf'})
-            self.assertEqual([step(reobserve=True), step(), step(), step()],
+            self.assertEqual(step(), 'idle')
+            db.execute("""UPDATE public.dentro_iaia_dossier_inventory_scan
+                SET finished_at=clock_timestamp()-interval '25 hours' WHERE contest_id=%s""", (contest,))
+            self.assertEqual([step(), step(), step(), step()],
                              ['inventorying', 'inventorying', 'inventorying', 'partial'])
             versions = db.execute('''SELECT observation,source_url,content_digest,state,listing->>'listed_on'
                 FROM public.dentro_iaia_dossier_inventory_attachment WHERE contest_id=%s

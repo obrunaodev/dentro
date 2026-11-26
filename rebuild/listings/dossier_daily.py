@@ -8,6 +8,7 @@ from time import sleep
 
 from rebuild.evidence.storage import StorageError
 from rebuild.listings.dossier_extraction import Worker
+from rebuild.listings.dossier_original_archive import advance as archive_original
 from rebuild.listings.dossier_role_workplaces import ExtractionPending, reconcile
 from rebuild.listings.dossier_signed_documents import NonPdfSignedDocument, enroll
 
@@ -40,7 +41,7 @@ def _save(connection, job, state, *, issue=None, charge=False, delay_seconds=20)
         WHERE (contest_id,generation)=(%s,%s)""", (state, issue, int(charge), delay_seconds, *job[:2]))
 
 
-def _advance(connection, job, storage, artifacts):
+def _advance(connection, job, storage, artifacts, retained=()):
     contest, generation, state, attempts = job
     if state == 'pending':
         if attempts == 4:
@@ -50,7 +51,7 @@ def _advance(connection, job, storage, artifacts):
         _save(connection, job, 'pending', charge=True, delay_seconds=delay)
         try:
             with TemporaryDirectory(dir=artifacts) as work:
-                list(enroll(connection, contest, storage, Path(work), generation_expected=generation))
+                list(enroll(connection, contest, storage, Path(work), generation_expected=generation, retained=retained))
         except (OSError, ValueError, StorageError) as error:
             state = 'held' if isinstance(error, NonPdfSignedDocument) or attempts == 3 else 'pending'
             _save(connection, job, state, issue=str(error)[:240], delay_seconds=delay)
@@ -72,15 +73,16 @@ def _advance(connection, job, storage, artifacts):
     return state
 
 
-def tick(connection, worker, storage, artifacts):
+def tick(connection, worker, storage, artifacts, *, retained=()):
     """Run one ingestion step and one bounded CPU batch under a shared daily worker lock."""
     if not connection.execute('SELECT pg_try_advisory_lock(%s,%s)', _LOCK).fetchone()[0]:
         return {'state':'busy'}
     try:
         job = _next(connection)
-        state = _advance(connection, job, storage, artifacts) if job else 'idle'
+        state = _advance(connection, job, storage, artifacts, retained) if job else 'idle'
+        archive = archive_original(connection, storage, artifacts, retained)
         cpu = worker.run(connection, limit=30, seconds=60)
-        return {'state':state, 'cpu':cpu, **({'contest':str(job[0]), 'generation':job[1]} if job else {})}
+        return {'state':state, 'cpu':cpu, 'original':archive, **({'contest':str(job[0]), 'generation':job[1]} if job else {})}
     finally:
         connection.execute('SELECT pg_advisory_unlock(%s,%s)', _LOCK)
 
@@ -91,6 +93,8 @@ def main():
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--artifacts', required=True, type=Path)
+    parser.add_argument('--retained', type=Path, action='append', default=[],
+                        help='Content-addressed official captures available on this host')
     parser.add_argument('--interval', type=int, choices=range(10, 301), metavar='10–300')
     args = parser.parse_args()
     args.artifacts.mkdir(parents=True, exist_ok=True)
@@ -99,7 +103,7 @@ def main():
     try:
         while True:
             with connect() as connection:
-                print(json.dumps(tick(connection, worker, storage, args.artifacts)), flush=True)
+                print(json.dumps(tick(connection, worker, storage, args.artifacts, retained=args.retained)), flush=True)
             if args.interval is None:
                 return
             sleep(args.interval)

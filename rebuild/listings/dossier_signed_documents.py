@@ -9,10 +9,9 @@ from uuid import UUID
 from rebuild.catalog import lifecycle_wire, wire
 from rebuild.events.act_snapshots_evidence import act_key
 from rebuild.institutions.source import digest
-from rebuild.listings.dossier_event_discovery import EventFetch
-from rebuild.listings.dossier_inventory import _persist
+from rebuild.listings.dossier_original_archive import acquire
 from rebuild.events.lifecycle_document_scope import is_amendment, is_opening
-from rebuild.evidence.spool import MAX_PUBLIC_PDF_BYTES, MAX_REVIEWED_PDF_BYTES
+from rebuild.evidence.spool import MAX_PUBLIC_PDF_BYTES
 
 
 class NonPdfSignedDocument(ValueError):
@@ -44,7 +43,7 @@ def current(connection, contest, *, lock=False):
     return generation, snapshot
 
 
-def _enroll(connection, contest, before, source, size):
+def _enroll(connection, contest, before, source, size, *, pdf=True):
     with connection.transaction():
         if current(connection, contest, lock=True) != before:
             raise ValueError('Dossier changed during acquisition')
@@ -54,42 +53,33 @@ def _enroll(connection, contest, before, source, size):
         # The signed snapshot supplies the exact URL and digest; repeated enrollment coalesces.
         connection.execute('''INSERT INTO public.dentro_iaia_dossier_inventory_origin VALUES (%s,%s,1,%s,%s)
             ON CONFLICT DO NOTHING''', (contest, before[0], source['url'], checksum))
-        connection.execute('''INSERT INTO public.dentro_iaia_dossier_extraction_document (content_digest,format)
-            VALUES (%s,'pdf') ON CONFLICT DO NOTHING''', (checksum,))
+        if pdf:
+            connection.execute('''INSERT INTO public.dentro_iaia_dossier_extraction_document (content_digest,format)
+                VALUES (%s,'pdf') ON CONFLICT DO NOTHING''', (checksum,))
 
 
-def enroll(connection, contest, storage, artifacts, *, network=None, seconds=150, generation_expected=None):
+def enroll(connection, contest, storage, artifacts, *, network=None, seconds=150, generation_expected=None, retained=()):
     """Verify exact PDF bytes before giving them to the regular CPU extraction queue."""
     before = current(connection, contest)
     if generation_expected is not None and before[0] != generation_expected:
         raise ValueError('Dossier changed before acquisition')
     deadline = monotonic() + seconds
+    non_pdf = False
     for act in documents(before[1]):
-        source = act['source']
-        checksum = source['document_digest']
-        if connection.execute('''SELECT 1 FROM public.dentro_iaia_dossier_inventory_origin
-            WHERE (contest_id,generation,source_url,content_digest)=(%s,%s,%s,%s) LIMIT 1''',
-            (contest, before[0], source['url'], checksum)).fetchone():
-            yield act_key(act['identity']), checksum
-            continue
         if monotonic() >= deadline:
             raise TimeoutError('Signed dossier acquisition slice expired')
-        raw = storage.read(checksum)
-        if raw is None:
-            fetch = EventFetch(source['url'], artifacts, deadline, network=network)
-            response = fetch(source['url'], limit=MAX_REVIEWED_PDF_BYTES)
-            if response.url != source['url'] or digest(response.raw) != checksum:
-                raise ValueError('Signed PDF locator or content changed')
-            raw = response.raw
-            if not raw.startswith(b'%PDF-'):
-                raise NonPdfSignedDocument('Signed representation is outside the PDF lane')
-            _persist(response, 'pdf', storage, deadline)
-        if digest(raw) != checksum:
-            raise ValueError('Stored signed PDF did not verify')
-        if not raw.startswith(b'%PDF-'):
-            raise NonPdfSignedDocument('Signed representation is outside the PDF lane')
-        _enroll(connection, contest, before, source, len(raw))
-        yield act_key(act['identity']), checksum
+        source = act['source']
+        raw = acquire(source, storage, artifacts, retained, deadline, network=network)
+        pdf = raw.startswith(b'%PDF-')
+        _enroll(connection, contest, before, source, len(raw), pdf=pdf)
+        if pdf:
+            yield act_key(act['identity']), source['document_digest']
+        else:
+            # An HTML or opaque original may cover an entire gazette. Keep it available as a
+            # document without indexing unrelated acts as evidence for this concurso.
+            non_pdf = True
+    if non_pdf:
+        raise NonPdfSignedDocument('Original archived; role extraction requires an act-scoped representation')
 
 
 

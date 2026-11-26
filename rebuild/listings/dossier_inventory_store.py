@@ -43,11 +43,15 @@ def _seed(connection, contest_id, reobserve):
     # The D02 queue row serializes creation of observations with replacement of the authority generation.
     predicate = ' AND q.contest_id=%s' if contest_id is not None else ''
     params = (contest_id,) if contest_id is not None else ()
-    condition = "previous.state IN ('complete','partial')" if reobserve else 'previous.observation IS NULL'
+    condition = "previous.state IN ('complete','partial')" if reobserve else """(
+        previous.observation IS NULL OR (previous.finished_at <= clock_timestamp()-interval '1 day'
+        AND EXISTS (SELECT FROM public.dentro_iaia_official_act_snapshot s
+            WHERE (s.contest_id,s.revision)=(q.contest_id,q.act_revision)
+              AND s.snapshot->>'lifecycle' NOT IN ('finalized','cancelled'))))"""
     row = connection.execute(f'''SELECT q.contest_id,q.generation,e.attempt,e.proof,e.proof_digest,
         coalesce(previous.observation,0)+1 FROM {_QUEUE} q JOIN {_EVENTS} e
         ON (q.contest_id,q.generation,q.attempts)=(e.contest_id,e.generation,e.attempt)
-        LEFT JOIN LATERAL (SELECT s.observation,s.state FROM {_SCAN} s
+        LEFT JOIN LATERAL (SELECT s.observation,s.state,s.finished_at FROM {_SCAN} s
           WHERE (s.contest_id,s.generation)=(q.contest_id,q.generation)
           ORDER BY s.observation DESC LIMIT 1) previous ON true
         WHERE q.state='event_resolved' AND e.proof->>'state'='resolved' AND {condition}{predicate}

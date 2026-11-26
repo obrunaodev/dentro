@@ -17,3 +17,11 @@ def is_opening(act):
     """Require an official opening classification alongside the document identity."""
     return (act['identity']['kind'].casefold() == 'edital'
             and act['lifecycle'] in ('edital_published', 'registration_open', 'registration_closed'))
+
+
+def is_original_document(act):
+    """Identify signed editais, their corrections, and separately published annexes."""
+    identity = act['identity']
+    return (is_opening(act) or is_amendment(act)
+            or bool(re.match(r'^(?:anexo|annex)\b', identity['kind'], re.I))
+            or bool(re.match(r'^(?:anexo|annex)\b', identity['identifier'], re.I)))

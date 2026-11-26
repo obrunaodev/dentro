@@ -179,12 +179,17 @@ class PublicStorage:
         if (not isinstance(raw, bytes) or not 0 < len(raw) <= MAX_PUBLIC_HTML_BYTES
                 or re.match(rb'\s*(?:<!doctype\s+html\b|<html[\s>])', raw.removeprefix(b'\xef\xbb\xbf'), re.I) is None):
             raise ValueError('Bounded acquired HTML bytes required')
+        return self.ensure_opaque(raw)
+
+    def ensure_opaque(self, raw):
+        """Archive exact public source bytes under an opaque download media type."""
+        if not isinstance(raw, bytes) or not 0 < len(raw) <= MAX_OBJECT:
+            raise ValueError('Bounded acquired official bytes required')
         checksum = hashlib.sha256(raw).hexdigest()
         if self.read(checksum) is None:
-            # Public evidence remains an opaque object even when its source is an HTML file.
             status, _ = self._request('PUT', checksum, raw, stored_media='application/octet-stream')
             if status not in (200, 201, 204) or self.read(checksum) != raw:
-                raise StorageError('Public HTML upload did not become a complete verified object')
+                raise StorageError('Public upload did not become a complete verified object')
         return checksum
 
     def verify(self, checksum, size, *, deadline=None):

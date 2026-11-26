@@ -19,9 +19,23 @@ services:
     extends:
       file: compose.yaml
       service: source-dou-intake
-    command: [rebuild.listings.dossier_daily, --artifacts, /artifacts/signed-dossier, --interval, "30"]
+    command: [rebuild.listings.dossier_daily, --artifacts, /artifacts/signed-dossier, --retained, /evidence/bodies, --retained, /artifacts, --interval, "30"]
     cpus: 1.0
     mem_limit: 768m
+    volumes:
+      - ${DENTRO_EDITION_ARTIFACTS:?set the dedicated complete-edital evidence directory}:/artifacts
+  dossier-event-resolver:
+    extends:
+      file: compose.yaml
+      service: source-dou-intake
+    command: [rebuild.listings.contest_dossier, --artifacts, /artifacts, --interval, "60"]
+    volumes:
+      - ${DENTRO_EDITION_ARTIFACTS:?set the dedicated complete-edital evidence directory}:/artifacts
+  dossier-attachment-inventory:
+    extends:
+      file: compose.yaml
+      service: source-dou-intake
+    command: [rebuild.listings.dossier_inventory, --artifacts, /artifacts, --interval, "30"]
     volumes:
       - ${DENTRO_EDITION_ARTIFACTS:?set the dedicated complete-edital evidence directory}:/artifacts
   dossier-department-chain:
