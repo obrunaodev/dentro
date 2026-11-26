@@ -1,0 +1,232 @@
+{
+  "as_of": "2026-11-26T20:58:21.808596+00:00",
+  "production_registry": [
+    {
+      "scope": "municipal:executive:52:5208400",
+      "url": "https://goianapolis.go.gov.br/",
+      "proof": {
+        "url": "https://goianapolis.go.gov.br/",
+        "scope": "municipal:executive:52:5208400",
+        "authority": "Prefeitura Municipal de Goianápolis",
+        "directory_url": "https://cdn.atricon.org.br/2026/08/dados_pntp_2025.zip",
+        "directory_sha256": "9081ba2b302e5bc031b2f89415ddddf24a403a48d61a597e1ec21c00dd00c50f",
+        "issuer_masthead": "Prefeitura de Goianápolis",
+        "root": "https://goianapolis.go.gov.br/",
+        "root_sha256": "082f64d55af73b68c4fa0a67272e19d7e379185e8a52031f35d5a0661e544253",
+        "root_charset": "utf-8",
+        "root_content_type": "text/html; charset=UTF-8",
+        "verification": "official_directory_and_live_portal"
+      },
+      "history_rows_after_replay": 1,
+      "demand": [
+        [
+          "banca",
+          "pending"
+        ],
+        [
+          "diario",
+          "pending"
+        ],
+        [
+          "orgao",
+          "verified"
+        ]
+      ]
+    },
+    {
+      "scope": "municipal:legislative:52:5208400",
+      "url": "https://goianapolis.go.leg.br/",
+      "proof": {
+        "url": "https://goianapolis.go.leg.br/",
+        "scope": "municipal:legislative:52:5208400",
+        "authority": "Câmara Municipal de Goianápolis",
+        "directory_url": "https://cdn.atricon.org.br/2026/08/dados_pntp_2025.zip",
+        "directory_sha256": "9081ba2b302e5bc031b2f89415ddddf24a403a48d61a597e1ec21c00dd00c50f",
+        "issuer_masthead": "Câmara de Goianápolis",
+        "root": "https://goianapolis.go.leg.br/",
+        "root_sha256": "a6b727a4d7e9d503d5f056ebb938fdeef70a3ee85f242167a3f52bfccb307c6e",
+        "root_charset": "utf-8",
+        "root_content_type": "text/html; charset=UTF-8",
+        "verification": "official_directory_and_live_portal"
+      },
+      "history_rows_after_replay": 1,
+      "demand": [
+        [
+          "banca",
+          "pending"
+        ],
+        [
+          "diario",
+          "pending"
+        ],
+        [
+          "orgao",
+          "verified"
+        ]
+      ]
+    }
+  ],
+  "normal_retry_state": {
+    "discovery_retry": [
+      [
+        "municipal:executive:52:5208400",
+        1,
+        "2026-11-27 01:00:22.019216+00:00",
+        false
+      ],
+      [
+        "municipal:legislative:52:5208400",
+        1,
+        "2026-11-26 23:00:10.179246+00:00",
+        false
+      ]
+    ],
+    "matching_enabled_recheck_targets": 0
+  },
+  "official_source_chain": {
+    "signed_contract": {
+      "url": "https://pncp.gov.br/pncp-api/v1/orgaos/02506012000118/contratos/2026/13/arquivos/1",
+      "sha256": "b712da1a80bdefe2692dc66691d2fa4da71d3e5bae388e3ec62a237c27ffb65b",
+      "signed_on": "2026-11-24",
+      "contract": "100/2026",
+      "page": 1,
+      "facts": [
+        "Municipality of Goianápolis signed through its Prefeito Municipal",
+        "The stated municipal CNPJ matches the structured PNCP contract",
+        "ITAME is the contracted organizer for a permanent public recruitment"
+      ]
+    },
+    "procurement_record": "https://pncp.gov.br/api/consulta/v1/orgaos/02506012000118/compras/2026/46",
+    "procurement_document_list": "https://pncp.gov.br/api/pncp/v1/orgaos/02506012000118/compras/2026/46/arquivos",
+    "publication_certificate": {
+      "url": "https://pncp.gov.br/pncp-api/v1/orgaos/02506012000118/compras/2026/46/arquivos/2",
+      "sha256": "ff6290bad25b0877819195c8a3085335f90897913688c0af5cfd21d264f663ca",
+      "subject": "Organizer procurement 012/2026, process 4885/2026",
+      "date": "2026-09-15"
+    },
+    "original_state_gazette": {
+      "published": "2026-09-15",
+      "edition": 24864,
+      "page": 70,
+      "page_verification_code": "1078a518",
+      "publisher_verification": "https://www.diariooficial.abc.go.gov.br/portal/edicoes/consulta_autenticidade/1078a518",
+      "url": "https://www.diariooficial.abc.go.gov.br/portal/edicoes/download/7361",
+      "sha256": "107c19750af40e4bc72205bac12d155a18bcb325feebbfdcc6216cd2691620ee",
+      "filed_page": "https://pncp.gov.br/pncp-api/v1/orgaos/02506012000118/compras/2026/46/arquivos/7",
+      "filed_sha256": "220459982a795e3789a5854aba38bea39517a196925053bbebc9b6622ba83e6b",
+      "page_text_equals_filed_page": true
+    },
+    "federal_gazette_copy": {
+      "filed_page": "https://pncp.gov.br/pncp-api/v1/orgaos/02506012000118/compras/2026/46/arquivos/8",
+      "sha256": "9c5ca249c4130b96bb663f9a1f59978d677cb466f317b70509da3e1b21198947",
+      "edition": 174,
+      "section": 3,
+      "page": 144,
+      "page_code": "05302026091500144",
+      "direct_original_verified": false
+    }
+  },
+  "held": {
+    "event": "No candidate opening or verified ITAME event URL in these records; the notices concern selecting the service provider. The official contract requires event publication without naming the event URL.",
+    "municipal_diario": "The municipal procurement was published in the state and federal journals. This does not establish either as the complete municipal gazette.",
+    "official_orgao_concursos": [
+      {
+        "source": "https://goianapolis.go.gov.br/",
+        "url": "https://acessoainformacao.goianapolis.go.gov.br/cidadao/concursos_selecoes/concursos",
+        "http": 403
+      },
+      {
+        "source": "https://goianapolis.go.leg.br/",
+        "url": "https://acessoainformacao.goianapolis.go.leg.br/cidadao/concursos_selecoes/concursos",
+        "http": 403
+      }
+    ]
+  },
+  "next_unattended_publication_day": {
+    "at": "2026-11-26T21:04:25.789471+00:00",
+    "unattended": true,
+    "records": {
+      "day": "2026-11-25",
+      "next_page": null,
+      "records_seen": 8055,
+      "staged_leads": 0,
+      "total_records": 8055,
+      "complete": true
+    },
+    "pages_ids_distinct": [
+      17,
+      8055,
+      8055
+    ],
+    "replay": {
+      "day": "2026-11-25",
+      "next_page": null,
+      "records_seen": 8055,
+      "staged_leads": 0,
+      "total_records": 8055,
+      "complete": true
+    },
+    "official_leads": [
+      {
+        "control": "01593132000137-2-000475/2026",
+        "issuer": "MUNICIPIO DE JUPIA",
+        "supplier": "SBNO SERVICOS DE CONSULTORIA E ASSESSORIA ESPECIALIZADA LTDA",
+        "sphere": "M",
+        "power": "N",
+        "unit_uf": "SC",
+        "unit_ibge": "4209177",
+        "url": "https://pncp.gov.br/api/pncp/v1/orgaos/01593132000137/contratos/2026/475",
+        "sha256": "e69972a9b2bb4e5c605e57e47f383a265543aefd66d48e26a2142089b1768033",
+        "eligibility": "review_recruitment_scope"
+      },
+      {
+        "control": "04326257000199-2-000149/2026",
+        "issuer": "FUNDACAO MUNICIPAL DE SAUDE DE BITURUNA",
+        "supplier": "INSTITUTO FILADELFIA DE LONDRINA",
+        "sphere": "M",
+        "power": "E",
+        "unit_uf": "PR",
+        "unit_ibge": "4102901",
+        "url": "https://pncp.gov.br/api/pncp/v1/orgaos/04326257000199/contratos/2026/149",
+        "sha256": "2ee82423bad8c1a2da9a77d2154bf08baf03225efa41137eb29de22024a7ed6d",
+        "eligibility": "signed_recruitment_lead"
+      },
+      {
+        "control": "08587396000127-2-000020/2026",
+        "issuer": "PENDENCIAS CAMARA MUNICIPAL",
+        "supplier": "FUNDACAO VALE DO PIAUI",
+        "sphere": "M",
+        "power": "L",
+        "unit_uf": "RN",
+        "unit_ibge": "2409902",
+        "url": "https://pncp.gov.br/api/pncp/v1/orgaos/08587396000127/contratos/2026/20",
+        "sha256": "2c53392c22c07a29dfca583d0129d33616c4d6f39e988d5e043e306c98797e31",
+        "eligibility": "review_recruitment_scope"
+      },
+      {
+        "control": "19243500000182-2-000081/2026",
+        "issuer": "MUNICIPIO DE SAO PEDRO DOS FERROS",
+        "supplier": "MB GESTÃƒO PUBLICA LTDA",
+        "sphere": "M",
+        "power": "N",
+        "unit_uf": "MG",
+        "unit_ibge": "3164001",
+        "url": "https://pncp.gov.br/api/pncp/v1/orgaos/19243500000182/contratos/2026/81",
+        "sha256": "4218e23a5245faeab74ea369ad139444a1dde93712ad793cddadba4fe99b320e",
+        "eligibility": "review_recruitment_scope"
+      },
+      {
+        "control": "87612867000186-2-000095/2025",
+        "issuer": "MUNICIPIO DE BOA VISTA DO BURICA",
+        "supplier": "PREMIER CONCURSOS LTDA",
+        "sphere": "M",
+        "power": "N",
+        "unit_uf": "RS",
+        "unit_ibge": "4302204",
+        "url": "https://pncp.gov.br/api/pncp/v1/orgaos/87612867000186/contratos/2025/95",
+        "sha256": "ec33c8aaf7f02207b860141627c57c96b60b5b589efa772a35e172d8e24e0b66",
+        "eligibility": "signed_recruitment_lead"
+      }
+    ]
+  }
+}
