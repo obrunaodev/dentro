@@ -1,0 +1,3227 @@
+{
+  "checked_at": "2026-11-26T23:33:10.716837+00:00",
+  "population": {
+    "frozen_listing_count": 1099,
+    "checked_official_bodies": 1099,
+    "official_normalized_characters": 8230935,
+    "baselined_originals": 28,
+    "initial_pending": 1071,
+    "source_families": {
+      "autopublicacoes": 750,
+      "edicao_ordinaria": 339,
+      "edicoes_ordinarias_exclusivas": 10
+    },
+    "raw_source_ids_sha256": "f6cbeda35c86f1f7bdfc36c363e04839d1a884cc3c3fc706371ceeb6a95f5387",
+    "matching_archive_records": 1109,
+    "independent_text_conflicts": 0
+  },
+  "catalog": {
+    "current_and_historical_rows": 79,
+    "distinct_contests": 79,
+    "unexpected": {}
+  },
+  "formal_editais": {
+    "source_publications": 16,
+    "unique_documents": 14,
+    "correct_unique_documents": 14
+  },
+  "statuses": {
+    "once_on_verified_parent": 27,
+    "withheld_no_specific_concurso": 2
+  },
+  "outcomes": [
+    {
+      "scope": "municipal:legislative:42:4200556",
+      "issuer": "Câmara de Vereadores de Águas Frias",
+      "source_ids": [
+        "8914127"
+      ],
+      "parent": "01/2026",
+      "class_": "opening",
+      "title": "EDITAL DE ABERTURA DO CONCURSO PUBLICO Nº 01/2026 (INSCRIÇÕES",
+      "official_text_sha256": "a243ff00d28a634da50a8f711ce48f3c09849baff1873b2d1d5ee7b6e879755d",
+      "independent_normalized_sha256": "1d4c00538bf2886edf7afdc065f5afd72211b23bedd7dba1b8ef620fc013a989",
+      "verified_parent_sources": [
+        "8914127"
+      ],
+      "verified_parent_catalog_ids": [
+        "09978b62-54ce-46c7-832d-fd2e84a47eeb"
+      ],
+      "matches": [
+        [
+          "8914127",
+          {
+            "contest": "09978b62-54ce-46c7-832d-fd2e84a47eeb",
+            "issuer": "Câmara de Vereadores de Águas Frias",
+            "act": "005c899ebce013f79b7fe8ee5c9f2df440b2608065c45d213db1baba15664250",
+            "identifier": "1.1/2026",
+            "kind": "edital",
+            "source": "https://s3cache.dom.sc.gov.br/atos/2026/11/1794578102_1._edital_de_abertura_n._01.01.2026__cm_guas_frias__sc.pdf",
+            "history": 0,
+            "day": "2026-11-13",
+            "stage": "edital_published"
+          }
+        ]
+      ],
+      "status": "once_on_verified_parent"
+    },
+    {
+      "scope": "municipal:legislative:42:4200556",
+      "issuer": "Câmara de Vereadores de Águas Frias",
+      "source_ids": [
+        "8923011"
+      ],
+      "parent": "01/2026",
+      "class_": "amendment",
+      "title": "RETIFICAÇÃO Nº 01 DO EDITAL Nº 01/2026",
+      "official_text_sha256": "b8c205eb02b1427092a15404dd59cfbc2cea304f85e143a9c7d380df6040b628",
+      "independent_normalized_sha256": "b50b10f648c8b4a976521197394b70cc1f3759426b921ce2aebe6fa302f24c17",
+      "verified_parent_sources": [
+        "8914127"
+      ],
+      "verified_parent_catalog_ids": [
+        "09978b62-54ce-46c7-832d-fd2e84a47eeb"
+      ],
+      "matches": [
+        [
+          "8923011",
+          {
+            "contest": "09978b62-54ce-46c7-832d-fd2e84a47eeb",
+            "issuer": "Câmara de Vereadores de Águas Frias",
+            "act": "b2ed814a8c1494532b7e888f3da698c2cf1a900e9d37a7dab6e32764e508bc8a",
+            "identifier": "1/2026 (Edital 1.1/2026)",
+            "kind": "retificacao",
+            "source": "https://s3cache.dom.sc.gov.br/atos/2026/11/1794921610_2._retificao_n._01__dispe_do_ajuste_da_carga_horria_dos_cargos_ofertados.pdf",
+            "history": 0,
+            "day": "2026-11-17",
+            "stage": "edital_published"
+          }
+        ]
+      ],
+      "status": "once_on_verified_parent"
+    },
+    {
+      "scope": "municipal:legislative:42:4203907",
+      "issuer": "Câmara de Vereadores de Capinzal",
+      "source_ids": [
+        "8911574"
+      ],
+      "parent": "01/2026",
+      "class_": "phase_edital",
+      "title": "EDITAL Nº 001/2026 - CONCURSO PÚBLICO CÂMARA DE VEREADORES DE CAPINZAL - SC - HOMOLOGAÇÃO DAS INSCRIÇÕES",
+      "official_text_sha256": "58d986447b8847cc851efa7287d09eba6c92b9842a46199556f35df64194b93b",
+      "independent_normalized_sha256": "58d986447b8847cc851efa7287d09eba6c92b9842a46199556f35df64194b93b",
+      "verified_parent_sources": [
+        "8719106"
+      ],
+      "verified_parent_catalog_ids": [
+        "6f8b388d-0b02-41d3-8697-f2508033fef6"
+      ],
+      "matches": [
+        [
+          "8911574",
+          {
+            "contest": "6f8b388d-0b02-41d3-8697-f2508033fef6",
+            "issuer": "Câmara de Vereadores de Capinzal",
+            "act": "fd6a8760fb36a4dff62c72cbe0b7f747c0175be9aa18334ffa26f05eaba4b84e",
+            "identifier": "EDITAL Nº 001/2026 - CONCURSO PÚBLICO CÂMARA DE VEREADORES DE CAPINZAL - SC - HOMOLOGAÇÃO DAS INSCRIÇÕES",
+            "kind": "publicacao",
+            "source": "https://diariomunicipal.sc.gov.br/atos/8911574",
+            "history": 0,
+            "day": "2026-11-13",
+            "stage": "edital_published"
+          }
+        ]
+      ],
+      "status": "once_on_verified_parent"
+    },
+    {
+      "scope": "municipal:legislative:42:4203907",
+      "issuer": "Câmara de Vereadores de Capinzal",
+      "source_ids": [
+        "8911582"
+      ],
+      "parent": "01/2026",
+      "class_": "phase_edital",
+      "title": "EDITAL Nº 001/2026 - CONCURSO PÚBLICO CÂMARA DE VEREADORES DE CAPINZAL - SC - RELAÇÃO DE CANDIDATOS POR VAGA",
+      "official_text_sha256": "293da7faa51839e1daaec25b293c3751199bcc5e0090e4206e22cffca1c5fa2f",
+      "independent_normalized_sha256": "293da7faa51839e1daaec25b293c3751199bcc5e0090e4206e22cffca1c5fa2f",
+      "verified_parent_sources": [
+        "8719106"
+      ],
+      "verified_parent_catalog_ids": [
+        "6f8b388d-0b02-41d3-8697-f2508033fef6"
+      ],
+      "matches": [
+        [
+          "8911582",
+          {
+            "contest": "6f8b388d-0b02-41d3-8697-f2508033fef6",
+            "issuer": "Câmara de Vereadores de Capinzal",
+            "act": "cd3d831315bb65fb9f723a936994f52b5a365aa33748ce1711b519fe5d80bcdd",
+            "identifier": "EDITAL Nº 001/2026 - CONCURSO PÚBLICO CÂMARA DE VEREADORES DE CAPINZAL - SC - RELAÇÃO DE CANDIDATOS POR VAGA",
+            "kind": "publicacao",
+            "source": "https://diariomunicipal.sc.gov.br/atos/8911582",
+            "history": 0,
+            "day": "2026-11-13",
+            "stage": "edital_published"
+          }
+        ]
+      ],
+      "status": "once_on_verified_parent"
+    },
+    {
+      "scope": "municipal:legislative:42:4203907",
+      "issuer": "Câmara de Vereadores de Capinzal",
+      "source_ids": [
+        "8911587"
+      ],
+      "parent": "01/2026",
+      "class_": "phase_edital",
+      "title": "EDITAL Nº 001/2026 - CONCURSO PÚBLICO CÂMARA DE VEREADORES DE CAPINZAL - SC - LOCAL E SALAS DA PROVA OBJETIVA",
+      "official_text_sha256": "d56e1e49a9b6c1c57492ea59c085bdae2269ce8a120c8a31533c08d65a601b30",
+      "independent_normalized_sha256": "d56e1e49a9b6c1c57492ea59c085bdae2269ce8a120c8a31533c08d65a601b30",
+      "verified_parent_sources": [
+        "8719106"
+      ],
+      "verified_parent_catalog_ids": [
+        "6f8b388d-0b02-41d3-8697-f2508033fef6"
+      ],
+      "matches": [
+        [
+          "8911587",
+          {
+            "contest": "6f8b388d-0b02-41d3-8697-f2508033fef6",
+            "issuer": "Câmara de Vereadores de Capinzal",
+            "act": "ec6689a044886602ca10550cad9b3d40518c4970cd73c4d76abb9bea27cb3aa9",
+            "identifier": "EDITAL Nº 001/2026 - CONCURSO PÚBLICO CÂMARA DE VEREADORES DE CAPINZAL - SC - LOCAL E SALAS DA PROVA OBJETIVA",
+            "kind": "publicacao",
+            "source": "https://diariomunicipal.sc.gov.br/atos/8911587",
+            "history": 0,
+            "day": "2026-11-13",
+            "stage": "edital_published"
+          }
+        ]
+      ],
+      "status": "once_on_verified_parent"
+    },
+    {
+      "scope": "municipal:legislative:42:4204905",
+      "issuer": "Câmara de Vereadores de Descanso",
+      "source_ids": [
+        "8901348"
+      ],
+      "parent": "01/2026",
+      "class_": "phase_notice",
+      "title": "RESULTADO DA ANÁLISE DOS REQUERIMENOTS DE CONDIÇÕES ESPECIAIS - CONCURSO PÚBLICO Nº 001/2026",
+      "official_text_sha256": "521e79efc7a50dee64419765101a3bb5b945ae39a0c95a0c8aa0712f27a06c1e",
+      "independent_normalized_sha256": "521e79efc7a50dee64419765101a3bb5b945ae39a0c95a0c8aa0712f27a06c1e",
+      "verified_parent_sources": [
+        "8738428"
+      ],
+      "verified_parent_catalog_ids": [
+        "fb25ff6e-b3be-4b01-b318-53d5e20a68ba"
+      ],
+      "matches": [
+        [
+          "8901348",
+          {
+            "contest": "fb25ff6e-b3be-4b01-b318-53d5e20a68ba",
+            "issuer": "Câmara de Vereadores de Descanso",
+            "act": "67a68e21e838418b03e2846c237d63ee57acc152b274e4c438031576d0f7cf06",
+            "identifier": "RESULTADO DA ANÁLISE DOS REQUERIMENOTS DE CONDIÇÕES ESPECIAIS - CONCURSO PÚBLICO Nº 001/2026",
+            "kind": "publicacao",
+            "source": "https://diariomunicipal.sc.gov.br/atos/8901348",
+            "history": 0,
+            "day": "2026-11-10",
+            "stage": "edital_published"
+          }
+        ]
+      ],
+      "status": "once_on_verified_parent"
+    },
+    {
+      "scope": "municipal:legislative:42:4204905",
+      "issuer": "Câmara de Vereadores de Descanso",
+      "source_ids": [
+        "8905521",
+        "8905539"
+      ],
+      "parent": "01/2026",
+      "class_": "phase_notice",
+      "title": "RESULTADO PRELIMINAR DA ANÁLISE DE INSCRIÇÃO NA CONDIÇÃO DE PCD - CONCURSO PÚBLICO Nº 001/2026",
+      "official_text_sha256": "b6a74e4086d6c1db7620b590c073410b7c94be0ba7b8866178caebe38380962c",
+      "independent_normalized_sha256": "b6a74e4086d6c1db7620b590c073410b7c94be0ba7b8866178caebe38380962c",
+      "verified_parent_sources": [
+        "8738428"
+      ],
+      "verified_parent_catalog_ids": [
+        "fb25ff6e-b3be-4b01-b318-53d5e20a68ba"
+      ],
+      "matches": [
+        [
+          "8905521",
+          {
+            "contest": "fb25ff6e-b3be-4b01-b318-53d5e20a68ba",
+            "issuer": "Câmara de Vereadores de Descanso",
+            "act": "d2cc5d9d34741a3f5bb40fc836bb52af2750fa7420588a257542472475ad94eb",
+            "identifier": "RESULTADO PRELIMINAR DA ANÁLISE DE INSCRIÇÃO NA CONDIÇÃO DE PCD - CONCURSO PÚBLICO Nº 001/2026",
+            "kind": "publicacao",
+            "source": "https://diariomunicipal.sc.gov.br/atos/8905521",
+            "history": 0,
+            "day": "2026-11-11",
+            "stage": "edital_published"
+          }
+        ]
+      ],
+      "status": "once_on_verified_parent"
+    },
+    {
+      "scope": "municipal:legislative:42:4204905",
+      "issuer": "Câmara de Vereadores de Descanso",
+      "source_ids": [
+        "8905718"
+      ],
+      "parent": "01/2026",
+      "class_": "phase_notice",
+      "title": "ENSALAMENTO - CONCURSO PÚBLICO Nº 001/2026",
+      "official_text_sha256": "4d5e268d2ad0290c6b272a216095674b8491ab415179b98f383d48c596cb286c",
+      "independent_normalized_sha256": "4d5e268d2ad0290c6b272a216095674b8491ab415179b98f383d48c596cb286c",
+      "verified_parent_sources": [
+        "8738428"
+      ],
+      "verified_parent_catalog_ids": [
+        "fb25ff6e-b3be-4b01-b318-53d5e20a68ba"
+      ],
+      "matches": [
+        [
+          "8905718",
+          {
+            "contest": "fb25ff6e-b3be-4b01-b318-53d5e20a68ba",
+            "issuer": "Câmara de Vereadores de Descanso",
+            "act": "2a95cd5e5039ac7d0fca424c6d74c25e92fb08b705d8a16dfea75794d774694c",
+            "identifier": "ENSALAMENTO - CONCURSO PÚBLICO Nº 001/2026",
+            "kind": "publicacao",
+            "source": "https://diariomunicipal.sc.gov.br/atos/8905718",
+            "history": 0,
+            "day": "2026-11-11",
+            "stage": "edital_published"
+          }
+        ]
+      ],
+      "status": "once_on_verified_parent"
+    },
+    {
+      "scope": "municipal:legislative:42:4204905",
+      "issuer": "Câmara de Vereadores de Descanso",
+      "source_ids": [
+        "8932435"
+      ],
+      "parent": "01/2026",
+      "class_": "phase_notice",
+      "title": "RESULTADO DEFINITIVO DA ANALISE DOS PEDIDOS DE PCD - CONCURSO PÚBLICO Nº 001/2026",
+      "official_text_sha256": "a777c0403b0296b48a17a9fd024842a1b2e9b25f46974af3b4866b15762ec143",
+      "independent_normalized_sha256": "a777c0403b0296b48a17a9fd024842a1b2e9b25f46974af3b4866b15762ec143",
+      "verified_parent_sources": [
+        "8738428"
+      ],
+      "verified_parent_catalog_ids": [
+        "fb25ff6e-b3be-4b01-b318-53d5e20a68ba"
+      ],
+      "matches": [
+        [
+          "8932435",
+          {
+            "contest": "fb25ff6e-b3be-4b01-b318-53d5e20a68ba",
+            "issuer": "Câmara de Vereadores de Descanso",
+            "act": "a19912351a5e5c65eb582b42ff772411ab0e7ce7918b0cd0dd7cfac31ea57b03",
+            "identifier": "RESULTADO DEFINITIVO DA ANALISE DOS PEDIDOS DE PCD - CONCURSO PÚBLICO Nº 001/2026",
+            "kind": "publicacao",
+            "source": "https://diariomunicipal.sc.gov.br/atos/8932435",
+            "history": 0,
+            "day": "2026-11-19",
+            "stage": "edital_published"
+          }
+        ]
+      ],
+      "status": "once_on_verified_parent"
+    },
+    {
+      "scope": "municipal:legislative:42:4206652",
+      "issuer": "Câmara de Vereadores de Guatambu",
+      "source_ids": [
+        "8937027"
+      ],
+      "parent": "01/2024",
+      "class_": "phase_edital",
+      "title": "EDITAL DE CHAMAMENTO Nº 08/2026 DO CONCURSO PÚBLICO Nº 01/2024",
+      "official_text_sha256": "db7d6061de96516f8b32d964ff40364ef569e0020e2e5be09bffb235065832fa",
+      "independent_normalized_sha256": "db7d6061de96516f8b32d964ff40364ef569e0020e2e5be09bffb235065832fa",
+      "verified_parent_sources": [
+        "5719830"
+      ],
+      "verified_parent_catalog_ids": [
+        "67f850d4-850d-4852-98dd-98e364cf849f"
+      ],
+      "matches": [
+        [
+          "8937027",
+          {
+            "contest": "67f850d4-850d-4852-98dd-98e364cf849f",
+            "issuer": "Câmara de Vereadores de Guatambu",
+            "act": "4d7af194d4ced5d43a03703f73757f2440271b0703feb765a4dbcd784fad9c5c",
+            "identifier": "EDITAL DE CHAMAMENTO Nº 08/2026 DO CONCURSO PÚBLICO Nº 01/2024",
+            "kind": "publicacao",
+            "source": "https://diariomunicipal.sc.gov.br/atos/8937027",
+            "history": 0,
+            "day": "2026-11-19",
+            "stage": "edital_published"
+          }
+        ]
+      ],
+      "status": "once_on_verified_parent"
+    },
+    {
+      "scope": "municipal:legislative:42:4207304",
+      "issuer": "Câmara de Vereadores de Imbituba",
+      "source_ids": [
+        "8903702"
+      ],
+      "parent": "01/2025",
+      "class_": "phase_notice",
+      "title": "RECLASSIFICAÇÃO DE CANDIDATO COM PEDIDO DE FINAL DE FILA CONCURSO 001/2025",
+      "official_text_sha256": "a36276bd461a2f83a3e3f3315d11cc2dd6c7dfc2ff807ff931cc31b758310eb4",
+      "independent_normalized_sha256": "6dd314e2d75e6aaf5e5bcf8350b8ac308021faeb28c6b1ac462e3694ca983057",
+      "verified_parent_sources": [
+        "7386046"
+      ],
+      "verified_parent_catalog_ids": [
+        "0451c83e-e89b-41fe-91f2-4a54212a35a8"
+      ],
+      "matches": [
+        [
+          "8903702",
+          {
+            "contest": "0451c83e-e89b-41fe-91f2-4a54212a35a8",
+            "issuer": "Câmara de Vereadores de Imbituba",
+            "act": "4c90d289d21c040f8f5aefbf504c1dac245efb7a820d3caf476b221462755be2",
+            "identifier": "RECLASSIFICAÇÃO DE CANDIDATO COM PEDIDO DE FINAL DE FILA CONCURSO 001/2025",
+            "kind": "publicacao",
+            "source": "https://diariomunicipal.sc.gov.br/atos/8903702",
+            "history": 0,
+            "day": "2026-11-11",
+            "stage": "edital_published"
+          }
+        ]
+      ],
+      "status": "once_on_verified_parent"
+    },
+    {
+      "scope": "municipal:legislative:42:4207304",
+      "issuer": "Câmara de Vereadores de Imbituba",
+      "source_ids": [
+        "8908276"
+      ],
+      "parent": "01/2025",
+      "class_": "phase_edital",
+      "title": "EDITAL DE CONVOCAÇÃO DE CANDIDATO APROVADO DO CONCURSO PUBLICO Nº 01/2025 CÂMARA MUNICIPAL DE IMBITUBA",
+      "official_text_sha256": "a43b296e6ca5052c8baf77228fec2633a071cbac1e147eb00b4f2e1b6debdab3",
+      "independent_normalized_sha256": "bdd7d84546c32e65ec4f2bca44d889c1ec3ea5c3c097741ed8f9c8ac2729f590",
+      "verified_parent_sources": [
+        "7386046"
+      ],
+      "verified_parent_catalog_ids": [
+        "0451c83e-e89b-41fe-91f2-4a54212a35a8"
+      ],
+      "matches": [
+        [
+          "8908276",
+          {
+            "contest": "0451c83e-e89b-41fe-91f2-4a54212a35a8",
+            "issuer": "Câmara de Vereadores de Imbituba",
+            "act": "010d1837e9f21b297ee7889775e2d99835b2c25de595f7c20940866755e3cb84",
+            "identifier": "EDITAL DE CONVOCAÇÃO DE CANDIDATO APROVADO DO CONCURSO PUBLICO Nº 01/2025 CÂMARA MUNICIPAL DE IMBITUBA",
+            "kind": "publicacao",
+            "source": "https://diariomunicipal.sc.gov.br/atos/8908276",
+            "history": 0,
+            "day": "2026-11-12",
+            "stage": "edital_published"
+          }
+        ]
+      ],
+      "status": "once_on_verified_parent"
+    },
+    {
+      "scope": "municipal:legislative:42:4208302",
+      "issuer": "Câmara de Vereadores de Itapema",
+      "source_ids": [
+        "8894542"
+      ],
+      "parent": "001/2023",
+      "class_": "phase_edital",
+      "title": "EDITAL DE CHAMAMENTO N. 007/2026",
+      "official_text_sha256": "c3920257f3a228d421bb932c387b4106ac7cd73a4e3f23cd1c22e8f4b6b91078",
+      "independent_normalized_sha256": "4cde0e4af3c3485eaf68075d7a604494693bfd38e5ce89bd7fbe8e974dc8f5a2",
+      "verified_parent_sources": [
+        "5054360"
+      ],
+      "verified_parent_catalog_ids": [
+        "448303c6-40a2-40a4-9be2-47bd2c03903a"
+      ],
+      "matches": [
+        [
+          "8894542",
+          {
+            "contest": "448303c6-40a2-40a4-9be2-47bd2c03903a",
+            "issuer": "Câmara de Vereadores de Itapema",
+            "act": "028716fa549a6b50573836d547329fe01e477451c451e777cb4c745385b99e5a",
+            "identifier": "EDITAL DE CHAMAMENTO N. 007/2026",
+            "kind": "publicacao",
+            "source": "https://diariomunicipal.sc.gov.br/atos/8894542",
+            "history": 0,
+            "day": "2026-11-09",
+            "stage": "edital_published"
+          }
+        ]
+      ],
+      "status": "once_on_verified_parent"
+    },
+    {
+      "scope": "municipal:legislative:42:4208500",
+      "issuer": "Câmara de Vereadores de Ituporanga",
+      "source_ids": [
+        "8904038"
+      ],
+      "parent": "004/2026",
+      "class_": "amendment",
+      "title": "RETIFICAÇÃO 02 DO EDITAL 004/2026 (CONCURSO PÚBLICO",
+      "official_text_sha256": "e65474f5bab738a10ddbc5fa4280f839a790ca057bfdfc6862cf89997a14eaf1",
+      "independent_normalized_sha256": "10741fbac0698aab214ea49dc6b419737ab72e48262bbc53badd309881c5d0fb",
+      "verified_parent_sources": [
+        "8498324"
+      ],
+      "verified_parent_catalog_ids": [
+        "0c405621-7b94-4328-ae78-5f1450f17299"
+      ],
+      "matches": [
+        [
+          "8904038",
+          {
+            "contest": "0c405621-7b94-4328-ae78-5f1450f17299",
+            "issuer": "Câmara de Vereadores de Ituporanga",
+            "act": "ed326e874d037f08db8b2a60e2b40182b587d8da8688e56b33613040df2dc7d3",
+            "identifier": "2/2026 (Edital 4/2026)",
+            "kind": "retificacao",
+            "source": "https://diariomunicipal.sc.gov.br/atos/8904038",
+            "history": 0,
+            "day": "2026-11-10",
+            "stage": "edital_published"
+          }
+        ]
+      ],
+      "status": "once_on_verified_parent"
+    },
+    {
+      "scope": "municipal:legislative:42:4211108",
+      "issuer": "Câmara de Vereadores de Monte Castelo",
+      "source_ids": [
+        "8929024"
+      ],
+      "parent": "01/2024",
+      "class_": "phase_edital",
+      "title": "CONCURSO PÚBLICO Nº 01/2024 – EDITAL DE CONVOCAÇÃO Nº 03/2026",
+      "official_text_sha256": "34b1cadedc2f5233f1d26c7171baef1b90b5156baacd85280960ca21d6f2d0e6",
+      "independent_normalized_sha256": "3199f2ac18783adb0efa8f66a30cd1b60ebace36c827a9040acfea5ff4161c36",
+      "verified_parent_sources": [
+        "6528736"
+      ],
+      "verified_parent_catalog_ids": [
+        "0aff56e6-ce91-47e5-a49f-21804caf24ea"
+      ],
+      "matches": [
+        [
+          "8929024",
+          {
+            "contest": "0aff56e6-ce91-47e5-a49f-21804caf24ea",
+            "issuer": "Câmara de Vereadores de Monte Castelo",
+            "act": "60c9b2ef03955b8cdd5d9a812160d1d8f13e516ccbb73c390ed2c704cb0a8786",
+            "identifier": "CONCURSO PÚBLICO Nº 01/2024 – EDITAL DE CONVOCAÇÃO Nº 03/2026",
+            "kind": "publicacao",
+            "source": "https://diariomunicipal.sc.gov.br/atos/8929024",
+            "history": 0,
+            "day": "2026-11-18",
+            "stage": "edital_published"
+          }
+        ]
+      ],
+      "status": "once_on_verified_parent"
+    },
+    {
+      "scope": "municipal:legislative:42:4211306",
+      "issuer": "Câmara de Vereadores de Navegantes",
+      "source_ids": [
+        "8910610"
+      ],
+      "parent": "pending",
+      "class_": "preparation",
+      "title": "PORTARIA Nº 185/2026 - ALTERA A PORTARIA DE Nº 176/2026",
+      "official_text_sha256": "cc464045632d282b16446d1af71c3a84e11db24584620053d0dafe73a4eec6a1",
+      "independent_normalized_sha256": "cc464045632d282b16446d1af71c3a84e11db24584620053d0dafe73a4eec6a1",
+      "verified_parent_sources": [],
+      "verified_parent_catalog_ids": [],
+      "matches": [],
+      "status": "withheld_no_specific_concurso"
+    },
+    {
+      "scope": "municipal:legislative:42:4215687",
+      "issuer": "Câmara de Vereadores de Santa Terezinha do Progresso",
+      "source_ids": [
+        "8924968"
+      ],
+      "parent": "01/2026",
+      "class_": "phase_notice",
+      "title": "DECRETO 01",
+      "official_text_sha256": "bfb89d8c2cd5a8b77161a8bfe1895c2f56014fbf1978753258e58f07aca8fa20",
+      "independent_normalized_sha256": "bfb89d8c2cd5a8b77161a8bfe1895c2f56014fbf1978753258e58f07aca8fa20",
+      "verified_parent_sources": [
+        "8879011"
+      ],
+      "verified_parent_catalog_ids": [
+        "c169ea68-b009-4672-9769-5b652593fd3c"
+      ],
+      "matches": [
+        [
+          "8924968",
+          {
+            "contest": "c169ea68-b009-4672-9769-5b652593fd3c",
+            "issuer": "Câmara de Vereadores de Santa Terezinha do Progresso",
+            "act": "4e37e5102e182296e16effec35a69235e78d7a0647c1af5538e92d97cb5066a3",
+            "identifier": "Decreto 1/2026",
+            "kind": "publicacao",
+            "source": "https://diariomunicipal.sc.gov.br/atos/8924968",
+            "history": 0,
+            "day": "2026-11-18",
+            "stage": "suspended"
+          }
+        ]
+      ],
+      "status": "once_on_verified_parent"
+    },
+    {
+      "scope": "municipal:legislative:42:4216503",
+      "issuer": "Câmara de Vereadores de São Joaquim",
+      "source_ids": [
+        "8903766",
+        "8903786"
+      ],
+      "parent": "01/2026",
+      "class_": "phase_edital",
+      "title": "CONCURSO PÚBLICO Nº 01/2026 RECURSOS NOTAS",
+      "official_text_sha256": "b3fe49798a6bb17e385d31af1108ad32233982606fb8bc88c01fecb097c76023",
+      "independent_normalized_sha256": "b3fe49798a6bb17e385d31af1108ad32233982606fb8bc88c01fecb097c76023",
+      "verified_parent_sources": [
+        "8658576",
+        "8658595",
+        "8658665"
+      ],
+      "verified_parent_catalog_ids": [
+        "a2a4fdee-0c29-4697-8b08-5d9b09253419"
+      ],
+      "matches": [
+        [
+          "8903766",
+          {
+            "contest": "a2a4fdee-0c29-4697-8b08-5d9b09253419",
+            "issuer": "Câmara de Vereadores de São Joaquim",
+            "act": "b0234d0bd2b3405ee45920acfb6136525d1e41c2479fa09a84455ca5dca14710",
+            "identifier": "CONCURSO PÚBLICO Nº 01/2026 RECURSOS NOTAS",
+            "kind": "publicacao",
+            "source": "https://diariomunicipal.sc.gov.br/atos/8903766",
+            "history": 0,
+            "day": "2026-11-10",
+            "stage": "edital_published"
+          }
+        ]
+      ],
+      "status": "once_on_verified_parent"
+    },
+    {
+      "scope": "municipal:legislative:42:4216503",
+      "issuer": "Câmara de Vereadores de São Joaquim",
+      "source_ids": [
+        "8903775",
+        "8903794"
+      ],
+      "parent": "01/2026",
+      "class_": "phase_edital",
+      "title": "CONCURSO PÚBLICO Nº 01/2026 RESULTADO FINAL",
+      "official_text_sha256": "9042b2aa5cf4bbf0efef79bad7abb10017269929a859040920dcaca0f85b778b",
+      "independent_normalized_sha256": "43365b8419f756c4f4f7dfbe19f6f83a91977e86fd70ea4159c0f7e5a163228f",
+      "verified_parent_sources": [
+        "8658576",
+        "8658595",
+        "8658665"
+      ],
+      "verified_parent_catalog_ids": [
+        "a2a4fdee-0c29-4697-8b08-5d9b09253419"
+      ],
+      "matches": [
+        [
+          "8903775",
+          {
+            "contest": "a2a4fdee-0c29-4697-8b08-5d9b09253419",
+            "issuer": "Câmara de Vereadores de São Joaquim",
+            "act": "e7ed2b034c0a1c3bb9deb5d6e2122304ee8e214981647f295d5b46c7f4ae2449",
+            "identifier": "CONCURSO PÚBLICO Nº 01/2026 RESULTADO FINAL",
+            "kind": "publicacao",
+            "source": "https://diariomunicipal.sc.gov.br/atos/8903775",
+            "history": 0,
+            "day": "2026-11-10",
+            "stage": "edital_published"
+          }
+        ]
+      ],
+      "status": "once_on_verified_parent"
+    },
+    {
+      "scope": "municipal:legislative:42:4216503",
+      "issuer": "Câmara de Vereadores de São Joaquim",
+      "source_ids": [
+        "8907388",
+        "8907439"
+      ],
+      "parent": "01/2026",
+      "class_": "phase_notice",
+      "title": "PORTARIA Nº 58/2026 HOMOLOGAÇÃO DO CONCURSO PÚBLICO Nº 01/2026",
+      "official_text_sha256": "7b25c7f4dcd78b424b6a8e8d97d3a060b4db76f63a0e6c40fdd94c8a68efaf05",
+      "independent_normalized_sha256": "7b25c7f4dcd78b424b6a8e8d97d3a060b4db76f63a0e6c40fdd94c8a68efaf05",
+      "verified_parent_sources": [
+        "8658576",
+        "8658595",
+        "8658665"
+      ],
+      "verified_parent_catalog_ids": [
+        "a2a4fdee-0c29-4697-8b08-5d9b09253419"
+      ],
+      "matches": [
+        [
+          "8907388",
+          {
+            "contest": "a2a4fdee-0c29-4697-8b08-5d9b09253419",
+            "issuer": "Câmara de Vereadores de São Joaquim",
+            "act": "6df9d4a6251f8d19c37a7878d9cd0da8fd86ce5b9cae2c8ac6c2371a3db0de33",
+            "identifier": "PORTARIA Nº 58/2026 HOMOLOGAÇÃO DO CONCURSO PÚBLICO Nº 01/2026",
+            "kind": "publicacao",
+            "source": "https://diariomunicipal.sc.gov.br/atos/8907388",
+            "history": 0,
+            "day": "2026-11-11",
+            "stage": "edital_published"
+          }
+        ]
+      ],
+      "status": "once_on_verified_parent"
+    },
+    {
+      "scope": "municipal:legislative:42:4216503",
+      "issuer": "Câmara de Vereadores de São Joaquim",
+      "source_ids": [
+        "8907414",
+        "8907448"
+      ],
+      "parent": "01/2025",
+      "class_": "appointment",
+      "title": "PORTARIA Nº 59 2026 QUE NOMEIA OFICIAL LEGISLATIVO",
+      "official_text_sha256": "84dc0ec0aa84166033684e9e28453101e23ba00c61bc03a0f1dec48a5b10b4fc",
+      "independent_normalized_sha256": "84dc0ec0aa84166033684e9e28453101e23ba00c61bc03a0f1dec48a5b10b4fc",
+      "verified_parent_sources": [
+        "6948211"
+      ],
+      "verified_parent_catalog_ids": [
+        "170071a5-9a59-4176-9f3f-4f260b366144"
+      ],
+      "matches": [
+        [
+          "8907414",
+          {
+            "contest": "170071a5-9a59-4176-9f3f-4f260b366144",
+            "issuer": "Câmara de Vereadores de São Joaquim",
+            "act": "994fab7b61e3141e2250ce8eb893b497bd562333f3441dd2ec4593dd39fe452c",
+            "identifier": "PORTARIA Nº 59 2026 QUE NOMEIA OFICIAL LEGISLATIVO",
+            "kind": "publicacao",
+            "source": "https://diariomunicipal.sc.gov.br/atos/8907414",
+            "history": 0,
+            "day": "2026-11-11",
+            "stage": "edital_published"
+          }
+        ]
+      ],
+      "status": "once_on_verified_parent"
+    },
+    {
+      "scope": "municipal:legislative:42:4219002",
+      "issuer": "Câmara de Vereadores de Urussanga",
+      "source_ids": [
+        "8907595"
+      ],
+      "parent": "01/2023",
+      "class_": "appointment",
+      "title": "ATO Nº 64, DE 11 DE NOVEMBRO DE 2026",
+      "official_text_sha256": "55029142f3cdabc18d09ac324834b98e9c117f89e63d4fa744f50b46fc7aa300",
+      "independent_normalized_sha256": "55029142f3cdabc18d09ac324834b98e9c117f89e63d4fa744f50b46fc7aa300",
+      "verified_parent_sources": [
+        "4964509"
+      ],
+      "verified_parent_catalog_ids": [
+        "bbda89bc-294f-41c6-a90d-2371424200c7"
+      ],
+      "matches": [
+        [
+          "8907595",
+          {
+            "contest": "bbda89bc-294f-41c6-a90d-2371424200c7",
+            "issuer": "Câmara de Vereadores de Urussanga",
+            "act": "1eb9aca68bac3a2a662f51f0045256ea14a910d779017c797e196df60e24d116",
+            "identifier": "ATO Nº 64, DE 11 DE NOVEMBRO DE 2026",
+            "kind": "publicacao",
+            "source": "https://diariomunicipal.sc.gov.br/atos/8907595",
+            "history": 0,
+            "day": "2026-11-11",
+            "stage": "edital_published"
+          }
+        ]
+      ],
+      "status": "once_on_verified_parent"
+    },
+    {
+      "scope": "municipal:legislative:42:4219002",
+      "issuer": "Câmara de Vereadores de Urussanga",
+      "source_ids": [
+        "8934659"
+      ],
+      "parent": "01/2023",
+      "class_": "appointment",
+      "title": "ATO Nº 68, DE 19 DE NOVEMBRO DE 2026",
+      "official_text_sha256": "a2ff5902c2ea30dd61ccf47f0f6158f33487b0af3bbc6f135947685eca63b77e",
+      "independent_normalized_sha256": "a2ff5902c2ea30dd61ccf47f0f6158f33487b0af3bbc6f135947685eca63b77e",
+      "verified_parent_sources": [
+        "4964509"
+      ],
+      "verified_parent_catalog_ids": [
+        "bbda89bc-294f-41c6-a90d-2371424200c7"
+      ],
+      "matches": [
+        [
+          "8934659",
+          {
+            "contest": "bbda89bc-294f-41c6-a90d-2371424200c7",
+            "issuer": "Câmara de Vereadores de Urussanga",
+            "act": "ef21538af3cff9c587f98fd10c4a3d01dcd82b59ecfdceaeaaa76c6f3a0cf8af",
+            "identifier": "ATO Nº 68, DE 19 DE NOVEMBRO DE 2026",
+            "kind": "publicacao",
+            "source": "https://diariomunicipal.sc.gov.br/atos/8934659",
+            "history": 0,
+            "day": "2026-11-19",
+            "stage": "edital_published"
+          }
+        ]
+      ],
+      "status": "once_on_verified_parent"
+    },
+    {
+      "scope": "municipal:legislative:42:4220000",
+      "issuer": "Câmara de Vereadores de Balneário Rincão",
+      "source_ids": [
+        "8910860"
+      ],
+      "parent": null,
+      "class_": "unanchored_appointment",
+      "title": "PORTARIA 028/2026",
+      "official_text_sha256": "d808000914dae92f4308c72973c40e0fe915f786d583763e3cdabfb527efc4c8",
+      "matches": [],
+      "status": "withheld_no_specific_concurso",
+      "reason": "Concurso/effective appointment number not stated in this act. The same issuer’s previous Edital de Convocação 005/2026 and its signed forwarding letter explicitly identify the appointee, role and 01/2023. This appointment cannot belong to 01/2026. Related historic opening has not been admitted in this window.",
+      "out_of_window_evidence": [
+        {
+          "url": "https://diariomunicipal.sc.gov.br/atos/8895314",
+          "date": "2026-11-06",
+          "official_xhtml_sha256": "6d923e6646741cb190820e93d8a65c801dcde31a912e6137eef7d7fbc25968f4",
+          "text_sha256": "608b38d7e847f395b89842eb52d0d4129b9b511b7052df8601096d7399d699ba",
+          "archive_sha256": "1aa511950a27426f05bb71c78edfa5110b17185f2789c18b47beb22f18e15d9c",
+          "same_named_appointee": true,
+          "role": "Escriturário",
+          "previous_opening": "01/2023"
+        },
+        {
+          "url": "https://diariomunicipal.sc.gov.br/atos/8895321",
+          "date": "2026-11-06",
+          "official_xhtml_sha256": "0a72d5c50f5dda7e16c8d284747657d224b5057e773b673c20b5567c151fa4d4",
+          "text_sha256": "a7f24c7bce850c5906d6eb93dfdcd41844361cbc1730d86009e0edee7a0c3549",
+          "archive_sha256": "1aa511950a27426f05bb71c78edfa5110b17185f2789c18b47beb22f18e15d9c",
+          "same_named_appointee": true,
+          "role": "Escriturário",
+          "previous_opening": "01/2023"
+        }
+      ]
+    },
+    {
+      "scope": "municipal:legislative:42:4220000",
+      "issuer": "Câmara de Vereadores de Balneário Rincão",
+      "source_ids": [
+        "8924077"
+      ],
+      "parent": "01/2026",
+      "class_": "phase_notice",
+      "title": "RESULTADO FINAL CONCURSO PÚBLICO 0001/2026",
+      "official_text_sha256": "ae800fa143d0d35f6552e6c7178deab9259f731815db4987e923f161cac8fdc8",
+      "independent_normalized_sha256": "ae800fa143d0d35f6552e6c7178deab9259f731815db4987e923f161cac8fdc8",
+      "verified_parent_sources": [
+        "8580289"
+      ],
+      "verified_parent_catalog_ids": [
+        "b9c6ae74-4709-4df5-922d-7996fbdca584"
+      ],
+      "matches": [
+        [
+          "8924077",
+          {
+            "contest": "b9c6ae74-4709-4df5-922d-7996fbdca584",
+            "issuer": "Câmara de Vereadores de Balneário Rincão",
+            "act": "598aad0a5f2926baf36b7c4f94b242884125497b0d2656a1d0c9929a3de639bb",
+            "identifier": "RESULTADO FINAL CONCURSO PÚBLICO 0001/2026",
+            "kind": "publicacao",
+            "source": "https://diariomunicipal.sc.gov.br/atos/8924077",
+            "history": 0,
+            "day": "2026-11-17",
+            "stage": "edital_published"
+          }
+        ]
+      ],
+      "status": "once_on_verified_parent"
+    },
+    {
+      "scope": "municipal:legislative:42:4220000",
+      "issuer": "Câmara de Vereadores de Balneário Rincão",
+      "source_ids": [
+        "8928779"
+      ],
+      "parent": "01/2026",
+      "class_": "phase_edital",
+      "title": "EDITAL DE CONVOCAÇÃO CONCURSO PÚBLICO 06/2026",
+      "official_text_sha256": "61f8fb60d4c4613678457299fd1ca9a7ab6b482837d46a089f51b4577b15906a",
+      "independent_normalized_sha256": "61f8fb60d4c4613678457299fd1ca9a7ab6b482837d46a089f51b4577b15906a",
+      "verified_parent_sources": [
+        "8580289"
+      ],
+      "verified_parent_catalog_ids": [
+        "b9c6ae74-4709-4df5-922d-7996fbdca584"
+      ],
+      "matches": [
+        [
+          "8928779",
+          {
+            "contest": "b9c6ae74-4709-4df5-922d-7996fbdca584",
+            "issuer": "Câmara de Vereadores de Balneário Rincão",
+            "act": "790ad71edff732b610d4200f4e65cc4bc8bbdfc81a1caf719ff06da85576cc87",
+            "identifier": "EDITAL DE CONVOCAÇÃO CONCURSO PÚBLICO 06/2026",
+            "kind": "publicacao",
+            "source": "https://diariomunicipal.sc.gov.br/atos/8928779",
+            "history": 0,
+            "day": "2026-11-18",
+            "stage": "edital_published"
+          }
+        ]
+      ],
+      "status": "once_on_verified_parent"
+    },
+    {
+      "scope": "municipal:legislative:42:4220000",
+      "issuer": "Câmara de Vereadores de Balneário Rincão",
+      "source_ids": [
+        "8928790"
+      ],
+      "parent": "01/2026",
+      "class_": "phase_notice",
+      "title": "CONVOCAÇÃO CONCURSO PÚBLICO 01/2026",
+      "official_text_sha256": "634ceb3a443bb3fc6707d71e3ed7d4309d76e75d3c03264aa23a2674c01b6fbf",
+      "independent_normalized_sha256": "634ceb3a443bb3fc6707d71e3ed7d4309d76e75d3c03264aa23a2674c01b6fbf",
+      "verified_parent_sources": [
+        "8580289"
+      ],
+      "verified_parent_catalog_ids": [
+        "b9c6ae74-4709-4df5-922d-7996fbdca584"
+      ],
+      "matches": [
+        [
+          "8928790",
+          {
+            "contest": "b9c6ae74-4709-4df5-922d-7996fbdca584",
+            "issuer": "Câmara de Vereadores de Balneário Rincão",
+            "act": "20fceee27cf749f91b8bcba25fb07508661c5a845054d4a392402688eeb1ecdd",
+            "identifier": "Comunicação do edital de convocação 6/2026",
+            "kind": "publicacao",
+            "source": "https://diariomunicipal.sc.gov.br/atos/8928790",
+            "history": 0,
+            "day": "2026-11-18",
+            "stage": "edital_published"
+          }
+        ]
+      ],
+      "status": "once_on_verified_parent"
+    },
+    {
+      "scope": "municipal:legislative:42:4220000",
+      "issuer": "Câmara de Vereadores de Balneário Rincão",
+      "source_ids": [
+        "8928818"
+      ],
+      "parent": "01/2026",
+      "class_": "phase_edital",
+      "title": "EDITAL DE CONVOCAÇÃO CONCURSO PÚBLICO 07/2026",
+      "official_text_sha256": "168850ffcda6054508e02dd27d30b8ce1ed5dbeebb01ef50a453b6d88da08126",
+      "independent_normalized_sha256": "168850ffcda6054508e02dd27d30b8ce1ed5dbeebb01ef50a453b6d88da08126",
+      "verified_parent_sources": [
+        "8580289"
+      ],
+      "verified_parent_catalog_ids": [
+        "b9c6ae74-4709-4df5-922d-7996fbdca584"
+      ],
+      "matches": [
+        [
+          "8928818",
+          {
+            "contest": "b9c6ae74-4709-4df5-922d-7996fbdca584",
+            "issuer": "Câmara de Vereadores de Balneário Rincão",
+            "act": "77f6436560953e7665da1940663b942824323ac72a46f2f5a2585c7814279262",
+            "identifier": "EDITAL DE CONVOCAÇÃO CONCURSO PÚBLICO 07/2026",
+            "kind": "publicacao",
+            "source": "https://diariomunicipal.sc.gov.br/atos/8928818",
+            "history": 0,
+            "day": "2026-11-18",
+            "stage": "edital_published"
+          }
+        ]
+      ],
+      "status": "once_on_verified_parent"
+    },
+    {
+      "scope": "municipal:legislative:42:4220000",
+      "issuer": "Câmara de Vereadores de Balneário Rincão",
+      "source_ids": [
+        "8928846"
+      ],
+      "parent": "01/2026",
+      "class_": "phase_notice",
+      "title": "CONVOCAÇÃO CONCURSO PÚBLICO 01/2026",
+      "official_text_sha256": "357c72ec4878260c60fc23860d1236bd4b95f523ef5bb28826a627776d11021b",
+      "independent_normalized_sha256": "357c72ec4878260c60fc23860d1236bd4b95f523ef5bb28826a627776d11021b",
+      "verified_parent_sources": [
+        "8580289"
+      ],
+      "verified_parent_catalog_ids": [
+        "b9c6ae74-4709-4df5-922d-7996fbdca584"
+      ],
+      "matches": [
+        [
+          "8928846",
+          {
+            "contest": "b9c6ae74-4709-4df5-922d-7996fbdca584",
+            "issuer": "Câmara de Vereadores de Balneário Rincão",
+            "act": "1b177d9cbc092582615cd0e0754cd20b926ec7583fbdada8054ab828b667b630",
+            "identifier": "Comunicação do edital de convocação 7/2026",
+            "kind": "publicacao",
+            "source": "https://diariomunicipal.sc.gov.br/atos/8928846",
+            "history": 0,
+            "day": "2026-11-18",
+            "stage": "edital_published"
+          }
+        ]
+      ],
+      "status": "once_on_verified_parent"
+    }
+  ],
+  "assessment_method": [
+    "Replayed SHA-256-verified issuer listings independently of the production candidate filter and joined CKAN records on exact act identity. Checked complete text across all 1,099 source IDs.",
+    "Reviewed publisher categories, all titles and listing excerpts, and full text hits using Portuguese variants of opening, amendment, election, ranking, permanent role and appointment terms. Excluded purchases, temporary selections, internal commission appointments and legislative acts that merely mention concursos.",
+    "The 14 formal documents include an opening, two amendments and eleven other editais (calls, allocation of exam rooms, registration counts, judgments and results). Distinct publisher IDs with equivalent full text must retain provenance and count as a single timeline act.",
+    "The two individually addressed forwarding letters can support the two numbered convocações. They do not independently admit another concurso. A standing commission cited without a contest number and a personnel appointment without a verified contest remain unbound."
+  ],
+  "material_receipts": {
+    "listing_baseline": "ciga-issuer-window-20261126.json",
+    "dia_iaia": "/home/iaia/dentro-ciga-bulk.PgUqWbZo/verified-durable.jsonl",
+    "historical_parent_receipts": "/home/iaia/dentro-ciga-bulk.PgUqWbZo/historical/selected/verified-partial.jsonl",
+    "frozen_listing_sha256": "1430f4f50a78450c019eb898cafa07d6595bd84a330ddb15106c1d7b07fa9601",
+    "dia_durable_sha256": "f15891c90824de3217121033ce4a0770570e8541fe765ddb626d73e74df7028d",
+    "historical_parent_receipts_sha256": "dcc9579e7c11e2bbf3a44fcf05c638297cdf9bd613249a44e9ca9c040225c72d"
+  },
+  "raw_source_count_by_policy": {
+    "opening": 1,
+    "amendment": 2,
+    "phase_edital": 13,
+    "phase_notice": 12,
+    "appointment": 4,
+    "preparation": 1,
+    "unanchored_appointment": 1,
+    "other": 1065
+  },
+  "independent_parent_sources": [
+    {
+      "issuer": "Câmara de Vereadores de Santa Terezinha do Progresso",
+      "scope": "municipal:legislative:42:4215687",
+      "publication_day": "2026-11-03",
+      "source_act_id": "8879011",
+      "full_text_sha256": "0fec5f6448fdf331f37ef51e64debfac81a58cd3093d067aa57a5ead2cdf6c0a",
+      "type": "opening"
+    },
+    {
+      "issuer": "Câmara de Vereadores de Descanso",
+      "scope": "municipal:legislative:42:4204905",
+      "publication_day": "2026-09-24",
+      "source_act_id": "8738428",
+      "full_text_sha256": "a4f08d32cf97687e8d6a350845528f8c204b3687e153eeb10b2f67406639c222",
+      "type": "opening"
+    },
+    {
+      "issuer": "Câmara de Vereadores de Capinzal",
+      "scope": "municipal:legislative:42:4203907",
+      "publication_day": "2026-09-18",
+      "source_act_id": "8719106",
+      "full_text_sha256": "cc636420920ab447a54473830bd257a9765cab5657865716b24f2e88cd12cfb3",
+      "type": "opening"
+    },
+    {
+      "issuer": "Câmara de Vereadores de São Joaquim",
+      "scope": "municipal:legislative:42:4216503",
+      "publication_day": "2026-08-28",
+      "source_act_id": "8658595",
+      "full_text_sha256": "72051682ea8cb57dab038cf9578709bf09563073e81c8022371aeb0ffc95670c",
+      "type": "opening"
+    },
+    {
+      "issuer": "Câmara de Vereadores de São Joaquim",
+      "scope": "municipal:legislative:42:4216503",
+      "publication_day": "2026-08-27",
+      "source_act_id": "8658576",
+      "full_text_sha256": "72051682ea8cb57dab038cf9578709bf09563073e81c8022371aeb0ffc95670c",
+      "type": "opening"
+    },
+    {
+      "issuer": "Câmara de Vereadores de São Joaquim",
+      "scope": "municipal:legislative:42:4216503",
+      "publication_day": "2026-08-27",
+      "source_act_id": "8658665",
+      "full_text_sha256": "72051682ea8cb57dab038cf9578709bf09563073e81c8022371aeb0ffc95670c",
+      "type": "opening"
+    },
+    {
+      "issuer": "Câmara de Vereadores de Balneário Rincão",
+      "scope": "municipal:legislative:42:4220000",
+      "publication_day": "2026-08-05",
+      "source_act_id": "8580289",
+      "full_text_sha256": "38ed5720340de6a4f99781ffa9b8c4dab5a6ef41072b79c2ac45afabbb6f1b99",
+      "type": "opening"
+    },
+    {
+      "issuer": "Câmara de Vereadores de Ituporanga",
+      "scope": "municipal:legislative:42:4208500",
+      "publication_day": "2026-07-09",
+      "source_act_id": "8498324",
+      "full_text_sha256": "a483bd3fd04e339480ec3f72c265629d1ce441aa986cf62a92caaddfabb5be85",
+      "type": "opening"
+    },
+    {
+      "issuer": "Câmara de Vereadores de Imbituba",
+      "scope": "municipal:legislative:42:4207304",
+      "publication_day": "2025-07-09",
+      "source_act_id": "7386046",
+      "full_text_sha256": "71c05d20e92706c2540ae77f912b405b00b46a4c30994dc00b43a683a747e9ff",
+      "type": "opening"
+    },
+    {
+      "issuer": "Câmara de Vereadores de São Joaquim",
+      "scope": "municipal:legislative:42:4216503",
+      "publication_day": "2025-02-18",
+      "source_act_id": "6948211",
+      "full_text_sha256": "4a6e3fd963348e12c3f1a046d1366b7c8403cb25da64ae87936707a114d5ef68",
+      "type": "opening"
+    },
+    {
+      "issuer": "Câmara de Vereadores de Monte Castelo",
+      "scope": "municipal:legislative:42:4211108",
+      "publication_day": "2024-10-18",
+      "source_act_id": "6528736",
+      "full_text_sha256": "5bc49d1097d8daffa7ca8d60a6b59e6a1d7b38f08b2d2921dadf340dbb12afd2",
+      "type": "opening_extract"
+    },
+    {
+      "issuer": "Câmara de Vereadores de Guatambu",
+      "scope": "municipal:legislative:42:4206652",
+      "publication_day": "2024-03-08",
+      "source_act_id": "5719830",
+      "full_text_sha256": "8b4ffe057aadc650577fb0a6fb952ec8accfed91821df122dff0f095a7c7ffd0",
+      "type": "opening"
+    },
+    {
+      "issuer": "Câmara de Vereadores de Itapema",
+      "scope": "municipal:legislative:42:4208302",
+      "publication_day": "2023-08-14",
+      "source_act_id": "5054360",
+      "full_text_sha256": "c66f2d7c477c9c79604f605d4c56386d7f1e3709e1ac0e9036cfaa6cabf95ff2",
+      "type": "opening"
+    },
+    {
+      "issuer": "Câmara de Vereadores de Urussanga",
+      "scope": "municipal:legislative:42:4219002",
+      "publication_day": "2023-07-17",
+      "source_act_id": "4964509",
+      "full_text_sha256": "0ec527443fa006030db63fd8f140485dbf42a332ae08abb2b05cdba5b26c4f90",
+      "type": "opening"
+    }
+  ],
+  "archive": {
+    "per_act_index": "ciga-acts-archive-20261126.tsv.gz",
+    "index_sha256": "4d5d44cbfdf5d23fd962c01d88366c1374a99ae787f845ba2ce2e6e12f91d315",
+    "package": "https://dados.ciga.sc.gov.br/api/3/action/package_show?id=domsc-publicacoes-de-11-2026",
+    "package_sha256": "f372972e6d1be4fdfa18012d874b6ba33790b6d7c4ed75c68d423b9d691ad9cb",
+    "resource_count": 39,
+    "resource_bytes": 83758953,
+    "resources": [
+      {
+        "day": "2026-11-09",
+        "size": 1691708,
+        "name": "Publicações de 09/11/2026 entre 00:00 e 11:59 (699)",
+        "count": 699,
+        "url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/450d5698-c23a-48d5-a16f-c613eab160d7/download/cigadados_publicacoes_2026_11_09_0000_1159.zip",
+        "id": "450d5698-c23a-48d5-a16f-c613eab160d7",
+        "sha256": "1688019c482bd320bd42cabd97193beba1ca88c8bc907a699e4250a535c933ce",
+        "package_sha256": "f372972e6d1be4fdfa18012d874b6ba33790b6d7c4ed75c68d423b9d691ad9cb"
+      },
+      {
+        "day": "2026-11-09",
+        "size": 2838048,
+        "name": "Publicações de 09/11/2026 entre 12:00 e 15:59 (1568)",
+        "count": 1568,
+        "url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/5a99455d-9a17-4dd2-be9b-015bbf4c89cd/download/cigadados_publicacoes_2026_11_09_1200_1559.zip",
+        "id": "5a99455d-9a17-4dd2-be9b-015bbf4c89cd",
+        "sha256": "9df8d7a8270836b40c06d1618627275daf3d96758714467021a660a5a4ff048d",
+        "package_sha256": "f372972e6d1be4fdfa18012d874b6ba33790b6d7c4ed75c68d423b9d691ad9cb"
+      },
+      {
+        "day": "2026-11-09",
+        "size": 1446538,
+        "name": "Publicações de 09/11/2026 entre 16:00 e 23:59 (645)",
+        "count": 645,
+        "url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/ba5b3204-19db-4c21-80c8-ed6610192157/download/cigadados_publicacoes_2026_11_09_1600_2359.zip",
+        "id": "ba5b3204-19db-4c21-80c8-ed6610192157",
+        "sha256": "683b4f04378ab1b3de13bf99854336e0ecdbfc4442bef84852c3862fc378f302",
+        "package_sha256": "f372972e6d1be4fdfa18012d874b6ba33790b6d7c4ed75c68d423b9d691ad9cb"
+      },
+      {
+        "day": "2026-11-10",
+        "size": 2484509,
+        "name": "Publicações de 10/11/2026 entre 00:00 e 11:59 (1525)",
+        "count": 1525,
+        "url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/2096409d-59c3-4be3-b260-147c475df4e4/download/cigadados_publicacoes_2026_11_10_0000_1159.zip",
+        "id": "2096409d-59c3-4be3-b260-147c475df4e4",
+        "sha256": "2e5cc10fcb6ca35fb7f4417cb1c4fda8bb46804f468c17fda98fdebc2c8f62d7",
+        "package_sha256": "f372972e6d1be4fdfa18012d874b6ba33790b6d7c4ed75c68d423b9d691ad9cb"
+      },
+      {
+        "day": "2026-11-10",
+        "size": 3064385,
+        "name": "Publicações de 10/11/2026 entre 12:00 e 15:59 (1596)",
+        "count": 1596,
+        "url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/0c4cf9fd-397d-4174-bcb2-5f87f8e82abe/download/cigadados_publicacoes_2026_11_10_1200_1559.zip",
+        "id": "0c4cf9fd-397d-4174-bcb2-5f87f8e82abe",
+        "sha256": "9027bf834ecd001aff80ee6bcd78c718dbd615a309b210517d0f7d38d0455ad0",
+        "package_sha256": "f372972e6d1be4fdfa18012d874b6ba33790b6d7c4ed75c68d423b9d691ad9cb"
+      },
+      {
+        "day": "2026-11-10",
+        "size": 1777177,
+        "name": "Publicações de 10/11/2026 entre 16:00 e 23:59 (653)",
+        "count": 653,
+        "url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/e00151bb-337b-44d7-849a-de6c95c07c8f/download/cigadados_publicacoes_2026_11_10_1600_2359.zip",
+        "id": "e00151bb-337b-44d7-849a-de6c95c07c8f",
+        "sha256": "a46629d4f5fde2282c42f20bfe586b1fbb60d136c45481f56271e4a6f4817ce7",
+        "package_sha256": "f372972e6d1be4fdfa18012d874b6ba33790b6d7c4ed75c68d423b9d691ad9cb"
+      },
+      {
+        "day": "2026-11-11",
+        "size": 2996811,
+        "name": "Publicações de 11/11/2026 entre 00:00 e 11:59 (1938)",
+        "count": 1938,
+        "url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/35f21262-eafb-4a9d-9626-f7c2670e040c/download/cigadados_publicacoes_2026_11_11_0000_1159.zip",
+        "id": "35f21262-eafb-4a9d-9626-f7c2670e040c",
+        "sha256": "8e0e27cd99363939b95f8ccea2b4bb5a179a10c280c38097218d39e1dbe2e67c",
+        "package_sha256": "f372972e6d1be4fdfa18012d874b6ba33790b6d7c4ed75c68d423b9d691ad9cb"
+      },
+      {
+        "day": "2026-11-11",
+        "size": 3673036,
+        "name": "Publicações de 11/11/2026 entre 12:00 e 15:59 (1614)",
+        "count": 1614,
+        "url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/93744a9e-50d8-410b-8bd3-3b76cc1674d7/download/cigadados_publicacoes_2026_11_11_1200_1559.zip",
+        "id": "93744a9e-50d8-410b-8bd3-3b76cc1674d7",
+        "sha256": "b8f2381ba67edd926274b3d29259a30459eaefe5bd1440b079a1bf554708f274",
+        "package_sha256": "f372972e6d1be4fdfa18012d874b6ba33790b6d7c4ed75c68d423b9d691ad9cb"
+      },
+      {
+        "day": "2026-11-11",
+        "size": 1384186,
+        "name": "Publicações de 11/11/2026 entre 16:00 e 23:59 (502)",
+        "count": 502,
+        "url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/03e8548b-750d-4b6e-a3fb-d8f689a02dd3/download/cigadados_publicacoes_2026_11_11_1600_2359.zip",
+        "id": "03e8548b-750d-4b6e-a3fb-d8f689a02dd3",
+        "sha256": "69dad8faa2d6385d90a7ba44a71c69edff09efb58ab52cffd43ba27a26ad4ca5",
+        "package_sha256": "f372972e6d1be4fdfa18012d874b6ba33790b6d7c4ed75c68d423b9d691ad9cb"
+      },
+      {
+        "day": "2026-11-12",
+        "size": 2652398,
+        "name": "Publicações de 12/11/2026 entre 00:00 e 11:59 (1727)",
+        "count": 1727,
+        "url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/6cdc2c7f-4ff7-430e-8f1d-276c2478a0cb/download/cigadados_publicacoes_2026_11_12_0000_1159.zip",
+        "id": "6cdc2c7f-4ff7-430e-8f1d-276c2478a0cb",
+        "sha256": "af6eaa37e0692eccb16658f434c0719fa7a73115693b499f7f025ab58b9b197e",
+        "package_sha256": "f372972e6d1be4fdfa18012d874b6ba33790b6d7c4ed75c68d423b9d691ad9cb"
+      },
+      {
+        "day": "2026-11-12",
+        "size": 3022663,
+        "name": "Publicações de 12/11/2026 entre 12:00 e 15:59 (1481)",
+        "count": 1481,
+        "url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/7b73b5ba-5bc1-4abb-8ef9-efda042c541a/download/cigadados_publicacoes_2026_11_12_1200_1559.zip",
+        "id": "7b73b5ba-5bc1-4abb-8ef9-efda042c541a",
+        "sha256": "2f720f738aecd2ed4fd33718729ae602530731c49b6bf2b0b846eeeddf14c6a2",
+        "package_sha256": "f372972e6d1be4fdfa18012d874b6ba33790b6d7c4ed75c68d423b9d691ad9cb"
+      },
+      {
+        "day": "2026-11-12",
+        "size": 1520990,
+        "name": "Publicações de 12/11/2026 entre 16:00 e 23:59 (596)",
+        "count": 596,
+        "url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/a892d424-e6f2-492d-b2fa-df2ac7c1ca1a/download/cigadados_publicacoes_2026_11_12_1600_2359.zip",
+        "id": "a892d424-e6f2-492d-b2fa-df2ac7c1ca1a",
+        "sha256": "03c39cd66ecd4fd154d962d94bd9ced4a91ef8275761a40a65cd0573a4fbeed2",
+        "package_sha256": "f372972e6d1be4fdfa18012d874b6ba33790b6d7c4ed75c68d423b9d691ad9cb"
+      },
+      {
+        "day": "2026-11-13",
+        "size": 2763839,
+        "name": "Publicações de 13/11/2026 entre 00:00 e 11:59 (1868)",
+        "count": 1868,
+        "url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/48955b3b-4d22-46fe-8122-d18e99c5407a/download/cigadados_publicacoes_2026_11_13_0000_1159.zip",
+        "id": "48955b3b-4d22-46fe-8122-d18e99c5407a",
+        "sha256": "dab047430b4770ba93e06806ef0f96a9d62dc40ce66968bcf067ec6cb86656ae",
+        "package_sha256": "f372972e6d1be4fdfa18012d874b6ba33790b6d7c4ed75c68d423b9d691ad9cb"
+      },
+      {
+        "day": "2026-11-13",
+        "size": 3319206,
+        "name": "Publicações de 13/11/2026 entre 12:00 e 15:59 (1413)",
+        "count": 1413,
+        "url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/a2827197-30a6-4489-9d0a-3f209ad21af0/download/cigadados_publicacoes_2026_11_13_1200_1559.zip",
+        "id": "a2827197-30a6-4489-9d0a-3f209ad21af0",
+        "sha256": "806ccd51fd729b2a8842a28b2b36237cd988025f9b959fb2dc3ffc76a9c560d5",
+        "package_sha256": "f372972e6d1be4fdfa18012d874b6ba33790b6d7c4ed75c68d423b9d691ad9cb"
+      },
+      {
+        "day": "2026-11-13",
+        "size": 2078156,
+        "name": "Publicações de 13/11/2026 entre 16:00 e 23:59 (456)",
+        "count": 456,
+        "url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/8a4ee359-cf51-4cca-a4dc-875daa944eb2/download/cigadados_publicacoes_2026_11_13_1600_2359.zip",
+        "id": "8a4ee359-cf51-4cca-a4dc-875daa944eb2",
+        "sha256": "2149de2002c2390f9afcaa6670bbe8324f575bc430be23dda4fe7f816640b03b",
+        "package_sha256": "f372972e6d1be4fdfa18012d874b6ba33790b6d7c4ed75c68d423b9d691ad9cb"
+      },
+      {
+        "day": "2026-11-14",
+        "size": 1400476,
+        "name": "Publicações de 14/11/2026 entre 00:00 e 11:59 (2068)",
+        "count": 2068,
+        "url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/655e5b78-40d1-455d-831c-fb3e7839c034/download/cigadados_publicacoes_2026_11_14_0000_1159.zip",
+        "id": "655e5b78-40d1-455d-831c-fb3e7839c034",
+        "sha256": "72ba04fe5741cc32997a7c821d18905690f890f6bb4a06ef68b583b2445e912f",
+        "package_sha256": "f372972e6d1be4fdfa18012d874b6ba33790b6d7c4ed75c68d423b9d691ad9cb"
+      },
+      {
+        "day": "2026-11-14",
+        "size": 1689,
+        "name": "Publicações de 14/11/2026 entre 12:00 e 15:59 (1)",
+        "count": 1,
+        "url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/9e8d8ebc-d11a-4ccc-b7e6-2bceda1eb107/download/cigadados_publicacoes_2026_11_14_1200_1559.zip",
+        "id": "9e8d8ebc-d11a-4ccc-b7e6-2bceda1eb107",
+        "sha256": "2fa7d84b005462f48cfa1c114261f6444cf1a6a0617f02441e04cfb23ca9c5a1",
+        "package_sha256": "f372972e6d1be4fdfa18012d874b6ba33790b6d7c4ed75c68d423b9d691ad9cb"
+      },
+      {
+        "day": "2026-11-14",
+        "size": 81264,
+        "name": "Publicações de 14/11/2026 entre 16:00 e 23:59 (13)",
+        "count": 13,
+        "url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/8447e8ba-af94-45de-8bb5-f2dfeb7690d5/download/cigadados_publicacoes_2026_11_14_1600_2359.zip",
+        "id": "8447e8ba-af94-45de-8bb5-f2dfeb7690d5",
+        "sha256": "fa6b3024fa822e3b5fc24638327bab2f4f22ebdcfe5318776f1ce7aaf6baebba",
+        "package_sha256": "f372972e6d1be4fdfa18012d874b6ba33790b6d7c4ed75c68d423b9d691ad9cb"
+      },
+      {
+        "day": "2026-11-15",
+        "size": 443224,
+        "name": "Publicações de 15/11/2026 entre 00:00 e 11:59 (360)",
+        "count": 360,
+        "url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/17730816-b0d8-4307-b2cc-24c6750b8545/download/cigadados_publicacoes_2026_11_15_0000_1159.zip",
+        "id": "17730816-b0d8-4307-b2cc-24c6750b8545",
+        "sha256": "f7d7c04e0e37edc18d2043127a8bd3c4623b29c6eb3f10f202b1b75f6ccdbcc2",
+        "package_sha256": "f372972e6d1be4fdfa18012d874b6ba33790b6d7c4ed75c68d423b9d691ad9cb"
+      },
+      {
+        "day": "2026-11-15",
+        "size": 1689,
+        "name": "Publicações de 15/11/2026 entre 16:00 e 23:59 (1)",
+        "count": 1,
+        "url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/22ea4223-808f-47b2-b07b-22368d79d711/download/cigadados_publicacoes_2026_11_15_1600_2359.zip",
+        "id": "22ea4223-808f-47b2-b07b-22368d79d711",
+        "sha256": "4b52c4ddc2e0e4ef413038ede97aeb8acaa23d5dd9317795295b4cb9fd4436ef",
+        "package_sha256": "f372972e6d1be4fdfa18012d874b6ba33790b6d7c4ed75c68d423b9d691ad9cb"
+      },
+      {
+        "day": "2026-11-16",
+        "size": 1870048,
+        "name": "Publicações de 16/11/2026 entre 00:00 e 11:59 (603)",
+        "count": 603,
+        "url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/85b63004-4760-4782-bedb-37ef3642744a/download/cigadados_publicacoes_2026_11_16_0000_1159.zip",
+        "id": "85b63004-4760-4782-bedb-37ef3642744a",
+        "sha256": "5d5fd29f4615593b6a795af7d83681bbeb856b98dbb6d095d15562903d8d4324",
+        "package_sha256": "f372972e6d1be4fdfa18012d874b6ba33790b6d7c4ed75c68d423b9d691ad9cb"
+      },
+      {
+        "day": "2026-11-16",
+        "size": 2734982,
+        "name": "Publicações de 16/11/2026 entre 12:00 e 15:59 (1531)",
+        "count": 1531,
+        "url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/cbf8dd08-6590-4024-af78-86a89e24a449/download/cigadados_publicacoes_2026_11_16_1200_1559.zip",
+        "id": "cbf8dd08-6590-4024-af78-86a89e24a449",
+        "sha256": "347319a9722e2a7682a4a73d7f380d8a87d548c3cf514abe37194745cd67743f",
+        "package_sha256": "f372972e6d1be4fdfa18012d874b6ba33790b6d7c4ed75c68d423b9d691ad9cb"
+      },
+      {
+        "day": "2026-11-16",
+        "size": 1171742,
+        "name": "Publicações de 16/11/2026 entre 16:00 e 23:59 (551)",
+        "count": 551,
+        "url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/b5378f48-7c77-4feb-b6ea-7f352d608aa2/download/cigadados_publicacoes_2026_11_16_1600_2359.zip",
+        "id": "b5378f48-7c77-4feb-b6ea-7f352d608aa2",
+        "sha256": "a3f8e8a38e06267f171d79fc16e7d607e3488c58699acaa86fe9c27138ca25d1",
+        "package_sha256": "f372972e6d1be4fdfa18012d874b6ba33790b6d7c4ed75c68d423b9d691ad9cb"
+      },
+      {
+        "day": "2026-11-17",
+        "size": 3866891,
+        "name": "Publicações de 17/11/2026 entre 00:00 e 11:59 (2144)",
+        "count": 2144,
+        "url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/c16cbaf7-e15d-40d5-ba2e-bf89620644e0/download/cigadados_publicacoes_2026_11_17_0000_1159.zip",
+        "id": "c16cbaf7-e15d-40d5-ba2e-bf89620644e0",
+        "sha256": "2a12102cc3ebf184c920174ed07369bdf6466d5d7fbc82a9124332e5ecd4d659",
+        "package_sha256": "f372972e6d1be4fdfa18012d874b6ba33790b6d7c4ed75c68d423b9d691ad9cb"
+      },
+      {
+        "day": "2026-11-17",
+        "size": 3075622,
+        "name": "Publicações de 17/11/2026 entre 12:00 e 15:59 (1359)",
+        "count": 1359,
+        "url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/d878a032-8043-460e-bc66-4325342846a1/download/cigadados_publicacoes_2026_11_17_1200_1559.zip",
+        "id": "d878a032-8043-460e-bc66-4325342846a1",
+        "sha256": "e8aad3052cfeb5d58bb40dd7b1fb358ee2efbde10fc436768285e5f4184bf9d0",
+        "package_sha256": "f372972e6d1be4fdfa18012d874b6ba33790b6d7c4ed75c68d423b9d691ad9cb"
+      },
+      {
+        "day": "2026-11-17",
+        "size": 1671043,
+        "name": "Publicações de 17/11/2026 entre 16:00 e 23:59 (596)",
+        "count": 596,
+        "url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/90adbd4d-ded4-4d3b-be1a-8ee7e617c1ce/download/cigadados_publicacoes_2026_11_17_1600_2359.zip",
+        "id": "90adbd4d-ded4-4d3b-be1a-8ee7e617c1ce",
+        "sha256": "3268dc94778e69d6665996d1bba4050fc31138507945f4da60fb519d6ebec409",
+        "package_sha256": "f372972e6d1be4fdfa18012d874b6ba33790b6d7c4ed75c68d423b9d691ad9cb"
+      },
+      {
+        "day": "2026-11-18",
+        "size": 3922545,
+        "name": "Publicações de 18/11/2026 entre 00:00 e 11:59 (2621)",
+        "count": 2621,
+        "url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/85e89eab-d548-42ca-9a73-e98e1ef631b2/download/cigadados_publicacoes_2026_11_18_0000_1159.zip",
+        "id": "85e89eab-d548-42ca-9a73-e98e1ef631b2",
+        "sha256": "996ebcb15b393a6de6ca2314b07a79494f47a822ec0f12536eaca6c84ba5589d",
+        "package_sha256": "f372972e6d1be4fdfa18012d874b6ba33790b6d7c4ed75c68d423b9d691ad9cb"
+      },
+      {
+        "day": "2026-11-18",
+        "size": 3288671,
+        "name": "Publicações de 18/11/2026 entre 12:00 e 15:59 (1633)",
+        "count": 1633,
+        "url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/b662897b-f009-46fe-ac9c-11eb2e8cf18b/download/cigadados_publicacoes_2026_11_18_1200_1559.zip",
+        "id": "b662897b-f009-46fe-ac9c-11eb2e8cf18b",
+        "sha256": "e4dd88e9b87278160eccbc11688f08c9c3a48a645695c8b8bcf679050755c03c",
+        "package_sha256": "f372972e6d1be4fdfa18012d874b6ba33790b6d7c4ed75c68d423b9d691ad9cb"
+      },
+      {
+        "day": "2026-11-18",
+        "size": 1677985,
+        "name": "Publicações de 18/11/2026 entre 16:00 e 23:59 (678)",
+        "count": 678,
+        "url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/c778bdd4-3637-4953-be3a-916414bad6a2/download/cigadados_publicacoes_2026_11_18_1600_2359.zip",
+        "id": "c778bdd4-3637-4953-be3a-916414bad6a2",
+        "sha256": "5077674682080c8f5d602c6eab352224f6a0038af6b159b3e4f922c56b524060",
+        "package_sha256": "f372972e6d1be4fdfa18012d874b6ba33790b6d7c4ed75c68d423b9d691ad9cb"
+      },
+      {
+        "day": "2026-11-19",
+        "size": 4257668,
+        "name": "Publicações de 19/11/2026 entre 00:00 e 11:59 (3060)",
+        "count": 3060,
+        "url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/a6e19c9b-ce9f-45d7-bf8c-b0ed99dce0ae/download/cigadados_publicacoes_2026_11_19_0000_1159.zip",
+        "id": "a6e19c9b-ce9f-45d7-bf8c-b0ed99dce0ae",
+        "sha256": "66eac0e9b5b5286beb0106ba64f6c9e44c4e556a3dad284fce0c404a8b7c075b",
+        "package_sha256": "f372972e6d1be4fdfa18012d874b6ba33790b6d7c4ed75c68d423b9d691ad9cb"
+      },
+      {
+        "day": "2026-11-19",
+        "size": 4908410,
+        "name": "Publicações de 19/11/2026 entre 12:00 e 15:59 (2579)",
+        "count": 2579,
+        "url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/f103e0cd-fa0f-487e-90bf-e1f8e0b2e8ed/download/cigadados_publicacoes_2026_11_19_1200_1559.zip",
+        "id": "f103e0cd-fa0f-487e-90bf-e1f8e0b2e8ed",
+        "sha256": "f0cb5bd889ac5dab1d279b46323549224d97e956fd96acbafaa143580d9a8884",
+        "package_sha256": "f372972e6d1be4fdfa18012d874b6ba33790b6d7c4ed75c68d423b9d691ad9cb"
+      },
+      {
+        "day": "2026-11-19",
+        "size": 3431529,
+        "name": "Publicações de 19/11/2026 entre 16:00 e 23:59 (2048)",
+        "count": 2048,
+        "url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/48828847-22a8-4b74-a3de-93610b711dac/download/cigadados_publicacoes_2026_11_19_1600_2359.zip",
+        "id": "48828847-22a8-4b74-a3de-93610b711dac",
+        "sha256": "5c83db52bec08f65be199c094b984f314d09797ea4b778631c3bd0285876bc77",
+        "package_sha256": "f372972e6d1be4fdfa18012d874b6ba33790b6d7c4ed75c68d423b9d691ad9cb"
+      },
+      {
+        "day": "2026-11-20",
+        "size": 1792810,
+        "name": "Publicações de 20/11/2026 entre 00:00 e 11:59 (2029)",
+        "count": 2029,
+        "url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/0d2d6719-c373-4fdc-9763-0c0e3eec28c1/download/cigadados_publicacoes_2026_11_20_0000_1159.zip",
+        "id": "0d2d6719-c373-4fdc-9763-0c0e3eec28c1",
+        "sha256": "d5630cb1f862e72df9835ee7266bdca38feb0653d57ddc46f3574397acf1ca51",
+        "package_sha256": "f372972e6d1be4fdfa18012d874b6ba33790b6d7c4ed75c68d423b9d691ad9cb"
+      },
+      {
+        "day": "2026-11-20",
+        "size": 1130358,
+        "name": "Publicações de 20/11/2026 entre 16:00 e 23:59 (1469)",
+        "count": 1469,
+        "url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/5124e4e5-5b50-4017-9932-496649081380/download/cigadados_publicacoes_2026_11_20_1600_2359.zip",
+        "id": "5124e4e5-5b50-4017-9932-496649081380",
+        "sha256": "159f6c69b8d6bda92d46a05033ae33421cad1ae41df043112bb2987623ae478b",
+        "package_sha256": "f372972e6d1be4fdfa18012d874b6ba33790b6d7c4ed75c68d423b9d691ad9cb"
+      },
+      {
+        "day": "2026-11-21",
+        "size": 699431,
+        "name": "Publicações de 21/11/2026 entre 12:00 e 15:59 (909)",
+        "count": 909,
+        "url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/454c4fb3-4e76-4e1a-8f88-1d4b80adb930/download/cigadados_publicacoes_2026_11_21_1200_1559.zip",
+        "id": "454c4fb3-4e76-4e1a-8f88-1d4b80adb930",
+        "sha256": "5291c862ea1d9b077771fc9537446d0f13feb15b4370c311d455ab934e7eb104",
+        "package_sha256": "f372972e6d1be4fdfa18012d874b6ba33790b6d7c4ed75c68d423b9d691ad9cb"
+      },
+      {
+        "day": "2026-11-21",
+        "size": 1700684,
+        "name": "Publicações de 21/11/2026 entre 16:00 e 23:59 (1835)",
+        "count": 1835,
+        "url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/447b5986-04e6-418a-8848-c3359439a5a1/download/cigadados_publicacoes_2026_11_21_1600_2359.zip",
+        "id": "447b5986-04e6-418a-8848-c3359439a5a1",
+        "sha256": "c3fa61e818ec4f7e6e1eb58680c334bb87923ae75cac8c3036720089532a2544",
+        "package_sha256": "f372972e6d1be4fdfa18012d874b6ba33790b6d7c4ed75c68d423b9d691ad9cb"
+      },
+      {
+        "day": "2026-11-22",
+        "size": 2525453,
+        "name": "Publicações de 22/11/2026 entre 00:00 e 11:59 (2703)",
+        "count": 2703,
+        "url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/62fc7fb6-0bab-4b37-ae54-63bcd880e0a6/download/cigadados_publicacoes_2026_11_22_0000_1159.zip",
+        "id": "62fc7fb6-0bab-4b37-ae54-63bcd880e0a6",
+        "sha256": "38a6c7aee8031af1686812a40cc55abf7df5e3e5dec3f013c8d7c4fe42d5f514",
+        "package_sha256": "f372972e6d1be4fdfa18012d874b6ba33790b6d7c4ed75c68d423b9d691ad9cb"
+      },
+      {
+        "day": "2026-11-22",
+        "size": 451918,
+        "name": "Publicações de 22/11/2026 entre 12:00 e 15:59 (615)",
+        "count": 615,
+        "url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/c1766066-299a-4e94-a50a-d9485890d93c/download/cigadados_publicacoes_2026_11_22_1200_1559.zip",
+        "id": "c1766066-299a-4e94-a50a-d9485890d93c",
+        "sha256": "8d123cf0745395b5abeb4d894e1d75de72121b5aae4392647cf4d5c3a8ea4ce0",
+        "package_sha256": "f372972e6d1be4fdfa18012d874b6ba33790b6d7c4ed75c68d423b9d691ad9cb"
+      },
+      {
+        "day": "2026-11-22",
+        "size": 939171,
+        "name": "Publicações de 22/11/2026 entre 16:00 e 23:59 (1103)",
+        "count": 1103,
+        "url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/11aa8417-613a-428c-be0f-e528987e1b83/download/cigadados_publicacoes_2026_11_22_1600_2359.zip",
+        "id": "11aa8417-613a-428c-be0f-e528987e1b83",
+        "sha256": "a7755ad5353fef18f1ae870e642d8ae0e96f19d2169d3a689e4c135ccb42a7fa",
+        "package_sha256": "f372972e6d1be4fdfa18012d874b6ba33790b6d7c4ed75c68d423b9d691ad9cb"
+      }
+    ],
+    "distinct_xhtml_sha256": 1085,
+    "distinct_text_sha256": 1082,
+    "body_directory_on_iaia": "/home/iaia/dentro-daily-catalog.ZV7mZD/live-evidence/bodies",
+    "official_card_template": "https://diariomunicipal.sc.gov.br/atos/{act_id}"
+  },
+  "window": {
+    "from": "2026-11-09",
+    "through": "2026-11-22",
+    "scope": "Enrolled Santa Catarina municipal legislative CIGA routes",
+    "enrolled_routes": 255,
+    "issuer_days_with_acts": 589,
+    "issuer_days_without_acts": 2981,
+    "intake_leads": 75,
+    "complete_text_mismatches_between_official_source_rows": 0,
+    "formally_qualified_groups": {
+      "opening": 1,
+      "amendment": 2,
+      "subsequent_phase_edital": 11
+    }
+  },
+  "signed_replay": {
+    "entries": 46,
+    "result_counts": {
+      "replayed": 46
+    },
+    "before": {
+      "highest_sequence": 643,
+      "outbox_rows": 372
+    },
+    "after": {
+      "highest_sequence": 643,
+      "outbox_rows": 372
+    }
+  },
+  "source_receipts": [
+    {
+      "publication_id": "8894542",
+      "scope": "municipal:legislative:42:4208302",
+      "signed_sequence": 625,
+      "receipt_sha256": "234c325dde41f294210cc872ac680796dfd6351c5490431ec380cd10c3ff611e",
+      "contest_id": "448303c6-40a2-40a4-9be2-47bd2c03903a",
+      "acknowledged": true
+    },
+    {
+      "publication_id": "8901348",
+      "scope": "municipal:legislative:42:4204905",
+      "signed_sequence": 626,
+      "receipt_sha256": "56af5c6f2b387cd492848fd1527379cf9089425254b4f02d781fede3f23141b3",
+      "contest_id": "fb25ff6e-b3be-4b01-b318-53d5e20a68ba",
+      "acknowledged": true
+    },
+    {
+      "publication_id": "8903766",
+      "scope": "municipal:legislative:42:4216503",
+      "signed_sequence": 627,
+      "receipt_sha256": "504106dd4e8524d54f49b1fae0cd925788080f055d8b80694bd25be5fc6e9f6f",
+      "contest_id": "a2a4fdee-0c29-4697-8b08-5d9b09253419",
+      "acknowledged": true
+    },
+    {
+      "publication_id": "8904038",
+      "scope": "municipal:legislative:42:4208500",
+      "signed_sequence": 610,
+      "receipt_sha256": "4e9b72ade014ec4096266a0eeb21f2cc02307e5344b17e2a4284f00188555af7",
+      "contest_id": "0c405621-7b94-4328-ae78-5f1450f17299",
+      "acknowledged": true
+    },
+    {
+      "publication_id": "8903775",
+      "scope": "municipal:legislative:42:4216503",
+      "signed_sequence": 628,
+      "receipt_sha256": "504106dd4e8524d54f49b1fae0cd925788080f055d8b80694bd25be5fc6e9f6f",
+      "contest_id": "a2a4fdee-0c29-4697-8b08-5d9b09253419",
+      "acknowledged": true
+    },
+    {
+      "publication_id": "8905521",
+      "scope": "municipal:legislative:42:4204905",
+      "signed_sequence": 629,
+      "receipt_sha256": "3be5f442361116510c3680a638f8dbd7c66c9b13863e0cd77e56ab42570802c3",
+      "contest_id": "fb25ff6e-b3be-4b01-b318-53d5e20a68ba",
+      "acknowledged": true
+    },
+    {
+      "publication_id": "8907595",
+      "scope": "municipal:legislative:42:4219002",
+      "signed_sequence": 638,
+      "receipt_sha256": "8b93f1a448e6af3156202667322442a5263774eabbfba3e96f4b488a7edfe96e",
+      "contest_id": "bbda89bc-294f-41c6-a90d-2371424200c7",
+      "acknowledged": true
+    },
+    {
+      "publication_id": "8903786",
+      "scope": "municipal:legislative:42:4216503",
+      "signed_sequence": 628,
+      "receipt_sha256": "8d31b29cbc4e80f48513183067b735a14a2020c5ee0267a66cbbb6185f6298bc",
+      "contest_id": "a2a4fdee-0c29-4697-8b08-5d9b09253419",
+      "acknowledged": true
+    },
+    {
+      "publication_id": "8903702",
+      "scope": "municipal:legislative:42:4207304",
+      "signed_sequence": 631,
+      "receipt_sha256": "daf4d9df519624fc611e24443a0b0661c89ee51f46936e333e24098b54288c9a",
+      "contest_id": "0451c83e-e89b-41fe-91f2-4a54212a35a8",
+      "acknowledged": true
+    },
+    {
+      "publication_id": "8903794",
+      "scope": "municipal:legislative:42:4216503",
+      "signed_sequence": 628,
+      "receipt_sha256": "8d31b29cbc4e80f48513183067b735a14a2020c5ee0267a66cbbb6185f6298bc",
+      "contest_id": "a2a4fdee-0c29-4697-8b08-5d9b09253419",
+      "acknowledged": true
+    },
+    {
+      "publication_id": "8905539",
+      "scope": "municipal:legislative:42:4204905",
+      "signed_sequence": 629,
+      "receipt_sha256": "3be5f442361116510c3680a638f8dbd7c66c9b13863e0cd77e56ab42570802c3",
+      "contest_id": "fb25ff6e-b3be-4b01-b318-53d5e20a68ba",
+      "acknowledged": true
+    },
+    {
+      "publication_id": "8907388",
+      "scope": "municipal:legislative:42:4216503",
+      "signed_sequence": 632,
+      "receipt_sha256": "8d31b29cbc4e80f48513183067b735a14a2020c5ee0267a66cbbb6185f6298bc",
+      "contest_id": "a2a4fdee-0c29-4697-8b08-5d9b09253419",
+      "acknowledged": true
+    },
+    {
+      "publication_id": "8905718",
+      "scope": "municipal:legislative:42:4204905",
+      "signed_sequence": 630,
+      "receipt_sha256": "3be5f442361116510c3680a638f8dbd7c66c9b13863e0cd77e56ab42570802c3",
+      "contest_id": "fb25ff6e-b3be-4b01-b318-53d5e20a68ba",
+      "acknowledged": true
+    },
+    {
+      "publication_id": "8907414",
+      "scope": "municipal:legislative:42:4216503",
+      "signed_sequence": 637,
+      "receipt_sha256": "8d31b29cbc4e80f48513183067b735a14a2020c5ee0267a66cbbb6185f6298bc",
+      "contest_id": "170071a5-9a59-4176-9f3f-4f260b366144",
+      "acknowledged": true
+    },
+    {
+      "publication_id": "8908276",
+      "scope": "municipal:legislative:42:4207304",
+      "signed_sequence": 633,
+      "receipt_sha256": "1c19665515c54502cee6ba2bb7f640884b2abddcb6fd3555957cb104a15c034d",
+      "contest_id": "0451c83e-e89b-41fe-91f2-4a54212a35a8",
+      "acknowledged": true
+    },
+    {
+      "publication_id": "8907439",
+      "scope": "municipal:legislative:42:4216503",
+      "signed_sequence": 632,
+      "receipt_sha256": "36452a853d47ac012451d993071e0776ed4ec4484a761ca4dae082548db29369",
+      "contest_id": "a2a4fdee-0c29-4697-8b08-5d9b09253419",
+      "acknowledged": true
+    },
+    {
+      "publication_id": "8907448",
+      "scope": "municipal:legislative:42:4216503",
+      "signed_sequence": 637,
+      "receipt_sha256": "36452a853d47ac012451d993071e0776ed4ec4484a761ca4dae082548db29369",
+      "contest_id": "170071a5-9a59-4176-9f3f-4f260b366144",
+      "acknowledged": true
+    },
+    {
+      "publication_id": "8911574",
+      "scope": "municipal:legislative:42:4203907",
+      "signed_sequence": 611,
+      "receipt_sha256": "42d0d185807d958196218901d8421b2e572ba364266416cb867a0d62d81ab613",
+      "contest_id": "6f8b388d-0b02-41d3-8697-f2508033fef6",
+      "acknowledged": true
+    },
+    {
+      "publication_id": "8914127",
+      "scope": "municipal:legislative:42:4200556",
+      "signed_sequence": 606,
+      "receipt_sha256": "1bad29a2b8930e1715d6e86fa18f844c1d75015271467e50dab8c6b43dcdeb18",
+      "contest_id": "09978b62-54ce-46c7-832d-fd2e84a47eeb",
+      "acknowledged": true
+    },
+    {
+      "publication_id": "8911582",
+      "scope": "municipal:legislative:42:4203907",
+      "signed_sequence": 612,
+      "receipt_sha256": "42d0d185807d958196218901d8421b2e572ba364266416cb867a0d62d81ab613",
+      "contest_id": "6f8b388d-0b02-41d3-8697-f2508033fef6",
+      "acknowledged": true
+    },
+    {
+      "publication_id": "8911587",
+      "scope": "municipal:legislative:42:4203907",
+      "signed_sequence": 613,
+      "receipt_sha256": "42d0d185807d958196218901d8421b2e572ba364266416cb867a0d62d81ab613",
+      "contest_id": "6f8b388d-0b02-41d3-8697-f2508033fef6",
+      "acknowledged": true
+    },
+    {
+      "publication_id": "8924077",
+      "scope": "municipal:legislative:42:4220000",
+      "signed_sequence": 639,
+      "receipt_sha256": "1c4dd5f06f13d6ffc8dbf976db33421823e3fa43e3933f7601469055878fc5d2",
+      "contest_id": "b9c6ae74-4709-4df5-922d-7996fbdca584",
+      "acknowledged": true
+    },
+    {
+      "publication_id": "8923011",
+      "scope": "municipal:legislative:42:4200556",
+      "signed_sequence": 606,
+      "receipt_sha256": "61d561d4fd1e17453365749789767fbe5215c3e95d281e59e08955edfc785eca",
+      "contest_id": "09978b62-54ce-46c7-832d-fd2e84a47eeb",
+      "acknowledged": true
+    },
+    {
+      "publication_id": "8924968",
+      "scope": "municipal:legislative:42:4215687",
+      "signed_sequence": 643,
+      "receipt_sha256": "e479c5b1b8abe0d7f5512b96a78048a77acc56434bddd256982fcd4797c7bbf4",
+      "contest_id": "c169ea68-b009-4672-9769-5b652593fd3c",
+      "acknowledged": true
+    },
+    {
+      "publication_id": "8929024",
+      "scope": "municipal:legislative:42:4211108",
+      "signed_sequence": 634,
+      "receipt_sha256": "30f1b71406ba799c5c130a9eaaeeb679a660732eca656fa77d7dee95c881b56f",
+      "contest_id": "0aff56e6-ce91-47e5-a49f-21804caf24ea",
+      "acknowledged": true
+    },
+    {
+      "publication_id": "8928779",
+      "scope": "municipal:legislative:42:4220000",
+      "signed_sequence": 614,
+      "receipt_sha256": "f3bc9cf89579d3905cd8e290a448212c68b1a2bb2ed9b0d90d79b1d111ede832",
+      "contest_id": "b9c6ae74-4709-4df5-922d-7996fbdca584",
+      "acknowledged": true
+    },
+    {
+      "publication_id": "8928790",
+      "scope": "municipal:legislative:42:4220000",
+      "signed_sequence": 640,
+      "receipt_sha256": "f3bc9cf89579d3905cd8e290a448212c68b1a2bb2ed9b0d90d79b1d111ede832",
+      "contest_id": "b9c6ae74-4709-4df5-922d-7996fbdca584",
+      "acknowledged": true
+    },
+    {
+      "publication_id": "8928818",
+      "scope": "municipal:legislative:42:4220000",
+      "signed_sequence": 615,
+      "receipt_sha256": "f3bc9cf89579d3905cd8e290a448212c68b1a2bb2ed9b0d90d79b1d111ede832",
+      "contest_id": "b9c6ae74-4709-4df5-922d-7996fbdca584",
+      "acknowledged": true
+    },
+    {
+      "publication_id": "8928846",
+      "scope": "municipal:legislative:42:4220000",
+      "signed_sequence": 641,
+      "receipt_sha256": "f3bc9cf89579d3905cd8e290a448212c68b1a2bb2ed9b0d90d79b1d111ede832",
+      "contest_id": "b9c6ae74-4709-4df5-922d-7996fbdca584",
+      "acknowledged": true
+    },
+    {
+      "publication_id": "8934659",
+      "scope": "municipal:legislative:42:4219002",
+      "signed_sequence": 642,
+      "receipt_sha256": "b7626cb6a1c711f9589ef7f7dc05a1a49c4a865c2cae1c8aabc011d44d644671",
+      "contest_id": "bbda89bc-294f-41c6-a90d-2371424200c7",
+      "acknowledged": true
+    },
+    {
+      "publication_id": "8937027",
+      "scope": "municipal:legislative:42:4206652",
+      "signed_sequence": 636,
+      "receipt_sha256": "789b94a97a6b44206ab956cd81c566e2085f24e08e93802e7391779d244dbc91",
+      "contest_id": "67f850d4-850d-4852-98dd-98e364cf849f",
+      "acknowledged": true
+    },
+    {
+      "publication_id": "8932435",
+      "scope": "municipal:legislative:42:4204905",
+      "signed_sequence": 635,
+      "receipt_sha256": "bc31a50fa83afb16c388c2ae59bd64518c9952aecbdd3ee818d2023e37925be1",
+      "contest_id": "fb25ff6e-b3be-4b01-b318-53d5e20a68ba",
+      "acknowledged": true
+    }
+  ],
+  "independent_sender_ledger": {
+    "verified_acknowledged_source_ids": 32,
+    "publisher_source_ledger_records": 32,
+    "new_signed_xhtml_matches": 30,
+    "prior_signed_pdf_records": 2,
+    "acknowledged_baseline_sequences": [
+      605,
+      606
+    ],
+    "alias_pairs": [
+      {
+        "source_ids": [
+          "8905521",
+          "8905539"
+        ],
+        "verified_parent_id": "fb25ff6e-b3be-4b01-b318-53d5e20a68ba",
+        "official_sha256": "22c1a57714cc946d783d1dfe6ef739a750bb2d205bf25745b24bbc2ab6eb3f15"
+      },
+      {
+        "source_ids": [
+          "8903766",
+          "8903786"
+        ],
+        "verified_parent_id": "a2a4fdee-0c29-4697-8b08-5d9b09253419",
+        "official_sha256": "d2b0925d211b49df3d3dc79bc9c91886e7b6070f358a6160cf287a8d16ad1924"
+      },
+      {
+        "source_ids": [
+          "8903775",
+          "8903794"
+        ],
+        "verified_parent_id": "a2a4fdee-0c29-4697-8b08-5d9b09253419",
+        "official_sha256": "76df2f3eb59ae4713bf1a83eeb1555c005a7bbdf25a0658ff5fb57c33fa0ad91"
+      },
+      {
+        "source_ids": [
+          "8907388",
+          "8907439"
+        ],
+        "verified_parent_id": "a2a4fdee-0c29-4697-8b08-5d9b09253419",
+        "official_sha256": "4d73156593d83e37e20503dbae76570d9ca13841402149c4aae688f604ec73c2"
+      },
+      {
+        "source_ids": [
+          "8907414",
+          "8907448"
+        ],
+        "verified_parent_id": "170071a5-9a59-4176-9f3f-4f260b366144",
+        "official_sha256": "6339c95e4dd89cd69c3b1ce43184139148595a05ec4133be2113dce8457e1ee3"
+      }
+    ],
+    "sender_readout_sha256": "a32207989b69cfdd2c14f327a09219bbcee8fb5b938c90cd3f81cb7a8ec87a8c",
+    "slow_source_baseline_readout_sha256": "447d22b83eda29dd2044bfb05e693e5bad4f73956ba76fea4d066e014e51a72e",
+    "iaia_capture_directory": "/home/iaia/dentro-ciga-bulk.PgUqWbZo/historical",
+    "suspension_signed_sequence": 643
+  },
+  "independent_short_body_review": {
+    "threshold_normalized_characters": 200,
+    "records": [
+      {
+        "id": "8913331",
+        "official_pdf_url": "https://diariomunicipal.sc.gov.br/arquivosbd/atos/2026/11/1794571380_xhl1ucgh9jqxdplb_extrato.pdf",
+        "bytes": 602366,
+        "pages": 2,
+        "document_sha256": "061bfa8d4a3110245d881e432b4d5017c773c1416df6f0f73fd5e0a5ec08951a"
+      },
+      {
+        "id": "8913352",
+        "official_pdf_url": "https://diariomunicipal.sc.gov.br/arquivosbd/atos/2026/11/1794571504_dhuk68ghpp550b0j_extrato.pdf",
+        "bytes": 602437,
+        "pages": 2,
+        "document_sha256": "6055375aadd363c508cb6f624836363b5e426da7406066193250c78a7f1d1cb8"
+      },
+      {
+        "id": "8913493",
+        "official_pdf_url": "https://diariomunicipal.sc.gov.br/arquivosbd/atos/2026/11/1794572434_mt2qgur29spdmhez_extrato.pdf",
+        "bytes": 602454,
+        "pages": 2,
+        "document_sha256": "195ea6c9c790c3b6580bfe489ea644d5e4967458328d5d3a9cacd3f1d495059a"
+      },
+      {
+        "id": "8913623",
+        "official_pdf_url": "https://diariomunicipal.sc.gov.br/arquivosbd/atos/2026/11/1794573498_k2pbl1fc6jw7tjnm_extrato.pdf",
+        "bytes": 602423,
+        "pages": 2,
+        "document_sha256": "c30b9ce043abafa67b9999ad7334e5ca93746c9a4f2f3f9e8aa6238f46aae5f9"
+      }
+    ],
+    "assessment": "All four publisher-signed two-page PDFs are municipal-law extracts concerning budgets, pay, existing career plans or statutory job duties. Each certified copy contains its legal title and subject. None announces or amends a specific concurso. Full enacted statutes can be longer than the Diário publication."
+  },
+  "stable_reader_rollout": {
+    "changed": {
+      "/dentro-signed-dossier-dossier-daily-1": [
+        "04048a2b02e7",
+        "aff9b3c60e5a",
+        "2026-11-26T23:24:22.488331792Z",
+        0
+      ],
+      "/dentro-official-archive-browser-1": [
+        "7e956adeb072",
+        "0a95b38ecae8",
+        "2026-11-26T23:24:11.278856555Z",
+        0
+      ],
+      "/dentro-official-archive-archive-qwen-loopback-1": [
+        "1c42339965fc",
+        "04f39188e6c9",
+        "2026-11-26T23:24:10.524702148Z",
+        0
+      ],
+      "/dentro-official-archive-peer-1": [
+        "76c4d882745d",
+        "eba65ad2b281",
+        "2026-11-26T23:24:10.203673366Z",
+        0
+      ]
+    },
+    "untouched": 57,
+    "running_total": 61
+  },
+  "source_rendition_proof": {
+    "8914127": {
+      "upload_acquired": [
+        {
+          "url": "https://diariomunicipal.sc.gov.br/arquivosbd/atos/2026/11/1794578102_1._edital_de_abertura_n._01.01.2026__cm_guas_frias__sc.pdf",
+          "bytes": 0,
+          "cached": false,
+          "method": "GET",
+          "parent": "https://static.dom.sc.gov.br/?r=site/atoView&id=8914127",
+          "sha256": null,
+          "status": 302,
+          "retrieved_at": "2026-11-26T21:26:09.308942+00:00"
+        },
+        {
+          "url": "https://s3cache.dom.sc.gov.br/atos/2026/11/1794578102_1._edital_de_abertura_n._01.01.2026__cm_guas_frias__sc.pdf",
+          "bytes": 793309,
+          "cached": false,
+          "method": "GET",
+          "parent": "https://diariomunicipal.sc.gov.br/arquivosbd/atos/2026/11/1794578102_1._edital_de_abertura_n._01.01.2026__cm_guas_frias__sc.pdf",
+          "sha256": "c2af1126862195b6845b58b80995a092c53ab31d2a808ef62ffc68a0751a4dd7",
+          "status": 200,
+          "retrieved_at": "2026-11-26T21:26:09.622918+00:00",
+          "replay_headers": {
+            "content-type": "application/pdf",
+            "content-length": "793309"
+          },
+          "replay_parent_digest": null
+        }
+      ],
+      "bytes": 793309,
+      "sha256": "c2af1126862195b6845b58b80995a092c53ab31d2a808ef62ffc68a0751a4dd7",
+      "rendered": {
+        "act_id": "8914127",
+        "url": "https://diariomunicipal.sc.gov.br/arquivosbd/atos/2026/11/1794578102_1._edital_de_abertura_n._01.01.2026__cm_guas_frias__sc_extrato.pdf",
+        "chain": [
+          "https://diariomunicipal.sc.gov.br/arquivosbd/atos/2026/11/1794578102_1._edital_de_abertura_n._01.01.2026__cm_guas_frias__sc_extrato.pdf",
+          "https://s3cache.dom.sc.gov.br/atos/2026/11/1794578102_1._edital_de_abertura_n._01.01.2026__cm_guas_frias__sc_extrato.pdf"
+        ],
+        "resolved_url": "https://s3cache.dom.sc.gov.br/atos/2026/11/1794578102_1._edital_de_abertura_n._01.01.2026__cm_guas_frias__sc_extrato.pdf",
+        "media_type": "application/pdf",
+        "byte_count": 1367872,
+        "document_sha256": "80b4f7923a2b6f0f867aef76a0c85355e52a603dfd1416e4ada59b8b62144fec",
+        "source_row_sha256": "a2b9c5ecb962455e884ffdf1ae59329e3bb7d220377006ae5ecab599b818d915",
+        "resource_sha256": "dab047430b4770ba93e06806ef0f96a9d62dc40ce66968bcf067ec6cb86656ae"
+      }
+    },
+    "8923011": {
+      "upload_acquired": [
+        {
+          "url": "https://diariomunicipal.sc.gov.br/arquivosbd/atos/2026/11/1794921610_2._retificao_n._01__dispe_do_ajuste_da_carga_horria_dos_cargos_ofertados.pdf",
+          "bytes": 0,
+          "cached": false,
+          "method": "GET",
+          "parent": "https://static.dom.sc.gov.br/?r=site/atoView&id=8923011",
+          "sha256": null,
+          "status": 302,
+          "retrieved_at": "2026-11-26T21:26:23.805796+00:00"
+        },
+        {
+          "url": "https://s3cache.dom.sc.gov.br/atos/2026/11/1794921610_2._retificao_n._01__dispe_do_ajuste_da_carga_horria_dos_cargos_ofertados.pdf",
+          "bytes": 283063,
+          "cached": false,
+          "method": "GET",
+          "parent": "https://diariomunicipal.sc.gov.br/arquivosbd/atos/2026/11/1794921610_2._retificao_n._01__dispe_do_ajuste_da_carga_horria_dos_cargos_ofertados.pdf",
+          "sha256": "0a3e2b7cf8df67b0ef39c7793da6fe202578a24c14ee5c719737aa942d07adda",
+          "status": 200,
+          "retrieved_at": "2026-11-26T21:26:24.023750+00:00",
+          "replay_headers": {
+            "content-type": "application/pdf",
+            "content-length": "283063"
+          },
+          "replay_parent_digest": null
+        }
+      ],
+      "bytes": 283063,
+      "sha256": "0a3e2b7cf8df67b0ef39c7793da6fe202578a24c14ee5c719737aa942d07adda",
+      "rendered": {
+        "act_id": "8923011",
+        "url": "https://diariomunicipal.sc.gov.br/arquivosbd/atos/2026/11/1794921610_2._retificao_n._01__dispe_do_ajuste_da_carga_horria_dos_cargos_ofertados_extrato.pdf",
+        "chain": [
+          "https://diariomunicipal.sc.gov.br/arquivosbd/atos/2026/11/1794921610_2._retificao_n._01__dispe_do_ajuste_da_carga_horria_dos_cargos_ofertados_extrato.pdf",
+          "https://s3cache.dom.sc.gov.br/atos/2026/11/1794921610_2._retificao_n._01__dispe_do_ajuste_da_carga_horria_dos_cargos_ofertados_extrato.pdf"
+        ],
+        "resolved_url": "https://s3cache.dom.sc.gov.br/atos/2026/11/1794921610_2._retificao_n._01__dispe_do_ajuste_da_carga_horria_dos_cargos_ofertados_extrato.pdf",
+        "media_type": "application/pdf",
+        "byte_count": 878864,
+        "document_sha256": "a76513d885e1923bdc18ffb633e14cbd70d1d1e4afceea7a8904ac9adcdf304b",
+        "source_row_sha256": "a1f78a1ab74208c613670eaf69debd2caba8956469eaaf060e586f513649e943",
+        "resource_sha256": "2a12102cc3ebf184c920174ed07369bdf6466d5d7fbc82a9124332e5ecd4d659"
+      }
+    }
+  },
+  "parent_status_audit": {
+    "as_of_window": "2026-11-22",
+    "last_preview_check": "2026-11-26T23:28:55.952772+00:00",
+    "stages": [
+      {
+        "issuer": "Câmara de Vereadores de Águas Frias",
+        "scope": "municipal:legislative:42:4200556",
+        "parent": "01/2026",
+        "catalog_ids": [
+          "09978b62-54ce-46c7-832d-fd2e84a47eeb"
+        ],
+        "stable_stage_observed": [
+          "edital_published"
+        ],
+        "visible_tab": [
+          "current"
+        ],
+        "opening": {
+          "publication": "8914127",
+          "date": "2026-11-13",
+          "url": "https://diariomunicipal.sc.gov.br/atos/8914127",
+          "issuer": "Câmara de Vereadores de Águas Frias",
+          "title": "EDITAL DE ABERTURA DO CONCURSO PUBLICO Nº 01/2026 (INSCRIÇÕES",
+          "text_sha256": "a243ff00d28a634da50a8f711ce48f3c09849baff1873b2d1d5ee7b6e879755d",
+          "official_xhtml_sha256": "c61c54169f03539248a547b8f6b91bb3201928e087c427aa37395f82dc565d06",
+          "resource_url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/48955b3b-4d22-46fe-8122-d18e99c5407a/download/cigadados_publicacoes_2026_11_13_0000_1159.zip",
+          "archive_sha256": "dab047430b4770ba93e06806ef0f96a9d62dc40ce66968bcf067ec6cb86656ae"
+        },
+        "independent_status": "open_in_registration_window",
+        "verified_finding": "The original §5.10.1 sets 19 November 08:00 to 20 December 23:59 Brasília; the in-window amendment changes working hours.",
+        "disposition_evidence": [
+          {
+            "publication": "8914127",
+            "date": "2026-11-13",
+            "url": "https://diariomunicipal.sc.gov.br/atos/8914127",
+            "issuer": "Câmara de Vereadores de Águas Frias",
+            "title": "EDITAL DE ABERTURA DO CONCURSO PUBLICO Nº 01/2026 (INSCRIÇÕES",
+            "text_sha256": "a243ff00d28a634da50a8f711ce48f3c09849baff1873b2d1d5ee7b6e879755d",
+            "official_xhtml_sha256": "c61c54169f03539248a547b8f6b91bb3201928e087c427aa37395f82dc565d06",
+            "resource_url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/48955b3b-4d22-46fe-8122-d18e99c5407a/download/cigadados_publicacoes_2026_11_13_0000_1159.zip",
+            "archive_sha256": "dab047430b4770ba93e06806ef0f96a9d62dc40ce66968bcf067ec6cb86656ae"
+          },
+          {
+            "publication": "8923011",
+            "date": "2026-11-17",
+            "url": "https://diariomunicipal.sc.gov.br/atos/8923011",
+            "issuer": "Câmara de Vereadores de Águas Frias",
+            "title": "RETIFICAÇÃO Nº 01 DO EDITAL Nº 01/2026",
+            "text_sha256": "b8c205eb02b1427092a15404dd59cfbc2cea304f85e143a9c7d380df6040b628",
+            "official_xhtml_sha256": "46c894fa7d667b25981dc0a4cee757551f692946233e0db8f61e5e12a19d96dd",
+            "resource_url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/c16cbaf7-e15d-40d5-ba2e-bf89620644e0/download/cigadados_publicacoes_2026_11_17_0000_1159.zip",
+            "archive_sha256": "2a12102cc3ebf184c920174ed07369bdf6466d5d7fbc82a9124332e5ecd4d659"
+          }
+        ]
+      },
+      {
+        "issuer": "Câmara de Vereadores de Capinzal",
+        "scope": "municipal:legislative:42:4203907",
+        "parent": "01/2026",
+        "catalog_ids": [
+          "6f8b388d-0b02-41d3-8697-f2508033fef6"
+        ],
+        "stable_stage_observed": [
+          "edital_published"
+        ],
+        "visible_tab": [
+          "current"
+        ],
+        "opening": {
+          "publication": "8719106",
+          "date": "2026-09-18",
+          "url": "https://diariomunicipal.sc.gov.br/atos/8719106",
+          "issuer": "Câmara de Vereadores de Capinzal",
+          "title": "EDITAL Nº 001/2026 - CONCURSO PÚBLICO",
+          "text_sha256": "cc636420920ab447a54473830bd257a9765cab5657865716b24f2e88cd12cfb3",
+          "official_xhtml_sha256": "7bb3fd23c666ee7047d9f97d8525776a27ae128c6778ef0593f0d647d94c2938",
+          "resource_url": "https://dados.ciga.sc.gov.br/dataset/0716936c-0fbd-4ae1-ae1c-29910897d074/resource/82575a1c-830b-48aa-9aa4-eae00e6d35db/download/cigadados_publicacoes_2026_09_18_1200_1559.zip",
+          "archive_sha256": "9a22fc2f6c1dfd66fd544b0bf1966ef693d32ed2b59d472778318c2a0727b7f7"
+        },
+        "independent_status": "exam_stage_not_terminal",
+        "verified_finding": "The notices cover registration homologação, applicant numbers and exam rooms. None homologates the concurso.",
+        "disposition_evidence": [
+          {
+            "publication": "8911574",
+            "date": "2026-11-13",
+            "url": "https://diariomunicipal.sc.gov.br/atos/8911574",
+            "issuer": "Câmara de Vereadores de Capinzal",
+            "title": "EDITAL Nº 001/2026 - CONCURSO PÚBLICO CÂMARA DE VEREADORES DE CAPINZAL - SC - HOMOLOGAÇÃO DAS INSCRIÇÕES",
+            "text_sha256": "58d986447b8847cc851efa7287d09eba6c92b9842a46199556f35df64194b93b",
+            "official_xhtml_sha256": "5e81bb5fcb6ecf20931ad3182f401a3608abc5952e114181eb1946a192a03f3c",
+            "resource_url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/a2827197-30a6-4489-9d0a-3f209ad21af0/download/cigadados_publicacoes_2026_11_13_1200_1559.zip",
+            "archive_sha256": "806ccd51fd729b2a8842a28b2b36237cd988025f9b959fb2dc3ffc76a9c560d5"
+          },
+          {
+            "publication": "8911582",
+            "date": "2026-11-13",
+            "url": "https://diariomunicipal.sc.gov.br/atos/8911582",
+            "issuer": "Câmara de Vereadores de Capinzal",
+            "title": "EDITAL Nº 001/2026 - CONCURSO PÚBLICO CÂMARA DE VEREADORES DE CAPINZAL - SC - RELAÇÃO DE CANDIDATOS POR VAGA",
+            "text_sha256": "293da7faa51839e1daaec25b293c3751199bcc5e0090e4206e22cffca1c5fa2f",
+            "official_xhtml_sha256": "4e590cefb3bc3ee767fafb964df2e6a260d8012d5e6b05087fcfed549407ade7",
+            "resource_url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/a2827197-30a6-4489-9d0a-3f209ad21af0/download/cigadados_publicacoes_2026_11_13_1200_1559.zip",
+            "archive_sha256": "806ccd51fd729b2a8842a28b2b36237cd988025f9b959fb2dc3ffc76a9c560d5"
+          },
+          {
+            "publication": "8911587",
+            "date": "2026-11-13",
+            "url": "https://diariomunicipal.sc.gov.br/atos/8911587",
+            "issuer": "Câmara de Vereadores de Capinzal",
+            "title": "EDITAL Nº 001/2026 - CONCURSO PÚBLICO CÂMARA DE VEREADORES DE CAPINZAL - SC - LOCAL E SALAS DA PROVA OBJETIVA",
+            "text_sha256": "d56e1e49a9b6c1c57492ea59c085bdae2269ce8a120c8a31533c08d65a601b30",
+            "official_xhtml_sha256": "db434f0dc933f1ee1b48291ae305170ec7645465276e647acb8a9c9afab1aa85",
+            "resource_url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/a2827197-30a6-4489-9d0a-3f209ad21af0/download/cigadados_publicacoes_2026_11_13_1200_1559.zip",
+            "archive_sha256": "806ccd51fd729b2a8842a28b2b36237cd988025f9b959fb2dc3ffc76a9c560d5"
+          }
+        ]
+      },
+      {
+        "issuer": "Câmara de Vereadores de Descanso",
+        "scope": "municipal:legislative:42:4204905",
+        "parent": "01/2026",
+        "catalog_ids": [
+          "fb25ff6e-b3be-4b01-b318-53d5e20a68ba"
+        ],
+        "stable_stage_observed": [
+          "edital_published"
+        ],
+        "visible_tab": [
+          "current"
+        ],
+        "opening": {
+          "publication": "8738428",
+          "date": "2026-09-24",
+          "url": "https://diariomunicipal.sc.gov.br/atos/8738428",
+          "issuer": "Câmara de Vereadores de Descanso",
+          "title": "EDITAL DE CONCURSO PÚBLICO Nº 001/2026 - CÂMARA DE VEREADORES DE DESCANSO",
+          "text_sha256": "a4f08d32cf97687e8d6a350845528f8c204b3687e153eeb10b2f67406639c222",
+          "official_xhtml_sha256": "d4128a449269e94dea7838331b48c619831c9c9af2212a42b227282c977ed1f2",
+          "resource_url": "https://dados.ciga.sc.gov.br/dataset/0716936c-0fbd-4ae1-ae1c-29910897d074/resource/b614e0c4-f6c9-4cbb-9e59-48e133f8462f/download/cigadados_publicacoes_2026_09_24_0000_1159.zip",
+          "archive_sha256": "7fac2e424a95e71593d6fa1726b8fe2636daac30d8f9ebf15987148b34f52cdc"
+        },
+        "independent_status": "registration_procedure_not_terminal",
+        "verified_finding": "Definitive PcD registration rulings decide admission to the test, not final ranking.",
+        "disposition_evidence": [
+          {
+            "publication": "8901348",
+            "date": "2026-11-10",
+            "url": "https://diariomunicipal.sc.gov.br/atos/8901348",
+            "issuer": "Câmara de Vereadores de Descanso",
+            "title": "RESULTADO DA ANÁLISE DOS REQUERIMENOTS DE CONDIÇÕES ESPECIAIS - CONCURSO PÚBLICO Nº 001/2026",
+            "text_sha256": "521e79efc7a50dee64419765101a3bb5b945ae39a0c95a0c8aa0712f27a06c1e",
+            "official_xhtml_sha256": "bd3accb5df4ef72a701466d1fcfbe0d9b11cfe43db624a28ad25ba1a1644a329",
+            "resource_url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/2096409d-59c3-4be3-b260-147c475df4e4/download/cigadados_publicacoes_2026_11_10_0000_1159.zip",
+            "archive_sha256": "2e5cc10fcb6ca35fb7f4417cb1c4fda8bb46804f468c17fda98fdebc2c8f62d7"
+          },
+          {
+            "publication": "8905521",
+            "date": "2026-11-11",
+            "url": "https://diariomunicipal.sc.gov.br/atos/8905521",
+            "issuer": "Câmara de Vereadores de Descanso",
+            "title": "RESULTADO PRELIMINAR DA ANÁLISE DE INSCRIÇÃO NA CONDIÇÃO DE PCD - CONCURSO PÚBLICO Nº 001/2026",
+            "text_sha256": "b6a74e4086d6c1db7620b590c073410b7c94be0ba7b8866178caebe38380962c",
+            "official_xhtml_sha256": "22c1a57714cc946d783d1dfe6ef739a750bb2d205bf25745b24bbc2ab6eb3f15",
+            "resource_url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/35f21262-eafb-4a9d-9626-f7c2670e040c/download/cigadados_publicacoes_2026_11_11_0000_1159.zip",
+            "archive_sha256": "8e0e27cd99363939b95f8ccea2b4bb5a179a10c280c38097218d39e1dbe2e67c"
+          },
+          {
+            "publication": "8932435",
+            "date": "2026-11-19",
+            "url": "https://diariomunicipal.sc.gov.br/atos/8932435",
+            "issuer": "Câmara de Vereadores de Descanso",
+            "title": "RESULTADO DEFINITIVO DA ANALISE DOS PEDIDOS DE PCD - CONCURSO PÚBLICO Nº 001/2026",
+            "text_sha256": "a777c0403b0296b48a17a9fd024842a1b2e9b25f46974af3b4866b15762ec143",
+            "official_xhtml_sha256": "99cd6e28d88348a668b33f0b72f1a6e25d82cdd6a3f823fade348488adcc0f99",
+            "resource_url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/a6e19c9b-ce9f-45d7-bf8c-b0ed99dce0ae/download/cigadados_publicacoes_2026_11_19_0000_1159.zip",
+            "archive_sha256": "66eac0e9b5b5286beb0106ba64f6c9e44c4e556a3dad284fce0c404a8b7c075b"
+          }
+        ]
+      },
+      {
+        "issuer": "Câmara de Vereadores de Guatambu",
+        "scope": "municipal:legislative:42:4206652",
+        "parent": "01/2024",
+        "catalog_ids": [
+          "67f850d4-850d-4852-98dd-98e364cf849f"
+        ],
+        "stable_stage_observed": [
+          "edital_published"
+        ],
+        "visible_tab": [
+          "current"
+        ],
+        "opening": {
+          "publication": "5719830",
+          "date": "2024-03-08",
+          "url": "https://diariomunicipal.sc.gov.br/atos/5719830",
+          "issuer": "Câmara de Vereadores de Guatambu",
+          "title": "CONCURSO PÚBLICO 01/2024",
+          "text_sha256": "8b4ffe057aadc650577fb0a6fb952ec8accfed91821df122dff0f095a7c7ffd0",
+          "official_xhtml_sha256": "837d783a6b3980c1f5d89815953b332445327593ed15c731ec2f633194344ccf",
+          "resource_url": "https://dados.ciga.sc.gov.br/dataset/f0a53cd0-2406-4c2d-af7f-a306cc2be8df/resource/55bafa46-502a-4ad3-8d42-0b8938132ae9/download/cigadados_publicacoes_2024_03_08_1600_2359.zip",
+          "archive_sha256": "344859ba0c120679f5c9f0057ceaa5d7f81ad28969a2b5da084de46d7cbd686b"
+        },
+        "independent_status": "whole_concurso_homologated",
+        "verified_finding": "The chamber president homologates final results in art. 1. Subsequent 2026 act is a call to appointees.",
+        "disposition_evidence": [
+          {
+            "publication": "5974264",
+            "date": "2024-05-15",
+            "url": "https://diariomunicipal.sc.gov.br/atos/5974264",
+            "issuer": "Câmara de Vereadores de Guatambu",
+            "title": "HOMOLOGAÇÃO DO RESULTADO DO CONCURSO PÚBLICO DO EDITAL 01/2024",
+            "text_sha256": "c4140d50d23dd17865cd6c02f7e80272f0f87d555e6c676ed9ad99f8e47d7b73",
+            "official_xhtml_sha256": "70507c606b6de1f3a474910d2463b5ea6074a4124bd2338d9b36e980590bb77c",
+            "resource_url": "https://dados.ciga.sc.gov.br/dataset/75890cd8-d1cb-4d93-bce4-d4234688b488/resource/33009435-76e5-4578-bbb7-08cd1fa4c47a/download/cigadados_publicacoes_2024_05_15_1200_1559.zip",
+            "archive_sha256": "8ac331ef3fa3dfcf77dffe382bef8849bd9d4a9dc084469399ea8d3a75b60359"
+          },
+          {
+            "publication": "5974262",
+            "date": "2024-05-16",
+            "url": "https://diariomunicipal.sc.gov.br/atos/5974262",
+            "issuer": "Câmara de Vereadores de Guatambu",
+            "title": "HOMOLOGAÇÃO DO RESULTADO DO CONCURSO PÚBLICO DO EDITAL 01/2024",
+            "text_sha256": "c4140d50d23dd17865cd6c02f7e80272f0f87d555e6c676ed9ad99f8e47d7b73",
+            "official_xhtml_sha256": "70507c606b6de1f3a474910d2463b5ea6074a4124bd2338d9b36e980590bb77c",
+            "resource_url": "https://dados.ciga.sc.gov.br/dataset/75890cd8-d1cb-4d93-bce4-d4234688b488/resource/2d051a75-f8c3-4c16-af19-53a1eb68bec6/download/cigadados_publicacoes_2024_05_16_1200_1559.zip",
+            "archive_sha256": "db00f06a0482e157da62ece7769e4883ac37a718f7df53624554211bf56d89b7"
+          },
+          {
+            "publication": "8937027",
+            "date": "2026-11-19",
+            "url": "https://diariomunicipal.sc.gov.br/atos/8937027",
+            "issuer": "Câmara de Vereadores de Guatambu",
+            "title": "EDITAL DE CHAMAMENTO Nº 08/2026 DO CONCURSO PÚBLICO Nº 01/2024",
+            "text_sha256": "db7d6061de96516f8b32d964ff40364ef569e0020e2e5be09bffb235065832fa",
+            "official_xhtml_sha256": "099dfb9f78c28130ea2f27b4b4124a0f9d242722c4f836401b788aa751ce74dc",
+            "resource_url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/48828847-22a8-4b74-a3de-93610b711dac/download/cigadados_publicacoes_2026_11_19_1600_2359.zip",
+            "archive_sha256": "5c83db52bec08f65be199c094b984f314d09797ea4b778631c3bd0285876bc77"
+          }
+        ]
+      },
+      {
+        "issuer": "Câmara de Vereadores de Imbituba",
+        "scope": "municipal:legislative:42:4207304",
+        "parent": "01/2025",
+        "catalog_ids": [
+          "0451c83e-e89b-41fe-91f2-4a54212a35a8"
+        ],
+        "stable_stage_observed": [
+          "edital_published"
+        ],
+        "visible_tab": [
+          "current"
+        ],
+        "opening": {
+          "publication": "7386046",
+          "date": "2025-07-09",
+          "url": "https://diariomunicipal.sc.gov.br/atos/7386046",
+          "issuer": "Câmara de Vereadores de Imbituba",
+          "title": "EDITAL DO CONCURSO PÚBLICO Nº 001/2025",
+          "text_sha256": "71c05d20e92706c2540ae77f912b405b00b46a4c30994dc00b43a683a747e9ff",
+          "official_xhtml_sha256": "3e07cebfc8915a430f3d62c657a2e5510ce14d38c6b45ae96777c5bac3788e70",
+          "resource_url": "https://dados.ciga.sc.gov.br/dataset/b2ba0a71-d97a-47dc-92ad-db5ee1f508bd/resource/bfd95779-02f0-49f1-98b6-9c7ffbe55b64/download/cigadados_publicacoes_2025_07_09_1600_2359.zip",
+          "archive_sha256": "5b151bed440b4da98463752bb938753ba4ea8eb5b377ea5a120f04b9c52d5790"
+        },
+        "independent_status": "whole_final_classification_published",
+        "verified_finding": "The publication titled homologação and signed by the chamber president states that final classification became official; the opening has one role, Contador. Later reclassification and convocation do not reopen applications. No distinct numbered homologation order established in this review.",
+        "disposition_evidence": [
+          {
+            "publication": "7561258",
+            "date": "2025-09-05",
+            "url": "https://diariomunicipal.sc.gov.br/atos/7561258",
+            "issuer": "Câmara de Vereadores de Imbituba",
+            "title": "HOMOLOGAÇÃO DA CLASSIFICAÇÃO FINAL DO CONCURSO PÚBLICO Nº 01/2025 CÂMARA MUNICIPAL DE IMBITUBA/SC",
+            "text_sha256": "7860c686ebc059c4be3842e49dc5b7ce7cefd93a37b7fbc6c66830d09a887167",
+            "official_xhtml_sha256": "1acc25f9f09c2469876ba2ed2e7b11938c4f2db8b245b4476daafca0861ef66d",
+            "resource_url": "https://dados.ciga.sc.gov.br/dataset/a05386f9-18be-4f52-ab03-4986368a5687/resource/017a06c1-93fa-4896-8960-8721ea732f13/download/cigadados_publicacoes_2025_09_05_1200_1559.zip",
+            "archive_sha256": "106d8be93e0ce0ba274490ce550f9f2ec98cb2cb813c03c76d7358b09a83e2dd"
+          },
+          {
+            "publication": "8903702",
+            "date": "2026-11-11",
+            "url": "https://diariomunicipal.sc.gov.br/atos/8903702",
+            "issuer": "Câmara de Vereadores de Imbituba",
+            "title": "RECLASSIFICAÇÃO DE CANDIDATO COM PEDIDO DE FINAL DE FILA CONCURSO 001/2025",
+            "text_sha256": "a36276bd461a2f83a3e3f3315d11cc2dd6c7dfc2ff807ff931cc31b758310eb4",
+            "official_xhtml_sha256": "844a7ac2fa20fffd0fe67a45c4f7a48b53240a1af6a04580bf8a0374fcf313f0",
+            "resource_url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/93744a9e-50d8-410b-8bd3-3b76cc1674d7/download/cigadados_publicacoes_2026_11_11_1200_1559.zip",
+            "archive_sha256": "b8f2381ba67edd926274b3d29259a30459eaefe5bd1440b079a1bf554708f274"
+          },
+          {
+            "publication": "8908276",
+            "date": "2026-11-12",
+            "url": "https://diariomunicipal.sc.gov.br/atos/8908276",
+            "issuer": "Câmara de Vereadores de Imbituba",
+            "title": "EDITAL DE CONVOCAÇÃO DE CANDIDATO APROVADO DO CONCURSO PUBLICO Nº 01/2025 CÂMARA MUNICIPAL DE IMBITUBA",
+            "text_sha256": "a43b296e6ca5052c8baf77228fec2633a071cbac1e147eb00b4f2e1b6debdab3",
+            "official_xhtml_sha256": "43f6cb6a0c980b0f404c6a53ac53f2d171879b36234938b0babb269bd5020ed3",
+            "resource_url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/7b73b5ba-5bc1-4abb-8ef9-efda042c541a/download/cigadados_publicacoes_2026_11_12_1200_1559.zip",
+            "archive_sha256": "2f720f738aecd2ed4fd33718729ae602530731c49b6bf2b0b846eeeddf14c6a2"
+          }
+        ]
+      },
+      {
+        "issuer": "Câmara de Vereadores de Itapema",
+        "scope": "municipal:legislative:42:4208302",
+        "parent": "001/2023",
+        "catalog_ids": [
+          "448303c6-40a2-40a4-9be2-47bd2c03903a"
+        ],
+        "stable_stage_observed": [
+          "edital_published"
+        ],
+        "visible_tab": [
+          "current"
+        ],
+        "opening": {
+          "publication": "5054360",
+          "date": "2023-08-14",
+          "url": "https://diariomunicipal.sc.gov.br/atos/5054360",
+          "issuer": "Câmara de Vereadores de Itapema",
+          "title": "EDITAL DE CONCURSO PUBLICO 001/2023",
+          "text_sha256": "c66f2d7c477c9c79604f605d4c56386d7f1e3709e1ac0e9036cfaa6cabf95ff2",
+          "official_xhtml_sha256": "791f52db6af9b284c78164230105a9b2dd9be441b28885412dbf5f6e2727af32",
+          "resource_url": "https://dados.ciga.sc.gov.br/dataset/de27deea-cbf9-4382-beec-e76dfdb58de7/resource/334f3780-8c33-4fed-9807-7b70edd4f2e9/download/cigadados_publicacoes_2023_08_14_1200_1559.zip",
+          "archive_sha256": "7ff684ace1e43bddc5c32215951c4f820268946b0cf214c17e0c998d7b5a3ade"
+        },
+        "independent_status": "whole_final_results_homologated",
+        "verified_finding": "The definitive homologação includes ampla concorrência and PcD for all five opening roles: Analista Legislativo Contábil, Assistente Administrativo, Jornalista, Motorista and Recepcionista. A dedicated PcD record supplements it.",
+        "disposition_evidence": [
+          {
+            "publication": "5384792",
+            "date": "2023-12-01",
+            "url": "https://diariomunicipal.sc.gov.br/atos/5384792",
+            "issuer": "Câmara de Vereadores de Itapema",
+            "title": "CONCURSO 001/2023 - HOMOLOGAÇÃO DO RESULTADO DEFINITIVO (AMPLA CONCORRÊNCIA E PCD",
+            "text_sha256": "e30ad3d688f7afa38538ef7854178650ad063ce037165852b89bd82c3c1c9ebb",
+            "official_xhtml_sha256": "dac952264456285a4c9e8e05097ec211ea051d349f9b5efda333f410a35855ad",
+            "resource_url": "https://dados.ciga.sc.gov.br/dataset/52c443d6-c520-4283-b446-4ab02107915f/resource/2e1f84ba-98df-4ed4-b2a7-039b16549cf7/download/cigadados_publicacoes_2023_12_01_1200_1559.zip",
+            "archive_sha256": "f54113a83a24549d75fec07865d8747f09f4d25a671ac9b73f69f2f6dab8ba69"
+          },
+          {
+            "publication": "5384802",
+            "date": "2023-12-01",
+            "url": "https://diariomunicipal.sc.gov.br/atos/5384802",
+            "issuer": "Câmara de Vereadores de Itapema",
+            "title": "CONCURSO 001/2023 - HOMOLOGAÇÃO DO RESULTADO DEFINITIVO (PCD",
+            "text_sha256": "c81a07fbf18bac7df37b1425e64c9439ed96904169c1274c404ac295942719b5",
+            "official_xhtml_sha256": "3b3fcb174e7df25db5c615519db1df229a3018693c6886c61f0ec3f9dc35e68d",
+            "resource_url": "https://dados.ciga.sc.gov.br/dataset/52c443d6-c520-4283-b446-4ab02107915f/resource/2e1f84ba-98df-4ed4-b2a7-039b16549cf7/download/cigadados_publicacoes_2023_12_01_1200_1559.zip",
+            "archive_sha256": "f54113a83a24549d75fec07865d8747f09f4d25a671ac9b73f69f2f6dab8ba69"
+          },
+          {
+            "publication": "8894542",
+            "date": "2026-11-09",
+            "url": "https://diariomunicipal.sc.gov.br/atos/8894542",
+            "issuer": "Câmara de Vereadores de Itapema",
+            "title": "EDITAL DE CHAMAMENTO N. 007/2026",
+            "text_sha256": "c3920257f3a228d421bb932c387b4106ac7cd73a4e3f23cd1c22e8f4b6b91078",
+            "official_xhtml_sha256": "cacc71eb8d1f3edefafcc92d29df7186467c970450f152d87f560bf489708e33",
+            "resource_url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/5a99455d-9a17-4dd2-be9b-015bbf4c89cd/download/cigadados_publicacoes_2026_11_09_1200_1559.zip",
+            "archive_sha256": "9df8d7a8270836b40c06d1618627275daf3d96758714467021a660a5a4ff048d"
+          }
+        ]
+      },
+      {
+        "issuer": "Câmara de Vereadores de Ituporanga",
+        "scope": "municipal:legislative:42:4208500",
+        "parent": "004/2026",
+        "catalog_ids": [
+          "0c405621-7b94-4328-ae78-5f1450f17299"
+        ],
+        "stable_stage_observed": [
+          "edital_published"
+        ],
+        "visible_tab": [
+          "current"
+        ],
+        "opening": {
+          "publication": "8498324",
+          "date": "2026-07-09",
+          "url": "https://diariomunicipal.sc.gov.br/atos/8498324",
+          "issuer": "Câmara de Vereadores de Ituporanga",
+          "title": "CONCURSO PÚBLICO - EDITAL 004/2026 – CÂMARA MUNICIPAL DE ITUPORANGA",
+          "text_sha256": "a483bd3fd04e339480ec3f72c265629d1ce441aa986cf62a92caaddfabb5be85",
+          "official_xhtml_sha256": "f596fa121ca3284774efd4c0517647a77b34a1dd40d4fab839da5ce7243e49c5",
+          "resource_url": "https://dados.ciga.sc.gov.br/dataset/96fc487c-b296-438d-83cd-b84944287366/resource/fd5850b7-04ec-4968-ab97-1cc568ab3a41/download/cigadados_publicacoes_2026_07_09_1600_2359.zip",
+          "archive_sha256": "6da0f2f87b360253f369dc30de90920f05b88ba231edf6eee3acb0cf89eb3620"
+        },
+        "independent_status": "partial_homologacao_parent_open",
+        "verified_finding": "Sections 1.1 and 1.2 annul only the objective test for Agente Legislativo and homologate the other roles. Retificação 02 orders reapplication for that one role.",
+        "disposition_evidence": [
+          {
+            "publication": "8774582",
+            "date": "2026-10-05",
+            "url": "https://diariomunicipal.sc.gov.br/atos/8774582",
+            "issuer": "Câmara de Vereadores de Ituporanga",
+            "title": "EDITAL DE HOMOLOGAÇÃO DO CONCURSO PÚBLICO (EDITAL N° 04-2026",
+            "text_sha256": "ddab12574410edcbd58edcd66f425e016277a6b4795f7ee0bfdeb7fd2288c9b1",
+            "official_xhtml_sha256": "8aa397f9b08b2de98dfdf28f48d956804f6fd04d26d1c1a5310c11567f7910bc",
+            "resource_url": "https://dados.ciga.sc.gov.br/dataset/f3842d47-d22e-4c2c-995a-46283d85168a/resource/943098e0-331a-4f74-888d-c981570d0636/download/cigadados_publicacoes_2026_10_05_1600_2359.zip",
+            "archive_sha256": "e5a84755f7a88dd508029e9172975a4a7726ac49fcafd082cf203d4fb5eb8fa7"
+          },
+          {
+            "publication": "8904038",
+            "date": "2026-11-10",
+            "url": "https://diariomunicipal.sc.gov.br/atos/8904038",
+            "issuer": "Câmara de Vereadores de Ituporanga",
+            "title": "RETIFICAÇÃO 02 DO EDITAL 004/2026 (CONCURSO PÚBLICO",
+            "text_sha256": "e65474f5bab738a10ddbc5fa4280f839a790ca057bfdfc6862cf89997a14eaf1",
+            "official_xhtml_sha256": "af46e464c13fc9622d4aea2ef48fbe0a25f5fc120a4f9d8abf07ecf3748b0d74",
+            "resource_url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/e00151bb-337b-44d7-849a-de6c95c07c8f/download/cigadados_publicacoes_2026_11_10_1600_2359.zip",
+            "archive_sha256": "a46629d4f5fde2282c42f20bfe586b1fbb60d136c45481f56271e4a6f4817ce7"
+          }
+        ]
+      },
+      {
+        "issuer": "Câmara de Vereadores de Monte Castelo",
+        "scope": "municipal:legislative:42:4211108",
+        "parent": "01/2024",
+        "catalog_ids": [
+          "0aff56e6-ce91-47e5-a49f-21804caf24ea"
+        ],
+        "stable_stage_observed": [
+          "edital_published"
+        ],
+        "visible_tab": [
+          "current"
+        ],
+        "opening": {
+          "publication": "6528736",
+          "date": "2024-10-18",
+          "url": "https://diariomunicipal.sc.gov.br/atos/6528736",
+          "issuer": "Câmara de Vereadores de Monte Castelo",
+          "title": "EXTRATO DO EDITAL DE CONCURSO PÚBLICO Nº 01/2024",
+          "text_sha256": "5bc49d1097d8daffa7ca8d60a6b59e6a1d7b38f08b2d2921dadf340dbb12afd2",
+          "official_xhtml_sha256": "b947dcf88a601ec6ef8f7e3253efa5f431acfc307fb38b24df93e91c91e0fe7f",
+          "resource_url": "https://dados.ciga.sc.gov.br/dataset/60dbe26b-bf44-438e-b620-191197def42e/resource/5100280c-2a73-411d-a914-5cda970c9a36/download/cigadados_publicacoes_2024_10_18_1200_1559.zip",
+          "archive_sha256": "5d32707ce2cf4fbd8347cd9806362b24b829cdf6ba15c519d58bb8edadd931c7"
+        },
+        "independent_status": "whole_concurso_homologated",
+        "verified_finding": "The dated call recites prior final homologação. SC Treinamentos, linked by the original chamber act, supplies the complete 25-page opening and the 13 December 2024 final homologação (three-page PDF).",
+        "disposition_evidence": [
+          {
+            "publication": "8929024",
+            "date": "2026-11-18",
+            "url": "https://diariomunicipal.sc.gov.br/atos/8929024",
+            "issuer": "Câmara de Vereadores de Monte Castelo",
+            "title": "CONCURSO PÚBLICO Nº 01/2024 – EDITAL DE CONVOCAÇÃO Nº 03/2026",
+            "text_sha256": "34b1cadedc2f5233f1d26c7171baef1b90b5156baacd85280960ca21d6f2d0e6",
+            "official_xhtml_sha256": "f0f27c2902c93585a60db622ba7496e131230886d82fa275bc19c3efe1734d92",
+            "resource_url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/b662897b-f009-46fe-ac9c-11eb2e8cf18b/download/cigadados_publicacoes_2026_11_18_1200_1559.zip",
+            "archive_sha256": "e4dd88e9b87278160eccbc11688f08c9c3a48a645695c8b8bcf679050755c03c"
+          }
+        ],
+        "organizer_evidence": {
+          "open": {
+            "source": "https://sctreinamentos.selecao.site/arquivo.php?file=edital/1/698/535c4d843f9485ac4deb5b9a22ee923e.pdf",
+            "event": "https://portal.sctreinamentos.selecao.site/edital/ver/698",
+            "bytes": 336403,
+            "sha256": "c8add91c1951543bc31ef0f84d6966c381a43d3ba01080f687668080f7d0b2ac",
+            "pages": 25,
+            "storage_host": "s3.sa-east-1.amazonaws.com",
+            "storage_path": "/cdn-sctreinamentos.selecao.site/edital/1/698/535c4d843f9485ac4deb5b9a22ee923e.pdf",
+            "official_diario_source": "https://diariomunicipal.sc.gov.br/atos/6528736"
+          },
+          "close": {
+            "source": "https://sctreinamentos.selecao.site/arquivo.php?file=edital/1/698/cab3dc821ac4d036dbab28fa802b2151.pdf",
+            "event": "https://portal.sctreinamentos.selecao.site/edital/ver/698",
+            "bytes": 190330,
+            "sha256": "04d94f63567849d85ad81aa9fd233f8af3f1e91c23fa939f51a78bc4d7a241cd",
+            "pages": 3,
+            "storage_host": "s3.sa-east-1.amazonaws.com",
+            "storage_path": "/cdn-sctreinamentos.selecao.site/edital/1/698/cab3dc821ac4d036dbab28fa802b2151.pdf",
+            "official_diario_source": "https://diariomunicipal.sc.gov.br/atos/6528736"
+          }
+        }
+      },
+      {
+        "issuer": "Câmara de Vereadores de Santa Terezinha do Progresso",
+        "scope": "municipal:legislative:42:4215687",
+        "parent": "01/2026",
+        "catalog_ids": [
+          "c169ea68-b009-4672-9769-5b652593fd3c"
+        ],
+        "stable_stage_observed": [
+          "suspended"
+        ],
+        "visible_tab": [
+          "current"
+        ],
+        "opening": {
+          "publication": "8879011",
+          "date": "2026-11-03",
+          "url": "https://diariomunicipal.sc.gov.br/atos/8879011",
+          "issuer": "Câmara de Vereadores de Santa Terezinha do Progresso",
+          "title": "EDITAL CONCURSO PÚBLICO 001/2026",
+          "text_sha256": "0fec5f6448fdf331f37ef51e64debfac81a58cd3093d067aa57a5ead2cdf6c0a",
+          "official_xhtml_sha256": "de95df335df8477b2abf48b3d6961aa4a647430db32649392d28412e47b6d86f",
+          "resource_url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/4105ecdd-acb7-4a4e-ade2-1214ad66a448/download/cigadados_publicacoes_2026_11_03_1200_1559.zip",
+          "archive_sha256": "69fe777d435542aeca3ca70190de45a2b8d309231400e270b86ab15fa5a28ce6"
+        },
+        "independent_status": "suspended_not_final",
+        "verified_finding": "Chamber Decree 01/2026, arts. 1 and 2: suspension covers every stage and deadline, including inscriptions and tests. No final decision in this window.",
+        "disposition_evidence": [
+          {
+            "publication": "8924968",
+            "date": "2026-11-18",
+            "url": "https://diariomunicipal.sc.gov.br/atos/8924968",
+            "issuer": "Câmara de Vereadores de Santa Terezinha do Progresso",
+            "title": "DECRETO 01",
+            "text_sha256": "bfb89d8c2cd5a8b77161a8bfe1895c2f56014fbf1978753258e58f07aca8fa20",
+            "official_xhtml_sha256": "9ce7e4c35bdb0766795aac33deb6afa5468a44eeb35fb05650066653d3ce9cf3",
+            "resource_url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/b662897b-f009-46fe-ac9c-11eb2e8cf18b/download/cigadados_publicacoes_2026_11_18_1200_1559.zip",
+            "archive_sha256": "e4dd88e9b87278160eccbc11688f08c9c3a48a645695c8b8bcf679050755c03c"
+          }
+        ]
+      },
+      {
+        "issuer": "Câmara de Vereadores de São Joaquim",
+        "scope": "municipal:legislative:42:4216503",
+        "parent": "01/2025",
+        "catalog_ids": [
+          "170071a5-9a59-4176-9f3f-4f260b366144"
+        ],
+        "stable_stage_observed": [
+          "edital_published"
+        ],
+        "visible_tab": [
+          "current"
+        ],
+        "opening": {
+          "publication": "6948211",
+          "date": "2025-02-18",
+          "url": "https://diariomunicipal.sc.gov.br/atos/6948211",
+          "issuer": "Câmara de Vereadores de São Joaquim",
+          "title": "CONCURSO PÚBLICO 01/2025 EDITAL",
+          "text_sha256": "4a6e3fd963348e12c3f1a046d1366b7c8403cb25da64ae87936707a114d5ef68",
+          "official_xhtml_sha256": "5c01ef39d07683a0dd1e5d2cdb27071e9627315600da84eb61f07eadeb079cef",
+          "resource_url": "https://dados.ciga.sc.gov.br/dataset/97fb6596-1f12-4a7b-ac86-78fe963ca562/resource/a558b80c-d4c8-4a7e-bdce-0227d9d10af8/download/cigadados_publicacoes_2025_02_18_1200_1559.zip",
+          "archive_sha256": "e7117ec29dc9513881c82c836c505efc387aaf1b0d3de4ae8b7f5d276e020f9c"
+        },
+        "independent_status": "whole_concurso_homologated",
+        "verified_finding": "Chamber Portaria 14/2025, art. 1, homologates Concurso Público 01/2025 explicitly. In-window Portaria 59/2026 appoints an Oficial Legislativo from that older concurso.",
+        "disposition_evidence": [
+          {
+            "publication": "7098241",
+            "date": "2025-03-28",
+            "url": "https://diariomunicipal.sc.gov.br/atos/7098241",
+            "issuer": "Câmara de Vereadores de São Joaquim",
+            "title": "PORTARIA DE HOMOLOGAÇÃO DO RESULTADO FINAL DO CONCURSO PÚBLICO 01/2025",
+            "text_sha256": "c9a09e1c1e2ab61e942bc86b99cabed467bced6f8c6f98363a6ce849634e46c7",
+            "official_xhtml_sha256": "e96a060fab64df4d8e276cb90d96f13535e32d0867826097387dbd154c69e685",
+            "resource_url": "https://dados.ciga.sc.gov.br/dataset/f18a181a-440e-4d80-b9ed-71480d1e7430/resource/72f6c4d6-3f8b-438e-a3f6-bd39ee3c7e9e/download/cigadados_publicacoes_2025_03_28_1200_1559.zip",
+            "archive_sha256": "3c20dc1e42bcf7d9876d62ffdcb8e4cb01e3e84716bd98def333aeb03510331d"
+          },
+          {
+            "publication": "7098263",
+            "date": "2025-03-31",
+            "url": "https://diariomunicipal.sc.gov.br/atos/7098263",
+            "issuer": "Câmara de Vereadores de São Joaquim",
+            "title": "PORTARIA DE HOMOLOGAÇÃO DO RESULTADO FINAL DO CONCURSO PÚBLICO 01/2025",
+            "text_sha256": "c9a09e1c1e2ab61e942bc86b99cabed467bced6f8c6f98363a6ce849634e46c7",
+            "official_xhtml_sha256": "e96a060fab64df4d8e276cb90d96f13535e32d0867826097387dbd154c69e685",
+            "resource_url": "https://dados.ciga.sc.gov.br/dataset/f18a181a-440e-4d80-b9ed-71480d1e7430/resource/ca4d922f-9354-45e9-8dfc-1e72d6e9deaf/download/cigadados_publicacoes_2025_03_31_1200_1559.zip",
+            "archive_sha256": "cb9a520d204fe9ec56886bcbc5ebbded998d74c1c9bb95fb6f004d43585ad014"
+          },
+          {
+            "publication": "8907414",
+            "date": "2026-11-11",
+            "url": "https://diariomunicipal.sc.gov.br/atos/8907414",
+            "issuer": "Câmara de Vereadores de São Joaquim",
+            "title": "PORTARIA Nº 59 2026 QUE NOMEIA OFICIAL LEGISLATIVO",
+            "text_sha256": "84dc0ec0aa84166033684e9e28453101e23ba00c61bc03a0f1dec48a5b10b4fc",
+            "official_xhtml_sha256": "6339c95e4dd89cd69c3b1ce43184139148595a05ec4133be2113dce8457e1ee3",
+            "resource_url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/93744a9e-50d8-410b-8bd3-3b76cc1674d7/download/cigadados_publicacoes_2026_11_11_1200_1559.zip",
+            "archive_sha256": "b8f2381ba67edd926274b3d29259a30459eaefe5bd1440b079a1bf554708f274"
+          }
+        ]
+      },
+      {
+        "issuer": "Câmara de Vereadores de São Joaquim",
+        "scope": "municipal:legislative:42:4216503",
+        "parent": "01/2026",
+        "catalog_ids": [
+          "a2a4fdee-0c29-4697-8b08-5d9b09253419"
+        ],
+        "stable_stage_observed": [
+          "edital_published"
+        ],
+        "visible_tab": [
+          "current"
+        ],
+        "opening": {
+          "publication": "8658576",
+          "date": "2026-08-27",
+          "url": "https://diariomunicipal.sc.gov.br/atos/8658576",
+          "issuer": "Câmara de Vereadores de São Joaquim",
+          "title": "CONCURSO PÚBLICO Nº 01/2026",
+          "text_sha256": "72051682ea8cb57dab038cf9578709bf09563073e81c8022371aeb0ffc95670c",
+          "official_xhtml_sha256": "ec93844c5067040cc93a8798fa267b59ee58073a41dbd78792c97ec492c27ff7",
+          "resource_url": "https://dados.ciga.sc.gov.br/dataset/201e1a88-3b01-4f2c-bac8-d50ee7a8646c/resource/17d0f30e-6152-4d35-8cb4-e26b5f09f701/download/cigadados_publicacoes_2026_08_27_1600_2359.zip",
+          "archive_sha256": "d8e47b585656c995e211d58d4e0614b979ccb4d36b37ff5cefe50f101afbbd54"
+        },
+        "independent_status": "whole_concurso_homologated",
+        "verified_finding": "The Nov 10 final-result edital and Nov 11 Portaria 58/2026 are two distinct instruments. Article 1 of the Portaria expressly homologates all of 01/2026. Each was reposted identically the following day.",
+        "disposition_evidence": [
+          {
+            "publication": "8903775",
+            "date": "2026-11-10",
+            "url": "https://diariomunicipal.sc.gov.br/atos/8903775",
+            "issuer": "Câmara de Vereadores de São Joaquim",
+            "title": "CONCURSO PÚBLICO Nº 01/2026 RESULTADO FINAL",
+            "text_sha256": "9042b2aa5cf4bbf0efef79bad7abb10017269929a859040920dcaca0f85b778b",
+            "official_xhtml_sha256": "76df2f3eb59ae4713bf1a83eeb1555c005a7bbdf25a0658ff5fb57c33fa0ad91",
+            "resource_url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/e00151bb-337b-44d7-849a-de6c95c07c8f/download/cigadados_publicacoes_2026_11_10_1600_2359.zip",
+            "archive_sha256": "a46629d4f5fde2282c42f20bfe586b1fbb60d136c45481f56271e4a6f4817ce7"
+          },
+          {
+            "publication": "8903794",
+            "date": "2026-11-11",
+            "url": "https://diariomunicipal.sc.gov.br/atos/8903794",
+            "issuer": "Câmara de Vereadores de São Joaquim",
+            "title": "CONCURSO PÚBLICO Nº 01/2026 RESULTADO FINAL",
+            "text_sha256": "9042b2aa5cf4bbf0efef79bad7abb10017269929a859040920dcaca0f85b778b",
+            "official_xhtml_sha256": "76df2f3eb59ae4713bf1a83eeb1555c005a7bbdf25a0658ff5fb57c33fa0ad91",
+            "resource_url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/93744a9e-50d8-410b-8bd3-3b76cc1674d7/download/cigadados_publicacoes_2026_11_11_1200_1559.zip",
+            "archive_sha256": "b8f2381ba67edd926274b3d29259a30459eaefe5bd1440b079a1bf554708f274"
+          },
+          {
+            "publication": "8907388",
+            "date": "2026-11-11",
+            "url": "https://diariomunicipal.sc.gov.br/atos/8907388",
+            "issuer": "Câmara de Vereadores de São Joaquim",
+            "title": "PORTARIA Nº 58/2026 HOMOLOGAÇÃO DO CONCURSO PÚBLICO Nº 01/2026",
+            "text_sha256": "7b25c7f4dcd78b424b6a8e8d97d3a060b4db76f63a0e6c40fdd94c8a68efaf05",
+            "official_xhtml_sha256": "4d73156593d83e37e20503dbae76570d9ca13841402149c4aae688f604ec73c2",
+            "resource_url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/93744a9e-50d8-410b-8bd3-3b76cc1674d7/download/cigadados_publicacoes_2026_11_11_1200_1559.zip",
+            "archive_sha256": "b8f2381ba67edd926274b3d29259a30459eaefe5bd1440b079a1bf554708f274"
+          },
+          {
+            "publication": "8907439",
+            "date": "2026-11-12",
+            "url": "https://diariomunicipal.sc.gov.br/atos/8907439",
+            "issuer": "Câmara de Vereadores de São Joaquim",
+            "title": "PORTARIA Nº 58/2026 HOMOLOGAÇÃO DO CONCURSO PÚBLICO Nº 01/2026",
+            "text_sha256": "7b25c7f4dcd78b424b6a8e8d97d3a060b4db76f63a0e6c40fdd94c8a68efaf05",
+            "official_xhtml_sha256": "4d73156593d83e37e20503dbae76570d9ca13841402149c4aae688f604ec73c2",
+            "resource_url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/7b73b5ba-5bc1-4abb-8ef9-efda042c541a/download/cigadados_publicacoes_2026_11_12_1200_1559.zip",
+            "archive_sha256": "2f720f738aecd2ed4fd33718729ae602530731c49b6bf2b0b846eeeddf14c6a2"
+          }
+        ]
+      },
+      {
+        "issuer": "Câmara de Vereadores de Urussanga",
+        "scope": "municipal:legislative:42:4219002",
+        "parent": "01/2023",
+        "catalog_ids": [
+          "bbda89bc-294f-41c6-a90d-2371424200c7"
+        ],
+        "stable_stage_observed": [
+          "edital_published"
+        ],
+        "visible_tab": [
+          "current"
+        ],
+        "opening": {
+          "publication": "4964509",
+          "date": "2023-07-17",
+          "url": "https://diariomunicipal.sc.gov.br/atos/4964509",
+          "issuer": "Câmara de Vereadores de Urussanga",
+          "title": "EDITAL CONCURSO PÚBLICO Nº 001/2023",
+          "text_sha256": "0ec527443fa006030db63fd8f140485dbf42a332ae08abb2b05cdba5b26c4f90",
+          "official_xhtml_sha256": "a46f0ab8d67bec39ca98c064441cfcf3f92a6acdf04e3e8bab5d4437676bc92e",
+          "resource_url": "https://dados.ciga.sc.gov.br/dataset/9a162df6-0a24-4ccd-987b-9fbe95498577/resource/57514adc-444b-4285-8561-8f4eebbfa486/download/cigadados_publicacoes_2023_07_17_1200_1559.zip",
+          "archive_sha256": "a925e084b3c2ea83e2e690aaa50842346bc8337f4cb33eaad69d9aaa7e0f8634"
+        },
+        "independent_status": "whole_final_results_homologated",
+        "verified_finding": "The official UNIBAVE final PDF and opening cover both Auxiliar Administrativo and Contador. The chamber printed the final homologação on 8 September 2023. The two November 2026 acts are appointments.",
+        "disposition_evidence": [
+          {
+            "publication": "8907595",
+            "date": "2026-11-11",
+            "url": "https://diariomunicipal.sc.gov.br/atos/8907595",
+            "issuer": "Câmara de Vereadores de Urussanga",
+            "title": "ATO Nº 64, DE 11 DE NOVEMBRO DE 2026",
+            "text_sha256": "55029142f3cdabc18d09ac324834b98e9c117f89e63d4fa744f50b46fc7aa300",
+            "official_xhtml_sha256": "5194584e3c93a9c739eba7a4f36b3f6297a1f3c706b2a53aa6655f6eb36c824a",
+            "resource_url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/93744a9e-50d8-410b-8bd3-3b76cc1674d7/download/cigadados_publicacoes_2026_11_11_1200_1559.zip",
+            "archive_sha256": "b8f2381ba67edd926274b3d29259a30459eaefe5bd1440b079a1bf554708f274"
+          },
+          {
+            "publication": "8934659",
+            "date": "2026-11-19",
+            "url": "https://diariomunicipal.sc.gov.br/atos/8934659",
+            "issuer": "Câmara de Vereadores de Urussanga",
+            "title": "ATO Nº 68, DE 19 DE NOVEMBRO DE 2026",
+            "text_sha256": "a2ff5902c2ea30dd61ccf47f0f6158f33487b0af3bbc6f135947685eca63b77e",
+            "official_xhtml_sha256": "dde74bd46d5b33fc05e02d984481f542f55fab05c0619ca475c81e69008344b5",
+            "resource_url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/f103e0cd-fa0f-487e-90bf-e1f8e0b2e8ed/download/cigadados_publicacoes_2026_11_19_1200_1559.zip",
+            "archive_sha256": "f0cb5bd889ac5dab1d279b46323549224d97e956fd96acbafaa143580d9a8884"
+          }
+        ],
+        "organizer_evidence": {
+          "root": "https://unibave.selecao.net.br/?pg=6&situacao=3",
+          "root_sha256": "cd0a0ac2a6fae77ec341675bc8874444a5c819329fd926960474a69cbba13623",
+          "event": "https://unibave.selecao.net.br/concurso/100-abertura-do-edital-0012023-concurso-publico-da-camara",
+          "event_sha256": "4d3396e263ad6cded7053777cffed11e4ab54d1e5558a6f780c3f027278f7f0f",
+          "documents": [
+            {
+              "label": "homologacao do resultado final 08/09/2023",
+              "url": "https://anexos.cdn.selecao.net.br/uploads/210/concursos/100/anexos/9kKmgWtchq30wlO7h0K6OH7YDaerUXJnTKmYILhl.pdf",
+              "sha256": "5c5790622ae987034b6f0bd7d0bf5fa3b53d47b2f23885a003723b3b42177715",
+              "bytes": 609404,
+              "pages": 2
+            }
+          ]
+        },
+        "official_issuer_listing": {
+          "id": "5130499",
+          "title": "HOMOLOGAÇÃO DO RESULTADO FINAL - CONCURSO PÚBLICO Nº 01/2023",
+          "url": "https://diariomunicipal.sc.gov.br/atos/5130499",
+          "day": "2023-09-08",
+          "dated_listing_url": "https://diariomunicipal.sc.gov.br/?r=site%2Fportal&codigoEntidade=488&q=concurso&dataInicial=01%2F01%2F2023&dataFinal=31%2F12%2F2023",
+          "dated_listing_sha256": "cfa1c7de843a10d1a95f826dfc6047c48246588c71abcd2367837ba90a30b0a1"
+        }
+      },
+      {
+        "issuer": "Câmara de Vereadores de Balneário Rincão",
+        "scope": "municipal:legislative:42:4220000",
+        "parent": "01/2026",
+        "catalog_ids": [
+          "b9c6ae74-4709-4df5-922d-7996fbdca584"
+        ],
+        "stable_stage_observed": [
+          "edital_published"
+        ],
+        "visible_tab": [
+          "current"
+        ],
+        "opening": {
+          "publication": "8580289",
+          "date": "2026-08-05",
+          "url": "https://diariomunicipal.sc.gov.br/atos/8580289",
+          "issuer": "Câmara de Vereadores de Balneário Rincão",
+          "title": "EDITAL DO CONCURSO PÚBLICO Nº 001/2026",
+          "text_sha256": "38ed5720340de6a4f99781ffa9b8c4dab5a6ef41072b79c2ac45afabbb6f1b99",
+          "official_xhtml_sha256": "b8079ef5fa2f9525f015d6d942ee20bbaf64112087ee96e3420a45dba7b5e1f3",
+          "resource_url": "https://dados.ciga.sc.gov.br/dataset/201e1a88-3b01-4f2c-bac8-d50ee7a8646c/resource/3079ab79-32eb-49cc-afdf-082995709671/download/cigadados_publicacoes_2026_08_05_1200_1559.zip",
+          "archive_sha256": "c00a40d86d4ecc1d3b17b61c70f38a11e02bdce6b8654dc2ddfc1fc90d82b5b2"
+        },
+        "independent_status": "whole_final_results_homologated",
+        "verified_finding": "The Nov 17 public result, headed homologação, contains both opening roles: Agente de Contratação and Motorista. The chamber explicitly acknowledges that homologação in both Nov 18 convocations. No separate chamber decree/portaria located in either the frozen window or the preceding scoped concurso archive; UNESC lists one general final homologação.",
+        "disposition_evidence": [
+          {
+            "publication": "8924077",
+            "date": "2026-11-17",
+            "url": "https://diariomunicipal.sc.gov.br/atos/8924077",
+            "issuer": "Câmara de Vereadores de Balneário Rincão",
+            "title": "RESULTADO FINAL CONCURSO PÚBLICO 0001/2026",
+            "text_sha256": "ae800fa143d0d35f6552e6c7178deab9259f731815db4987e923f161cac8fdc8",
+            "official_xhtml_sha256": "ade98d8a6765bb46d6f786e1095b0778df32b8c56912d675064bbe3a79d82c10",
+            "resource_url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/d878a032-8043-460e-bc66-4325342846a1/download/cigadados_publicacoes_2026_11_17_1200_1559.zip",
+            "archive_sha256": "e8aad3052cfeb5d58bb40dd7b1fb358ee2efbde10fc436768285e5f4184bf9d0"
+          },
+          {
+            "publication": "8928779",
+            "date": "2026-11-18",
+            "url": "https://diariomunicipal.sc.gov.br/atos/8928779",
+            "issuer": "Câmara de Vereadores de Balneário Rincão",
+            "title": "EDITAL DE CONVOCAÇÃO CONCURSO PÚBLICO 06/2026",
+            "text_sha256": "61f8fb60d4c4613678457299fd1ca9a7ab6b482837d46a089f51b4577b15906a",
+            "official_xhtml_sha256": "27f914a78faacc945c43e4f801e34b42f5751902749ade4a409aab9eb5377aaf",
+            "resource_url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/b662897b-f009-46fe-ac9c-11eb2e8cf18b/download/cigadados_publicacoes_2026_11_18_1200_1559.zip",
+            "archive_sha256": "e4dd88e9b87278160eccbc11688f08c9c3a48a645695c8b8bcf679050755c03c"
+          },
+          {
+            "publication": "8928818",
+            "date": "2026-11-18",
+            "url": "https://diariomunicipal.sc.gov.br/atos/8928818",
+            "issuer": "Câmara de Vereadores de Balneário Rincão",
+            "title": "EDITAL DE CONVOCAÇÃO CONCURSO PÚBLICO 07/2026",
+            "text_sha256": "168850ffcda6054508e02dd27d30b8ce1ed5dbeebb01ef50a453b6d88da08126",
+            "official_xhtml_sha256": "d609d45ae8b0913e4e20c09066ad8740585cfd7e0e97da298c99d39e09499c84",
+            "resource_url": "https://dados.ciga.sc.gov.br/dataset/7d82ba47-4318-4ee8-8e55-1d8d294f87f8/resource/b662897b-f009-46fe-ac9c-11eb2e8cf18b/download/cigadados_publicacoes_2026_11_18_1200_1559.zip",
+            "archive_sha256": "e4dd88e9b87278160eccbc11688f08c9c3a48a645695c8b8bcf679050755c03c"
+          }
+        ],
+        "organizer_evidence": {
+          "root": "https://unesc.selecao.net.br/",
+          "root_sha256": "b3a31387ad76e624c3141386a26084eb4ba94378071560a02efc4c72ee470764",
+          "event": "https://unesc.selecao.net.br/informacoes/270/",
+          "event_sha256": "8f451a6071ed2c3059bc371e0843b016b8b54dfd796dc62e4ba42111245a9c76",
+          "documents": [
+            {
+              "label": "homologacao do concurso publico 17/11/2026",
+              "url": "https://anexos-r2.selecao.net.br/uploads/348/concursos/270/anexos/0305b56f-7b0e-4a42-ab9a-364960643c90.pdf",
+              "sha256": "d90a8a59e76eae18707db14f9db75a0f93c84284274e8280b184324330e46c02",
+              "bytes": 104083,
+              "pages": 6
+            }
+          ]
+        }
+      }
+    ],
+    "limitations": [
+      "The measured window and its targeted historical predecessor searches do not certify the absence of a later new decision outside this window.",
+      "The archived ranking publication, a separate homologating instrument, a partial homologação and registration homologação are distinct. The two organizer documents were read directly against the chamber opening and the registry.",
+      "The status in each row is an independent factual assessment. The preview lifecycle observed in that row is a separate measurement.",
+      "Already-signed lifecycle-neutral acts require a versioned, evidence-backed re-adjudication path to change lifecycle using their existing identity. act_snapshots._update_acts currently rejects this change; the DOU correction witness keeps lifecycle unchanged; collective_closure_allowed addresses collective openings."
+    ]
+  },
+  "stable_readers": [
+    {
+      "ciga_ids": [
+        "8914127"
+      ],
+      "catalog_id": "09978b62-54ce-46c7-832d-fd2e84a47eeb",
+      "act": "005c899ebce013f79b7fe8ee5c9f2df440b2608065c45d213db1baba15664250",
+      "source_url": "https://s3cache.dom.sc.gov.br/atos/2026/11/1794578102_1._edital_de_abertura_n._01.01.2026__cm_guas_frias__sc.pdf",
+      "url": "http://localhost:18129/api/catalog/document/09978b62-54ce-46c7-832d-fd2e84a47eeb/005c899ebce013f79b7fe8ee5c9f2df440b2608065c45d213db1baba15664250/original?abrangencia=brasil&area=todas",
+      "reader_state": "indexed",
+      "page_text_sha256": "8a611e022d4c5f631d1c5a2664ee78ebd5aeb4c5b8861f9340c7302dad004851",
+      "reader_units": 29,
+      "content_type": "application/octet-stream",
+      "stored_format": "pdf",
+      "bytes": 793309,
+      "sha256": "c2af1126862195b6845b58b80995a092c53ab31d2a808ef62ffc68a0751a4dd7",
+      "ckan_exact_xhtml": false
+    },
+    {
+      "ciga_ids": [
+        "8923011"
+      ],
+      "catalog_id": "09978b62-54ce-46c7-832d-fd2e84a47eeb",
+      "act": "b2ed814a8c1494532b7e888f3da698c2cf1a900e9d37a7dab6e32764e508bc8a",
+      "source_url": "https://s3cache.dom.sc.gov.br/atos/2026/11/1794921610_2._retificao_n._01__dispe_do_ajuste_da_carga_horria_dos_cargos_ofertados.pdf",
+      "url": "http://localhost:18129/api/catalog/document/09978b62-54ce-46c7-832d-fd2e84a47eeb/b2ed814a8c1494532b7e888f3da698c2cf1a900e9d37a7dab6e32764e508bc8a/original?abrangencia=brasil&area=todas",
+      "reader_state": "indexed",
+      "page_text_sha256": "e2da69b0a15f64755463a000e6c0efef882c55f7835c6edc7460ef81b4d61ef9",
+      "reader_units": 2,
+      "content_type": "application/octet-stream",
+      "stored_format": "pdf",
+      "bytes": 283063,
+      "sha256": "0a3e2b7cf8df67b0ef39c7793da6fe202578a24c14ee5c719737aa942d07adda",
+      "ckan_exact_xhtml": false
+    },
+    {
+      "ciga_ids": [
+        "8911574"
+      ],
+      "catalog_id": "6f8b388d-0b02-41d3-8697-f2508033fef6",
+      "act": "fd6a8760fb36a4dff62c72cbe0b7f747c0175be9aa18334ffa26f05eaba4b84e",
+      "source_url": "https://diariomunicipal.sc.gov.br/atos/8911574",
+      "url": "http://localhost:18129/api/catalog/document/6f8b388d-0b02-41d3-8697-f2508033fef6/fd6a8760fb36a4dff62c72cbe0b7f747c0175be9aa18334ffa26f05eaba4b84e/original?abrangencia=brasil&area=todas",
+      "reader_state": "indexed",
+      "page_text_sha256": "85e6f263bd20a7407ca2ec5862cff3a7fc29add329bd773693068315c6a90382",
+      "reader_units": 1,
+      "content_type": "application/octet-stream",
+      "stored_format": "xhtml",
+      "bytes": 16667,
+      "sha256": "5e81bb5fcb6ecf20931ad3182f401a3608abc5952e114181eb1946a192a03f3c",
+      "ckan_exact_xhtml": true
+    },
+    {
+      "ciga_ids": [
+        "8911582"
+      ],
+      "catalog_id": "6f8b388d-0b02-41d3-8697-f2508033fef6",
+      "act": "cd3d831315bb65fb9f723a936994f52b5a365aa33748ce1711b519fe5d80bcdd",
+      "source_url": "https://diariomunicipal.sc.gov.br/atos/8911582",
+      "url": "http://localhost:18129/api/catalog/document/6f8b388d-0b02-41d3-8697-f2508033fef6/cd3d831315bb65fb9f723a936994f52b5a365aa33748ce1711b519fe5d80bcdd/original?abrangencia=brasil&area=todas",
+      "reader_state": "indexed",
+      "page_text_sha256": "43613109fb7fa25e272e280eb387dc4a84406f7e86bfde49a8daa547a4bbc267",
+      "reader_units": 1,
+      "content_type": "application/octet-stream",
+      "stored_format": "xhtml",
+      "bytes": 2482,
+      "sha256": "4e590cefb3bc3ee767fafb964df2e6a260d8012d5e6b05087fcfed549407ade7",
+      "ckan_exact_xhtml": true
+    },
+    {
+      "ciga_ids": [
+        "8911587"
+      ],
+      "catalog_id": "6f8b388d-0b02-41d3-8697-f2508033fef6",
+      "act": "ec6689a044886602ca10550cad9b3d40518c4970cd73c4d76abb9bea27cb3aa9",
+      "source_url": "https://diariomunicipal.sc.gov.br/atos/8911587",
+      "url": "http://localhost:18129/api/catalog/document/6f8b388d-0b02-41d3-8697-f2508033fef6/ec6689a044886602ca10550cad9b3d40518c4970cd73c4d76abb9bea27cb3aa9/original?abrangencia=brasil&area=todas",
+      "reader_state": "indexed",
+      "page_text_sha256": "c73031616326320954f70fc8814ff1e20dd087cc055b08553320c689e0545379",
+      "reader_units": 1,
+      "content_type": "application/octet-stream",
+      "stored_format": "xhtml",
+      "bytes": 40214,
+      "sha256": "db434f0dc933f1ee1b48291ae305170ec7645465276e647acb8a9c9afab1aa85",
+      "ckan_exact_xhtml": true
+    },
+    {
+      "ciga_ids": [
+        "8937027"
+      ],
+      "catalog_id": "67f850d4-850d-4852-98dd-98e364cf849f",
+      "act": "4d7af194d4ced5d43a03703f73757f2440271b0703feb765a4dbcd784fad9c5c",
+      "source_url": "https://diariomunicipal.sc.gov.br/atos/8937027",
+      "url": "http://localhost:18129/api/catalog/document/67f850d4-850d-4852-98dd-98e364cf849f/4d7af194d4ced5d43a03703f73757f2440271b0703feb765a4dbcd784fad9c5c/original?abrangencia=brasil&area=todas",
+      "reader_state": "indexed",
+      "page_text_sha256": "0b7f6ac56ed3cd92cd65765bb3676c38533852d8fc822618880a44f77d5e3c63",
+      "reader_units": 1,
+      "content_type": "application/octet-stream",
+      "stored_format": "xhtml",
+      "bytes": 14359,
+      "sha256": "099dfb9f78c28130ea2f27b4b4124a0f9d242722c4f836401b788aa751ce74dc",
+      "ckan_exact_xhtml": true
+    },
+    {
+      "ciga_ids": [
+        "8908276"
+      ],
+      "catalog_id": "0451c83e-e89b-41fe-91f2-4a54212a35a8",
+      "act": "010d1837e9f21b297ee7889775e2d99835b2c25de595f7c20940866755e3cb84",
+      "source_url": "https://diariomunicipal.sc.gov.br/atos/8908276",
+      "url": "http://localhost:18129/api/catalog/document/0451c83e-e89b-41fe-91f2-4a54212a35a8/010d1837e9f21b297ee7889775e2d99835b2c25de595f7c20940866755e3cb84/original?abrangencia=brasil&area=todas",
+      "reader_state": "indexed",
+      "page_text_sha256": "18de7daa898db4ced4382410626d76a3a5c5f5be7d0f737a2ce563ab0ffb045a",
+      "reader_units": 1,
+      "content_type": "application/octet-stream",
+      "stored_format": "xhtml",
+      "bytes": 5350,
+      "sha256": "43f6cb6a0c980b0f404c6a53ac53f2d171879b36234938b0babb269bd5020ed3",
+      "ckan_exact_xhtml": true
+    },
+    {
+      "ciga_ids": [
+        "8894542"
+      ],
+      "catalog_id": "448303c6-40a2-40a4-9be2-47bd2c03903a",
+      "act": "028716fa549a6b50573836d547329fe01e477451c451e777cb4c745385b99e5a",
+      "source_url": "https://diariomunicipal.sc.gov.br/atos/8894542",
+      "url": "http://localhost:18129/api/catalog/document/448303c6-40a2-40a4-9be2-47bd2c03903a/028716fa549a6b50573836d547329fe01e477451c451e777cb4c745385b99e5a/original?abrangencia=brasil&area=todas",
+      "reader_state": "indexed",
+      "page_text_sha256": "72fcb8d02d77728af0d15fabad68b028e1863aae019b02d8d212721b71b194b3",
+      "reader_units": 1,
+      "content_type": "application/octet-stream",
+      "stored_format": "xhtml",
+      "bytes": 8545,
+      "sha256": "cacc71eb8d1f3edefafcc92d29df7186467c970450f152d87f560bf489708e33",
+      "ckan_exact_xhtml": true
+    },
+    {
+      "ciga_ids": [
+        "8904038"
+      ],
+      "catalog_id": "0c405621-7b94-4328-ae78-5f1450f17299",
+      "act": "ed326e874d037f08db8b2a60e2b40182b587d8da8688e56b33613040df2dc7d3",
+      "source_url": "https://diariomunicipal.sc.gov.br/atos/8904038",
+      "url": "http://localhost:18129/api/catalog/document/0c405621-7b94-4328-ae78-5f1450f17299/ed326e874d037f08db8b2a60e2b40182b587d8da8688e56b33613040df2dc7d3/original?abrangencia=brasil&area=todas",
+      "reader_state": "indexed",
+      "page_text_sha256": "7f2be77d54eb81f80095e280bc62e7fbd0acecf593926a779ec5fba16dfd23a9",
+      "reader_units": 1,
+      "content_type": "application/octet-stream",
+      "stored_format": "xhtml",
+      "bytes": 21281,
+      "sha256": "af46e464c13fc9622d4aea2ef48fbe0a25f5fc120a4f9d8abf07ecf3748b0d74",
+      "ckan_exact_xhtml": true
+    },
+    {
+      "ciga_ids": [
+        "8929024"
+      ],
+      "catalog_id": "0aff56e6-ce91-47e5-a49f-21804caf24ea",
+      "act": "60c9b2ef03955b8cdd5d9a812160d1d8f13e516ccbb73c390ed2c704cb0a8786",
+      "source_url": "https://diariomunicipal.sc.gov.br/atos/8929024",
+      "url": "http://localhost:18129/api/catalog/document/0aff56e6-ce91-47e5-a49f-21804caf24ea/60c9b2ef03955b8cdd5d9a812160d1d8f13e516ccbb73c390ed2c704cb0a8786/original?abrangencia=brasil&area=todas",
+      "reader_state": "indexed",
+      "page_text_sha256": "9121b0c575116617f7b071fe7b4bf390db4133504a92d3108e46fc6f871bd7b6",
+      "reader_units": 1,
+      "content_type": "application/octet-stream",
+      "stored_format": "xhtml",
+      "bytes": 12596,
+      "sha256": "f0f27c2902c93585a60db622ba7496e131230886d82fa275bc19c3efe1734d92",
+      "ckan_exact_xhtml": true
+    },
+    {
+      "ciga_ids": [
+        "8903766",
+        "8903786"
+      ],
+      "catalog_id": "a2a4fdee-0c29-4697-8b08-5d9b09253419",
+      "act": "b0234d0bd2b3405ee45920acfb6136525d1e41c2479fa09a84455ca5dca14710",
+      "source_url": "https://diariomunicipal.sc.gov.br/atos/8903766",
+      "url": "http://localhost:18129/api/catalog/document/a2a4fdee-0c29-4697-8b08-5d9b09253419/b0234d0bd2b3405ee45920acfb6136525d1e41c2479fa09a84455ca5dca14710/original?abrangencia=brasil&area=todas",
+      "reader_state": "indexed",
+      "page_text_sha256": "ae7f0cfcc0261f85d7bd37fc5735cc7c2af0500eef9c2009bb1ef6076c5eaad8",
+      "reader_units": 1,
+      "content_type": "application/octet-stream",
+      "stored_format": "xhtml",
+      "bytes": 3618,
+      "sha256": "d2b0925d211b49df3d3dc79bc9c91886e7b6070f358a6160cf287a8d16ad1924",
+      "ckan_exact_xhtml": true
+    },
+    {
+      "ciga_ids": [
+        "8903775",
+        "8903794"
+      ],
+      "catalog_id": "a2a4fdee-0c29-4697-8b08-5d9b09253419",
+      "act": "e7ed2b034c0a1c3bb9deb5d6e2122304ee8e214981647f295d5b46c7f4ae2449",
+      "source_url": "https://diariomunicipal.sc.gov.br/atos/8903775",
+      "url": "http://localhost:18129/api/catalog/document/a2a4fdee-0c29-4697-8b08-5d9b09253419/e7ed2b034c0a1c3bb9deb5d6e2122304ee8e214981647f295d5b46c7f4ae2449/original?abrangencia=brasil&area=todas",
+      "reader_state": "indexed",
+      "page_text_sha256": "5e4cc77ce9e9d9534ac805e74d2b6a6df96d902322b045e3c9c2815bbeea13be",
+      "reader_units": 1,
+      "content_type": "application/octet-stream",
+      "stored_format": "xhtml",
+      "bytes": 430973,
+      "sha256": "76df2f3eb59ae4713bf1a83eeb1555c005a7bbdf25a0658ff5fb57c33fa0ad91",
+      "ckan_exact_xhtml": true
+    },
+    {
+      "ciga_ids": [
+        "8928779"
+      ],
+      "catalog_id": "b9c6ae74-4709-4df5-922d-7996fbdca584",
+      "act": "790ad71edff732b610d4200f4e65cc4bc8bbdfc81a1caf719ff06da85576cc87",
+      "source_url": "https://diariomunicipal.sc.gov.br/atos/8928779",
+      "url": "http://localhost:18129/api/catalog/document/b9c6ae74-4709-4df5-922d-7996fbdca584/790ad71edff732b610d4200f4e65cc4bc8bbdfc81a1caf719ff06da85576cc87/original?abrangencia=brasil&area=todas",
+      "reader_state": "indexed",
+      "page_text_sha256": "36cb8d0fc0a48771baad69433a64bb0ea32198f21b6f79f1e2a5ddf0695eb3bd",
+      "reader_units": 1,
+      "content_type": "application/octet-stream",
+      "stored_format": "xhtml",
+      "bytes": 6976,
+      "sha256": "27f914a78faacc945c43e4f801e34b42f5751902749ade4a409aab9eb5377aaf",
+      "ckan_exact_xhtml": true
+    },
+    {
+      "ciga_ids": [
+        "8928818"
+      ],
+      "catalog_id": "b9c6ae74-4709-4df5-922d-7996fbdca584",
+      "act": "77f6436560953e7665da1940663b942824323ac72a46f2f5a2585c7814279262",
+      "source_url": "https://diariomunicipal.sc.gov.br/atos/8928818",
+      "url": "http://localhost:18129/api/catalog/document/b9c6ae74-4709-4df5-922d-7996fbdca584/77f6436560953e7665da1940663b942824323ac72a46f2f5a2585c7814279262/original?abrangencia=brasil&area=todas",
+      "reader_state": "indexed",
+      "page_text_sha256": "8495302405e83ba5b17ccd191188e2d7fa5b938e933cf583e1c5e8f31c678790",
+      "reader_units": 1,
+      "content_type": "application/octet-stream",
+      "stored_format": "xhtml",
+      "bytes": 6958,
+      "sha256": "d609d45ae8b0913e4e20c09066ad8740585cfd7e0e97da298c99d39e09499c84",
+      "ckan_exact_xhtml": true
+    }
+  ],
+  "stable_deployment": {
+    "utc": "2026-11-26T23:32:02.758044+00:00",
+    "service": "dentro-stabledailyedition-catalog-official-acts-1",
+    "from_id": "5d30ea01ef51a1a10786b2fff47fb080c003e71097ca228156d54392b7a4c7c3",
+    "to_id": "047ba191fcf63f3d1db99cbdc4ed6654813c990d8a563a98a06025e3e5d914c2",
+    "restarts": 0,
+    "pid": 2895424,
+    "runtime_image": "sha256:649c8030b78d2cc335e3bdaaedb1fb309e5f2f1a8577006800ea544f309599d1",
+    "previous_source": "/home/iaia/dentro-ciga-renditions.wmxlEadm/intake",
+    "candidate_source": "/home/iaia/dentro-ciga-verified.i6m2Je3Z/intake",
+    "matched_commit": "44e112f6",
+    "commit_verified_files": [
+      "rebuild/catalog/act_intake.py",
+      "rebuild/catalog/reader_act_delivery.py",
+      "rebuild/catalog/reader_ciga_rendition.py",
+      "rebuild/catalog/reader_numbered_parent.py",
+      "rebuild/listings/archive_catchup.py",
+      "rebuild/listings/ciga_open_data.py",
+      "rebuild/listings/ciga_open_data_binary.py",
+      "rebuild/listings/ciga_open_data_capture.py",
+      "rebuild/listings/ciga_parent_projection.py",
+      "rebuild/listings/ciga_window.py",
+      "rebuild/listings/ciga_window_projection.py",
+      "rebuild/listings/range_ciga.py",
+      "rebuild/listings/reader_act_evidence.py",
+      "rebuild/listings/reader_ciga_archive.py",
+      "rebuild/listings/reader_ciga_lifecycle.py",
+      "rebuild/listings/reader_ciga_notices.py",
+      "rebuild/listings/reader_historic_opening.py",
+      "rebuild/listings/source_ciga.py"
+    ],
+    "stable_browser_archive_commit": "ec219930",
+    "previous_cutover": {
+      "utc": "2026-11-26T23:21:33.220757+00:00",
+      "service": "dentro-stabledailyedition-catalog-official-acts-1",
+      "from_id": "043bcfab65b5380c24ee8cc7699163f07bdb9d81be6b6a7ca80ea2944cf6690f",
+      "to_id": "3de52c205cb73efcb931292839b8ebaba5e17eccba794ce2bf2667cdbe1fbcb9",
+      "restarts": 0,
+      "pid": 2715500,
+      "runtime_image": "sha256:649c8030b78d2cc335e3bdaaedb1fb309e5f2f1a8577006800ea544f309599d1",
+      "previous_source": "/home/iaia/dentro-compound-intake.zOTFiBnO/intake",
+      "candidate_source": "/home/iaia/dentro-ciga-acts.TlVjBniD/release/intake"
+    },
+    "targeted_services": [
+      "dentro-stabledailyedition-catalog-official-acts-1",
+      "dentro-official-archive-peer-1",
+      "dentro-official-archive-browser-1",
+      "dentro-official-archive-archive-qwen-loopback-1",
+      "dentro-signed-dossier-dossier-daily-1"
+    ],
+    "unchanged_unrelated_service_ids_and_pids": 54,
+    "unrelated_preexisting_restart_loop": {
+      "service": "dentro-database-backup-1",
+      "before": 13647,
+      "after": 13650,
+      "changed_by_this_run": false
+    },
+    "target_service_restarts": {
+      "dentro-stabledailyedition-catalog-official-acts-1": 0,
+      "dentro-official-archive-peer-1": 0,
+      "dentro-official-archive-browser-1": 0,
+      "dentro-official-archive-archive-qwen-loopback-1": 0,
+      "dentro-signed-dossier-dossier-daily-1": 0
+    },
+    "file_sha256": {
+      "rebuild/catalog/act_intake.py": "36d4c785ca42b149e4135c1e5168e570c3dc6b33e9ad35aaa60204f53728d82b",
+      "rebuild/catalog/reader_act_delivery.py": "9d91a40e027fd7bc65351cf283e6cd321d6352e07e26d14e50f2ab4b855fe8de",
+      "rebuild/catalog/reader_ciga_rendition.py": "f4e8f8c5a4e17ea21f5776b422147386a1320bbbcbdcb24460dcf65daa44fd08",
+      "rebuild/catalog/reader_numbered_parent.py": "b566b81893b18e2a6e78153cecefbbdbe4ac56cb5dfc85c6813184ab1e4128fd",
+      "rebuild/listings/archive_catchup.py": "5a66db251c63528920fcc0736049fac4b8c5acd5fcc38f71cf2c5527fdf08de9",
+      "rebuild/listings/ciga_open_data.py": "0745c7fa3db8da7b0df2e091a8e380765772a121d08f6ce6bfe4451b0d19cab0",
+      "rebuild/listings/ciga_open_data_binary.py": "cdd06be7954e796b8dc5b0c911a03d54140414a2130e8b4a4ae5521fbb46464e",
+      "rebuild/listings/ciga_open_data_capture.py": "2e689f228451c4b276f718bc73ec838b0ec35f5a318a413a51b846385f8698fe",
+      "rebuild/listings/ciga_parent_projection.py": "c6d0ee802dfd31caf24a03a1d6ec4bee32461054cd9bdf4a856c37adf498572a",
+      "rebuild/listings/ciga_window.py": "06b106028bcb51e5dec54efbea67d3c22fd58db58a68fef1b277af5a24ed9a62",
+      "rebuild/listings/ciga_window_projection.py": "8145d063d0659bd865ab6063e84ae7c9e0be5e33a9652cfd148f7a1e03664383",
+      "rebuild/listings/range_ciga.py": "1108d73702dd8a911756e321211a034b3013e5815090a7786208b659c6a46408",
+      "rebuild/listings/reader_act_evidence.py": "6f2b35230d02b61a5aa48d35bf320790d945143b6e621c515d4e4d21268ea289",
+      "rebuild/listings/reader_ciga_archive.py": "0789b1951c117804fa2fdfa3b9b51a8e960948dc8784f2cfae4d84b3babfadf9",
+      "rebuild/listings/reader_ciga_lifecycle.py": "867d42b78073d37b2a89e45e0c404879ee4cd63a5a397d134db180ad9e5a37b2",
+      "rebuild/listings/reader_ciga_notices.py": "41c8cb60492fe528111c78d87b6535f726aad3a872d9f1a852a447683fe18fed",
+      "rebuild/listings/reader_historic_opening.py": "0016394274e3cfd0c8914d9d830d91b49374e10cc5a7802590a26459bc1769ec",
+      "rebuild/listings/source_ciga.py": "81ea5954f8a84cdb847281c343884c1b26c8f5f3e8cf022eb9a1b2895aff5dcb"
+    },
+    "intermediate_service_id": "5d30ea01ef51a1a10786b2fff47fb080c003e71097ca228156d54392b7a4c7c3",
+    "decisions_read_only_before_and_after_switch": [
+      46,
+      46
+    ]
+  }
+}
