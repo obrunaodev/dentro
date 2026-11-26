@@ -9,6 +9,7 @@ from rebuild.catalog.edition_full_allocation import _UF_CODES
 from rebuild.catalog.edition_opening_policy import _ACT, _MONTHS
 from rebuild.events.act_snapshots_evidence import validate_evidence
 from rebuild.institutions.source import canonical, digest
+from rebuild.listings import reader_compound_opening
 from rebuild.listings.scope_policy import applicable
 from rebuild.listings.reader_statutory_opening import statutory_identity
 
@@ -27,13 +28,14 @@ _TEMPORARY = re.compile(r'\b(?:processo seletivo simplificado|contratacao (?:por
 
 
 def _municipal_issuer(label, branch):
-    stem = r'(?:prefeitura(?: municipal)?|municipio)' if branch == 'executive' else r'camara(?: municipal)?'
+    chamber = r'camara(?: municipal| legislativa)?(?: de vereadores)?(?: do municipio)?'
+    stem = r'(?:prefeitura(?: municipal)?|municipio)' if branch == 'executive' else chamber
     match = re.fullmatch(stem + r' (d[aeo] .+)', normalized(label))
     if not match:
         raise ValueError('The verified entity is not a direct municipal issuer')
     place = match[1]
     subject = (r'(?:(?:prefeit[oa]|prefeitura)(?: municipal)?(?: do municipio)?|municipio)'
-               if branch == 'executive' else r'(?:presidente da )?camara(?: municipal)?')
+               if branch == 'executive' else r'(?:presidente da )?' + chamber)
     pattern = re.compile(r'\b' + subject + ' ' + re.escape(place) +
                          r'(?=\s*(?:[,.;:\-–/]|no uso\b|torna\b|informa\b|declara\b))')
     return place.split(' ', 1)[1], pattern
@@ -139,17 +141,21 @@ def qualify(scope, issuer, text, published, source):
     for location in re.findall(r'\b' + re.escape(city) + r'\s*[-/(]\s*([a-z]{2})\)?\s*,\s*\d', head + ' ' + footer):
         if _UF_CODES.get(location) != uf:
             raise ValueError('Printed municipal signing location conflicts with the enrolled UF')
-    heading = _HEADING.search(head[:600])
-    if heading is None or not int(heading[1]) or _TEMPORARY.search(head):
+    compound = reader_compound_opening.TITLE.match(head)
+    heading = compound or _HEADING.search(head[:600])
+    if heading is None or (not compound and not int(heading[1])) or _TEMPORARY.search(head):
         raise ValueError('A unique original opening heading is required')
     territory = dict(level=level, power=branch, jurisdiction_uf=uf, jurisdiction_city=city_id)
     # The same direct municipality can be named "Prefeitura" or "Município" by different publishers.
     institution = 'institution:' + digest(canonical(['municipal-direct-authority', level, branch, uf, city_id]))
     title = head[:heading.end()]
-    identifier = f'{int(heading[1])}/{heading[2]}'
+    identifier = None if compound else f'{int(heading[1])}/{heading[2]}'
     if re.search(r'\b(?:revog\w*|anul\w*|suspens\w*|cancel\w*|homolog\w*|resultado)\b', title):
         raise ValueError('An independent outcome or superseding act requires its own verification')
-    if re.search(r'\bretificacao do edital\b', title):
+    if compound:
+        identifier, signed = reader_compound_opening.identity(text, head, heading, authority, city, uf, published)
+        kind, parents, stage = 'edital', [], 'edital_published'
+    elif re.search(r'\bretificacao do edital\b', title):
         identifier, signed, parents = _amendment(head, footer, heading, city, authority,
                                                 institution, source, published)
         kind, stage = 'retificacao', None
