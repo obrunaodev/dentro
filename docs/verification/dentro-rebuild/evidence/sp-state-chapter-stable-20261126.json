@@ -1,0 +1,149 @@
+{
+  "root": "https://www.doe.sp.gov.br/sumario",
+  "day": "2026-11-10",
+  "source_commit": "47b20b5",
+  "name": "stable-state-executive-replay",
+  "qualification": {
+    "date": "2026-11-26",
+    "accepted": 0,
+    "held": 77,
+    "schedule_key": "456dddd6c01e3aaadab40e48c68b48327f63aaaea14e2be1412759a1ed8795ba"
+  },
+  "worker": {
+    "run_id": "5aaefec2a38a45fd46c17d0a2532a6ec4920aacff8b3f3230b3fb6710331ae36",
+    "task_count": 1,
+    "new_checkpoints": 1,
+    "states": {
+      "checked": 1
+    },
+    "retries_pending": 0,
+    "failed_retries_with_preserved_evidence": []
+  },
+  "replay": {
+    "run_id": "5aaefec2a38a45fd46c17d0a2532a6ec4920aacff8b3f3230b3fb6710331ae36",
+    "task_count": 1,
+    "new_checkpoints": 0,
+    "states": {
+      "checked": 1
+    },
+    "retries_pending": 0,
+    "failed_retries_with_preserved_evidence": []
+  },
+  "sender_and_receiver": [
+    {
+      "sequence": 601,
+      "contest": "71ed7c63-5557-44d8-a7c9-d5e7b1106d06",
+      "revision": 1,
+      "issuer": "Companhia Ambiental do Estado de São Paulo",
+      "edital": "2/2026",
+      "doi": {
+        "kind": "edital",
+        "issuer_id": "institution:11d5305bc1b5f69487ec7e3752bae4527b161b299ac2bbeb197b55dc880b6a54",
+        "signed_on": "2026-11-09",
+        "identifier": "2/2026"
+      },
+      "official_url": "https://www.doe.sp.gov.br/executivo/secretaria-de-meio-ambiente-infraestrutura-e-logistica/edital-de-9-de-novembro-de-2026-2026110913311662267028",
+      "original_digest": "3d97421680df82e18daa63eb282209f40bd91d9b18f53e0f2afbe5e15f41ea8c",
+      "facts": {
+        "it_status": "unresolved"
+      },
+      "jurisdiction_city": null,
+      "receiver_schema": "2.5.0",
+      "acknowledged": true,
+      "distinct_receiver_contests_for_identity": 1,
+      "acts_in_snapshot": 1,
+      "public_pilot_count": 0,
+      "public_detail_status": 404,
+      "public_detail_code": "document_unavailable"
+    },
+    {
+      "sequence": 602,
+      "contest": "8ff002f8-edd5-4039-b4ef-59e4a38c021e",
+      "revision": 1,
+      "issuer": "Companhia Ambiental do Estado de São Paulo",
+      "edital": "1/2026",
+      "doi": {
+        "kind": "edital",
+        "issuer_id": "institution:11d5305bc1b5f69487ec7e3752bae4527b161b299ac2bbeb197b55dc880b6a54",
+        "signed_on": "2026-11-09",
+        "identifier": "1/2026"
+      },
+      "official_url": "https://www.doe.sp.gov.br/executivo/secretaria-de-meio-ambiente-infraestrutura-e-logistica/edital-de-9-de-novembro-de-2026-2026110913311662266985",
+      "original_digest": "f6810a1b1c6c7d76925cd5f0e647351d8dda64e14e3826378f2d447438421e96",
+      "facts": {
+        "it_status": "unresolved"
+      },
+      "jurisdiction_city": null,
+      "receiver_schema": "2.5.0",
+      "acknowledged": true,
+      "distinct_receiver_contests_for_identity": 1,
+      "acts_in_snapshot": 1,
+      "public_pilot_count": 0,
+      "public_detail_status": 404,
+      "public_detail_code": "document_unavailable"
+    },
+    {
+      "sequence": 603,
+      "contest": "18bd6842-4a03-404a-80a2-356f2223047d",
+      "revision": 1,
+      "issuer": "Agência de Águas do Estado de São Paulo - SP-Águas",
+      "edital": "1/2026",
+      "doi": {
+        "kind": "edital",
+        "issuer_id": "institution:3814ee606c25dd317c53094ceee39df4ebd3a48494144160dd12caa92460dfbe",
+        "signed_on": "2026-11-10",
+        "identifier": "1/2026"
+      },
+      "official_url": "https://www.doe.sp.gov.br/executivo/secretaria-de-meio-ambiente-infraestrutura-e-logistica/edital-n-01-2026-2026110913311162268742",
+      "original_digest": "07d1f4bdef0408b45df6a5affe8736dcfcc78a2c83aab3f56003f96ffe476eed",
+      "facts": {
+        "it_status": "unresolved"
+      },
+      "jurisdiction_city": null,
+      "receiver_schema": "2.5.0",
+      "acknowledged": true,
+      "distinct_receiver_contests_for_identity": 1,
+      "acts_in_snapshot": 1,
+      "public_pilot_count": 0,
+      "public_detail_status": 404,
+      "public_detail_code": "document_unavailable"
+    }
+  ],
+  "observed_schedule": {
+    "schedule": [
+      "456dddd6c01e3aaadab40e48c68b48327f63aaaea14e2be1412759a1ed8795ba",
+      "range",
+      true,
+      "2026-11-26",
+      "2026-11-27",
+      "2026-11-27 22:21:58+00:00",
+      "https://www.doe.sp.gov.br/sumario"
+    ],
+    "outcomes": [
+      [
+        "held",
+        "State executive beneficiary affiliation requires independent proof",
+        39
+      ],
+      [
+        "held",
+        "Original needs a unique numbered opening heading",
+        16
+      ],
+      [
+        "held",
+        "Original is a selection or follow-up and needs its own qualification",
+        6
+      ],
+      [
+        "delivered_to_outbox",
+        null,
+        3
+      ]
+    ]
+  },
+  "public_state_territories": [
+    "Minas Gerais e Distrito Federal"
+  ],
+  "anonymous_catalog_inspected": 49
+}
