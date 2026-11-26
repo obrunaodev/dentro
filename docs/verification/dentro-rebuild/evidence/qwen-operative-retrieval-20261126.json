@@ -1,0 +1,546 @@
+{
+  "inference_test_revision": "9019b1aeef3e79dade4a1ed3d8f32c44154abc40",
+  "applied_source_sha256": {
+    "rebuild/catalog/consultation_corrections.py": "550120ea2abd0c5bc31c0eba96bd0fcc468c9c16fbdb2cf85047c3b15ab99b78",
+    "rebuild/catalog/consultation_evidence.py": "c0c71fe80a0806186d3add38ae242b3eb4ff4504f33564b79dca623ae2061eae",
+    "rebuild/catalog/consultation_field_search.py": "c3644c32850d8edceecca208a7a2d03101c692b35ce749386222742389cc78aa",
+    "rebuild/catalog/consultation_fields.py": "86004a55d7fe076bd8d05f1df3d75913a3f7dc84fda6855e5235d95fc8b35569",
+    "rebuild/catalog/consultation_model.py": "8270ebf0d3b34f72f7b1f77f3757bd45336afcf10b2576e020646609f2ddb5a2",
+    "rebuild/catalog/official_consultation.py": "e5c432452faa77e2c63a96c1bf321e07cdb193859882111771ca5d7c2b498c11",
+    "rebuild/events/reviewed_notice_proof.py": "d048afa0c2202976382da9a3030a22cd8a2133916d8c4a732fb94c2b63c01116",
+    "rebuild/listings/dossier_analysis.py": "dfad6c2df6919299dffa5b6d7774e11ce72c2128988eccebd2c60b525f50f03f"
+  },
+  "date": "2026-11-26",
+  "host": "iaia",
+  "runtime": {
+    "model": "Qwen3.6-35B-A3B-Q4_K_M.gguf",
+    "image_id": "sha256:721d41c4a628347d3b15e6acbba0379a234f46de28bae0e367f29c6fd5b19f43",
+    "cpu_quota_cores": 2,
+    "memory_limit_gib": 25,
+    "gpu_devices": []
+  },
+  "isolated_network": {
+    "model": {
+      "interfaces": [
+        "lo"
+      ],
+      "nvidia_devices": [],
+      "concurso.unimontes.br": -3,
+      "conhecimento.fgv.br": -3,
+      "public_ipv4_tcp_errno": 101
+    },
+    "candidate": {
+      "concurso.unimontes.br": -3,
+      "conhecimento.fgv.br": -3,
+      "public IPv4 TCP errno": 101,
+      "has_default_route": false,
+      "database": [
+        "dentro_iaia",
+        "on"
+      ]
+    }
+  },
+  "current_snapshots": {
+    "fbf742d3-1f70-485c-9d9c-d16c6db98fe7": {
+      "revision": 9,
+      "digests": [
+        "1b1ef5210b4e0422d8dd9683db7f676323889f90129f70aa6bbdf9d0f90518bb",
+        "9f7ae27502f7a61adfefa45a13b5b025cee148162bac11551acdcd2b20174c47",
+        "a73067c39ed3d86e4445eb17b371904ef9f435611b5ec1c71b5efdc023837b5f"
+      ]
+    },
+    "6fe33668-0bab-4fa8-b575-9543fc5a8395": {
+      "revision": 7,
+      "digests": [
+        "0dbdfa6d53d698db58a37ff4306ae124c4742f70f0cf0d184a8942e1b1b68092",
+        "203ba3ccb2319d0f8fd729d14399d059a4ac1cd68d7a5e43807afeee4870a4fc",
+        "3dd542bb503e5a2a32bcae092d8f324418d12b35501efb347c2980823aafa489",
+        "d6f8ed7033f677c0a5c25f599bb3ac756539075dbcad9d6d6a19e97467231679",
+        "de87da6d820307565502772d02793877e18e44146b44ec6ea61ab0cdebb76350"
+      ]
+    }
+  },
+  "archive_verification": {
+    "de87da6d820307565502772d02793877e18e44146b44ec6ea61ab0cdebb76350": {
+      "title": "3/2026 - 4ª retificação",
+      "contest": "6fe33668-0bab-4fa8-b575-9543fc5a8395",
+      "act": "c3f51cfb8ab9df34f99173a5f50a8df5ca0e56f5c60c31d390e37fc8670ab217",
+      "pdf_pages": 1,
+      "original_sha256_recomputed": true
+    },
+    "d6f8ed7033f677c0a5c25f599bb3ac756539075dbcad9d6d6a19e97467231679": {
+      "title": "3/2026 - 3ª retificação",
+      "contest": "6fe33668-0bab-4fa8-b575-9543fc5a8395",
+      "act": "289a2cc80cbb2d32e8299052dc07d18b293f2364face047759168092652bf9a7",
+      "pdf_pages": 1,
+      "original_sha256_recomputed": true
+    },
+    "3dd542bb503e5a2a32bcae092d8f324418d12b35501efb347c2980823aafa489": {
+      "title": "3/2026 - 2ª retificação",
+      "contest": "6fe33668-0bab-4fa8-b575-9543fc5a8395",
+      "act": "b3d83f06cc5c306112eb625082f87baa7026bf76fe1b0511fb731fc73da5c00c",
+      "pdf_pages": 5,
+      "original_sha256_recomputed": true
+    },
+    "203ba3ccb2319d0f8fd729d14399d059a4ac1cd68d7a5e43807afeee4870a4fc": {
+      "title": "3/2026 - 1ª retificação",
+      "contest": "6fe33668-0bab-4fa8-b575-9543fc5a8395",
+      "act": "eb7dc5a9d16d831e0ef0f6f03606a14958a927287363f199cee75d643ba376e4",
+      "pdf_pages": 2,
+      "original_sha256_recomputed": true
+    },
+    "0dbdfa6d53d698db58a37ff4306ae124c4742f70f0cf0d184a8942e1b1b68092": {
+      "title": "3/2026",
+      "contest": "6fe33668-0bab-4fa8-b575-9543fc5a8395",
+      "act": "437fa7561b4f2ed3dc653c8e631fe94bb2b67e745d619bcad27d7b0ef7d99eaf",
+      "pdf_pages": 81,
+      "original_sha256_recomputed": true
+    },
+    "1b1ef5210b4e0422d8dd9683db7f676323889f90129f70aa6bbdf9d0f90518bb": {
+      "title": "2ª Retificação",
+      "contest": "fbf742d3-1f70-485c-9d9c-d16c6db98fe7",
+      "act": "afd609ae000115428a13ffe68feee1513885df63383ee97c030f8b5c35f45a7f",
+      "pdf_pages": 3,
+      "original_sha256_recomputed": true
+    },
+    "a73067c39ed3d86e4445eb17b371904ef9f435611b5ec1c71b5efdc023837b5f": {
+      "title": "1ª Retificação",
+      "contest": "fbf742d3-1f70-485c-9d9c-d16c6db98fe7",
+      "act": "f0b0983f0b18e83797df57ab6cae22b4293fa299b8d38049822e80302a9d7c28",
+      "pdf_pages": 3,
+      "original_sha256_recomputed": true
+    },
+    "9f7ae27502f7a61adfefa45a13b5b025cee148162bac11551acdcd2b20174c47": {
+      "title": "1/2026",
+      "contest": "fbf742d3-1f70-485c-9d9c-d16c6db98fe7",
+      "act": "703cdf235acf959bbcabfc2cc9977548cf03d51208cbeac1963298051f1dc4a6",
+      "pdf_pages": 77,
+      "original_sha256_recomputed": true
+    }
+  },
+  "queries": [
+    {
+      "case": "salary",
+      "input": {
+        "question": "Qual é o salário-base do cargo de Analista de Sistemas da INB?",
+        "contest": "fbf742d3-1f70-485c-9d9c-d16c6db98fe7",
+        "revision": 9,
+        "scope": "c926ae35db851c0af12682912d0ac4b262ba996333ef971ab1d64ec00b57e71c"
+      },
+      "mode": "qwen",
+      "elapsed_seconds": 20.05,
+      "model_calls": [
+        {
+          "method": "model_span",
+          "input_sha256": "e1ff7d725526a7b13fc1fa4a28fc2b9c2ac260f5eb49d73bb41bc1a761cf5105",
+          "seconds": 19.97,
+          "prediction": {
+            "first": 3,
+            "last": 3
+          }
+        }
+      ],
+      "citations": [
+        {
+          "title": "1/2026",
+          "digest": "9f7ae27502f7a61adfefa45a13b5b025cee148162bac11551acdcd2b20174c47",
+          "act": "703cdf235acf959bbcabfc2cc9977548cf03d51208cbeac1963298051f1dc4a6",
+          "page": 61,
+          "offset": 677,
+          "archived_text_exact": true,
+          "independent_pdf_match_normalized": true,
+          "quote": "SALÁRIO BASE: R$ 7.221,00",
+          "basis": "role"
+        },
+        {
+          "title": "1/2026",
+          "digest": "9f7ae27502f7a61adfefa45a13b5b025cee148162bac11551acdcd2b20174c47",
+          "act": "703cdf235acf959bbcabfc2cc9977548cf03d51208cbeac1963298051f1dc4a6",
+          "page": 61,
+          "offset": 624,
+          "archived_text_exact": true,
+          "independent_pdf_match_normalized": true,
+          "quote": "FUNÇÃO: ANALISTA DE SISTEMAS",
+          "basis": "role"
+        }
+      ],
+      "expected_facts_and_primary_page": true
+    },
+    {
+      "case": "city",
+      "input": {
+        "question": "Qual é a lotação prevista para o cargo de Analista de Sistemas da INB?",
+        "contest": "fbf742d3-1f70-485c-9d9c-d16c6db98fe7",
+        "revision": 9,
+        "scope": "c926ae35db851c0af12682912d0ac4b262ba996333ef971ab1d64ec00b57e71c"
+      },
+      "mode": "qwen",
+      "elapsed_seconds": 14.84,
+      "model_calls": [
+        {
+          "method": "model_span",
+          "input_sha256": "b82df29f5a11d818b3c171d590ace21099de324cf5d4d5e38c9ecf9dac8d1baf",
+          "seconds": 14.73,
+          "prediction": {
+            "first": 12,
+            "last": 12
+          }
+        }
+      ],
+      "citations": [
+        {
+          "title": "1/2026",
+          "digest": "9f7ae27502f7a61adfefa45a13b5b025cee148162bac11551acdcd2b20174c47",
+          "act": "703cdf235acf959bbcabfc2cc9977548cf03d51208cbeac1963298051f1dc4a6",
+          "page": 61,
+          "offset": 1476,
+          "archived_text_exact": true,
+          "independent_pdf_match_normalized": true,
+          "quote": "LOCAIS DAS VAGAS(CR): Resende/RJ",
+          "basis": "role"
+        },
+        {
+          "title": "1/2026",
+          "digest": "9f7ae27502f7a61adfefa45a13b5b025cee148162bac11551acdcd2b20174c47",
+          "act": "703cdf235acf959bbcabfc2cc9977548cf03d51208cbeac1963298051f1dc4a6",
+          "page": 61,
+          "offset": 624,
+          "archived_text_exact": true,
+          "independent_pdf_match_normalized": true,
+          "quote": "FUNÇÃO: ANALISTA DE SISTEMAS",
+          "basis": "role"
+        }
+      ],
+      "expected_facts_and_primary_page": true
+    },
+    {
+      "case": "deadline",
+      "input": {
+        "question": "Após as retificações, até que dia e horário foi possível fazer a inscrição?",
+        "contest": "fbf742d3-1f70-485c-9d9c-d16c6db98fe7",
+        "revision": 9,
+        "scope": "c926ae35db851c0af12682912d0ac4b262ba996333ef971ab1d64ec00b57e71c"
+      },
+      "mode": "qwen",
+      "elapsed_seconds": 8.04,
+      "model_calls": [
+        {
+          "method": "model_span",
+          "input_sha256": "1889d5478d170581c54fa99fee59217112d6fac943f3a564468da50a841d0a11",
+          "seconds": 7.9,
+          "prediction": {
+            "first": 1,
+            "last": 3
+          }
+        }
+      ],
+      "citations": [
+        {
+          "title": "2ª Retificação",
+          "digest": "1b1ef5210b4e0422d8dd9683db7f676323889f90129f70aa6bbdf9d0f90518bb",
+          "act": "afd609ae000115428a13ffe68feee1513885df63383ee97c030f8b5c35f45a7f",
+          "page": 1,
+          "offset": 1829,
+          "archived_text_exact": true,
+          "independent_pdf_match_normalized": true,
+          "quote": "4.1 As inscrições para o Concurso Público estarão abertas no período das 16h do dia 13 de\noutubro de 2026 até as 16h do dia 18 de novembro de 2026, de acordo com o horário oficial\nde Brasília/DF.",
+          "basis": "correction"
+        }
+      ],
+      "expected_facts_and_primary_page": true
+    },
+    {
+      "case": "u_salary",
+      "input": {
+        "question": "Qual é o vencimento básico e a remuneração inicial total para Professor de Educação Superior de História, nível VI Doutor, código 01?",
+        "contest": "6fe33668-0bab-4fa8-b575-9543fc5a8395",
+        "revision": 7,
+        "scope": "0b5b8d99f077f9aa43ecbd8295829b78dd31fdeaf303f38b81e71def893c40b5"
+      },
+      "mode": "qwen",
+      "elapsed_seconds": 14.46,
+      "model_calls": [
+        {
+          "method": "model_span",
+          "input_sha256": "ae4d1661d8db5e9b3cbbb1febd307f626b243440400ef22c71afd62ecf431e1c",
+          "seconds": 14.36,
+          "prediction": {
+            "first": 1,
+            "last": 1
+          }
+        }
+      ],
+      "citations": [
+        {
+          "title": "3/2026",
+          "digest": "0dbdfa6d53d698db58a37ff4306ae124c4742f70f0cf0d184a8942e1b1b68092",
+          "act": "437fa7561b4f2ed3dc653c8e631fe94bb2b67e745d619bcad27d7b0ef7d99eaf",
+          "page": 5,
+          "offset": 881,
+          "archived_text_exact": true,
+          "independent_pdf_match_normalized": true,
+          "quote": "    Doutor        VI     A     40 horas   R$ 4.831,81   R$ 2.459,32     R$ 966,36       R$ 8.257,49",
+          "basis": "pay_table"
+        },
+        {
+          "title": "3/2026",
+          "digest": "0dbdfa6d53d698db58a37ff4306ae124c4742f70f0cf0d184a8942e1b1b68092",
+          "act": "437fa7561b4f2ed3dc653c8e631fe94bb2b67e745d619bcad27d7b0ef7d99eaf",
+          "page": 48,
+          "offset": 2059,
+          "archived_text_exact": true,
+          "independent_pdf_match_normalized": true,
+          "quote": "  01\n         HUMANAS/HISTÓRIA      (DOUTOR) Doutorado em\n                                                                               40 horas     Janaúba        3           1           1             1",
+          "basis": "vacancy"
+        },
+        {
+          "title": "3/2026",
+          "digest": "0dbdfa6d53d698db58a37ff4306ae124c4742f70f0cf0d184a8942e1b1b68092",
+          "act": "437fa7561b4f2ed3dc653c8e631fe94bb2b67e745d619bcad27d7b0ef7d99eaf",
+          "page": 5,
+          "offset": 318,
+          "archived_text_exact": true,
+          "independent_pdf_match_normalized": true,
+          "quote": "                         Gra              Vencimento     GDPES                          Remuneração\n  Titulação      Nível         Horária                                 Incentivo à\n                          u                 Básico       Inicial                           Inicial\n                               Semanal                                  Docência",
+          "basis": "pay_table"
+        }
+      ],
+      "expected_facts_and_primary_page": true
+    },
+    {
+      "case": "u_city",
+      "input": {
+        "question": "Considerando as retificações, qual é a lotação atual do Professor de Educação Superior de História, código 01?",
+        "contest": "6fe33668-0bab-4fa8-b575-9543fc5a8395",
+        "revision": 7,
+        "scope": "0b5b8d99f077f9aa43ecbd8295829b78dd31fdeaf303f38b81e71def893c40b5"
+      },
+      "mode": "qwen",
+      "elapsed_seconds": 11.56,
+      "model_calls": [
+        {
+          "method": "model_span",
+          "input_sha256": "32b3e9c7746bb3f22e0b98e8653f6b7adb3f2aa21913a514affd959a5512f8c8",
+          "seconds": 11.46,
+          "prediction": {
+            "first": 2,
+            "last": 2
+          }
+        }
+      ],
+      "citations": [
+        {
+          "title": "3/2026 - 1ª retificação",
+          "digest": "203ba3ccb2319d0f8fd729d14399d059a4ac1cd68d7a5e43807afeee4870a4fc",
+          "act": "eb7dc5a9d16d831e0ef0f6f03606a14958a927287363f199cee75d643ba376e4",
+          "page": 1,
+          "offset": 2749,
+          "archived_text_exact": true,
+          "independent_pdf_match_normalized": true,
+          "quote": "(…)\n2.11. Lotação: as vagas oferecidas neste Edital serão lotadas na Universidade Estadual de Montes Claros - Unimontes, no Campus Janaúba.",
+          "basis": "correction"
+        },
+        {
+          "title": "3/2026",
+          "digest": "0dbdfa6d53d698db58a37ff4306ae124c4742f70f0cf0d184a8942e1b1b68092",
+          "act": "437fa7561b4f2ed3dc653c8e631fe94bb2b67e745d619bcad27d7b0ef7d99eaf",
+          "page": 48,
+          "offset": 2059,
+          "archived_text_exact": true,
+          "independent_pdf_match_normalized": true,
+          "quote": "  01\n         HUMANAS/HISTÓRIA      (DOUTOR) Doutorado em\n                                                                               40 horas     Janaúba        3           1           1             1",
+          "basis": "vacancy"
+        },
+        {
+          "title": "3/2026 - 2ª retificação",
+          "digest": "3dd542bb503e5a2a32bcae092d8f324418d12b35501efb347c2980823aafa489",
+          "act": "b3d83f06cc5c306112eb625082f87baa7026bf76fe1b0511fb731fc73da5c00c",
+          "page": 2,
+          "offset": 2864,
+          "archived_text_exact": true,
+          "independent_pdf_match_normalized": true,
+          "quote": "inclusive a lotação no Campus Janaúba",
+          "basis": "confirmation"
+        }
+      ],
+      "expected_facts_and_primary_page": true
+    },
+    {
+      "case": "u_deadline",
+      "input": {
+        "question": "Após as retificações, até que dia e horário foi possível fazer a inscrição?",
+        "contest": "6fe33668-0bab-4fa8-b575-9543fc5a8395",
+        "revision": 7,
+        "scope": "0b5b8d99f077f9aa43ecbd8295829b78dd31fdeaf303f38b81e71def893c40b5"
+      },
+      "mode": "qwen",
+      "elapsed_seconds": 9.09,
+      "model_calls": [
+        {
+          "method": "model_span",
+          "input_sha256": "c6f87013714e71e446b628850ddccb0fa197416f11994db5f70db1b54f0892f6",
+          "seconds": 9.02,
+          "prediction": {
+            "first": 2,
+            "last": 3
+          }
+        }
+      ],
+      "citations": [
+        {
+          "title": "3/2026 - 1ª retificação",
+          "digest": "203ba3ccb2319d0f8fd729d14399d059a4ac1cd68d7a5e43807afeee4870a4fc",
+          "act": "eb7dc5a9d16d831e0ef0f6f03606a14958a927287363f199cee75d643ba376e4",
+          "page": 1,
+          "offset": 3351,
+          "archived_text_exact": true,
+          "independent_pdf_match_normalized": true,
+          "quote": "(…)\n4.2.1. As inscrições para este Concurso Público serão realizadas exclusivamente pela internet, no sistema de inscrição disponível no sítio oficial https://inscricaoconcurso.unimontes.br, no período das 8h00 do\ndia 24/08/2026 às 23h59 do dia 24/10/2026, observado o horário oficial de Brasília/DF e o prazo mínimo de 30 (trinta) dias para inscrição.",
+          "basis": "correction"
+        }
+      ],
+      "expected_facts_and_primary_page": true
+    }
+  ],
+  "signed_http": {
+    "route": "/transfer/v1/official-question",
+    "http_status": 200,
+    "ephemeral_test_keys": true,
+    "request_bound_hmac_verified": true,
+    "response_sha256": "e668ee00f645a415d0fcbaeb7b80359f2decb78dd4d28954052de185588b2003",
+    "seconds": 6.18,
+    "mode": "qwen",
+    "citations": [
+      {
+        "act": "afd609ae000115428a13ffe68feee1513885df63383ee97c030f8b5c35f45a7f",
+        "attachment": "",
+        "basis": "correction",
+        "digest": "1b1ef5210b4e0422d8dd9683db7f676323889f90129f70aa6bbdf9d0f90518bb",
+        "field": "registration",
+        "offset": 1829,
+        "page": 1,
+        "quote": "4.1 As inscrições para o Concurso Público estarão abertas no período das 16h do dia 13 de\noutubro de 2026 até as 16h do dia 18 de novembro de 2026, de acordo com o horário oficial\nde Brasília/DF.",
+        "title": "2ª Retificação",
+        "verification": "current"
+      }
+    ]
+  },
+  "final_code_exact_input_and_response_replay": {
+    "revision": "5c58241f90d68030262d3cfd940d8920ecde4fbb",
+    "files": {
+      "rebuild/catalog/consultation_corrections.py": "06b2458f8d88415732bcb9f2a2a0454006849a322ee6afdd1a2167c68ccdc559",
+      "rebuild/catalog/consultation_evidence.py": "c0c71fe80a0806186d3add38ae242b3eb4ff4504f33564b79dca623ae2061eae",
+      "rebuild/catalog/consultation_field_search.py": "c3644c32850d8edceecca208a7a2d03101c692b35ce749386222742389cc78aa",
+      "rebuild/catalog/consultation_fields.py": "86004a55d7fe076bd8d05f1df3d75913a3f7dc84fda6855e5235d95fc8b35569",
+      "rebuild/catalog/consultation_model.py": "8270ebf0d3b34f72f7b1f77f3757bd45336afcf10b2576e020646609f2ddb5a2",
+      "rebuild/catalog/official_consultation.py": "e5c432452faa77e2c63a96c1bf321e07cdb193859882111771ca5d7c2b498c11",
+      "rebuild/events/reviewed_notice_proof.py": "d048afa0c2202976382da9a3030a22cd8a2133916d8c4a732fb94c2b63c01116",
+      "rebuild/listings/dossier_analysis.py": "dfad6c2df6919299dffa5b6d7774e11ce72c2128988eccebd2c60b525f50f03f"
+    },
+    "cases": [
+      {
+        "case": "salary",
+        "input_sha256": "e1ff7d725526a7b13fc1fa4a28fc2b9c2ac260f5eb49d73bb41bc1a761cf5105",
+        "identical_result": true,
+        "snapshot_revision": 9
+      },
+      {
+        "case": "city",
+        "input_sha256": "b82df29f5a11d818b3c171d590ace21099de324cf5d4d5e38c9ecf9dac8d1baf",
+        "identical_result": true,
+        "snapshot_revision": 9
+      },
+      {
+        "case": "deadline",
+        "input_sha256": "1889d5478d170581c54fa99fee59217112d6fac943f3a564468da50a841d0a11",
+        "identical_result": true,
+        "snapshot_revision": 9
+      },
+      {
+        "case": "u_salary",
+        "input_sha256": "ae4d1661d8db5e9b3cbbb1febd307f626b243440400ef22c71afd62ecf431e1c",
+        "identical_result": true,
+        "snapshot_revision": 7
+      },
+      {
+        "case": "u_city",
+        "input_sha256": "32b3e9c7746bb3f22e0b98e8653f6b7adb3f2aa21913a514affd959a5512f8c8",
+        "identical_result": true,
+        "snapshot_revision": 7
+      },
+      {
+        "case": "u_deadline",
+        "input_sha256": "c6f87013714e71e446b628850ddccb0fa197416f11994db5f70db1b54f0892f6",
+        "identical_result": true,
+        "snapshot_revision": 7
+      }
+    ]
+  },
+  "container_inventory": {
+    "running_before": 56,
+    "running_after": 56,
+    "missing": [],
+    "new": [],
+    "replaced": [],
+    "process_or_restart_counter_changes": {
+      "dentro-dailycatalog-source-recheck-1": [
+        177,
+        179
+      ]
+    }
+  },
+  "final_code_signed_http": {
+    "route": "/transfer/v1/official-question",
+    "http_status": 200,
+    "ephemeral_test_keys": true,
+    "request_bound_hmac_verified": true,
+    "response_sha256": "e668ee00f645a415d0fcbaeb7b80359f2decb78dd4d28954052de185588b2003",
+    "seconds": 1.96,
+    "mode": "qwen",
+    "citations": [
+      {
+        "act": "afd609ae000115428a13ffe68feee1513885df63383ee97c030f8b5c35f45a7f",
+        "attachment": "",
+        "basis": "correction",
+        "digest": "1b1ef5210b4e0422d8dd9683db7f676323889f90129f70aa6bbdf9d0f90518bb",
+        "field": "registration",
+        "offset": 1829,
+        "page": 1,
+        "quote": "4.1 As inscrições para o Concurso Público estarão abertas no período das 16h do dia 13 de\noutubro de 2026 até as 16h do dia 18 de novembro de 2026, de acordo com o horário oficial\nde Brasília/DF.",
+        "title": "2ª Retificação",
+        "verification": "current"
+      }
+    ]
+  },
+  "final_revision_signed_http": {
+    "route": "/transfer/v1/official-question",
+    "http_status": 200,
+    "ephemeral_test_keys": true,
+    "request_bound_hmac_verified": true,
+    "response_sha256": "e668ee00f645a415d0fcbaeb7b80359f2decb78dd4d28954052de185588b2003",
+    "seconds": 1.96,
+    "mode": "qwen",
+    "citations": [
+      {
+        "act": "afd609ae000115428a13ffe68feee1513885df63383ee97c030f8b5c35f45a7f",
+        "attachment": "",
+        "basis": "correction",
+        "digest": "1b1ef5210b4e0422d8dd9683db7f676323889f90129f70aa6bbdf9d0f90518bb",
+        "field": "registration",
+        "offset": 1829,
+        "page": 1,
+        "quote": "4.1 As inscrições para o Concurso Público estarão abertas no período das 16h do dia 13 de\noutubro de 2026 até as 16h do dia 18 de novembro de 2026, de acordo com o horário oficial\nde Brasília/DF.",
+        "title": "2ª Retificação",
+        "verification": "current"
+      }
+    ]
+  },
+  "regression_suite": {
+    "tests": 48,
+    "skipped": 0,
+    "result": "OK",
+    "database": "disposable PostgreSQL 16",
+    "frontend_build": "passed",
+    "nginx_configuration": "passed"
+  }
+}
