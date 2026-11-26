@@ -14,6 +14,8 @@ from rebuild.listings.range_content import _pdf_text
 from rebuild.listings.range_directory_edition import _screen
 from rebuild.listings.range_http import retain
 from rebuild.listings.test_municipal_archive_referrals import pdf
+from rebuild.native.adapter import NativeExtractionError
+from rebuild.native.pdf_images import _diagnostics
 
 
 def mixed(sentence):
@@ -33,6 +35,14 @@ def mixed(sentence):
 
 
 class ScannedEditionTests(TestCase):
+    def test_font_metadata_warning_only_permits_reading_a_discovery_image_inventory(self):
+        font = b'Syntax Warning: Invalid Font Weight\n'
+        self.assertEqual(_diagnostics(font * 2, screening=True), {'invalid_font_weight': 2})
+        for output, enabled in [(font, False), (font+b'Syntax Warning: Bad image\n', True),
+                                (b'Syntax Error: Invalid Font Weight\n', True)]:
+            with self.assertRaises(NativeExtractionError):
+                _diagnostics(output, screening=enabled)
+
     def test_raster_body_becomes_a_retained_search_lead_and_replays_without_ocr_budget(self):
         raw = mixed(['Concurso publico para provimento de cargos efetivos',
                      'O municipio abre inscricoes para analistas financeiros.',

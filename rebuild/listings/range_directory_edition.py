@@ -131,7 +131,10 @@ def scan(root, day, fetch, profile, deadline):
 
 def _screen(result, pages, url, day, directory, checksum, text_hash, deadline):
     from rebuild.listings.edition_scan_screening import screen
-    screened = screen(directory, checksum, pages, deadline)
+    diagnostics = {}
+    screened = screen(directory, checksum, pages, deadline, diagnostics=diagnostics)
+    if diagnostics:
+        result['editions'][-1]['screening_warnings'] = diagnostics
     for n, page in enumerate(pages, 1):
         row = {'url': url, 'date': day, 'page': n}
         observed = screened.get(n, {})

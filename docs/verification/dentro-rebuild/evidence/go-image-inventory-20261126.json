@@ -1,0 +1,21 @@
+{
+  "official_sha256": "92d49e280128e9ceae0d12ec1399aa7bc0e45cef33c6d01eb731502a9b562524",
+  "native_pages": 69,
+  "native_words_first_three": [
+    727,
+    744,
+    917
+  ],
+  "poppler_diagnostic": [
+    "Syntax Warning: Invalid Font Weight"
+  ],
+  "successful_image_inventory": true,
+  "retained_warning_counts": {
+    "invalid_font_weight": 1
+  },
+  "screened": {},
+  "holds": {
+    "69": "edition_scan_body_unresolved"
+  },
+  "pages_with_full_native_screening": 68
+}

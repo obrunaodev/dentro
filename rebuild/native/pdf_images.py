@@ -7,7 +7,17 @@ import time
 from rebuild.native.adapter import NativeExtractionError, SECONDS, _run
 
 
-def image_inventory(document, page=None, *, deadline=None):
+def _diagnostics(stderr, *, screening):
+    if not stderr:
+        return {}
+    lines = stderr.splitlines()
+    # A font weight affects text rendering. pdfimages reports it while listing image objects.
+    if screening and set(lines) == {b'Syntax Warning: Invalid Font Weight'}:
+        return {'invalid_font_weight': len(lines)}
+    raise NativeExtractionError('Image inventory reported source warnings')
+
+
+def image_inventory(document, page=None, *, deadline=None, screening_diagnostics=None):
     """Find painted image sizes on all pages without extracting image assets."""
     pages = [] if page is None else ['-f', str(page), '-l', str(page)]
     tool = shutil.which('pdfimages')
@@ -17,8 +27,7 @@ def image_inventory(document, page=None, *, deadline=None):
     raw, errors = _run([tool, '-list', *pages, str(document.path)],
                        min(deadline, until) if deadline is not None else until,
                        4 * 1024 * 1024)
-    if errors:
-        raise NativeExtractionError('Image inventory reported source warnings')
+    warnings = _diagnostics(errors, screening=screening_diagnostics is not None)
     lines = raw.decode('ascii').splitlines()
     if len(lines) < 2 or lines[0].split()[:5] != ['page', 'num', 'type', 'width', 'height']:
         raise NativeExtractionError('Malformed PDF image inventory')
@@ -34,6 +43,8 @@ def image_inventory(document, page=None, *, deadline=None):
         else:
             size = None
         images.setdefault(int(row[0]), []).append(size)
+    if screening_diagnostics is not None:
+        screening_diagnostics.update(warnings)
     return images
 
 

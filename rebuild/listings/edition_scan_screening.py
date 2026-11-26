@@ -74,7 +74,7 @@ def _sizes(path, images, deadline):
         rb'^Page\s+(\d+) size:\s+([\d.]+) x ([\d.]+) pts', raw, re.M)}
 
 
-def screen(directory, checksum, pages, deadline, *, seconds=20):
+def screen(directory, checksum, pages, deadline, *, seconds=20, diagnostics=None):
     """Return per-page OCR discovery evidence or explicit unresolved states within one CPU budget."""
     if not re.fullmatch(r'[0-9a-f]{64}', checksum) or not pages or not 0 < seconds <= 60:
         raise ValueError('Expected retained edition pages and a bounded screening budget')
@@ -82,7 +82,7 @@ def screen(directory, checksum, pages, deadline, *, seconds=20):
     until = min(deadline, monotonic() + seconds)
     document = SimpleNamespace(path=directory / checksum, page_count=len(pages))
     try:
-        images = image_inventory(document, deadline=until)
+        images = image_inventory(document, deadline=until, screening_diagnostics={} if diagnostics is None else diagnostics)
         if not images:
             return result
         sizes = _sizes(document.path, images, until)
