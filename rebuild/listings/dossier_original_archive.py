@@ -10,6 +10,7 @@ from rebuild.evidence.spool import MAX_REVIEWED_PDF_BYTES, replay_spool
 from rebuild.evidence.storage import StorageError, bounded_html
 from rebuild.institutions.source import digest
 from rebuild.listings.dossier_event_discovery import EventFetch
+from rebuild.listings.dossier_original_components import reconcile as reconcile_components
 from rebuild.listings.range_handoff import _body
 
 
@@ -90,6 +91,7 @@ def _record(connection, key, raw):
 def advance(connection, storage, artifacts, retained=(), *, network=None):
     """Advance one independent original under the scheduler lock and a bounded retry budget."""
     _seed(connection)
+    reconcile_components(connection)
     with connection.transaction():
         job = connection.execute(f"""SELECT contest_id,source_url,content_digest,attempts FROM {_JOBS}
             WHERE state='pending' AND next_attempt<=clock_timestamp()
