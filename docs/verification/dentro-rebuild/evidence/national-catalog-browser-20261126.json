@@ -1,0 +1,97 @@
+{
+  "as_of_utc": "2026-11-26T21:01:06.067812+00:00",
+  "preview": "http://localhost:18129/?abrangencia=brasil&area=todas",
+  "daily_recrawler_modified": false,
+  "current_catalogs": {
+    "pilot": {
+      "scope": "pilot",
+      "count": 49,
+      "distinct": 49,
+      "next_cursor": null
+    },
+    "national": {
+      "scope": "nationwide",
+      "count": 55,
+      "distinct": 55,
+      "next_cursor": null
+    }
+  },
+  "browser": "Google Chrome, five distinct fichas and five official archived readers opened from the live catalog, refresh and return to saved geographical scope",
+  "cases": [
+    {
+      "contest_id": "4d2ec15f-59d2-454a-8321-02b2755f48e3",
+      "institution": "Prefeitura municipal de Faxinal dos Guedes",
+      "edital": "2/2026",
+      "ti": "unresolved",
+      "lifecycle": "edital_published",
+      "national_occurrences": 1,
+      "default_pilot_occurrences": 0,
+      "brief": "http://localhost:18129/?abrangencia=brasil&area=todas&q=faxinal&concurso=4d2ec15f-59d2-454a-8321-02b2755f48e3",
+      "reader": "http://localhost:18129/?edital=4d2ec15f-59d2-454a-8321-02b2755f48e3%2Fc9e457241b1efaae31086538434067b03049c4cb25624aceadede9bf9e18665b&abrangencia=brasil",
+      "archived_original": true,
+      "text_state": "indexed",
+      "pages_reported": 43
+    },
+    {
+      "contest_id": "2d31ba53-5da5-46b2-85ac-df209a3dcec9",
+      "institution": "Prefeitura municipal de Chapecó",
+      "edital": "1/2026 (Concurso Público 3/2026)",
+      "ti": "unresolved",
+      "lifecycle": "edital_published",
+      "national_occurrences": 1,
+      "default_pilot_occurrences": 0,
+      "brief": "http://localhost:18129/?abrangencia=brasil&area=todas&q=chapeco&concurso=2d31ba53-5da5-46b2-85ac-df209a3dcec9",
+      "reader": "http://localhost:18129/?edital=2d31ba53-5da5-46b2-85ac-df209a3dcec9%2F0209ea808b386a62bc493e3b8d159c77732618a66afe88cec020699edf531a0f&abrangencia=brasil",
+      "archived_original": true,
+      "text_state": "indexed",
+      "pages_reported": 55
+    },
+    {
+      "contest_id": "71ed7c63-5557-44d8-a7c9-d5e7b1106d06",
+      "institution": "Companhia Ambiental do Estado de São Paulo",
+      "edital": "2/2026",
+      "ti": "unresolved",
+      "lifecycle": "edital_published",
+      "national_occurrences": 1,
+      "default_pilot_occurrences": 0,
+      "brief": "http://localhost:18129/?abrangencia=brasil&area=todas&q=companhia+ambiental&concurso=71ed7c63-5557-44d8-a7c9-d5e7b1106d06",
+      "reader": "http://localhost:18129/?edital=71ed7c63-5557-44d8-a7c9-d5e7b1106d06%2F5601f6aa9b96d4935537fc7bbe4a5dbd9172c7e8ed3813a3ff4e40e3d013dd1d&abrangencia=brasil",
+      "archived_original": true,
+      "text_state": "pending",
+      "pages_reported": 0
+    },
+    {
+      "contest_id": "8ff002f8-edd5-4039-b4ef-59e4a38c021e",
+      "institution": "Companhia Ambiental do Estado de São Paulo",
+      "edital": "1/2026",
+      "ti": "unresolved",
+      "lifecycle": "edital_published",
+      "national_occurrences": 1,
+      "default_pilot_occurrences": 0,
+      "brief": "http://localhost:18129/?abrangencia=brasil&area=todas&q=companhia+ambiental&concurso=8ff002f8-edd5-4039-b4ef-59e4a38c021e",
+      "reader": "http://localhost:18129/?edital=8ff002f8-edd5-4039-b4ef-59e4a38c021e%2F7ddd920ee7360b778e21bc29f3a87cab19e9b3c003975be5ac6993053c54d831&abrangencia=brasil",
+      "archived_original": true,
+      "text_state": "pending",
+      "pages_reported": 0
+    },
+    {
+      "contest_id": "18bd6842-4a03-404a-80a2-356f2223047d",
+      "institution": "Agência de Águas do Estado de São Paulo - SP-Águas",
+      "edital": "1/2026",
+      "ti": "unresolved",
+      "lifecycle": "edital_published",
+      "national_occurrences": 1,
+      "default_pilot_occurrences": 0,
+      "brief": "http://localhost:18129/?abrangencia=brasil&area=todas&q=Ag%C3%AAncia+de+%C3%81guas+do+Estado&concurso=18bd6842-4a03-404a-80a2-356f2223047d",
+      "reader": "http://localhost:18129/?edital=18bd6842-4a03-404a-80a2-356f2223047d%2F5c33b831449248101cdc8ffa7ee1b2df58e50704b5033ea0101506c06cbbd4fb&abrangencia=brasil",
+      "archived_original": true,
+      "text_state": "pending",
+      "pages_reported": 0
+    }
+  ],
+  "release": {
+    "archive-browser": "sha256:b7bebdc1e7918bdb01505d72dc836b518b63042b52f52e3ec14252a8a76c30ca",
+    "web": "sha256:dcbf3ccd5b36ca60adb335007139756474c35cfe85750e31cec1a4817fd393c6",
+    "other_running_containers_recreated": 0
+  }
+}

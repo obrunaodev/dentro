@@ -2,6 +2,7 @@ import React, {useEffect, useState} from 'react';
 import {CatalogFilters, readFilters, type Filters} from './CatalogFilters';
 import {ContestBrief} from './ContestBrief';
 import {formatDay} from './HistoricalReference';
+import {publicScopeLink} from './catalogScope';
 
 const stages = {
   preparatory: 'Em preparação',
@@ -41,12 +42,12 @@ export type Contest = {
   availability: {observed_on: string; source_url: string} | null;
   selection_eligible: false; match: 'confirmed' | 'unresolved'; pending: (keyof typeof pendingLabels | 'lotation')[]; offering_id: string | null;
 };
-type Page = {items: Contest[]; next_cursor: string | null; scope: 'pilot' | 'personal'};
+type Page = {items: Contest[]; next_cursor: string | null; scope: 'pilot' | 'personal' | 'nationwide'};
 export type ScopeEntry = {label: string; value: string; powers?: string[]};
 
 function ActLinks({acts, contestId}: {acts: Act[]; contestId: string}) {
   return <ul className="act-links">{acts.map(act => <li key={act.act_id}>
-    <span>{act.reader && <><a href={`/?edital=${contestId}/${act.act_id}`} target="_blank" rel="noopener">{actTitle(act)} · Ler no Dentro</a>
+    <span>{act.reader && <><a href={publicScopeLink(`/?edital=${contestId}/${act.act_id}`)} target="_blank" rel="noopener">{actTitle(act)} · Ler no Dentro</a>
       {' · '}</>}
       <a href={act.source_url}>{act.reader ? 'Fonte oficial' : actKinds[act.kind.toLowerCase()] ?? 'Ato oficial'}
         {!act.reader && act.kind !== 'organizer_selection' && ` ${act.identifier}`}</a></span>
@@ -103,7 +104,7 @@ function ContestCard({contest, navigate}: {contest: Contest; navigate: BriefNavi
         {contest.lotation_match === 'confirmed' ? 'Cidade de lotação confirmada' : 'Cidade de lotação a confirmar'}
       </p>}
       <p className="summary-source">Consultar {contest.lotation_match === 'confirmed' ? 'cargo e remuneração' : 'cargo, remuneração e cidade'}{' '}
-        {lead ? <a href={lead.reader ? `/?edital=${contest.contest_id}/${lead.act_id}` : lead.source_url}>na publicação oficial</a> : 'nas publicações do órgão'}.</p>
+        {lead ? <a href={lead.reader ? publicScopeLink(`/?edital=${contest.contest_id}/${lead.act_id}`) : lead.source_url}>na publicação oficial</a> : 'nas publicações do órgão'}.</p>
       {contest.pending.some(field => field !== 'lotation') && <p className="pending-text">
         A confirmar: {contest.pending.flatMap(field => field === 'lotation' ? [] : [pendingLabels[field]]).join(', ')}
       </p>}
@@ -147,6 +148,7 @@ async function loadCatalog(query: URLSearchParams, signal: AbortSignal): Promise
     const response = await fetch(`/api/catalog/concursos?${query}`, {signal, credentials: 'same-origin', cache: 'no-store'});
     if (!response.ok) throw new Error('Catálogo indisponível');
     const page: Page = await response.json();
+    if (page.scope === 'nationwide') return page;
     items.push(...page.items);
     if (page.next_cursor === null) return {...page, items};
     if (cursors.has(page.next_cursor)) break;
@@ -226,7 +228,11 @@ export function CurrentContests({history, allAreas, pilotScope}: {
   const [filters, setFilters] = useState(readFilters);
   const [pending, setPending] = useState(new URLSearchParams(location.search).get('lista') === 'pendentes');
   const [brief, setBrief] = useState(() => new URLSearchParams(location.search).get('concurso'));
-  const scopeKey = JSON.stringify([history, allAreas, filters.lotacao]);
+  const locationQuery = new URLSearchParams(location.search);
+  const nationwide = locationQuery.get('abrangencia') === 'brasil';
+  const cursor = nationwide ? locationQuery.get('apos') : null;
+  const nationalFilters = nationwide ? JSON.stringify([filters.q, filters.etapa, filters.ti]) : '';
+  const scopeKey = JSON.stringify([history, allAreas, filters.lotacao, nationwide, cursor, nationalFilters]);
   const page = snapshot?.scopeKey === scopeKey ? snapshot.page : null;
 
   useEffect(() => {
@@ -255,6 +261,7 @@ export function CurrentContests({history, allAreas, pilotScope}: {
 
   function updateFilters(value: Filters) {
     const url = new URL(location.href);
+    url.searchParams.delete('apos');
     Object.entries(value).forEach(([key, text]) => text ? url.searchParams.set(key, text) : url.searchParams.delete(key));
     window.history.replaceState(null, '', url);
     setFilters(value);
@@ -271,6 +278,11 @@ export function CurrentContests({history, allAreas, pilotScope}: {
       const query = new URLSearchParams({history: history ? '1' : '0'});
       if (filters.lotacao) query.set('lotacao', filters.lotacao);
       if (allAreas) query.set('area', 'todas');
+      if (nationwide) {
+        query.set('abrangencia', 'brasil');
+        if (cursor) query.set('after', cursor);
+        for (const key of ['q','etapa','ti'] as const) if (filters[key]) query.set(key, filters[key]);
+      }
       const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(20_000)]);
       void loadCatalog(query, signal)
         .then(next => {
@@ -288,7 +300,7 @@ export function CurrentContests({history, allAreas, pilotScope}: {
     function refreshVisible() {
       if (!document.hidden) refresh();
     }
-    refresh();
+    const first = window.setTimeout(refresh, nationwide && filters.q ? 200 : 0);
     const timer = window.setInterval(refreshVisible, 60_000);
     window.addEventListener('focus', refreshVisible);
     function restorePage(event: PageTransitionEvent) {
@@ -299,12 +311,13 @@ export function CurrentContests({history, allAreas, pilotScope}: {
     document.addEventListener('visibilitychange', refreshVisible);
     return () => {
       active?.abort();
+      window.clearTimeout(first);
       window.clearInterval(timer);
       window.removeEventListener('focus', refreshVisible);
       window.removeEventListener('pageshow', restorePage);
       document.removeEventListener('visibilitychange', refreshVisible);
     };
-  }, [history, allAreas, filters.lotacao, scopeKey]);
+  }, [history, allAreas, filters.lotacao, scopeKey, cursor, nationwide, nationalFilters]);
 
   const rows = page ? matching(page.items, filters) : [];
   const separate = !history;
@@ -324,11 +337,19 @@ export function CurrentContests({history, allAreas, pilotScope}: {
   const areaPath = (all: boolean) => {
     const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value));
     if (history) query.set('encerrados', '1');
+    if (nationwide) query.set('abrangencia', 'brasil');
     if (all) query.set('area', 'todas');
     if (pending && !history) query.set('lista','pendentes');
     return query.size ? `/?${query}` : '/';
   };
-  const showPilot = pilotScope && page?.scope !== 'personal';
+  const showPilot = pilotScope && page?.scope !== 'personal' && !nationwide;
+  function browsePath(national: boolean, after?: string) {
+    const query = new URLSearchParams(location.search);
+    for (const key of ['abrangencia','apos','concurso']) query.delete(key);
+    if (national) query.set('abrangencia', 'brasil');
+    if (after) query.set('apos', after);
+    return query.size ? '/?' + query : '/';
+  }
   // A shared brief remains addressable in its authorized recorte if its match changes after publication.
   const current = brief === null ? undefined : rows.find(contest => contest.contest_id === brief);
   return <>
@@ -340,15 +361,20 @@ export function CurrentContests({history, allAreas, pilotScope}: {
     </section>}
     <div hidden={brief !== null}><div className="catalog-layout">
     <aside className="catalog-scope">
+      <nav className="area-switch" aria-label="Abrangência do catálogo">
+        <a href={browsePath(false)} aria-current={nationwide ? undefined : 'page'}>Meu recorte</a>
+        <a href={browsePath(true)} aria-current={nationwide ? 'page' : undefined}>Brasil</a>
+      </nav>
       <CatalogFilters value={filters} stages={availableStages} itLabels={itLabels} onChange={updateFilters} />
       <details className="scope-details"><summary>Recorte da consulta</summary>
-      {showPilot ? <dl>{pilotScope.map(({label, value, powers}) =>
+      {nationwide ? <p>Publicações verificadas em todas as regiões. <a href="/?cobertura=1">Ver cobertura por localidade</a></p> :
+        showPilot ? <dl>{pilotScope.map(({label, value, powers}) =>
         <div key={label}><dt>{label}</dt><dd>{!powers && allAreas ? 'Todas as áreas' : value}</dd>
           {powers && <dd className="scope-powers">{powers.join(' · ')}</dd>}</div>)}</dl> :
         <a href="/?conta=1">Preferências da conta</a>}</details>
     </aside>
     <div className="catalog-main">
-      {page?.scope === 'pilot' && <nav className="area-switch" aria-label="Área dos concursos">
+      {(page?.scope === 'pilot' || page?.scope === 'nationwide') && <nav className="area-switch" aria-label="Área dos concursos">
         <a href={areaPath(false)} aria-current={allAreas ? undefined : 'page'}>Tecnologia da informação</a>
         <a href={areaPath(true)} aria-current={allAreas ? 'page' : undefined}>Todas as áreas</a>
       </nav>}
@@ -356,17 +382,22 @@ export function CurrentContests({history, allAreas, pilotScope}: {
       {page && !history && <RegistrationGuide rows={visible} filter={filters.etapa}
         select={() => updateFilters({...filters, etapa: 'registration_open'})} />}
       {page && separate && <div className="match-switch" role="group" aria-label="Correspondência com o recorte">
-        <button type="button" aria-pressed={!pending} onClick={() => chooseList(false)}>No seu recorte <b>{confirmedRows.length}</b></button>
+        <button type="button" aria-pressed={!pending} onClick={() => chooseList(false)}>{nationwide ? 'Confirmados' : 'No seu recorte'} <b>{confirmedRows.length}</b></button>
         <button type="button" aria-pressed={pending} onClick={() => chooseList(true)}>A confirmar <b>{pendingRows.length}</b></button>
       </div>}
       {page && <p className="result-count" aria-live="polite">
         {visible.length} {visible.length === 1 ? 'concurso' : 'concursos'} em {groups.length} {groups.length === 1 ? 'órgão' : 'órgãos'}
+        {nationwide && (cursor || page.next_cursor) ? ' nesta página' : ''}
       </p>}
       {page && !visible.length && <p className="catalog-message">Nenhum concurso nesta lista com os filtros atuais.
         {separate && !!(pending ? confirmedRows : pendingRows).length && <button type="button" className="text-button"
           onClick={() => chooseList(!pending)}>{pending ? 'Ver correspondências confirmadas' : 'Ver concursos a confirmar'}</button>}</p>}
       {groups.map(([name, entries], index) =>
         <InstitutionGroup key={name} name={name} entries={entries} first={index === 0} navigate={navigate} />)}
+      {nationwide && page && (cursor || page.next_cursor) && <nav className="area-switch" aria-label="Páginas do catálogo nacional">
+        {cursor && <a href={browsePath(true)}>Primeira página</a>}
+        {page.next_cursor && <a href={browsePath(true, page.next_cursor)}>Próxima página</a>}
+      </nav>}
     </div>
   </div></div></>;
 }

@@ -1,4 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
+import {publicScopeLink} from './catalogScope';
 
 type Citation = {act: string; attachment: string; digest: string; title: string; page: number; offset: number; quote: string; verification?: 'current' | 'last_verified'};
 type Answer = {mode: 'qwen' | 'excerpts' | 'no_match' | 'changed' | 'incomplete'; citations: Citation[]};
@@ -6,7 +7,7 @@ type Answer = {mode: 'qwen' | 'excerpts' | 'no_match' | 'changed' | 'incomplete'
 function pageLink(contest: string, citation: Citation) {
   const params = new URLSearchParams({edital: contest + '/' + citation.act, pagina: String(citation.page), versao: citation.digest});
   if (citation.attachment) params.set('attachment', citation.attachment);
-  return '/?' + params;
+  return publicScopeLink('/?' + params);
 }
 
 /** Ask a question using only the selected concurso's public, archived documents. */
@@ -27,7 +28,7 @@ export function ContestConsultation({contestId}: {contestId: string}) {
     setStatus('Consultando as páginas validadas…');
     setAnswer(null);
     try {
-      const reply = await fetch('/api/catalog/consultation/' + contestId, {
+      const reply = await fetch(publicScopeLink('/api/catalog/consultation/' + contestId), {
         method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({question: question.trim()}),
         signal: AbortSignal.any([controller.signal, AbortSignal.timeout(120000)]), cache: 'no-store',
       });

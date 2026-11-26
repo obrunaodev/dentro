@@ -5,7 +5,7 @@ import json
 import os
 from pathlib import Path
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from rebuild.accounts.router import object_pairs, response
 from rebuild.accounts.security import COOKIE
 from rebuild.accounts.store import Denied, identity, profile
@@ -81,6 +81,17 @@ def catalog_preferences(connection, request):
                 raise
     preferences, territories, _ = pilot_settings()
     return preferences, territories
+
+
+def official_catalog_scope(connection, request):
+    """Authorize the normal visit before applying a request-local national view of public snapshots."""
+    saved, territories = catalog_preferences(connection, request)
+    values = request.query_params.getlist('abrangencia')
+    if not values:
+        return saved, territories, 'personal' if territories is None else 'pilot'
+    if values != ['brasil']:
+        raise HTTPException(status_code=400, detail='Abrangência inválida')
+    return {'scopes': [], 'states': [], 'careers': ['ti']}, {}, 'nationwide'
 
 
 @router.get('/api/catalog/access')

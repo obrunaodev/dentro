@@ -283,6 +283,51 @@ class OfficialReceiverTests(unittest.TestCase):
             personal = json.loads(_request(port, catalog, headers=session)[1])
             self.assertEqual(json.loads(_request(port, path, headers=session)[1]), personal)
 
+    def test_national_scope_pages_signed_public_records_and_keeps_account_private(self):
+        from official_reader import authorized_snapshot
+        from starlette.requests import Request
+        catalog = '/api/catalog/concursos'
+        suffix = uuid.uuid4().hex[:12]
+        path = catalog + f'?abrangencia=brasil&area=todas&q=gestao%20regional%20{suffix}&etapa=authorized&ti=unresolved&limit=1'
+        with _running_api(self.directory, self.token, enable=True, preview=True, pilot=True) as port:
+            expected = set()
+            for offset in range(3):
+                payload = lifecycle_snapshot(contest_id=_id())
+                payload['beneficiary']['name'] = ('Gestão regional '+suffix) if offset < 2 else 'Outro órgão'
+                payload['beneficiary'].update(level='municipal',jurisdiction_uf='42',jurisdiction_city='4204202')
+                if offset < 2:
+                    expected.add(payload['contest_id'])
+                self.assertEqual(_deliver(port,_envelope(payload,self.sequence+offset,LIFECYCLE_VERSION))[0],200)
+            defaults = _contest_ids(port,catalog+'?area=todas&limit=100')
+            self.assertFalse(expected & defaults)
+            matched, after = [], ''
+            for _ in range(3):
+                code, raw, _ = _request(port,path+after)
+                self.assertEqual(code,200)
+                page = json.loads(raw)
+                self.assertEqual(page['scope'],'nationwide')
+                matched.extend(item['contest_id'] for item in page['items'])
+                if not page['next_cursor']:
+                    break
+                after = '&after='+page['next_cursor']
+            self.assertEqual(len(matched),2)
+            self.assertEqual(set(matched),expected)
+            self.assertEqual(_request(port,path+'&abrangencia=brasil')[0],400)
+            self.assertEqual(_request(port,path+'&q=another')[0],400)
+            self.assertEqual(_request(port,'/api/account?abrangencia=brasil')[0],401)
+            with patch.dict(os.environ,APP_MODE='local',ENABLE_OFFICIAL_PAGE_READER='1',
+                            ENABLE_OFFICIAL_REFERENCE_PREVIEW='1',ENABLE_LOCAL_PILOT_CATALOG='1'):
+                request = {'type':'http','headers':[],'query_string':b'abrangencia=brasil'}
+                found, denied = authorized_snapshot(Request(request),matched[0])
+                self.assertIsNone(denied)
+                self.assertEqual(found['contest_id'],matched[0])
+                self.assertEqual(authorized_snapshot(Request({**request,'query_string':b''}),matched[0])[1].status_code,404)
+                self.assertEqual(authorized_snapshot(Request(request),_id())[1].status_code,404)
+            session,_ = _login(port)
+            personal = json.loads(_request(port,catalog,headers=session)[1])
+            self.assertEqual(json.loads(_request(port,path,headers=session)[1])['scope'],'nationwide')
+            self.assertEqual(json.loads(_request(port,catalog,headers=session)[1]),personal)
+
     def test_detached_correction_releases_identical_immutable_envelope(self):
         first = lifecycle_snapshot(contest_id=self.contest)
         previous = first['acts'][0]

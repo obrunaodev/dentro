@@ -9,7 +9,7 @@ from fastapi.responses import Response
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import ClientDisconnect
 
-from catalog_browse import catalog_preferences, preview_enabled
+from catalog_browse import official_catalog_scope, preview_enabled
 from database import connect
 import official_documents as documents
 import official_archive
@@ -82,7 +82,7 @@ def authorized_snapshot(request, contest):
     if not reader_enabled() or not re.fullmatch(UUID[3], contest):
         return None, response({'error': 'document_unavailable'}, 404)
     with connect('vps') as connection:
-        preferences, territories = catalog_preferences(connection, request)
+        preferences, territories, scope = official_catalog_scope(connection, request)
         row = connection.execute(_CATALOG, (contest,)).fetchone()
     if row is None or not row[3] or row[2] == 'withheld':
         return None, response({'error': 'document_unavailable'}, 404)
@@ -91,7 +91,7 @@ def authorized_snapshot(request, contest):
     if snapshot['contest_id'] != contest or digest(snapshot) != checksum:
         return None, response({'error': 'document_unavailable'}, 503)
     match, _ = preference_match(snapshot, preferences, territories=territories,
-                                all_areas=territories is not None)
+                                all_areas=territories is not None, nationwide=scope == 'nationwide')
     if match == 'excluded':
         return None, response({'error': 'document_unavailable'}, 404)
     return snapshot, None

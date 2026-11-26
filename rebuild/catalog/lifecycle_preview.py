@@ -1,18 +1,19 @@
 """Expose one authenticated current lifecycle card per synchronized contest."""
 
 import re
+import unicodedata
 
 from fastapi import APIRouter, Request
 
 from availability_wire import matches_opening, validate_evidence as validate_availability
-from catalog_browse import catalog_preferences, preview_enabled, require_reference_reader
+from catalog_browse import official_catalog_scope, preview_enabled, require_reference_reader
 from database import connect
 from lifecycle_preferences import lotation_match, preference_match
 from lifecycle_wire import VERSION, validate_payload
 from official_documents import readable
 from official_reader import reader_enabled
 from rebuild.accounts.router import response
-from rebuild.events.act_snapshots_evidence import act_key
+from rebuild.events.act_snapshots_evidence import IT_STATUSES, LIFECYCLES, act_key
 from reference_preview import _page_parameters
 from wire import ContractError, digest
 
@@ -37,7 +38,7 @@ _PAGE = '''WITH latest AS (
           WHERE member.parent_id<>latest.contest_id AND act->>'lifecycle'='authorized'
         )
       )
-    ORDER BY contest_id LIMIT %s
+    /* national_filters */ ORDER BY contest_id LIMIT %s
 )
 SELECT CASE WHEN lane.blocked_through > lane.cursor THEN FALSE
             WHEN p.contest_id IS NULL THEN TRUE
@@ -78,6 +79,31 @@ LEFT JOIN LATERAL (
 ORDER BY p.contest_id'''
 
 
+def _national_filters(query):
+    clauses, args = [], []
+    for key, field, options in [('etapa', 'lifecycle', (*LIFECYCLES, 'verification_pending')),
+                                ('ti', 'it_status', IT_STATUSES)]:
+        if key in query:
+            if query.getlist(key) != [query[key]] or query[key] not in options:
+                raise ContractError('Invalid national catalog filter')
+            clauses.append(f"AND payload->>'{field}'=%s")
+            args.append(query[key])
+    if 'q' in query:
+        text = query['q']
+        if query.getlist('q') != [text] or not 1 <= len(text) <= 120 or not text.isprintable():
+            raise ContractError('Invalid national catalog search')
+        words = ''.join(c for c in unicodedata.normalize('NFD', text.casefold()) if not unicodedata.combining(c)).split()
+        # Only institution, identifiers, public act kinds and role titles are searchable.
+        clauses.append("""AND NOT EXISTS (SELECT 1 FROM unnest(%s::text[]) AS terms(word)
+            WHERE strpos(translate(lower(concat_ws(' ',payload->'beneficiary'->>'name',
+            jsonb_path_query_array(payload,'$.acts[*].identity.identifier')::text,
+            jsonb_path_query_array(payload,'$.acts[*].identity.kind')::text,
+            jsonb_path_query_array(payload,'$.acts[*].facts.history_it[*].role_title')::text)),
+            'áàâãäéèêëíìîïóòôõöúùûüç','aaaaaeeeeiiiiooooouuuuc'),word)=0)""")
+        args.append(words)
+    return ' '.join(clauses), args
+
+
 def _historical_it(acts):
     citations = {(row['exam_year'], row['role_title'], row['source_url'])
                  for act in acts for row in act['facts'].get('history_it', ())}
@@ -85,13 +111,14 @@ def _historical_it(acts):
             for year, title, source in sorted(citations, key=lambda row: (-row[0], row[1].casefold(), row[2]))]
 
 
-def _present(row, preferences, territories, *, all_areas, cities=()):
+def _present(row, preferences, territories, *, all_areas, cities=(), nationwide=False):
     _, contest, revision, fingerprint, payload, synchronized, version, offering, observation, members = row
     validate_payload(payload)
     if (payload['contest_id'] != str(contest) or payload['revision'] != revision
             or digest(payload) != fingerprint or version != VERSION):
         raise ContractError('Lifecycle snapshot does not match the stored revision')
-    match, pending = preference_match(payload, preferences, territories=territories, all_areas=all_areas)
+    match, pending = preference_match(payload, preferences, territories=territories, all_areas=all_areas,
+                                      nationwide=nationwide)
     if match == 'excluded':
         return None
     location = None
@@ -151,7 +178,7 @@ def current_contests(request: Request):
     if not preview_enabled():
         return response({'error': 'lifecycle_unavailable'}, 404)
     with connect('vps') as connection:
-        preferences, territories = catalog_preferences(connection, request)
+        preferences, territories, scope = official_catalog_scope(connection, request)
         try:
             query = request.query_params
             for key, values in (('history', ('0', '1')), ('area', ('ti', 'todas'))):
@@ -163,21 +190,25 @@ def current_contests(request: Request):
                     or cities and connection.execute("""SELECT count(*) FROM dentro_app_preference_geography
                         WHERE level='locality' AND ibge_code=ANY(%s)""", (cities,)).fetchone()[0] != len(cities)):
                 raise ContractError('Invalid workplace municipality')
-            page_query = type(query)([(key, value) for key, value in query.multi_items()
-                                      if key not in ('history', 'area', 'lotacao')])
+            known = {'history', 'area', 'lotacao', 'abrangencia'}
+            clauses, args = '', []
+            if scope == 'nationwide':
+                known.update(('q','ti','etapa'))
+                clauses, args = _national_filters(query)
+            page_query = type(query)([(key, value) for key, value in query.multi_items() if key not in known])
             after, limit = _page_parameters(page_query)
         except ContractError:
             return response({'error': 'invalid_page'}, 400)
         history = query.get('history') == '1'
-        all_areas = territories is not None and not history and query.get('area') == 'todas'
-        rows = connection.execute(_PAGE, (after, history, limit + 1)).fetchall()
+        all_areas = territories is not None and (not history or scope == 'nationwide') and query.get('area') == 'todas'
+        rows = connection.execute(_PAGE.replace('/* national_filters */', clauses), (after, history, *args, limit + 1)).fetchall()
     if not all(row[0] for row in rows):
         return response({'error': 'catalog_sync_pending'}, 503)
     try:
-        items = [_present(row, preferences, territories, all_areas=all_areas, cities=cities)
+        items = [_present(row, preferences, territories, all_areas=all_areas, cities=cities, nationwide=scope == 'nationwide')
                  for row in rows[:limit] if row[1] is not None]
     except ContractError:
         return response({'error': 'lifecycle_invalid'}, 503)
     cursor = str(rows[limit - 1][1]) if len(rows) > limit else None
     return response({'items': [item for item in items if item is not None], 'next_cursor': cursor, 'limit': limit,
-                     'scope': 'pilot' if territories is not None else 'personal'})
+                     'scope': scope})

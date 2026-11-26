@@ -58,7 +58,7 @@ def _territory(beneficiary, workplace_ufs, states, *, career_filtered):
     return 'confirmed' if not cities or city in cities else 'excluded'
 
 
-def preference_match(payload, preferences, *, territories=None, all_areas=False):
+def preference_match(payload, preferences, *, territories=None, all_areas=False, nationwide=False):
     """Keep unknown locality or specialty separate from an evidence-backed match."""
     careers = preferences['careers']
     it = payload['it_status']
@@ -72,7 +72,7 @@ def preference_match(payload, preferences, *, territories=None, all_areas=False)
     states = preferences['states'] if territories is None else territories.get(payload['beneficiary']['level'], [])
     statuses = {'career': career,
                 'scope': _scope(payload['beneficiary'], preferences['scopes']),
-                'territory': _territory(payload['beneficiary'], payload['workplace_ufs'], states,
+                'territory': 'confirmed' if nationwide else _territory(payload['beneficiary'], payload['workplace_ufs'], states,
                                         career_filtered=bool(careers) and not all_areas)}
     match = 'excluded' if 'excluded' in statuses.values() else (
         'unresolved' if 'unresolved' in statuses.values() else 'confirmed')

@@ -3,6 +3,7 @@ import {createRoot} from 'react-dom/client';
 import {AccountPanel} from './AccountPanel';
 import {CurrentContests, type ScopeEntry} from './CurrentContests';
 import {Coverage} from './Coverage';
+import {catalogNavigation} from './catalogScope';
 import {OfficialDocument} from './OfficialDocument';
 import {HistoricalReference} from './HistoricalReference';
 import {HistoricalReferences} from './HistoricalReferences';
@@ -42,7 +43,7 @@ function Masthead({view, mode}: {view: View; mode: Access['access'] | undefined}
   return <header className="masthead">
     <a className="wordmark" href="/" aria-label="Dentro, início"><span className="brand-symbol" aria-hidden="true" />Dentro</a>
     <nav aria-label="Catálogo" className="masthead-nav">
-      {links.map(link => <a key={link.view} href={link.path}
+      {links.map(link => <a key={link.view} href={link.view === 'catalog' || link.view === 'closed' ? catalogNavigation(link.path) : link.path}
         aria-current={view === link.view || (['reference','history'].includes(view) && link.view === 'closed') ? 'page' : undefined}>
         {link.label}
       </a>)}

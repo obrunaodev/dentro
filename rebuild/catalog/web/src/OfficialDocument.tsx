@@ -1,4 +1,5 @@
 import React, {useEffect, useState} from 'react';
+import {publicScopeLink} from './catalogScope';
 
 type DocumentPage = {
   identifier: string;
@@ -27,7 +28,7 @@ function readerUrl(locator: string, page: number, attachment: string | null, ver
   const query = new URLSearchParams({edital: locator, pagina: String(page)});
   if (attachment) query.set('attachment', attachment);
   if (version) query.set('versao', version);
-  return '/?' + query;
+  return publicScopeLink('/?' + query);
 }
 
 function useCatalogRead<T>(url: string | null) {
@@ -36,7 +37,7 @@ function useCatalogRead<T>(url: string | null) {
     if (!url) return;
     const controller = new AbortController();
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]);
-    void fetch(url, {signal, cache: 'no-store'}).then(async reply => {
+    void fetch(publicScopeLink(url), {signal, cache: 'no-store'}).then(async reply => {
       if (!reply.ok) throw new Error('Consulta indisponível');
       const value: T = await reply.json();
       if (!controller.signal.aborted) setResult({url, value});
@@ -84,7 +85,7 @@ export function OfficialDocument({locator, page, attachment, version}: {locator:
     <h2>{record.identifier}</h2>
     {record.source_scope === 'signed_publication' && <p>Publicação oficial do ato</p>}
     {record.verification === 'last_verified' && <p role="status">Última versão verificada. A nova consulta à fonte ainda não confirmou se houve alterações.</p>}
-    <p>{record.original_available ? <a href={base + '/original' + (params.size ? '?' + params : '')} download>Baixar original arquivado</a>
+    <p>{record.original_available ? <a href={publicScopeLink(base + '/original' + (params.size ? '?' + params : ''))} download>Baixar original arquivado</a>
       : 'Original ainda não disponível no acervo.'}
       {' · '}<a href={record.source_url} target="_blank" rel="noopener noreferrer">Fonte oficial</a></p>
     {record.total > 0 && <nav className="official-document-nav" aria-label="Páginas do documento">
