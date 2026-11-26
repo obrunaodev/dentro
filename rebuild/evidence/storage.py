@@ -49,7 +49,7 @@ class PublicStorage:
         """Expose the configured bucket without permitting per-request namespace changes."""
         return self._bucket
 
-    def _request(self, method, checksum, raw=b'', *, spool=None, expected_size=None, deadline=None, stored_media=None):
+    def _request(self, method, checksum, raw=b'', *, spool=None, expected_size=None, deadline=None, stored_media=None, destination=None):
         path = f'/{self.bucket}/sha256/{checksum}'
         stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
         size = spool.size if spool is not None else len(raw)
@@ -67,11 +67,11 @@ class PublicStorage:
         with guard as remember_socket:
             try:
                 return self._exchange(connection, path, method, checksum, raw, headers, spool, expected_size,
-                                      deadline, remember_socket)
+                                      deadline, remember_socket, destination)
             finally:
                 connection.close()
 
-    def _exchange(self, connection, path, method, checksum, raw, headers, spool, expected_size, deadline, remember_socket):
+    def _exchange(self, connection, path, method, checksum, raw, headers, spool, expected_size, deadline, remember_socket, destination):
         response = None
         try:
             connection.request(method, path, spool.chunks(deadline) if spool is not None else raw, headers)
@@ -83,6 +83,9 @@ class PublicStorage:
                 if connection.sock is not None:
                     connection.sock.settimeout(min(5, remaining))
             response = connection.getresponse()
+            if destination is not None and response.status == 200:
+                self._copy_verified(response, destination, expected_size, checksum, deadline)
+                return 200, b''
             if expected_size is not None and response.status == 200:
                 try:
                     verified = verify_stream(response, deadline, expected_size)
@@ -109,6 +112,41 @@ class PublicStorage:
         finally:
             if response is not None:
                 response.close()
+
+    @staticmethod
+    def _copy_verified(response, destination, size, checksum, deadline):
+        if response.getheader('Content-Encoding') not in (None, 'identity'):
+            raise StorageError('Encoded storage response')
+        length = response.getheader('Content-Length')
+        if length is not None and length != str(size):
+            raise StorageError('Incorrect original length')
+        remaining, hasher = size, hashlib.sha256()
+        while True:
+            if time.monotonic() >= deadline:
+                raise TimeoutError('Original read exceeded deadline')
+            chunk = response.read1(min(65536, remaining + 1))
+            if not chunk:
+                break
+            if len(chunk) > remaining:
+                raise StorageError('Original exceeded recorded size')
+            remaining -= len(chunk)
+            hasher.update(chunk)
+            destination.write(chunk)
+        if remaining or response.length not in (None, 0) or hasher.hexdigest() != checksum:
+            raise StorageError('Original differs from the retained digest or length')
+        destination.seek(0)
+
+    def read_into(self, checksum, size, destination):
+        """Copy a size- and digest-verified original to a caller-owned temporary file."""
+        if (not isinstance(checksum, str) or not re.fullmatch(r'[0-9a-f]{64}', checksum)
+                or type(size) is not int or not 1 <= size <= MAX_OBJECT):
+            raise ValueError('Bounded original digest and recorded size required')
+        try:
+            status, _ = self._request('GET', checksum, expected_size=size, destination=destination)
+        except http.client.HTTPException as error:
+            raise StorageError('Incomplete original response') from error
+        if status != 200:
+            raise StorageError('Retained original is unavailable')
 
     def read(self, checksum):
         """Return exact digest-verified public bytes, or None only for an absent object."""

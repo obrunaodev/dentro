@@ -80,3 +80,51 @@ class OfficialReaderTests(unittest.TestCase):
         self.assertEqual(_page(self.connection, self.query | {'contest': str(uuid4())}), ('unavailable', 0, b''))
         self._snapshot(2, 'e' * 64)
         self.assertEqual(_page(self.connection, self.query), ('unavailable', 0, b''))
+
+    def test_signed_amendment_is_readable_without_a_banca_inventory(self):
+        from official_archive import _resolve
+        from wire import digest
+
+        self.connection.execute("UPDATE public.dentro_iaia_dossier_queue SET state='pending' WHERE contest_id=%s",
+                                (self.contest,))
+        self.connection.execute("INSERT INTO public.dentro_iaia_dossier_inventory_origin VALUES (%s,1,1,%s,%s)",
+                                (self.contest,self.url,self.checksum))
+        identity = dict(self.identity, kind='retificacao')
+        act = {'identity': identity, 'source': {'url': self.url,'document_digest': self.checksum},'lifecycle':'authorized'}
+        same_edition = dict(act,identity=dict(identity,identifier='2/2026'))
+        snapshot = {'contest_id':self.contest,'revision':1,'acts':[act,same_edition]}
+        self.connection.execute("UPDATE public.dentro_iaia_official_act_snapshot SET snapshot=%s WHERE contest_id=%s",
+                                (Jsonb(snapshot),self.contest))
+        query = self.query | {'act':act_key(identity),'attachment':'','revision':1,'locator':digest(self.url)}
+        doc = _resolve(self.connection,'original',query)
+        self.assertEqual((doc['digest'],doc['via_event']), (self.checksum,False))
+        self.assertEqual(_resolve(self.connection,'page',query)['source_scope'], 'signed_publication')
+        self.assertEqual(_resolve(self.connection,'page',query)['text'], 'Vagas de TI')
+        self.assertIsNone(_resolve(self.connection,'original',query | {'locator':digest('https://another.gov.br')}))
+        self.assertIsNone(_resolve(self.connection,'original',query | {'revision':2}))
+
+    def test_attachment_selection_is_bound_to_latest_inventory_url_version_and_contest(self):
+        from official_archive import _resolve
+        from wire import digest
+        query = self.query | {'attachment':'', 'revision':1, 'locator':digest(self.url)}
+        annex_url = self.url.replace('edital.pdf','anexo')
+        self.connection.execute("""INSERT INTO public.dentro_iaia_dossier_inventory_attachment
+            (contest_id,generation,observation,tab,page,ordinal,source_url,listing,content_digest,state)
+            VALUES (%s,1,1,'edital',1,2,%s,%s,%s,'acquired')""",
+            (self.contest,annex_url,Jsonb({'title':'Quadro de vagas','format':'pdf'}),self.checksum))
+        listing = _resolve(self.connection,'attachments',query)
+        self.assertTrue(listing['original_available'])
+        [annex] = listing['attachments']
+        self.assertEqual(annex['source_url'],annex_url)
+        chosen = query | {'attachment':annex['id']}
+        self.assertEqual(_resolve(self.connection,'original',chosen)['digest'],self.checksum)
+        read = _resolve(self.connection,'page',chosen)
+        self.assertEqual((read['source_url'],read['identifier'],read['state']),(annex_url,'Quadro de vagas','indexed'))
+        self.assertEqual(read['version'], self.checksum)
+        self.assertIsNone(_resolve(self.connection,'page',chosen | {'version':'f'*64}))
+        self.assertIsNone(_resolve(self.connection,'original',chosen | {'contest':str(uuid4())}))
+        self.assertIsNone(_resolve(self.connection,'original',query | {'attachment':self.checksum}))
+        self._observe(2,None)
+        self.assertIsNone(_resolve(self.connection,'original',chosen))
+        self.assertEqual(_resolve(self.connection,'attachments',query),
+                         {'original_available':False,'attachments':[],'next_page':None})
