@@ -4,21 +4,23 @@ import json
 from time import monotonic
 
 from rebuild.blind.handoff import _validated_size
+from rebuild.blind.handoff_pdf_limits import REVIEWED_PDF_SCOPES
 from rebuild.blind.handoff_transport import scoped_fetcher
 from rebuild.blind.handoff_trust import edge_allowed
-from rebuild.evidence.spool import MAX_REVIEWED_PDF_BYTES
+from rebuild.evidence.spool import MAX_PUBLIC_PDF_BYTES, MAX_REVIEWED_PDF_BYTES
 from rebuild.institutions.source import digest
 from .notice_delivery import publish_reviewed_notices
 from .notice_handoff_links import _read_artifact, opening_download, verify_handoff_links
 
 
 def _opening_pdf(ref, url, policy, fetcher, deadline):
-    edge_allowed(policy, ref['listing_url'], url)
-    receipt = fetcher(url, [url], deadline, max_bytes=MAX_REVIEWED_PDF_BYTES,
+    target = edge_allowed(policy, ref['listing_url'], url)
+    allowance = MAX_REVIEWED_PDF_BYTES if target['kind'] in REVIEWED_PDF_SCOPES else MAX_PUBLIC_PDF_BYTES
+    receipt = fetcher(url, [url], deadline, max_bytes=allowance,
                       stream_pdf=True, redirects='direct')
     spool = receipt.get('pdf_spool')
     try:
-        _validated_size(receipt, url, MAX_REVIEWED_PDF_BYTES, policy, stream_pdf=True, redirects='direct')
+        _validated_size(receipt, url, allowance, policy, stream_pdf=True, redirects='direct')
         if receipt['content_type'] != 'application/pdf':
             raise ValueError('Exact opening PDF required')
         raw = b''.join(spool.chunks(deadline)) if spool else receipt['raw']
