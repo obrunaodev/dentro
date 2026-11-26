@@ -67,6 +67,7 @@ class SignedDossierTests(TestCase):
         pdf = b'%PDF-fixture'
         checksum = digest(pdf)
         act = opening_snapshot()['acts'][0]
+        act['facts']['dou_listing_url'] = 'https://diario.gov.br/edicao/aviso-123'
         act['source'].update(url='https://orgao.gov.br/download?file=123', document_digest=checksum)
         with psycopg.connect(dsn, autocommit=True) as db, db.transaction(force_rollback=True):
             contest = publish_act(db, act)['contest_id']
@@ -88,4 +89,7 @@ class SignedDossierTests(TestCase):
             db.execute("""INSERT INTO dentro_iaia_dossier_extraction_unit (content_digest,unit,state,text_content)
                 VALUES (%s,1,'vision_pending','texto'),(%s,2,'indexed','texto validado')""", (checksum, checksum))
             self.assertIsNone(approved_passage(db, contest, checksum, 1, 1))
+            self.assertIsNone(approved_passage(db, contest, checksum, 2, 1))
+            db.execute("""UPDATE dentro_iaia_dossier_extraction_unit SET decision='{"literal_verified":true}'
+                WHERE content_digest=%s AND unit=2""", (checksum,))
             self.assertEqual(approved_passage(db, contest, checksum, 2, 1), ('texto validado',))
