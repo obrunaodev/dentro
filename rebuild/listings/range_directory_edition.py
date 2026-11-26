@@ -10,6 +10,7 @@ from rebuild.listings.dated_edition_links import listing as _listing
 from rebuild.listings.range_content import PUBLICATION, _pdf_text
 from rebuild.listings.range_http import MAX_RESPONSE, retain
 from rebuild.listings.source_directory_edition import _masthead
+from rebuild.listings import source_issue_calendar as calendar
 
 
 QUALIFICATION = 'official_directory_and_dated_original'
@@ -91,24 +92,37 @@ def scan(root, day, fetch, profile, deadline):
         from rebuild.listings.range_municipal_referral import attest_listing
         attest_listing(listing, profile)
     sha = retain(fetch.directory, listing.raw)
-    groups, more = _listing(listing, day.isoformat())
+    script = calendar.advertised_script(listing.raw.decode('latin1'), root)
+    members, calendar_proof = {}, {}
+    if script:
+        members, calendar_proof = calendar.listed(script, root, day,
+            lambda url, parent: fetch(url, parent=parent, timeout=20), fetch.directory)
+        groups, more = [[u] for u in members], False
+    else:
+        groups, more = _listing(listing, day.isoformat())
     result = {'editions': [], 'publications': [], 'gaps': []}
-    if not groups or more or len(groups) > 12:
+    if (not groups and not script) or more or len(groups) > 12:
         why = 'date_absence_unproven' if not groups else 'edition_listing_incomplete'
         result['gaps'].append({'url': root, 'date': day.isoformat(), 'reason': why})
     seen = set()
     for urls in groups[:12]:
         try:
-            url, raw, pages = _verified_pdf(urls, root, day, profile, fetch, deadline)
+            url, raw, pages = _verified_pdf(urls, calendar_proof.get('calendar_index_url',root), day,
+                                            profile, fetch, deadline)
+            if script:
+                calendar.verify_original(pages, members[url])
         except ValueError as exc:
             result['gaps'].append({'url': urls[0], 'date': day.isoformat(), 'reason': str(exc)})
             continue
         checksum = retain(fetch.directory, raw)
         if checksum in seen:
+            if script:
+                result['gaps'].append({'url': url, 'date': day.isoformat(),
+                                       'reason': 'issue_calendar_duplicate_original_for_distinct_ids'})
             continue
         seen.add(checksum)
         text_hash = retain(fetch.directory, '\f'.join(pages).encode())
-        result['editions'].append({'edition_url': url, 'date': day.isoformat(), 'edition_sha256': checksum,
+        result['editions'].append({**calendar_proof, 'edition_url': url, 'date': day.isoformat(), 'edition_sha256': checksum,
                                    'listing_sha256': sha, 'page_text_sha256': text_hash, 'pages': len(pages),
                                    'reader': 'dated_pdf_archive'})
         _screen(result, pages, url, day.isoformat(), fetch.directory, checksum, text_hash, deadline)

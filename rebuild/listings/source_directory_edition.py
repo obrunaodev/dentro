@@ -7,6 +7,7 @@ from rebuild.blind.handoff_html import dates, normalized
 from rebuild.blind.handoff_trust import canonical_url
 from rebuild.listings.range_content import _pdf_text
 from rebuild.listings.range_http import _one_request, retain
+from rebuild.listings import source_issue_calendar as calendar
 
 
 def _masthead(pages, route, today):
@@ -82,18 +83,31 @@ def qualify(route, today, evidence, deadline, fetch):
     except UnicodeDecodeError:
         html = raw.decode('latin-1')
     candidates = _edition_links(html, proof['url'], today)
+    script = calendar.advertised_script(html, proof['url'])
+    members, calendar_proof = {}, {}
+    if script:
+        for offset in range(4):
+            stamp = today - timedelta(days=offset)
+            members, calendar_proof = calendar.listed(script, proof['url'], stamp,
+                                                       lambda url, parent: fetch(url, deadline), evidence)
+            if members:
+                break
+        candidates = {url: stamp.isoformat() for url in members}
     for url, expected in sorted(candidates.items(), key=lambda item: item[1], reverse=True)[:3]:
         try:
             response = (_one_request(url, 'GET', None, {}, 16 * 1024 * 1024, deadline, contexts={})
                         if fetch is _fetch else fetch(url, deadline))
             if response.status != 200 or response.url != url:
                 continue
-            day = _masthead(_pdf_text(response.raw, deadline, page=1), route, today)
+            pages = _pdf_text(response.raw, deadline, page=None if script else 1)
+            day = _masthead(pages, route, today)
             if day != expected:
                 continue
+            if script:
+                calendar.verify_original(pages, members[url])
         except (OSError, ValueError):
             continue
-        return proof['url'], {**route, 'verification': 'official_directory_and_dated_original',
+        return proof['url'], {**route, **calendar_proof, 'verification': 'official_directory_and_dated_original',
                       'root': proof['url'], 'listing_sha256': proof['sha256'], 'edition_day': day,
                       'original_url': url, 'original_sha256': retain(evidence, response.raw)}
     raise ValueError('Official directory has no matching dated original PDF')

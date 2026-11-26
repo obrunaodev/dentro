@@ -1,0 +1,190 @@
+{
+  "at": "2026-11-26T21:07:24.401845+00:00",
+  "scope": "state:executive:52:-",
+  "input": "registered official directory roots and dates",
+  "qualification_failures": [
+    {
+      "root": "https://agencia.go.gov.br/diario-oficial-do-estado-de-goias/",
+      "reason": "Official directory has no matching dated original PDF"
+    }
+  ],
+  "days": [
+    {
+      "date": "2026-11-26",
+      "editions": [
+        {
+          "calendar_script_url": "https://www.diariooficial.abc.go.gov.br/theme/ABC/js/home.js",
+          "calendar_script_sha256": "a080aca600b3090c6028402ce950a7f46d916998d82c9b1cce527602657b31f0",
+          "calendar_index_url": "https://www.diariooficial.abc.go.gov.br/apifront/portal/edicoes/edicoes_from_data/2026-11-26.json",
+          "calendar_index_sha256": "2b3e915056c0d164d4ac50f73415162cd827f03f414d94f5ba79b228fed0ba91",
+          "edition_url": "https://www.diariooficial.abc.go.gov.br/portal/edicoes/download/7459",
+          "date": "2026-11-26",
+          "edition_sha256": "c463fc3cd1a167268ad6777660e80bfc222641c844454e1e4993aed2196b28ca",
+          "listing_sha256": "b54b4c2fde0f4ffb06719ab2f3bc4cf67c11fc4be2cd502a940aac6716327c6a",
+          "page_text_sha256": "079299c4e07d21299e4585a6a52cb9bf217a23b6b75ba1f4580ee1d8a9ffdcce",
+          "pages": 42,
+          "reader": "dated_pdf_archive"
+        }
+      ],
+      "page_leads": 23,
+      "gaps": [],
+      "http_receipts": [
+        {
+          "url": "https://www.diariooficial.abc.go.gov.br/",
+          "parent": null,
+          "sha256": "b54b4c2fde0f4ffb06719ab2f3bc4cf67c11fc4be2cd502a940aac6716327c6a"
+        },
+        {
+          "url": "https://www.diariooficial.abc.go.gov.br/theme/ABC/js/home.js",
+          "parent": "https://www.diariooficial.abc.go.gov.br/",
+          "sha256": "a080aca600b3090c6028402ce950a7f46d916998d82c9b1cce527602657b31f0"
+        },
+        {
+          "url": "https://www.diariooficial.abc.go.gov.br/apifront/portal/edicoes/edicoes_from_data/2026-11-26.json",
+          "parent": "https://www.diariooficial.abc.go.gov.br/theme/ABC/js/home.js",
+          "sha256": "2b3e915056c0d164d4ac50f73415162cd827f03f414d94f5ba79b228fed0ba91"
+        },
+        {
+          "url": "https://www.diariooficial.abc.go.gov.br/portal/edicoes/download/7459",
+          "parent": "https://www.diariooficial.abc.go.gov.br/apifront/portal/edicoes/edicoes_from_data/2026-11-26.json",
+          "sha256": "c463fc3cd1a167268ad6777660e80bfc222641c844454e1e4993aed2196b28ca"
+        }
+      ]
+    },
+    {
+      "date": "2026-11-25",
+      "editions": [
+        {
+          "calendar_script_url": "https://www.diariooficial.abc.go.gov.br/theme/ABC/js/home.js",
+          "calendar_script_sha256": "a080aca600b3090c6028402ce950a7f46d916998d82c9b1cce527602657b31f0",
+          "calendar_index_url": "https://www.diariooficial.abc.go.gov.br/apifront/portal/edicoes/edicoes_from_data/2026-11-25.json",
+          "calendar_index_sha256": "ecedc8fcea2985bc82a7227f74668e00ee4f33770c21f4e570e7fd4809c988bf",
+          "edition_url": "https://www.diariooficial.abc.go.gov.br/portal/edicoes/download/7458",
+          "date": "2026-11-25",
+          "edition_sha256": "087904c0582837c24c91c789a73754b978cc799e7d7d58b18ddb7f751fb2b20b",
+          "listing_sha256": "b54b4c2fde0f4ffb06719ab2f3bc4cf67c11fc4be2cd502a940aac6716327c6a",
+          "page_text_sha256": "d7bd65c64a3ccd22eb32903a03c7850706f64e8afcdd9c40dc095b9c1a7c1243",
+          "pages": 3,
+          "reader": "dated_pdf_archive"
+        },
+        {
+          "calendar_script_url": "https://www.diariooficial.abc.go.gov.br/theme/ABC/js/home.js",
+          "calendar_script_sha256": "a080aca600b3090c6028402ce950a7f46d916998d82c9b1cce527602657b31f0",
+          "calendar_index_url": "https://www.diariooficial.abc.go.gov.br/apifront/portal/edicoes/edicoes_from_data/2026-11-25.json",
+          "calendar_index_sha256": "ecedc8fcea2985bc82a7227f74668e00ee4f33770c21f4e570e7fd4809c988bf",
+          "edition_url": "https://www.diariooficial.abc.go.gov.br/portal/edicoes/download/7457",
+          "date": "2026-11-25",
+          "edition_sha256": "66d1e39a41c4e2cd023d43571e3f2ed61c6efc37c0321a09adbd37933fb5a693",
+          "listing_sha256": "b54b4c2fde0f4ffb06719ab2f3bc4cf67c11fc4be2cd502a940aac6716327c6a",
+          "page_text_sha256": "2791adfe0a15e4528f2c6cc85a3927020f46157fdd2b4604dae326e99b980133",
+          "pages": 71,
+          "reader": "dated_pdf_archive"
+        }
+      ],
+      "page_leads": 37,
+      "gaps": [
+        {
+          "url": "https://www.diariooficial.abc.go.gov.br/portal/edicoes/download/7458",
+          "date": "2026-11-25",
+          "page": 1,
+          "reason": "edition_scan_body_unresolved"
+        },
+        {
+          "url": "https://www.diariooficial.abc.go.gov.br/portal/edicoes/download/7458",
+          "date": "2026-11-25",
+          "page": 2,
+          "reason": "edition_scan_body_unresolved"
+        },
+        {
+          "url": "https://www.diariooficial.abc.go.gov.br/portal/edicoes/download/7458",
+          "date": "2026-11-25",
+          "page": 3,
+          "reason": "edition_scan_body_unresolved"
+        },
+        {
+          "url": "https://www.diariooficial.abc.go.gov.br/portal/edicoes/download/7457",
+          "date": "2026-11-25",
+          "page": 71,
+          "reason": "edition_scan_body_unresolved"
+        }
+      ],
+      "http_receipts": [
+        {
+          "url": "https://www.diariooficial.abc.go.gov.br/",
+          "parent": null,
+          "sha256": "b54b4c2fde0f4ffb06719ab2f3bc4cf67c11fc4be2cd502a940aac6716327c6a"
+        },
+        {
+          "url": "https://www.diariooficial.abc.go.gov.br/theme/ABC/js/home.js",
+          "parent": "https://www.diariooficial.abc.go.gov.br/",
+          "sha256": "a080aca600b3090c6028402ce950a7f46d916998d82c9b1cce527602657b31f0"
+        },
+        {
+          "url": "https://www.diariooficial.abc.go.gov.br/apifront/portal/edicoes/edicoes_from_data/2026-11-25.json",
+          "parent": "https://www.diariooficial.abc.go.gov.br/theme/ABC/js/home.js",
+          "sha256": "ecedc8fcea2985bc82a7227f74668e00ee4f33770c21f4e570e7fd4809c988bf"
+        },
+        {
+          "url": "https://www.diariooficial.abc.go.gov.br/portal/edicoes/download/7458",
+          "parent": "https://www.diariooficial.abc.go.gov.br/apifront/portal/edicoes/edicoes_from_data/2026-11-25.json",
+          "sha256": "087904c0582837c24c91c789a73754b978cc799e7d7d58b18ddb7f751fb2b20b"
+        },
+        {
+          "url": "https://www.diariooficial.abc.go.gov.br/portal/edicoes/download/7457",
+          "parent": "https://www.diariooficial.abc.go.gov.br/apifront/portal/edicoes/edicoes_from_data/2026-11-25.json",
+          "sha256": "66d1e39a41c4e2cd023d43571e3f2ed61c6efc37c0321a09adbd37933fb5a693"
+        }
+      ]
+    },
+    {
+      "date": "2026-11-22",
+      "editions": [],
+      "page_leads": 0,
+      "gaps": [],
+      "http_receipts": [
+        {
+          "url": "https://www.diariooficial.abc.go.gov.br/",
+          "parent": null,
+          "sha256": "b54b4c2fde0f4ffb06719ab2f3bc4cf67c11fc4be2cd502a940aac6716327c6a"
+        },
+        {
+          "url": "https://www.diariooficial.abc.go.gov.br/theme/ABC/js/home.js",
+          "parent": "https://www.diariooficial.abc.go.gov.br/",
+          "sha256": "a080aca600b3090c6028402ce950a7f46d916998d82c9b1cce527602657b31f0"
+        },
+        {
+          "url": "https://www.diariooficial.abc.go.gov.br/apifront/portal/edicoes/edicoes_from_data/2026-11-22.json",
+          "parent": "https://www.diariooficial.abc.go.gov.br/theme/ABC/js/home.js",
+          "sha256": "0ad4dbdc17e827ac8c4472feddf071a62c27df4dfd02f717f72a6751bbd9844a"
+        }
+      ]
+    }
+  ],
+  "qualification": {
+    "scope": "state:executive:52:-",
+    "kind": "diario",
+    "authority": "Diário Oficial — Goiás",
+    "url": "https://www.diariooficial.abc.go.gov.br/",
+    "directory_url": "https://www.diariooficial.abc.go.gov.br/",
+    "directory_sha256": "67159b147b36a1e1874c45c707b3392dfc88fa8d7ab80d50882eee0721823e83",
+    "target_sha256": "67159b147b36a1e1874c45c707b3392dfc88fa8d7ab80d50882eee0721823e83",
+    "access": "source_read",
+    "provider": "official-edition",
+    "edition_issuer": "Goiás",
+    "calendar_script_url": "https://www.diariooficial.abc.go.gov.br/theme/ABC/js/home.js",
+    "calendar_script_sha256": "a080aca600b3090c6028402ce950a7f46d916998d82c9b1cce527602657b31f0",
+    "calendar_index_url": "https://www.diariooficial.abc.go.gov.br/apifront/portal/edicoes/edicoes_from_data/2026-11-26.json",
+    "calendar_index_sha256": "2b3e915056c0d164d4ac50f73415162cd827f03f414d94f5ba79b228fed0ba91",
+    "verification": "official_directory_and_dated_original",
+    "root": "https://www.diariooficial.abc.go.gov.br/",
+    "listing_sha256": "b54b4c2fde0f4ffb06719ab2f3bc4cf67c11fc4be2cd502a940aac6716327c6a",
+    "edition_day": "2026-11-26",
+    "original_url": "https://www.diariooficial.abc.go.gov.br/portal/edicoes/download/7459",
+    "original_sha256": "c463fc3cd1a167268ad6777660e80bfc222641c844454e1e4993aed2196b28ca"
+  },
+  "independent_government_directory": {
+    "url": "https://agencia.go.gov.br/diario-oficial-do-estado-de-goias/",
+    "sha256": "cf60cf930699b9aaf0349e6b6eed6a5867e903e8d09ea0864e05fe39b72c67b2",
+    "advertised_canonical_authority": "https://diariooficial.abc.go.gov.br/"
+  }
+}
