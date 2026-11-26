@@ -4,7 +4,8 @@ from functools import partial
 
 from rebuild.events.act_snapshots import _lock
 from rebuild.events.act_snapshots_evidence import act_key
-from rebuild.institutions.source import canonical, digest, source_url
+from rebuild.events.reviewed_notice_proof import notice_proof_id
+from rebuild.institutions.source import source_url
 from .act_delivery import publish_act
 from .contest_identity_store import _existing, with_current_contest_opening
 from .opening_act_store import _observation, _read
@@ -39,7 +40,7 @@ def _notice(opening, row):
     day, url = row['published_on'], row['source_url']
     # This identity addresses the dated publisher posting, even when its PDF has no signature date.
     identity = {'issuer_id': issuer_id, 'kind': 'publicacao', 'identifier': row['title'], 'signed_on': day}
-    proof = digest(canonical([opening['identity'], url, day, row['sha256']]))
+    proof = notice_proof_id(opening['identity'], url, day, row['sha256'])
     return {'identity': identity, 'references': [opening['identity']],
             'beneficiary': opening['beneficiary'], 'lifecycle': None, 'published_on': day,
             'source': {'url': url, 'document_digest': row['sha256'], 'proof_id': proof}, 'facts': {}}

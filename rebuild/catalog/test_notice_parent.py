@@ -23,7 +23,9 @@ class NoticeParentTests(unittest.TestCase):
     def setUp(self):
         self.connection = self.enterContext(psycopg.connect(
             os.environ['DENTRO_TEST_OFFICIAL_ACT_DSN'], autocommit=True))
-        self.opening = evidence(uuid4().hex, stage='edital_published')
+        # Publication identity includes issuer, title and date; an autocommitted
+        # previous run must not already own this fixture's dated notices.
+        self.opening = evidence(uuid4().hex, stage='edital_published', issuer='institution:' + digest(uuid4().bytes))
         self.opening['identity']['kind'] = 'edital'
         self.source = self.opening['source']
         self.source['url'] = 'https://example.gov.br/' + uuid4().hex + '.pdf'

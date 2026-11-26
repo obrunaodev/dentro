@@ -33,6 +33,11 @@ def model_quote(text, question, *, timeout=120):
                             'Use lotação apenas se o trecho atribuir explicitamente o local ao cargo solicitado.'),
                             dict(role='user', content=json.dumps({'pergunta': question, 'trecho': text},
                                                                  ensure_ascii=False))]}
+    return local_completion(payload, timeout)['quote']
+
+
+def local_completion(payload, timeout):
+    """Read a bounded structured response from iaia's loopback-only Qwen server."""
     # The inference peer is loopback-only; redirects and environment proxies must
     # never forward the question or its passages outside iaia.
     with closing(HTTPConnection('127.0.0.1', 11434, timeout=timeout)) as client:
@@ -43,7 +48,10 @@ def model_quote(text, question, *, timeout=120):
             if response.status != 200 or len(data) > 65_536:
                 raise ValueError('Local inference unavailable')
             output = json.loads(data)
-    return json.loads(output['choices'][0]['message']['content'])['quote']
+    choice = output['choices'][0]
+    if choice.get('finish_reason') == 'length':
+        raise ValueError('Incomplete local inference')
+    return json.loads(choice['message']['content'])
 
 
 def verbatim_quote(text, question, infer):

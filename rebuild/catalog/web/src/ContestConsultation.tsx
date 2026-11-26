@@ -1,7 +1,7 @@
 import React, {useEffect, useRef, useState} from 'react';
 
-type Citation = {act: string; attachment: string; digest: string; title: string; page: number; quote: string; verification?: 'current' | 'last_verified'};
-type Answer = {mode: 'qwen' | 'excerpts' | 'no_match' | 'changed'; citations: Citation[]};
+type Citation = {act: string; attachment: string; digest: string; title: string; page: number; offset: number; quote: string; verification?: 'current' | 'last_verified'};
+type Answer = {mode: 'qwen' | 'excerpts' | 'no_match' | 'changed' | 'incomplete'; citations: Citation[]};
 
 function pageLink(contest: string, citation: Citation) {
   const params = new URLSearchParams({edital: contest + '/' + citation.act, pagina: String(citation.page), versao: citation.digest});
@@ -29,7 +29,7 @@ export function ContestConsultation({contestId}: {contestId: string}) {
     try {
       const reply = await fetch('/api/catalog/consultation/' + contestId, {
         method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({question: question.trim()}),
-        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(16000)]), cache: 'no-store',
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(120000)]), cache: 'no-store',
       });
       if (!reply.ok) throw new Error();
       const result: Answer = await reply.json();
@@ -37,6 +37,7 @@ export function ContestConsultation({contestId}: {contestId: string}) {
       setAnswer(result);
       setStatus({qwen: 'Resposta citada pelo assistente.', excerpts: 'Trechos encontrados nas páginas validadas.',
         no_match: 'Não encontrei trechos sobre isso nas páginas já validadas deste concurso.',
+        incomplete: 'A documentação verificada ainda não permite confirmar essa informação para a vaga.',
         changed: 'Os documentos foram atualizados. Recarregue a ficha e consulte novamente.'}[result.mode]);
     } catch {
       if (!controller.signal.aborted) setStatus('Consulta indisponível no momento. Tente novamente.');
@@ -52,7 +53,7 @@ export function ContestConsultation({contestId}: {contestId: string}) {
       <button type="submit" disabled={busy || question.trim().length < 2}>Perguntar</button>
     </form>
     <p role="status">{status}</p>
-    {answer?.citations.map(item => <blockquote key={item.digest + ':' + item.page}>
+    {answer?.citations.map(item => <blockquote key={item.digest + ':' + item.page + ':' + item.offset}>
       <p>{item.quote}</p><cite><a href={pageLink(contestId, item)} target="_blank" rel="noopener">
         {item.title} · página {item.page}</a>{item.verification === 'last_verified' && ' · Última versão verificada; nova consulta à fonte pendente.'}</cite></blockquote>)}
   </section>;

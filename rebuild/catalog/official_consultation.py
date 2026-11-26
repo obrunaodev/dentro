@@ -13,6 +13,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.requests import ClientDisconnect
 
 from consultation_evidence import scope_digest, search
+from consultation_model import MODEL_SECONDS, cited_span, model_span
 from database import connect
 from official_reader import authorized_snapshot, reader_enabled
 from rebuild.accounts import private_http, private_transport
@@ -36,35 +37,42 @@ def _stored(query):
         return search(connection, query)
 
 
-def consult(query, stored=_stored, infer=None):
+def consult(query, stored=_stored, infer=None, *, select=None):
     """Keep extractive evidence available when local Qwen is busy or cannot cite a passage."""
     result = stored(query)
     candidates = result['citations']
-    if not candidates or infer is None or not _MODEL_SLOT.acquire(blocking=False):
+    if not candidates:
         return result
+    structured = 'basis' in candidates[0]
+    if (select if structured else infer) is None or not _MODEL_SLOT.acquire(blocking=False):
+        return result
+    citations = []
     try:
-        text = '\n\n'.join(item['quote'] for item in candidates)
-        quote = verbatim_quote(text, query['question'], infer)
+        if structured:
+            citations = cited_span(candidates, select(candidates, query['question']))
+        else:
+            text = '\n\n'.join(item['quote'] for item in candidates)
+            quote = verbatim_quote(text, query['question'], infer)
+            if quote:
+                for item in candidates:
+                    if quote in item['quote']:
+                        citations = [item | {'quote': quote, 'offset': item['offset'] + item['quote'].index(quote)}]
+                        break
     except (OSError, HTTPException, KeyError, IndexError, ValueError, TypeError):
-        quote = ''
+        pass
     finally:
         _MODEL_SLOT.release()
     # A replacement or revocation can arrive while inference runs without a database lock.
     current = stored(query)
-    if current != result or not quote:
-        return current
-    for item in candidates:
-        if quote in item['quote']:
-            return {'mode': 'qwen', 'citations': [item | {'quote': quote,
-                    'offset': item['offset'] + item['quote'].index(quote)}]}
-    return current
+    return {'mode': 'qwen', 'citations': citations} if current == result and citations else current
 
 
 def _serve(raw):
     transport = private_transport.Transport()
     query = private_transport.verify(_PATH, raw, _REQUEST, transport.key('official-page-request'))
-    infer = partial(model_quote, timeout=4) if os.getenv('ENABLE_CONSULTATION_QWEN') == '1' else None
-    payload = canonical(consult(query, infer=infer))
+    enabled = os.getenv('ENABLE_CONSULTATION_QWEN') == '1'
+    payload = canonical(consult(query, infer=partial(model_quote, timeout=MODEL_SECONDS) if enabled else None,
+                                select=model_span if enabled else None))
     proof = private_transport.sign(_PATH, {'sha256': sha256(payload).hexdigest()}, _PROOF,
                                    transport.key('official-page-response'), request=raw)
     return Response(payload, media_type='application/json', headers={'X-Dentro-Consultation': proof.decode(),
@@ -84,7 +92,7 @@ async def question_transfer(request: Request):
 def _remote(query):
     transport = private_transport.Transport()
     raw = private_transport.sign(_PATH, query, _REQUEST, transport.key('official-page-request'))
-    with transport.peer.exchange(_PATH, raw, {'Content-Type': 'application/json'}, 12) as reply:
+    with transport.peer.exchange(_PATH, raw, {'Content-Type': 'application/json'}, MODEL_SECONDS + 20) as reply:
         headers = reply.headers.get_all('X-Dentro-Consultation', [])
         if len(headers) != 1:
             raise ContractError('Missing consultation proof')
