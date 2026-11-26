@@ -16,6 +16,13 @@ MAX_OBJECT = MAX_REVIEWED_PDF_BYTES
 MAX_PUBLIC_HTML_BYTES = 2 * 1024 * 1024
 
 
+def bounded_html(raw):
+    """Recognize complete-document HTML prefixes inside the qualified extraction size limit."""
+    return (isinstance(raw, bytes) and 0 < len(raw) <= MAX_PUBLIC_HTML_BYTES
+            and re.match(rb'\s*(?:<!doctype\s+html\b|<html[\s>])',
+                         raw.removeprefix(b'\xef\xbb\xbf'), re.I) is not None)
+
+
 class StorageError(Exception):
     """Storage cannot prove complete, authorized bytes for the expected content key."""
 
@@ -176,8 +183,7 @@ class PublicStorage:
 
     def ensure_html(self, raw):
         """Retain inert official HTML bytes and verify the content-addressed readback."""
-        if (not isinstance(raw, bytes) or not 0 < len(raw) <= MAX_PUBLIC_HTML_BYTES
-                or re.match(rb'\s*(?:<!doctype\s+html\b|<html[\s>])', raw.removeprefix(b'\xef\xbb\xbf'), re.I) is None):
+        if not bounded_html(raw):
             raise ValueError('Bounded acquired HTML bytes required')
         return self.ensure_opaque(raw)
 

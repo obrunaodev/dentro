@@ -7,7 +7,7 @@ from time import monotonic
 from rebuild.catalog import lifecycle_wire, wire
 from rebuild.events.lifecycle_document_scope import is_original_document
 from rebuild.evidence.spool import MAX_REVIEWED_PDF_BYTES, replay_spool
-from rebuild.evidence.storage import StorageError
+from rebuild.evidence.storage import StorageError, bounded_html
 from rebuild.institutions.source import digest
 from rebuild.listings.dossier_event_discovery import EventFetch
 from rebuild.listings.range_handoff import _body
@@ -70,6 +70,23 @@ def _seed(connection):
             connection.execute(f'UPDATE {_CURSOR} SET after_sequence=%s', (rows[-1][0],))
 
 
+def _record(connection, key, raw):
+    with connection.transaction():
+        connection.execute("""INSERT INTO public.dentro_iaia_dossier_body VALUES (%s,%s)
+            ON CONFLICT DO NOTHING""", (key[2], len(raw)))
+        form = None
+        if raw.startswith(b'%PDF-') and b'%%EOF' in raw[-1024:]:
+            form = 'pdf'
+        elif bounded_html(raw):
+            form = 'html'
+        # This only schedules validation. Search must still prove the page and its act scope.
+        if form:
+            connection.execute("""INSERT INTO public.dentro_iaia_dossier_extraction_document (content_digest,format)
+                VALUES (%s,%s) ON CONFLICT DO NOTHING""", (key[2], form))
+        connection.execute(f"""UPDATE {_JOBS} SET state='archived',byte_count=%s,issue=NULL
+            WHERE {_KEY}""", (len(raw), *key))
+
+
 def advance(connection, storage, artifacts, retained=(), *, network=None):
     """Advance one independent original under the scheduler lock and a bounded retry budget."""
     _seed(connection)
@@ -93,9 +110,5 @@ def advance(connection, storage, artifacts, retained=(), *, network=None):
             next_attempt=clock_timestamp()+(attempts+1)*interval '5 minutes' WHERE {_KEY}""",
             (state, str(error)[:240], *key))
         return state
-    with connection.transaction():
-        connection.execute("""INSERT INTO public.dentro_iaia_dossier_body VALUES (%s,%s)
-            ON CONFLICT DO NOTHING""", (key[2], len(raw)))
-        connection.execute(f"""UPDATE {_JOBS} SET state='archived',byte_count=%s,issue=NULL
-            WHERE {_KEY}""", (len(raw), *key))
+    _record(connection, key, raw)
     return 'archived'

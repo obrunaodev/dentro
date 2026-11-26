@@ -11,6 +11,8 @@ import psycopg
 from rebuild.catalog.act_delivery import publish_act
 from rebuild.catalog.test_availability_wire import opening_snapshot
 from rebuild.institutions.source import digest
+from rebuild.listings.dossier_extraction import Worker
+from rebuild.listings.test_dossier_extraction import _pdf
 from rebuild.listings.dossier_original_archive import acquire, advance
 from rebuild.listings.dossier_signed_documents import NonPdfSignedDocument, enroll
 
@@ -47,15 +49,18 @@ class OriginalArchiveTests(TestCase):
         dsn = os.environ['DENTRO_TEST_OFFICIAL_ACT_DSN']
         opening = opening_snapshot()['acts'][0]
         url = 'https://exemplo.gov.br/documento'
-        bodies = [b'<html><body>Edital original</body></html>', b'%PDF-1.4\nchanged\n%%EOF',
-                  b'%PDF-1.4\nannex\n%%EOF']
+        bodies = [b'<html><body>Edital original <script>ignore()</script></body></html>',
+                  _pdf(b'BT /F1 12 Tf 50 730 Td (Errata do edital de concurso publico) Tj ET'),
+                  _pdf(b'BT /F1 12 Tf 50 730 Td (Anexo oficial do quadro de vagas) Tj ET'),
+                  b'{"attachment":"opaque original"}']
         opening['source'].update(url=url, document_digest=digest(bodies[0]))
         with psycopg.connect(dsn, autocommit=True) as db, db.transaction(force_rollback=True), TemporaryDirectory() as directory:
             root = Path(directory)
             for raw in bodies:
                 (root/digest(raw)).write_bytes(raw)
             contest = publish_act(db, opening)['contest_id']
-            for label, kind, raw in [('Errata 1', 'retificacao', bodies[1]), ('Anexo IV', 'publicacao', bodies[2])]:
+            for label, kind, raw in [('Errata 1', 'retificacao', bodies[1]), ('Anexo IV', 'publicacao', bodies[2]),
+                                     ('Anexo V', 'anexo', bodies[3])]:
                 act = {**opening, 'identity':{**opening['identity'], 'kind':kind,'identifier':label},
                        'source':{**opening['source'], 'document_digest':digest(raw)},
                        'references':[opening['identity']], 'lifecycle':None, 'facts':{}}
@@ -69,13 +74,20 @@ class OriginalArchiveTests(TestCase):
                 WHERE contest_id=%s AND source_url=%s""", (contest,url)).fetchall()
             self.assertCountEqual(rows, [(digest(raw),len(raw),'archived') for raw in bodies])
             self.assertEqual(set(storage.values()), set(bodies))
-            # The opening is HTML. Its presence must not skip the amendment PDF or grant
-            # the whole HTML page as searchable text for this concurso.
+            worker = Worker(storage)
+            self.addCleanup(worker.close)
+            worker.run(db, limit=20, seconds=15)
+            pages = db.execute("""SELECT content_digest,state,text_content,decision->>'literal_verified'
+                FROM dentro_iaia_dossier_extraction_unit WHERE content_digest=ANY(%s)""",
+                ([digest(raw) for raw in bodies],)).fetchall()
+            self.assertCountEqual([(key,state,verified) for key,state,_text,verified in pages],
+                                  [(digest(raw),'indexed','true') for raw in bodies[:3]])
+            self.assertIn('Anexo oficial do quadro de vagas', next(text for key,_,text,_ in pages if key==digest(bodies[2])))
+            self.assertNotIn('ignore()', next(text for key,_,text,_ in pages if key==digest(bodies[0])))
+            self.assertIsNone(db.execute("""SELECT 1 FROM dentro_iaia_dossier_extraction_document
+                WHERE content_digest=%s""", (digest(bodies[3]),)).fetchone())
             with self.assertRaises(NonPdfSignedDocument):
                 list(enroll(db, contest, storage, root, network=_offline))
-            self.assertEqual(db.execute("""SELECT content_digest FROM dentro_iaia_dossier_extraction_document
-                WHERE content_digest=ANY(%s)""", ([digest(raw) for raw in bodies[:2]],)).fetchall(),
-                [(digest(bodies[1]),)])
 
             del storage[digest(bodies[1])]
             with self.assertRaises(NonPdfSignedDocument):
