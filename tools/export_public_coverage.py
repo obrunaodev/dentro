@@ -29,7 +29,9 @@ def _clean(day, as_of, state, same_target, result):
         return False
     states = result.get("states", {})
     return bool(result.get("checkpoint_file") and result.get("run_id") and states
-                and states.keys() <= {"checked", "empty"}
+                # A verified no-edition or no-publications response has a dated checkpoint
+                # and is counted as checked. A bare empty result proves only that the reader ran.
+                and states.keys() == {"checked"}
                 and all(type(n) is int and n > 0 for n in states.values())
                 and sum(states.values()) == result.get("task_count")
                 and result.get("retries_pending") == 0 and result.get("failed_retries") == 0)

@@ -41,7 +41,7 @@ class PublicCoverageTests(TestCase):
 
     def test_unscoped_observation_must_match_sole_issuer_and_run(self):
         routes = [(LEG, URL, "old")]
-        schedule = ("archive", URL, DAY, "complete", True, dict(RECEIPT, states={"empty": 1}))
+        schedule = ("archive", URL, DAY, "complete", True, RECEIPT)
         held = public_snapshot(NOW, PLACES, routes, [schedule])
         self.assertEqual([r[-1] for r in held["rows"]], ["missing", "enrolled"])
         routes.append((LEG, URL, "private-id"))
@@ -60,6 +60,8 @@ class PublicCoverageTests(TestCase):
             (DAY - timedelta(days=2), "complete", True, RECEIPT),
             (DAY, "complete", False, RECEIPT), (DAY, "pending", True, None),
             (DAY, "complete", True, dict(RECEIPT, states={"partial": 1})),
+            (DAY, "complete", True, dict(RECEIPT, states={"empty": 1})),
+            (DAY, "complete", True, dict(RECEIPT, states={"checked": 1, "empty": 1}, task_count=2)),
             (DAY, "complete", True, dict(RECEIPT, states={"empty": 1}, task_count=2)),
             (DAY, "complete", True, dict(RECEIPT, retries_pending=1))]:
             with self.subTest(day=day, state=state, same=same, receipt=receipt):
