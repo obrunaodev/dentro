@@ -101,6 +101,12 @@ def scan(root, day, fetch, profile, deadline):
     else:
         groups, more = _listing(listing, day.isoformat())
     result = {'editions': [], 'publications': [], 'gaps': []}
+    if script and not groups:
+        # listed() permits zero members only on a dated, explicit publisher declaration.
+        result['archive_coverage'] = [{'kind': 'issue_calendar', 'status': 'verified_no_edition',
+            'date': day.isoformat(), 'url': calendar_proof['calendar_index_url'],
+            'sha256': calendar_proof['calendar_index_sha256'], 'listing_sha256': sha,
+            'script_url': script, 'script_sha256': calendar_proof['calendar_script_sha256']}]
     if (not groups and not script) or more or len(groups) > 12:
         why = 'date_absence_unproven' if not groups else 'edition_listing_incomplete'
         result['gaps'].append({'url': root, 'date': day.isoformat(), 'reason': why})

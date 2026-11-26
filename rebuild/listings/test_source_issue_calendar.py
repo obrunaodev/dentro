@@ -7,8 +7,9 @@ from time import monotonic
 from unittest import TestCase
 
 from rebuild.listings import source_issue_calendar as calendar
+from rebuild.listings.date_range import observe
 from rebuild.listings.range_directory_edition import scan
-from rebuild.listings.range_http import Response
+from rebuild.listings.range_http import OfficialFetch, Response
 from rebuild.listings.source_directory_edition import qualify
 from rebuild.listings.test_dossier_daily import _fixture_pdf
 
@@ -67,7 +68,12 @@ class CalendarTests(TestCase):
     def test_empty_day_requires_exact_publisher_response(self):
         self.responses[INDEX] = json.dumps(dict(erro=True, data=DAY.isoformat(), itens=[],
                                                 msg='Edição não existente!')).encode()
-        self.assertEqual(self.run_scan(),dict(editions=[],publications=[],gaps=[]))
+        found = self.run_scan()
+        self.assertEqual((found['editions'],found['publications'],found['gaps']),([],[],[]))
+        proof, = found['archive_coverage']
+        self.assertEqual((proof['date'],proof['url'],proof['status']),(DAY.isoformat(),INDEX,'verified_no_edition'))
+        for url,key in ((INDEX,'sha256'),(ROOT,'listing_sha256'),(ROOT+'theme/Q/js/home.js','script_sha256')):
+            self.assertEqual((self.evidence/proof[key]).read_bytes(),self.responses[url])
         for payload in (dict(erro=False,data='2026-11-25',itens=[member(15)]),
                         dict(erro=True,data=DAY.isoformat(),itens=[],msg='Erro ao buscar'),
                         dict(erro=False,data=DAY.isoformat(),itens=[member(1),member(1,1)]),
@@ -75,6 +81,27 @@ class CalendarTests(TestCase):
             self.responses[INDEX] = json.dumps(payload).encode()
             with self.subTest(payload=payload), self.assertRaises(ValueError):
                 self.run_scan()
+
+    def test_day_observer_distinguishes_proven_absence_from_unproven_or_wrong_date(self):
+        self.responses[INDEX] = json.dumps(dict(erro=True,data=DAY.isoformat(),itens=[],
+                                               msg='Edição não existente!')).encode()
+        def transport(*args, **kwargs):
+            return OfficialFetch(*args, **kwargs, network=lambda url,*_,**__: self.fetch(url))
+        def day():
+            profile = {**PROFILE,'protocol':'scoped-edition-daily','adapter':'portal','hosts':['diario.example.gov.br']}
+            return observe(({'id':'state-diary'},ROOT,profile,DAY),(DAY,DAY),self.evidence,{},monotonic()+15,
+                           fetch_class=transport)
+        confirmed = day()
+        self.assertEqual(confirmed['state'],'checked')
+        self.assertEqual(confirmed['archive_coverage'][0]['date'],DAY.isoformat())
+        self.assertEqual(confirmed['archive_coverage'][0]['sha256'],confirmed['requests'][-1]['sha256'])
+        self.responses[INDEX] = self.responses[INDEX].replace(DAY.isoformat().encode(),b'2026-11-25')
+        for markup in (HOME,b'<a href="/archive">Arquivo</a>'):
+            self.responses[ROOT] = markup
+            unconfirmed = day()
+            self.assertEqual(unconfirmed['state'],'blocked')
+            self.assertTrue(unconfirmed['gaps'])
+            self.assertNotIn('archive_coverage',unconfirmed)
 
     def test_missing_script_or_cross_origin_never_requests_an_index(self):
         self.responses[ROOT] = HOME.replace(b'/theme/Q/js/home.js',b'https://othersite.gov.br/home.js')

@@ -1,0 +1,61 @@
+{
+  "production_checkpoint": {
+    "at": "2026-11-26T21:24:09.967141+00:00",
+    "zero_network_requests": true,
+    "source": "retained calendar snapshot from official domain",
+    "environment": "production",
+    "run_id": "4fd1cb9a4e1df295573363b410a792d734d8f7c1c97c642398801295c5879512",
+    "digest": "ef4a2dcde34382e89cda6a4352a3c48aea0bc4018c111cab3b59fcc64d834fe7",
+    "state": "checked",
+    "receipt": {
+      "url": "https://www.diariooficial.abc.go.gov.br/apifront/portal/edicoes/edicoes_from_data/2026-11-22.json",
+      "date": "2026-11-22",
+      "kind": "issue_calendar",
+      "sha256": "0ad4dbdc17e827ac8c4472feddf071a62c27df4dfd02f717f72a6751bbd9844a",
+      "status": "verified_no_edition",
+      "script_url": "https://www.diariooficial.abc.go.gov.br/theme/ABC/js/home.js",
+      "script_sha256": "a080aca600b3090c6028402ce950a7f46d916998d82c9b1cce527602657b31f0",
+      "listing_sha256": "b54b4c2fde0f4ffb06719ab2f3bc4cf67c11fc4be2cd502a940aac6716327c6a"
+    },
+    "cached_receipts": 3,
+    "acts": 0,
+    "gaps": []
+  },
+  "cutover": {
+    "scope": "daily source recheck",
+    "common_previously_running": 59,
+    "changed_existing": [
+      "/dentro-dailycatalog-source-recheck-1",
+      "/dentro-database-backup-1"
+    ],
+    "removed_existing": [],
+    "worker_state": "running",
+    "restart_count": 0,
+    "service_receipt": {
+      "utc": "2026-11-26T21:23:57.806107+00:00",
+      "service": "dentro-dailycatalog-source-recheck-1",
+      "from_id": "999e541ea8c2d6cd7d4bd8297433252e211b4aebc7b8cac2dfe7739a7d6a33c5",
+      "to_id": "3204984c7dbb586c11e197ead7d247c59dbc6f864ec529211322d37c2bba29bb",
+      "restarts": 0,
+      "pid": 756805,
+      "runtime_image": "sha256:649c8030b78d2cc335e3bdaaedb1fb309e5f2f1a8577006800ea544f309599d1",
+      "previous_source": "/home/iaia/dentro-calendar-font.0sd8O3f3/source",
+      "candidate_source": "/home/iaia/dentro-calendar-negative.DiNdwoa5/source"
+    },
+    "unrelated_backup": {
+      "same_container_id_before_and_after": true,
+      "previous_restarts": 13639,
+      "restarts_after": 13640,
+      "state_before": "running",
+      "state_after": "running",
+      "selected_for_rollout": false
+    }
+  },
+  "zero_external_requests_in_isolated_replay": true,
+  "regression_suites": [
+    "test_source_issue_calendar",
+    "test_authority_directory",
+    "test_edition_scan_screening"
+  ],
+  "tests_passed": 15
+}
