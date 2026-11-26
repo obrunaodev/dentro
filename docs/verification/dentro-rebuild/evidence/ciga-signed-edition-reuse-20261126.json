@@ -1,0 +1,135 @@
+{
+  "verified_at": "2026-11-26T22:22:05.041992+00:00",
+  "execution": "Isolated archive worker on iaia with the current official issuer schedule and dated listing, 0.5 CPU, 256 MiB memory, a read-only discovery cache, the shared archive advisory lock and the active PostgreSQL publisher budget.",
+  "source": "https://diariomunicipal.sc.gov.br/?r=site%2Fportal&codigoEntidade=6512",
+  "scope": "municipal:legislative:42:4216701",
+  "date": "2026-11-19",
+  "original": {
+    "url": "https://diariomunicipal.sc.gov.br/atos/8929112",
+    "date": "2026-11-19",
+    "kind": "ciga_original",
+    "pdf_kind": "publisher_signed_edition",
+    "edition_page": 1556,
+    "original_url": "https://edicao.dom.sc.gov.br/2026/11/1795108811_edicao_5297_assinada.pdf",
+    "resolved_original_url": "https://s3cache.dom.sc.gov.br/edicoes/2026/11/1795108811_edicao_5297_assinada.pdf",
+    "doc_sha256": "fd1adf9fac8517c2b53302a7d5368e88e9d283584f58f1254ee35afdfd869343",
+    "page_text_sha256": "63177ebe7f468d8a20654563c193d9ad8ac3ec6ae7f63c6a214454d96b3058a3",
+    "act_sha256": "92d706de244e25fbaa5fb1896f57466a6e2e66b940c91b39b4ccce503a0018dd"
+  },
+  "printed_act": "Edição 5297, página 1556, Publicação Nº 8929112, Portaria Legislativa 044/2026 - diárias para o Programa Parlamento Jovem.",
+  "prior_discovery_proof": {
+    "scope": "municipal:legislative:42:4215653",
+    "act_url": "https://diariomunicipal.sc.gov.br/atos/8929885",
+    "edition_page": 1441,
+    "purpose": "The registry evidence checksum and the exact advertised and resolved signed-edition URLs bind the existing full PDF to its SHA-256. The current act supplies its own issuer, edition and printed page."
+  },
+  "revalidation": {
+    "method": "HEAD",
+    "status": 200,
+    "etag": "\"5b3f73e58d44a8dc590f89283bb1efc8\"",
+    "content_length": 54992457,
+    "transferred_bytes": 0,
+    "registry_evidence_sha256": "7e313b98a179ed392cba7985fb7de8abb4e378f5b504eee4c9e9aa9fff90223a"
+  },
+  "retained_edition_bytes": 54992457,
+  "total_http_body_bytes": 114385,
+  "requests": [
+    {
+      "url": "https://diariomunicipal.sc.gov.br/?r=site%2Fportal&codigoEntidade=6512",
+      "parent": null,
+      "status": 200,
+      "method": "GET",
+      "sha256": "f4ed8ed35b5f1329f8a58bd6f7a0e9ab594d435c037ce86d4812f84ce3cf68bf",
+      "bytes": 46737,
+      "cached": false,
+      "retrieved_at": "2026-11-26T22:22:00.133216+00:00"
+    },
+    {
+      "url": "https://diariomunicipal.sc.gov.br/?r=site%2Fportal&codigoEntidade=6512&q=%2A%3A%2A&dataInicial=19%2F11%2F2026&dataFinal=19%2F11%2F2026",
+      "parent": "https://diariomunicipal.sc.gov.br/?r=site%2Fportal&codigoEntidade=6512",
+      "status": 200,
+      "method": "GET",
+      "sha256": "865b11c477746c734f2d70169869ff0cdb7cf42a6e3ef9e0000290f3071eafc6",
+      "bytes": 37903,
+      "cached": false,
+      "retrieved_at": "2026-11-26T22:22:01.676091+00:00"
+    },
+    {
+      "url": "https://diariomunicipal.sc.gov.br/atos/8929112",
+      "parent": "https://diariomunicipal.sc.gov.br/?r=site%2Fportal&codigoEntidade=6512&q=%2A%3A%2A&dataInicial=19%2F11%2F2026&dataFinal=19%2F11%2F2026",
+      "status": 302,
+      "method": "GET",
+      "sha256": null,
+      "bytes": 0,
+      "cached": false,
+      "retrieved_at": "2026-11-26T22:22:01.953828+00:00"
+    },
+    {
+      "url": "https://static.dom.sc.gov.br/?r=site/atoView&id=8929112",
+      "parent": "https://diariomunicipal.sc.gov.br/atos/8929112",
+      "status": 200,
+      "method": "GET",
+      "sha256": "92d706de244e25fbaa5fb1896f57466a6e2e66b940c91b39b4ccce503a0018dd",
+      "bytes": 29745,
+      "cached": false,
+      "retrieved_at": "2026-11-26T22:22:02.959512+00:00"
+    },
+    {
+      "url": "https://edicao.dom.sc.gov.br/2026/11/1795108811_edicao_5297_assinada.pdf",
+      "parent": "https://static.dom.sc.gov.br/?r=site/atoView&id=8929112",
+      "status": 302,
+      "method": "GET",
+      "sha256": null,
+      "bytes": 0,
+      "cached": false,
+      "retrieved_at": "2026-11-26T22:22:03.954122+00:00"
+    },
+    {
+      "url": "https://s3cache.dom.sc.gov.br/edicoes/2026/11/1795108811_edicao_5297_assinada.pdf",
+      "parent": "https://edicao.dom.sc.gov.br/2026/11/1795108811_edicao_5297_assinada.pdf",
+      "status": 200,
+      "method": "GET",
+      "sha256": "fd1adf9fac8517c2b53302a7d5368e88e9d283584f58f1254ee35afdfd869343",
+      "bytes": 54992457,
+      "cached": true,
+      "retrieved_at": "2026-11-26T22:22:05.041992+00:00",
+      "revalidation": {
+        "method": "HEAD",
+        "status": 200,
+        "etag": "\"5b3f73e58d44a8dc590f89283bb1efc8\"",
+        "content_length": 54992457,
+        "transferred_bytes": 0,
+        "registry_evidence_sha256": "7e313b98a179ed392cba7985fb7de8abb4e378f5b504eee4c9e9aa9fff90223a"
+      }
+    }
+  ],
+  "governed_physical_responses": [
+    [
+      200,
+      46737
+    ],
+    [
+      200,
+      37903
+    ],
+    [
+      302,
+      0
+    ],
+    [
+      200,
+      29745
+    ],
+    [
+      302,
+      0
+    ],
+    [
+      200,
+      0
+    ]
+  ],
+  "fallback": "Unregistered editions follow the ordinary 48 MiB historical budget. Conflicting registry revisions, changed content, missing or weak validators, a different representation length, or a wrong printed act/page prevent reuse.",
+  "result": "Portaria Legislativa 044/2026 grants travel allowances for Programa Parlamento Jovem. The archive read recovered one official act. This QA run wrote no contest or dated production checkpoint.",
+  "regression": "Ran 34 tests in 14.754s\n\nOK"
+}

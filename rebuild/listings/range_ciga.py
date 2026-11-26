@@ -173,6 +173,10 @@ def scan(root, day, fetch, profile, deadline):
                 return fetch(target, parent=parent if target == act_url else fetch.receipts[-1]['url'],
                              limit=limit, timeout=35 if target.endswith('.pdf') else None)
             act, advertised, original, pages, pdf_kind, page = acquire(act_url, deadline, request)
+            if page and any(r['url'] == original.url and r.get('revalidation') for r in fetch.receipts):
+                from rebuild.listings.archive_signed_edition import verify_page
+
+                verify_page(act_url, advertised, page, pages)
         except (OSError, ValueError) as error:
             result['gaps'].append({'url': act_url, 'date': stamp, 'reason': str(error)})
             continue

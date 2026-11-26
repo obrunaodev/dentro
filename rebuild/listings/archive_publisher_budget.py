@@ -2,6 +2,8 @@
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from functools import partial
+import os
+from pathlib import Path
 import time
 
 from rebuild.listings.archive_catchup import BudgetFetch, PublisherDeferred, ZONE
@@ -55,6 +57,10 @@ class PublisherBudget:
 
     def fetch(self, *args, **kwargs):
         """Apply the shared traffic ledger to every network transfer in the original reader."""
+        if directory := os.getenv('DENTRO_CIGA_DISCOVERY_BODIES'):
+            from rebuild.listings.archive_signed_edition import SignedEditionFetch
+
+            return SignedEditionFetch(*args, publisher=self, discovery_bodies=Path(directory), **kwargs)
         fetch = BudgetFetch(*args, **kwargs)
         fetch.network = partial(self._request, fetch.network)
         return fetch
