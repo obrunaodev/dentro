@@ -48,8 +48,14 @@ def prepare(connection, root_id, day, input_digest, payload, *, parent=None, chi
         payload = {**payload, 'reader_parent': binding}
     offsets, seen = [], set()
     for ordinal, lead in enumerate(leads):
-        # Keep distinct pages and versions. The same PDF can contain many unrelated acts.
-        fingerprint = digest(canonical(lead))
+        # CIGA's individual PDFs are verified in full. A shared edition may carry
+        # unrelated acts on adjacent pages, so its page remains part of the identity.
+        identity = lead
+        if (isinstance(lead, dict) and lead.get('kind') == 'ciga_original' and lead.get('edition_page') is None
+                and lead.get('pdf_kind') in ('publisher_original_pdf', 'publisher_rendered_pdf')
+                and type(lead.get('page')) is int and lead['page'] > 0):
+            identity = {k:v for k,v in lead.items() if k != 'page'}
+        fingerprint = digest(canonical(identity))
         if fingerprint not in seen:
             seen.add(fingerprint)
             offsets.append(ordinal)

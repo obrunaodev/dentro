@@ -56,6 +56,15 @@ class ReaderIntakeTests(unittest.TestCase):
         self.assertNotIn('reader_publications', self.save(payload, inputs='b' * 64)[3])
         self.assertEqual(self.ordinals(), [])
 
+    def test_whole_ciga_acts_coalesce_pages_and_keep_separate_versions_and_editions(self):
+        pdf = dict(kind='ciga_original',pdf_kind='publisher_original_pdf',edition_page=None,
+                   url=self.target['url']+'/act',doc_sha256='a'*64,page=1)
+        shared = {**pdf,'pdf_kind':'publisher_signed_edition','edition_page':4}
+        leads = [pdf,{**pdf,'page':2},{**pdf,'doc_sha256':'b'*64},shared,{**shared,'edition_page':5,'page':5}]
+        _,_,_,saved = self.save({**self.payload,'publications':leads})
+        self.assertEqual(saved['reader_publications'],[0,2,3,4])
+        self.assertEqual(self.ordinals(),[(0,),(1,),(2,),(3,)])
+
     def test_replaced_publisher_or_disabled_schedule_cannot_publish(self):
         args = self.db, self.identity, self.day, self.inputs, self.payload
         url = self.target['url']

@@ -10,12 +10,12 @@ from rebuild.listings import range_amm_mt, range_municipal_html, range_sigpub, s
 from rebuild.listings.range_handoff import _body
 from rebuild.listings.range_http import MIB, Response
 from rebuild.listings.reader_municipal_opening import qualify
-from rebuild.listings import reader_dom_es, reader_sp_doe
+from rebuild.listings import reader_ciga, reader_dom_es, reader_sp_doe
 from rebuild.listings.scope_policy import applicable
 from rebuild.listings.scout_organizer import _parse_referral_html
 
 
-def _capture(receipts, url, directory, *, checksum=None):
+def _capture(receipts, url, directory, *, checksum=None, limit=3 * MIB):
     edges = {(row['parent'], row['sha256']) for row in receipts
              if row.get('url') == url and row.get('method') == 'GET' and row.get('status') == 200}
     digests = {value for _, value in edges}
@@ -24,7 +24,7 @@ def _capture(receipts, url, directory, *, checksum=None):
     actual = digests.pop()
     if checksum is not None and actual != checksum:
         raise ValueError('Selected original differs from its captured digest')
-    raw = _body(directory, actual, 3 * MIB)
+    raw = _body(directory, actual, limit)
     return {parent for parent, _ in edges}, actual, Response(url, raw, 200, {})
 
 
@@ -94,6 +94,9 @@ def _qualified_reader(target):
     if not isinstance(proof, dict):
         raise ValueError('Current publisher verification is unavailable')
     protocol = profile.get('protocol', profile['adapter'])
+    if protocol == 'ciga-entity-daily':
+        reader_ciga.authority(target)
+        return reader_ciga.reconstruct
     if protocol == 'dom-es-daily':
         reader_dom_es.authority(target)
         return reader_dom_es.reconstruct
@@ -137,6 +140,13 @@ def replay(payload, item, directory, trusted_target):
             or root['branch'] != scope.split(':')[1]):
         raise ValueError('A municipality and its enrolled Diário branch are required')
     stamp, url = payload['day'], item.get('url')
+    if reader is reader_ciga.reconstruct:
+        original = {k: v for k, v in item.items() if k != 'page'}
+        if (item.get('kind') != 'ciga_original' or item.get('date') != stamp
+                or original not in payload.get('original_documents', ()) or item not in payload.get('publications', ())):
+            raise ValueError('CIGA page does not belong to a retained dated original')
+        issuer, text, source = reader(payload, item, directory, trusted_target)
+        return qualify(scope, issuer, text, date.fromisoformat(stamp), source)
     formats = {reader_dom_es.reconstruct: ('html_article', 'pdf_article'),
                reader_sp_doe.reconstruct: ('json_article',)}.get(reader, ('html_article',))
     if (item.get('kind') not in formats or item.get('date') != stamp or item not in payload.get('original_documents', [])

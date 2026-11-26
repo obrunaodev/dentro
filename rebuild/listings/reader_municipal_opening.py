@@ -18,6 +18,8 @@ _HEADING = re.compile(r'\bedital(?: de (?:abertura(?: de inscricoes)?|concurso p
 _OPENS = re.compile(r'\b(?:tornam? public[ao] (?:a realizacao (?:de|do)|a abertura (?:de|do)|'
                     r'a abertura das inscricoes para (?:o )?|que realizara[m]?)|'
                     r'(?:declara[m]?|estao) abertas as inscricoes para (?:o )?)\s*concurso publico\b')
+_NUMBERED_OPENING = re.compile(r'\btorna[m]? publico o edital de concurso publico (?:n[.º°o]*\s*)?'
+                               r'(\d{1,5})\s*/\s*(20\d{2}) de abertura de concurso publico\b')
 _PERMANENT = re.compile(r'\b(?:provimento (?:de )?(?:cargos? )?efetivos?|cargos? efetivos?|cargos? de (?:provimento|carater) efetivo'
                         r'|empregos? publicos? (?:permanentes?|efetivos?|celetistas?))\b')
 _TEMPORARY = re.compile(r'\b(?:processo seletivo simplificado|contratacao (?:por tempo determinado|temporaria))\b')
@@ -46,16 +48,33 @@ def _is_operative_subject(authority, clause):
     return False
 
 
-def _signed_on(body, heading, city, published):
+def _signed_on(body, heading, city, published, *, signatures=()):
     local = re.escape(city) + r'(?:\s*[-/(]\s*[a-z]{2}\)?)?,\s*'
     printed = re.match(r'\s*,?\s*(?:' + local + r')?(?:de\s+)?(' + _DATE + r')\b', body[heading.end():])
     signature = re.findall(r'\b' + re.escape(city) + r'(?:\s*[-/(]\s*[a-z]{2}\)?)?,\s*('
                            + _DATE + r')\b', body[-1800:])
-    stamps = set().union(*(dates(value) for value in [*signature, *([printed[1]] if printed else [])]))
+    stamps = set().union(*(dates(value) for value in [*signature, *signatures, *([printed[1]] if printed else [])]))
     if (len(stamps) != 1 or next(iter(stamps)) > published.isoformat()
             or next(iter(stamps))[:4] != heading[2]):
         raise ValueError('Opening lacks one printed signing date consistent with its official publication')
     return stamps.pop()
+
+
+def _signed_pages(text, city, authority, uf):
+    # A long edital can be signed before the annexes. Dates in schedules and example forms
+    # are not signatures; require the local signatory's title immediately below the date.
+    signature = re.compile(r'^' + re.escape(city) + r'(?:\s*[-/(]\s*([a-z]{2})\)?)?,\s*(' + _DATE + r')\.?$')
+    for page in text.split('\f'):
+        lines = [normalized(line) for line in page.splitlines() if line.strip(' \t\r_')]
+        for idx, line in enumerate(lines):
+            if re.match(r'^anexo (?:[ivxlcdm]+|\d+)\s*[-–—:]', line):
+                return
+            match = signature.fullmatch(line)
+            if (match and idx + 2 < len(lines) and len(lines[idx+1].split()) in range(2, 11)
+                    and authority.search(lines[idx+2]) and re.match(r'^(?:prefeit[oa]|presidente)', lines[idx+2])):
+                if match[1] and _UF_CODES.get(match[1]) != uf:
+                    raise ValueError('Printed signing location conflicts with the enrolled UF')
+                yield match[2]
 
 
 _CITED_OPENING = re.compile(r'\bregid[oa] pel[oa] edital\s+(?:n[.º°o]*\s*)?(\d{1,5})\s*/\s*(20\d{2})'
@@ -136,9 +155,10 @@ def qualify(scope, issuer, text, published, source):
     elif 'convocacao' in title and not re.search(r'\b(?:retific\w*|suspens\w*|cancel\w*|resultado)\b',title):
         kind, signed, parents, stage = _convocation(head, heading, city, authority, institution, published)
     else:
-        _opening(head, heading, authority)
+        _opening(head, heading, authority, city)
         date_text = head if len(text) <= 5000 else head + ' ' + normalized(text[-1800:])
-        kind, signed, parents, stage = 'edital', _signed_on(date_text, heading, city, published), [], 'edital_published'
+        signatures = _signed_pages(text, city, authority, uf) if '\f' in text else ()
+        kind, signed, parents, stage = 'edital', _signed_on(date_text, heading, city, published, signatures=signatures), [], 'edital_published'
     identity = dict(issuer_id=institution, kind=kind, identifier=identifier, signed_on=signed)
     act = dict(identity=identity, references=parents, beneficiary=dict(institution_id=institution, name=issuer, **territory),
                lifecycle=stage, published_on=published.isoformat(), source=source,
@@ -147,13 +167,21 @@ def qualify(scope, issuer, text, published, source):
     return act
 
 
-def _opening(head, heading, authority):
+def _opening(head, heading, authority, city):
     declaration = _OPENS.search(head, heading.end())
+    if not declaration and (declaration := _NUMBERED_OPENING.search(head, heading.end())):
+        offered = head[declaration.end():declaration.end()+450]
+        if ((int(declaration[1]), declaration[2]) != (int(heading[1]), heading[2])
+                or not re.search(r'quadro permanente de pessoal do municipio d[aeo] ' + re.escape(city) +
+                                 r'(?=[.;,]|$)', offered)):
+            raise ValueError('Numbered opening does not identify this edital and municipal employer')
+        issuer_clause = head[heading.end():declaration.start()]
+    else:
+        issuer_clause = head[max(0, declaration.start() - 450):declaration.start()] if declaration else ''
     if not declaration or _ACT.search(head[:declaration.start()]):
         raise ValueError('Article lacks an operative original opening declaration')
     if any((int(h[1]),h[2]) != (int(heading[1]),heading[2]) for h in _HEADING.finditer(head[:declaration.start()])):
         raise ValueError('A unique original opening heading is required')
-    issuer_clause = head[max(0, declaration.start() - 450):declaration.start()]
     offered = head[declaration.start():declaration.start() + 600]
     if not _is_operative_subject(authority, issuer_clause) or not _PERMANENT.search(offered):
         raise ValueError('Opening does not bind the verified issuer to a permanent concurso')
