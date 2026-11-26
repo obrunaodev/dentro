@@ -1,0 +1,75 @@
+{
+  "scope": "municipal:executive:35:3518404",
+  "run": "a9da7b5a10528a72a5a4b0cbf91e5e750a8ad90fd3ed6e3d308b4a039da6e11b",
+  "previously_held_page_leads": 128,
+  "queued": {
+    "checkpoints": 1,
+    "eligible": 1,
+    "queued": 1,
+    "held_routes": 0,
+    "next_cursor": null
+  },
+  "replay": {
+    "checkpoints": 1,
+    "eligible": 0,
+    "queued": 0,
+    "held_routes": 0,
+    "next_cursor": null
+  },
+  "opening_pages": [
+    1,
+    8,
+    34
+  ],
+  "sender_sequence": 604,
+  "acknowledged_at": "2026-11-26 21:11:20.705104+00:00",
+  "receiver_contest": "f39ae86e-a959-4503-ae5e-94525fa523ab",
+  "receiver_revision": 1,
+  "issuer": "Prefeitura Municipal de Guaratinguetá",
+  "acts_in_revision": 1,
+  "identity": {
+    "kind": "edital",
+    "issuer_id": "institution:e5b5537fafc13af65534bbd30768517ed44f9470f947cde7f409fe8f405fb9f7",
+    "signed_on": "2026-11-03",
+    "identifier": "1/2026"
+  },
+  "official_sha256": "bd8863cce9514ada6759bfb958479808281a0e462a75487f0763cb3235ecb45a",
+  "published_facts": {
+    "it_status": "unresolved"
+  },
+  "receiver_cursor_covers_event": true,
+  "distinct_receiver_contests_for_identity": 1,
+  "archived_pdf": {
+    "download_bytes": 2947670,
+    "sha256": "bd8863cce9514ada6759bfb958479808281a0e462a75487f0763cb3235ecb45a",
+    "status": 200,
+    "1": {
+      "state": "indexed",
+      "total": 133,
+      "known_text": true
+    },
+    "8": {
+      "state": "indexed",
+      "total": 133,
+      "known_text": true
+    },
+    "34": {
+      "state": "indexed",
+      "total": 133,
+      "known_text": true
+    }
+  },
+  "browser": {
+    "page": "http://localhost:18129/?abrangencia=brasil&area=todas&q=Guaratinguet%C3%A1",
+    "brief": "http://localhost:18129/?abrangencia=brasil&area=todas&q=Guaratinguet%C3%A1&concurso=f39ae86e-a959-4503-ae5e-94525fa523ab",
+    "contest": "f39ae86e-a959-4503-ae5e-94525fa523ab",
+    "timeline_rows": 1,
+    "opening": "Edital 1/2026",
+    "reader_path": "/?edital=f39ae86e-a959-4503-ae5e-94525fa523ab%2Fe94e398b499d36ded77e3df044b8e9490193f10b3b87092a581206fd0fcc4e3a&abrangencia=brasil",
+    "reader_state": "1/2026\n\nPublicação oficial do ato\n\nBaixar original arquivado · Fonte oficial\n\nPágina 1 de 133\nPróxima\n                                   Diário Oficial\n                                   da Estância Turística de Guaratinguetá\n       ANO 65 Guaratinguetá, 03 de novembro de 2026 - EDIÇÃO ONLINE Nº 5.534\nc                                                                            ",
+    "original_download": true,
+    "after_reload": 1
+  },
+  "worker": "dentro-stabledailyedition-catalog-official-acts-1",
+  "revision": "650a98c"
+}
