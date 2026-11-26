@@ -59,6 +59,7 @@ class CatchupPostgreSQL(TestCase):
         self.addCleanup(self.clean)
 
     def clean(self):
+        self.db.execute('DELETE FROM public.dentro_iaia_archive_window WHERE schedule_key=ANY(%s)',(self.keys,))
         self.db.execute('DELETE FROM public.dentro_iaia_archive_catchup WHERE schedule_key=ANY(%s)',(self.keys,))
         self.db.execute('DELETE FROM public.dentro_iaia_source_recheck_schedule WHERE schedule_key=ANY(%s)',(self.keys,))
         self.db.execute('DELETE FROM public.dentro_iaia_official_source_history WHERE scope=ANY(%s)',(self.scopes,))
@@ -92,9 +93,10 @@ class CatchupPostgreSQL(TestCase):
         self.assertEqual([r[0] for r in archive._routes(self.db,self.window,self.today)],[key])
         previous=self.seed(target,self.window.end,'partial')
         label=target['profile']['entity_label']
+        from rebuild.listings.test_ciga_window import listing
         def network(url,*args,**kwargs):
-            body=f'<h1>{label}</h1><strong>Não encontramos nenhum resultado para sua consulta.</strong>'
-            return Response(url,body.encode(),200,{})
+            body=listing(label,self.window.end,self.window.end,0,[])
+            return Response(url,body,200,{})
         with psycopg.connect(os.environ['DENTRO_TEST_ARCHIVE_CATCHUP_DSN'],autocommit=True) as other:
             other.execute('SELECT pg_advisory_lock(%s,%s)',archive.LOCK)
             self.assertEqual(archive.tick(self.db,self.window,self.work)['state'],'busy')
@@ -125,6 +127,108 @@ class CatchupPostgreSQL(TestCase):
         self.assertTrue(dates[2][2])
         self.assertEqual(archive._routes(self.db,self.window,self.today),[])
 
+    def test_window_skips_only_proven_absence_and_preserves_daily_original_gate(self):
+        from rebuild.listings.archive_window_worker import preflight
+        from rebuild.listings.test_ciga_window import listing
+        key,target=self.enroll(79)
+        label=target['profile']['entity_label']; day=self.window.start
+        prior=self.seed(target,self.window.end,'partial')
+        first=self.window.start;last=self.window.end
+        def network(url,*args,**kwargs):
+            body=b'issuer' if url==target['url'] else listing(label,first,last,1,[(991,day,label)])
+            return Response(url,body,200,{})
+        result=preflight(self.db,self.window,self.work,fetch_class=partial(archive.BudgetFetch,network=network))
+        self.assertEqual((result['new_empty_dates'],result['positive_days'],result['official_rows']),(1,1,1))
+        self.assertEqual(preflight(self.db,self.window,self.work),{'window':'idle'})
+        dates=self.db.execute('SELECT publication_day,run_id,payload FROM public.dentro_iaia_date_range_checkpoint WHERE root_id=%s ORDER BY publication_day',(target['root']['id'],)).fetchall()
+        self.run_ids.append(dates[0][1])
+        self.assertEqual([(d,p['state']) for d,_,p in dates],[(first+timedelta(days=1),'checked'),(last,'partial')])
+        self.assertEqual(dates[1][1],prior)
+        self.assertEqual(dates[0][2]['archive_coverage'][0]['range_sha256'],result['receipt'])
+        row,=archive._routes(self.db,self.window,self.today)
+        self.assertEqual(archive._choose_day(self.db,self.window,row,datetime.now(timezone.utc)),(last,2))
+        self.assertEqual(archive._choose_day(self.db,self.window,row,datetime.now(timezone.utc)),(first,1))
+
+    def test_invalid_window_falls_back_without_suppressing_any_date(self):
+        from rebuild.listings.archive_window_worker import preflight
+        from rebuild.listings.test_ciga_window import listing
+        key,target=self.enroll(80)
+        label=target['profile']['entity_label'];start=self.window.start;end=self.window.end
+        invalid=listing(label,start,end,10,[(997,start,label)])
+        days = [end-timedelta(days=n) for n in range((end-start).days+1)]
+        responses = {source_ciga.search_url(target['url'],d,d):listing(label,d,d,0,[]) for d in days}
+        urls = []
+        def network(url,*args,**kwargs):
+            urls.append(url)
+            return Response(url,responses.get(url,invalid),200,{})
+        fetch=partial(archive.BudgetFetch,network=network)
+        schedule = 'SELECT enabled,due_day,available_at,lease_token FROM public.dentro_iaia_source_recheck_schedule WHERE schedule_key=%s'
+        before = self.db.execute(schedule,(key,)).fetchone()
+        result = preflight(self.db,self.window,self.work,fetch_class=fetch)
+        self.assertEqual(result['window'],'held')
+        self.assertIn('Pagination ended',result['reason'])
+        self.assertEqual(self.db.execute('SELECT count(*) FROM public.dentro_iaia_date_range_checkpoint WHERE root_id=%s',(target['root']['id'],)).fetchone()[0],0)
+        for offset, day in enumerate(days):
+            result = archive.tick(self.db,self.window,self.work,fetch_class=fetch,
+                                  now=datetime.now(timezone.utc)+timedelta(hours=offset))
+            self.run_ids.append(result['run_id'])
+            self.assertEqual((result['day'],result['state'],result['terminal']),(str(day),'no_publications',True))
+            self.assertEqual(urls.count(source_ciga.search_url(target['url'],day,day)),1)
+        self.assertEqual(self.db.execute(schedule,(key,)).fetchone(),before)
+
+    def test_completed_fetch_replays_manifest_without_fetching_and_resumes_partial_projection(self):
+        from rebuild.listings import archive_window_worker as worker
+        from rebuild.listings.range_http import retain
+        key,target=self.enroll(81);now=datetime.now(timezone.utc)
+        row,=archive._routes(self.db,self.window,self.today)
+        lease,_=worker._reserve(self.db,row,self.window,now)
+        bodies=self.work/'bodies';bodies.mkdir()
+        proof=dict(root=target['url'],issuer=target['profile']['entity_label'],start=str(self.window.start),
+                   end=str(self.window.end),pages=[{'url':target['url'],'sha256':retain(bodies,b'official')}],
+                   acts={},total=0,requests=2)
+        sha=retain(bodies,canonical(proof));worker._update(self.db,lease,'ready',sha=sha)
+        no_network=partial(archive.BudgetFetch,network=lambda *args,**kwargs:self.fail('Unexpected HTTP replay'))
+        result=worker.preflight(self.db,self.window,self.work,fetch_class=no_network)
+        self.assertEqual((result['new_empty_dates'],result['receipt']),(3,sha))
+        # Reproduce loss of the worker after committing the last day, before its final state update.
+        worker._update(self.db,lease,'ready',sha=sha)
+        resumed=worker.preflight(self.db,self.window,self.work,fetch_class=no_network)
+        self.assertEqual((resumed['new_empty_dates'],resumed['receipt']),(0,sha))
+        self.assertEqual(worker.preflight(self.db,self.window,self.work,fetch_class=no_network),{'window':'idle'})
+        self.run_ids.extend(r[0] for r in self.db.execute('SELECT DISTINCT run_id FROM public.dentro_iaia_date_range_checkpoint WHERE root_id=%s',(target['root']['id'],)))
+
+    def test_publisher_yields_to_daily_traffic_and_persists_limits_after_restart(self):
+        from rebuild.listings import archive_publisher_budget as limits
+        from rebuild.listings.archive_window_worker import preflight
+        key,target=self.enroll(82)
+        publisher=limits.PublisherBudget(self.db)
+        self.assertEqual(publisher.status(40,13,8*1024**2),'daily_priority')
+        self.db.execute("""UPDATE public.dentro_iaia_source_recheck_schedule SET available_at=now()+interval '1 day',
+            lease_token=%s,leased_until=now()+interval '1 minute' WHERE schedule_key=%s""",(uuid4(),key))
+        self.assertEqual(publisher.status(40,13,8*1024**2),'daily_priority')
+        self.db.execute('UPDATE public.dentro_iaia_source_recheck_schedule SET lease_token=NULL,leased_until=NULL WHERE schedule_key=%s',(key,))
+        self.assertIsNone(publisher.status(40,13,8*1024**2))
+        received=Response(target['url'],b'',429,{'retry-after':'1800'})
+        fetch=partial(publisher.fetch,network=lambda *a,**kw:received)
+        started,=self.db.execute('SELECT clock_timestamp()').fetchone()
+        self.addCleanup(self.db.execute,f'DELETE FROM {limits.TABLE} WHERE started_at>=%s',(started,))
+        self.assertEqual(preflight(self.db,self.window,self.work,fetch_class=fetch)['window'],'publisher_backoff')
+        self.assertEqual(self.db.execute('SELECT count(*) FROM public.dentro_iaia_archive_window WHERE schedule_key=%s',(key,)).fetchone()[0],0)
+        with psycopg.connect(os.environ['DENTRO_TEST_ARCHIVE_CATCHUP_DSN'],autocommit=True) as other:
+            restored=limits.PublisherBudget(other)
+            self.assertEqual(restored.status(0,1,1),'publisher_backoff')
+            status,wait=other.execute(f'SELECT http_status,resume_after-started_at FROM {limits.TABLE} WHERE started_at>=%s',(started,)).fetchone()
+            self.assertEqual(status,429)
+            self.assertGreater(wait.total_seconds(),1799)
+            other.execute(f'UPDATE {limits.TABLE} SET resume_after=NULL,charged_bytes=%s WHERE started_at>=%s',(limits.DAY_BYTES,started))
+            self.assertEqual(restored.status(0,1,1),'publisher_budget')
+            other.execute(f'UPDATE {limits.TABLE} SET charged_bytes=0 WHERE started_at>=%s',(started,))
+            self.assertEqual(restored.status(0,limits.HOUR_REQUESTS,1),'publisher_budget')
+        self.assertEqual(archive.tick(self.db,self.window,self.work,fetch_class=fetch)['state'],'publisher_backoff')
+        self.assertEqual(self.db.execute('SELECT count(*) FROM public.dentro_iaia_archive_catchup WHERE schedule_key=%s',(key,)).fetchone()[0],0)
+        self.assertEqual(self.db.execute('SELECT count(*) FROM public.dentro_iaia_date_range_checkpoint WHERE root_id=%s',(target['root']['id'],)).fetchone()[0],0)
+        self.assertEqual(list(self.work.glob('.checkpoint-*')),[])
+
     def test_crash_reclaims_only_after_cooldown_with_two_attempt_ceiling(self):
         key,target=self.enroll(76)
         window=archive.Window(self.window.protocol,self.window.family,self.window.start,self.window.start)
@@ -138,3 +242,14 @@ class CatchupPostgreSQL(TestCase):
         revised=dict(target['profile'],doc_version=2)
         self.db.execute('UPDATE public.dentro_iaia_source_recheck_schedule SET target=jsonb_set(target,\'{profile}\',%s) WHERE schedule_key=%s',(Jsonb(revised),key))
         self.assertNotEqual(archive._routes(self.db,window,self.today)[0][2],row[2])
+
+    def test_cooled_down_slots_cannot_starve_a_ninth_eligible_route(self):
+        window=archive.Window(self.window.protocol,self.window.family,self.window.start,self.window.start)
+        for code in range(100,109):
+            self.enroll(code)
+        rows=archive._routes(self.db,window,self.today)
+        self.assertEqual(len(rows),8)
+        for row in rows:
+            archive._choose_day(self.db,window,row,datetime.now(timezone.utc))
+        remaining,=archive._routes(self.db,window,self.today)
+        self.assertNotIn(remaining[0],{row[0] for row in rows})

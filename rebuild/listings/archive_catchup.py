@@ -21,6 +21,10 @@ DAY_BYTES = 48 * MIB
 ZONE = ZoneInfo('America/Sao_Paulo')
 
 
+class PublisherDeferred(Exception):
+    """Return capacity to the daily scheduler without recording an incomplete source observation."""
+
+
 @dataclass(frozen=True)
 class Window:
     """Limit a campaign to an exact publisher protocol, jurisdiction family and closed dates."""
@@ -38,8 +42,24 @@ class Window:
             raise ValueError('Choose one enrolled municipal publisher family and up to 31 explicit days')
 
 
-def _routes(db, window, today):
+def _routes(db, window, today, *, preflight=False):
     # Compare the exact source identity. Changes to schedule timings do not invalidate historical proofs.
+    join = group = ready = priority = ""
+    # Recent inconclusive dates must not use up all eight candidate slots.
+    where = f"""WHERE EXISTS (SELECT 1 FROM generate_series(0,%s) d(offset_day)
+        WHERE NOT EXISTS (SELECT 1 FROM {TABLE} h
+            WHERE (h.schedule_key,h.revision,h.publication_day)=(s.schedule_key,s.rev,%s::date+d.offset_day)
+            AND (h.terminal OR h.started_at>clock_timestamp()-interval '6 hours')))"""
+    selection = ((window.end-window.start).days,window.start)
+    if preflight:
+        join = """LEFT JOIN LATERAL (SELECT state,attempt,started_at FROM public.dentro_iaia_archive_window
+            WHERE (schedule_key,revision,first_day,last_day)=(s.schedule_key,s.rev,%s,%s)
+            ORDER BY attempt DESC LIMIT 1) w ON true"""
+        where = """WHERE w.state IS NULL OR w.state='ready' OR (w.state='held' AND w.attempt<2
+            AND w.started_at<=clock_timestamp()-interval '6 hours')"""
+        # A crash after writing the final day must still finish the saved window receipt.
+        group, ready, priority = ",w.state", " OR w.state='ready'", "CASE WHEN w.state='ready' THEN 0 ELSE 1 END,"
+        selection = (window.start,window.end)
     return db.execute(f'''WITH eligible AS (
         SELECT schedule_key,target,encode(sha256(convert_to(jsonb_build_array(target->'root',target->'url',
             target->'profile')::text,'UTF8')),'hex') rev
@@ -53,10 +73,10 @@ def _routes(db, window, today):
         AND %s::date < %s::date-(target->>'lookback')::int)
         SELECT s.schedule_key,s.target,s.rev FROM eligible s LEFT JOIN {TABLE} a
         ON a.schedule_key=s.schedule_key AND a.revision=s.rev AND a.publication_day BETWEEN %s AND %s
-        GROUP BY s.schedule_key,s.target,s.rev HAVING count(DISTINCT a.publication_day)
-        FILTER (WHERE a.terminal) < %s
-        ORDER BY max(a.started_at) NULLS FIRST,s.schedule_key LIMIT 8''',(today,window.protocol,window.family+':%',today,today,
-        window.end,today,window.start,window.end,(window.end-window.start).days+1)).fetchall()
+        {join} {where} GROUP BY s.schedule_key,s.target,s.rev{group} HAVING count(DISTINCT a.publication_day)
+        FILTER (WHERE a.terminal) < %s{ready}
+        ORDER BY {priority}max(a.started_at) NULLS FIRST,s.schedule_key LIMIT 8''',(today,window.protocol,window.family+':%',today,today,
+        window.end,today,window.start,window.end,*selection,(window.end-window.start).days+1)).fetchall()
 
 
 def outcome(payload, protocol):
@@ -170,8 +190,8 @@ def _run_day(db, row, unit, work, fetch_class):
             'run_id':result['run_id'],'receipt':receipt,'terminal':done}
 
 
-def tick(db, window, work, *, now=None, fetch_class=BudgetFetch):
-    """Reserve at most one historical unit per hour across overlapping campaigns and process it."""
+def tick(db, window, work, *, now=None, fetch_class=BudgetFetch, publisher=None):
+    """Reserve and process one historical date under the applicable publisher limits."""
     now=now or datetime.now(timezone.utc); today=now.astimezone(ZONE).date()
     if window.end >= today:
         raise ValueError('Historical windows must end before the current local day')
@@ -184,8 +204,13 @@ def tick(db, window, work, *, now=None, fetch_class=BudgetFetch):
         last,count=db.execute(f'''SELECT (SELECT started_at FROM {TABLE} WHERE attempt>0
             ORDER BY started_at DESC LIMIT 1),(SELECT count(*) FROM {TABLE} WHERE attempt>0 AND started_at >= %s)''',
             (midnight,)).fetchone()
-        if count>=24 or (last and last+timedelta(hours=1)>now):
+        if publisher is None and (count>=24 or (last and last+timedelta(hours=1)>now)):
             return {'state':'rate_limited'}
+        if publisher is not None:
+            reason = publisher.status(90, 160, DAY_BYTES)
+            if reason:
+                return {'state':reason}
+            fetch_class = publisher.fetch
         for row in _routes(db,window,today):
             if not _current(db,row[1],today):
                 continue
@@ -194,6 +219,10 @@ def tick(db, window, work, *, now=None, fetch_class=BudgetFetch):
             if unit:
                 try:
                     return _run_day(db,row,unit,work,fetch_class)
+                except PublisherDeferred as exc:
+                    db.execute(f"""DELETE FROM {TABLE} WHERE schedule_key=%s AND revision=%s AND publication_day=%s
+                        AND attempt=%s AND outcome='running'""",(row[0],row[2],*unit))
+                    return {'state':str(exc),'scope':row[1]['root']['scope'],'day':str(unit[0])}
                 except (OSError,ValueError) as exc:
                     db.execute(f'''UPDATE {TABLE} SET outcome='failed',terminal=%s,reason=%s
                         WHERE schedule_key=%s AND revision=%s AND publication_day=%s AND attempt=%s''',
@@ -209,14 +238,26 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     for name in ('protocol','family','start','end','work'):
         parser.add_argument('--'+name,required=True,type=date.fromisoformat if name in ('start','end') else Path if name=='work' else str)
+    parser.add_argument('--issuer-windows',action='store_true')
     args=parser.parse_args(); window=Window(args.protocol,args.family,args.start,args.end)
+    from rebuild.listings.archive_publisher_budget import PublisherBudget
+    from rebuild.listings.archive_window_worker import preflight
     while True:
+        delay=300
         try:
             with connect() as db:
-                print(json.dumps(tick(db,window,args.work),ensure_ascii=False),flush=True)
+                if args.issuer_windows and window.protocol=='ciga-entity-daily':
+                    publisher=PublisherBudget(db)
+                    result=preflight(db,window,args.work,publisher=publisher)
+                    if result['window']=='idle':
+                        result=tick(db,window,args.work,publisher=publisher)
+                    delay=1 if result.get('receipt') or result.get('window')=='held' else 20
+                else:
+                    result=tick(db,window,args.work)
+                print(json.dumps(result,ensure_ascii=False),flush=True)
         except OperationalError:
             print('{"state":"database_unavailable"}',flush=True)
-        time.sleep(300)
+        time.sleep(delay)
 
 
 if __name__=='__main__':

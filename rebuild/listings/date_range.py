@@ -1,6 +1,7 @@
 """Run a bounded official-root acquisition with durable per-source checkpoints."""
 import argparse
 from collections import Counter
+from contextlib import contextmanager
 from datetime import date, timedelta
 from functools import partial
 import json
@@ -383,6 +384,19 @@ def run_identity(roots, window, observation, *, blind=False):
     return digest(canonical(['official-roots-only', identity])) if blind else identity
 
 
+@contextmanager
+def _checkpoint_export(work, export_name):
+    # A publisher deferral can interrupt a scan before there is a completed export.
+    stream = tempfile.NamedTemporaryFile(dir=work, prefix='.checkpoint-', delete=False)
+    pending = Path(stream.name)
+    try:
+        with stream:
+            yield stream
+        pending.replace(work / export_name)
+    finally:
+        pending.unlink(missing_ok=True)
+
+
 def run(connection, roots, window, observation, work, *, max_tasks, seconds, retry_gaps=False,
         retry_roots=(), observer=observe, export_name='checkpoints.jsonl', blind=False, reader_parents=None):
     """Resume unchanged checkpoints and seal a local export with their exact digests."""
@@ -394,8 +408,7 @@ def run(connection, roots, window, observation, work, *, max_tasks, seconds, ret
     deadline = time.monotonic() + seconds
     cache, states = {}, Counter()
     slices, new, total, retry_pending, retries = 0, 0, 0, 0, []
-    with tempfile.NamedTemporaryFile(dir=work, prefix='.checkpoint-', delete=False) as stream:
-        pending = Path(stream.name)
+    with _checkpoint_export(work,export_name) as stream:
         for task in _tasks(roots, window):
             root, url, profile, day = task
             root_id = root['id']
@@ -449,7 +462,6 @@ def run(connection, roots, window, observation, work, *, max_tasks, seconds, ret
             states[result['state']] += 1
             stream.write(canonical({'run_id': identity, 'attempt': attempt, 'receipt_digest': receipt,
                                     'input_digest': source, 'result': result}) + b'\n')
-    pending.replace(work / export_name)
     return {'run_id': identity, 'task_count': total, 'new_checkpoints': new, 'states': dict(states),
             'retries_pending': retry_pending, 'failed_retries_with_preserved_evidence': retries}
 

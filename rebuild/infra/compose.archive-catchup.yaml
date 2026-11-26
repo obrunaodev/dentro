@@ -17,6 +17,7 @@ services:
       - ${DENTRO_CATCHUP_END:?}
       - --work
       - /evidence
+      - --issuer-windows
     environment:
       DATABASE_DSN: ${DENTRO_CATCHUP_DSN:?}
       DATABASE_PASSWORD_FILE: /run/secrets/database_password
