@@ -29,6 +29,17 @@
       "difference": "Page 1 and the new vacancy table match. The only normalized-text difference on page 2 is the digital signing annotation present in the CIGA copy. This comparison does not verify a cryptographic signature."
     }
   },
+  "deployed_scout_replay": {
+    "environment": "iaia stable scout, public HTTP and a temporary evidence directory, no registry mutation",
+    "candidate": "the exact organizer event 4231 above",
+    "official_reference_inputs": [
+      "https://www.camaraaguasfrias.sc.gov.br/",
+      "https://diariomunicipal.sc.gov.br/atos/8914127",
+      "https://s3cache.dom.sc.gov.br/atos/2026/11/1794578102_1._edital_de_abertura_n._01.01.2026__cm_guas_frias__sc.pdf"
+    ],
+    "outcome_for_each": {"status": "held", "reason": "organizer_edital_referral_unverified"},
+    "missing_adapter": "The deployed verifier expects an official HTML referral pairing the opening and a concrete event. Here the signed opening PDF names the executor and root only; the specific event is discovered on that organizer's site. Verification requires that two-step chain while retaining both unequal original and consolidated opening versions. No verified referral was created or manually submitted."
+  },
   "stable_observation": {
     "scope": "municipal:legislative:42:4200556",
     "contest_id": "09978b62-54ce-46c7-832d-fd2e84a47eeb",
