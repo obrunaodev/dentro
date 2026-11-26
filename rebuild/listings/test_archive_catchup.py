@@ -272,3 +272,41 @@ class CatchupPostgreSQL(TestCase):
         self.assertEqual(result['state'],'no_publications')
         count,=self.db.execute(f'SELECT count(*) FROM {limits.TABLE} WHERE started_at>=%s',(lower,)).fetchone()
         self.assertEqual(count,622)
+
+    def test_later_issuer_positive_reopens_old_terminal_empty_and_requires_its_original(self):
+        from rebuild.listings.archive_window_worker import preflight
+        from rebuild.listings.test_ciga_window import listing
+        from rebuild.listings.test_municipal_archive_referrals import pdf
+        key,target=self.enroll(121)
+        day=self.window.start
+        window=archive.Window(self.window.protocol,self.window.family,day,day)
+        label=target['profile']['entity_label']
+        empty=listing(label,day,day,0,[])
+        positive=listing(label,day,day,1,[(731,day,label)])
+        query=source_ciga.search_url(target['url'],day,day)
+        act=source_ciga.ROOT+'atos/731'
+        document=source_ciga.ROOT+'arquivosbd/atos/notice.pdf'
+        original=pdf(['Official notice.'])
+        files={target['url']:b'publisher',query:empty,act:b'<a href="/arquivosbd/atos/notice.pdf">Salvar original</a>',document:original}
+        fetch=partial(archive.BudgetFetch,network=lambda url,*a,**kw:Response(url,files[url],200,{}))
+        first=archive.tick(self.db,window,self.work,fetch_class=fetch)
+        self.run_ids.append(first['run_id'])
+        self.assertEqual((first['state'],first['terminal']),('no_publications',True))
+        files[query]=positive
+        observed=preflight(self.db,window,self.work,fetch_class=fetch)
+        self.assertEqual((observed['positive_days'],observed['new_empty_dates']),(1,0))
+        files[query]=empty
+        later=datetime.now(timezone.utc)+timedelta(hours=1)
+        missing=archive.tick(self.db,window,self.work,now=later,fetch_class=fetch)
+        self.run_ids.append(missing['run_id'])
+        self.assertNotEqual(missing['run_id'],first['run_id'])
+        self.assertEqual((missing['state'],missing['terminal']),('partial',False))
+        self.db.execute("UPDATE public.dentro_iaia_archive_catchup SET started_at=now()-interval '7 hours' WHERE run_id=%s",(missing['run_id'],))
+        files[query]=positive
+        recovered=archive.tick(self.db,window,self.work,now=later+timedelta(hours=7),fetch_class=fetch)
+        self.assertEqual((recovered['run_id'],recovered['attempt'],recovered['state']),(missing['run_id'],2,'checked'))
+        complete=self.db.execute('SELECT payload FROM public.dentro_iaia_date_range_checkpoint WHERE receipt_digest=%s',(recovered['receipt'],)).fetchone()[0]
+        self.assertEqual(complete['original_documents'][0]['doc_sha256'],digest(original))
+        self.assertEqual(complete['issuer_window_sha256'],observed['receipt'])
+        old=self.db.execute('SELECT receipt_digest FROM public.dentro_iaia_date_range_checkpoint WHERE run_id=%s',(first['run_id'],)).fetchone()[0]
+        self.assertEqual(old,first['receipt'])

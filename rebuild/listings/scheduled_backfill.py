@@ -5,13 +5,25 @@ from datetime import date, timedelta
 from functools import partial
 import json
 from pathlib import Path
+import re
 
 from rebuild.institutions.source import canonical, digest
 from rebuild.listings import date_range
 from rebuild.listings.range_http import OfficialFetch, issuer_contexts
 
 
-def backfill(connection, key, start, end, work, *, tasks, seconds, tls=None, fetch_class=OfficialFetch, expected_identity=None):
+def _observe_manifest_date(*args, observer, sha, expected_urls, **kwargs):
+    payload=observer(*args,**kwargs)
+    actual={item['url'] for item in payload.get('original_documents',())}
+    missing=set(expected_urls)-actual
+    if missing:
+        payload['gaps'].extend({'url':url,'date':payload['day'],'reason':'original_listed_in_issuer_window_unresolved'}
+                               for url in sorted(missing))
+        payload['state']='partial' if actual or payload.get('archive_coverage') else 'blocked'
+    return {**payload,'issuer_window_sha256':sha}
+
+
+def backfill(connection, key, start, end, work, *, tasks, seconds, tls=None, fetch_class=OfficialFetch, expected_identity=None, issuer_proof=None):
     """Resume one explicit window on an enabled daily reader."""
     if (type(start) is not date or type(end) is not date or
             not timedelta(0) <= end - start <= timedelta(days=30) or
@@ -31,11 +43,22 @@ def backfill(connection, key, start, end, work, *, tasks, seconds, tls=None, fet
     roots = [(root, url, profile)]
     observation = 'scheduled-backfill-v1'
     # Keep the same checkpoint identity across invocations, with a unique export per plan.
-    export = 'checkpoints-' + digest(canonical([key, roots, start.isoformat(), end.isoformat()]))[:32] + '.jsonl'
+    export_inputs=[key, roots, start.isoformat(), end.isoformat()]
     contexts = issuer_contexts(tls, set(profile['hosts']), selected_only=True) if tls else {}
+    observer=partial(date_range.observe, contexts=contexts, fetch_class=fetch_class)
+    if issuer_proof is not None:
+        sha,expected_urls=issuer_proof
+        if (start!=end or profile['protocol']!='ciga-entity-daily' or not re.fullmatch(r'[0-9a-f]{64}',sha)
+                or not 0<len(expected_urls)<=1200 or any(not re.fullmatch(
+                    r'https://diariomunicipal[.]sc[.]gov[.]br/atos/[1-9][0-9]{0,12}',u) for u in expected_urls)):
+            raise ValueError('Expected the verified CIGA manifest and its original act URLs for one date')
+        observation='issuer-window-originals-'+sha
+        export_inputs.append(observation)
+        observer=partial(_observe_manifest_date,observer=observer,sha=sha,expected_urls=expected_urls)
+    export = 'checkpoints-' + digest(canonical(export_inputs))[:32] + '.jsonl'
     return date_range.run(connection, roots, window, observation, work,
                           max_tasks=tasks, seconds=seconds, retry_gaps=True, blind=True,
-                          observer=partial(date_range.observe, contexts=contexts, fetch_class=fetch_class), export_name=export)
+                          observer=observer, export_name=export)
 
 
 def main():

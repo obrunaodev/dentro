@@ -60,7 +60,7 @@ def _publish_negatives(db,row,window,proof,sha):
         stored=range_store.commit(db,run,root['id'],day,1,checksum,payload)
         inserted=db.execute(f"""INSERT INTO {history.TABLE}(schedule_key,revision,publication_day,attempt,
             outcome,terminal,run_id,receipt_digest) VALUES(%s,%s,%s,0,'no_publications',true,%s,%s)
-            ON CONFLICT DO NOTHING""",(key,revision,day,run,stored[2]))
+            ON CONFLICT DO NOTHING""",(key,sha,day,run,stored[2]))
         written+=inserted.rowcount
     return written
 
