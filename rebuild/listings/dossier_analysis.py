@@ -5,7 +5,8 @@ import hashlib
 import json
 import re
 import sys
-from urllib.request import Request, urlopen
+from contextlib import closing
+from http.client import HTTPConnection
 from uuid import UUID
 
 _MAX_TEXT = 4_800
@@ -17,34 +18,11 @@ _SCHEMA = {
 
 def approved_passage(connection, contest, digest, page, start):
     """Load one bounded passage from the current linked and indexed dossier."""
-    return connection.execute("""SELECT substring(u.text_content FROM %s FOR %s)
-        FROM public.dentro_iaia_dossier_queue q
-        JOIN public.dentro_iaia_dossier_extraction_unit u
-          ON u.content_digest=%s AND u.unit=%s AND u.state='indexed'
-        WHERE q.contest_id=%s AND (
-            EXISTS (SELECT 1 FROM public.dentro_iaia_dossier_inventory_origin o
-                JOIN public.dentro_iaia_official_act_snapshot signed
-                  ON (signed.contest_id,signed.revision)=(q.contest_id,q.act_revision)
-                CROSS JOIN LATERAL jsonb_array_elements(signed.snapshot->'acts') act
-                WHERE (o.contest_id,o.generation,o.content_digest)=(q.contest_id,q.generation,u.content_digest)
-                  AND (o.source_url,o.content_digest)=(act->'source'->>'url',act->'source'->>'document_digest'))
-            OR EXISTS (
-                SELECT 1 FROM public.dentro_iaia_dossier_inventory_attachment a
-                JOIN LATERAL (
-                    SELECT s.observation,s.state FROM public.dentro_iaia_dossier_inventory_scan s
-                    WHERE (s.contest_id,s.generation)=(q.contest_id,q.generation)
-                    ORDER BY s.observation DESC LIMIT 1
-                ) current_scan ON current_scan.state IN ('complete','partial')
-                WHERE (a.contest_id,a.generation,a.observation,a.content_digest)=
-                      (q.contest_id,q.generation,current_scan.observation,u.content_digest)
-                  AND a.state='acquired'))
-          AND (q.act_revision IS NULL OR q.act_revision=(
-            SELECT max(s.revision) FROM public.dentro_iaia_official_act_snapshot s
-            WHERE s.contest_id=q.contest_id))
-        LIMIT 1""", (start, _MAX_TEXT, digest, page, contest)).fetchone()
+    from rebuild.catalog.consultation_evidence import read_passage
+    return read_passage(connection, contest, digest, page, start, _MAX_TEXT)
 
 
-def model_quote(text, question):
+def model_quote(text, question, *, timeout=120):
     """Request a verbatim excerpt from the private local inference process."""
     payload = {'model': 'qwen', 'temperature': 0, 'max_tokens': 160,
                'chat_template_kwargs': {'enable_thinking': False},
@@ -55,22 +33,34 @@ def model_quote(text, question):
                             'Use lotação apenas se o trecho atribuir explicitamente o local ao cargo solicitado.'),
                             dict(role='user', content=json.dumps({'pergunta': question, 'trecho': text},
                                                                  ensure_ascii=False))]}
-    request = Request('http://127.0.0.1:11434/v1/chat/completions', json.dumps(payload).encode(),
-                      headers={'Content-Type': 'application/json'})
-    with urlopen(request, timeout=120) as response:
-        output = json.loads(response.read(65_536))
+    # The inference peer is loopback-only; redirects and environment proxies must
+    # never forward the question or its passages outside iaia.
+    with closing(HTTPConnection('127.0.0.1', 11434, timeout=timeout)) as client:
+        client.request('POST', '/v1/chat/completions', json.dumps(payload).encode(),
+                       {'Content-Type': 'application/json'})
+        with client.getresponse() as response:
+            data = response.read(65_537)
+            if response.status != 200 or len(data) > 65_536:
+                raise ValueError('Local inference unavailable')
+            output = json.loads(data)
     return json.loads(output['choices'][0]['message']['content'])['quote']
 
 
-def review(evidence, question, infer=model_quote):
-    """Return only verbatim page evidence, without writing or authorizing catalog facts."""
-    text = evidence['text']
+def verbatim_quote(text, question, infer):
+    """Accept only a bounded literal substring proposed by the configured local inference."""
     if (not isinstance(text, str) or not 1 <= len(text) <= _MAX_TEXT
             or not isinstance(question, str) or not 1 <= len(question) <= 300):
         raise ValueError('Expected bounded analysis input')
     found = infer(text, question)
     quote = found.strip() if isinstance(found, str) else ''
-    if not 10 <= len(quote) <= 900 or quote not in text:
+    return quote if 10 <= len(quote) <= 900 and quote in text else ''
+
+
+def review(evidence, question, infer=model_quote):
+    """Return only verbatim page evidence, without writing or authorizing catalog facts."""
+    text = evidence['text']
+    quote = verbatim_quote(text, question, infer)
+    if not quote:
         return {'status': 'unresolved'}
     return {'status': 'cited_excerpt', 'quote': quote, 'document_digest': evidence['document_digest'],
             'page': evidence['page'], 'offset': evidence['start'] - 1 + text.index(quote),

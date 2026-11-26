@@ -31,6 +31,7 @@ class DossierAnalysisTests(unittest.TestCase):
 
         with psycopg.connect(dsn, autocommit=True) as db, db.transaction(force_rollback=True):
             contest = publish_act(db, opening_snapshot()['acts'][0])['contest_id']
+            db.execute("UPDATE dentro_iaia_dossier_queue SET state='event_resolved' WHERE contest_id=%s", (contest,))
             checksum, proof = 'a' * 64, 'b' * 64
             db.execute("""INSERT INTO dentro_iaia_dossier_event_resolution
                 (contest_id,generation,attempt,proof,proof_digest)
@@ -47,11 +48,17 @@ class DossierAnalysisTests(unittest.TestCase):
                 (contest, checksum))
             db.execute("""INSERT INTO dentro_iaia_dossier_extraction_document (content_digest,format,state,unit_count)
                 VALUES (%s,'pdf','ready',2)""", (checksum,))
-            db.execute("""INSERT INTO dentro_iaia_dossier_extraction_unit (content_digest,unit,state,text_content)
-                VALUES (%s,1,'indexed','Cargo de TI. Lotação: Resende/RJ.'),(%s,2,'vision_pending','Texto incompleto')""",
+            db.execute("""INSERT INTO dentro_iaia_dossier_extraction_unit (content_digest,unit,state,text_content,decision)
+                VALUES (%s,1,'indexed','Cargo de TI. Lotação: Resende/RJ.','{"literal_verified":true}'),
+                       (%s,2,'vision_pending','Texto incompleto',NULL)""",
                 (checksum, checksum))
             self.assertEqual(approved_passage(db, contest, checksum, 1, 1), ('Cargo de TI. Lotação: Resende/RJ.',))
             self.assertIsNone(approved_passage(db, contest, checksum, 2, 1))
+            db.execute("""UPDATE dentro_iaia_dossier_extraction_unit SET decision='{"literal_verified":false}'
+                WHERE content_digest=%s AND unit=1""", (checksum,))
+            self.assertIsNone(approved_passage(db, contest, checksum, 1, 1))
+            db.execute("""UPDATE dentro_iaia_dossier_extraction_unit SET decision='{"literal_verified":true}'
+                WHERE content_digest=%s AND unit=1""", (checksum,))
             db.execute("""INSERT INTO dentro_iaia_dossier_inventory_scan
                 (contest_id,generation,observation,resolution_attempt,proof_digest,frontier)
                 VALUES (%s,1,2,1,%s,'[]')""", (contest, proof))

@@ -17,6 +17,7 @@ from lifecycle_correction import read_correction_headers
 from lifecycle_preview import router as lifecycle_router
 from official_catalog_wire import validate_envelope as validate_official_envelope
 from official_receiver import receive_official
+from official_consultation import router as official_consultation_router
 from official_reader import router as official_reader_router
 from receiver import receive
 from reference_preview import router as reference_router
@@ -69,6 +70,7 @@ app.include_router(browse_router)
 app.include_router(reference_router)
 app.include_router(lifecycle_router)
 app.include_router(official_reader_router)
+app.include_router(official_consultation_router)
 app.include_router(replacement_router)
 app.include_router(private_browser.router)
 app.include_router(scope_feed.router)

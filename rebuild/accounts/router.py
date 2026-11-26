@@ -2,6 +2,7 @@
 import asyncio
 import json
 import re
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
@@ -45,8 +46,15 @@ def object_pairs(pairs):
     return result
 
 
-async def body(request):
-    if (request.headers.get('origin') != settings().origin
+async def body(request, *, public_loopback=False):
+    """Read a bounded same-origin browser request; private routes require the exact configured origin."""
+    policy = settings()
+    origins = {policy.origin}
+    if public_loopback and not policy.secure:
+        configured = urlsplit(policy.origin)
+        port = '' if configured.port is None else f':{configured.port}'
+        origins.update(f'{configured.scheme}://{host}{port}' for host in ('localhost','127.0.0.1'))
+    if (request.headers.get('origin') not in origins
             or request.headers.get('content-type', '').split(';')[0].strip() != 'application/json'
             or request.headers.get('content-encoding', 'identity') != 'identity'):
         raise PermissionError('Invalid browser origin or encoding')
