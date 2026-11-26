@@ -3,9 +3,9 @@
 import re
 
 if __package__:
-    from .consultation_fields import Fragment, folded, role_spans
+    from .consultation_fields import Fragment, folded, role_spans, role_value_line
 else:
-    from consultation_fields import Fragment, folded, role_spans
+    from consultation_fields import Fragment, folded, role_spans, role_value_line
 
 
 _MARKER = re.compile(r'(?im)^[ \t]*(onde se l[eê]|leia[- ]se)[ \t]*:?[ \t]*(?:$|(?=\S))')
@@ -68,12 +68,39 @@ def _confirmations(text):
             yield Fragment('confirmation', p.start()+loc.start(), loc[0])
 
 
+def _withdrawn_reading(text, query, changes):
+    # "Onde se lê" withdraws a value even when the replacement is blank,
+    # deferred or expressed in a format the reader does not recognize.
+    markers = list(_MARKER.finditer(text))
+    for i, old in enumerate(markers):
+        if not folded(old[1]).startswith('onde'):
+            continue
+        new = markers[i+1] if i+1 < len(markers) else None
+        previous = text[old.end():new.start() if new else len(text)]
+        if query.field == 'registration':
+            relevant = any(opening_periods(previous))
+        else:
+            relevant = any(role_value_line(line,query.field) for line in previous.splitlines())
+            if query.field == 'place':
+                relevant |= bool(re.search(r'\b(?:lotad[ao]s?|lotacao)\b.{0,220}\b(?:campus|municipio|cidade)\b',
+                                           folded(previous)))
+        if not relevant:
+            continue
+        if new is None or not folded(new[1]).startswith('leia'):
+            return True
+        end = markers[i+2].start() if i+2 < len(markers) else len(text)
+        section = _SECTION.search(text,new.end(),end)
+        if not any(new.end() <= s.offset < (section.start() if section else end) for s in changes):
+            return True
+    return False
+
+
 def correction_page(text, query):
     """Return replacements, explicit confirmations and a hold for unsupported material changes."""
     changes = list(_marked_spans(text, query))
     confirms = list(_confirmations(text)) if query.field == 'place' else []
     field = {'place': _PLACE, 'pay': _MONEY, 'registration': re.compile(r'\binscric(?:oes|ao)\b')}[query.field]
-    unsupported = False
+    unsupported = _withdrawn_reading(text, query, changes)
     boundaries = [0, *[m.start() for m in _SECTION.finditer(text)], len(text)]
     for p in _PARAGRAPH.finditer(text):
         line = folded(p[0])

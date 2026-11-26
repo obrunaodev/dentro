@@ -67,6 +67,17 @@ class FieldSearchTests(TestCase):
                       'Leia-se:\nAs vagas deste edital serão lotadas no Campus Norte.',key='c',date='2026-06-08')
         self.assertIsNone(resolve('Qual a lotação do Museólogo?',opening,change))
 
+    def test_withdrawal_never_resurrects_pay_city_or_deadline(self):
+        for question, original, replacement in [
+                ('Qual o prazo de inscrição?', 'As inscrições estarão abertas até 22/08/2026.',
+                 'As inscrições ficam sem data definida.'),
+                ('Qual o salário do Tradutor?', 'SALÁRIO BASE: R$ 4.560,00', 'Valor a definir em ato posterior.'),
+                ('Qual a lotação do Tradutor?', 'LOTAÇÃO: Campus Norte', 'A instituição informará posteriormente.')]:
+            with self.subTest(question=question):
+                p=page('FUNÇÃO: Tradutor\n'+original)
+                change=page('Onde se lê:\n'+original+'\n\nLeia-se:\n'+replacement,key='r1',date='2026-06-04')
+                self.assertIsNone(resolve(question,p,change))
+
     def test_registration_discards_old_date_and_fee_deadline(self):
         r1=page('Onde se lê:\nAs inscrições estarão abertas até 10/08/2026.\n\nLeia-se:\n'
                 'As inscrições estarão abertas das 8h de 01/08/2026 às 17h de 14/08/2026.\n\n'
