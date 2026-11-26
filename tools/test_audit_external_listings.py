@@ -33,6 +33,29 @@ class NationalComparisonTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'No recognized national listings'):
             compare(b'<div>Unexpected template</div>', 'pci', STATES, CATALOG)
 
+    def test_known_section_unparsed_and_absent_are_distinct_from_explicit_empty(self):
+        raw = ('<h2 id="estado-x">Estado X</h2><table class="tbl-conc">'
+               '<tr><td>Nenhum concurso aberto neste estado.</td></tr></table>'
+               '<h2 id="estado-y">Estado Y</h2><div class="new-row">Real concurso</div>'
+               '<footer>Nenhum concurso aberto.</footer>').encode()
+        result = compare(raw,'ache',STATES,CATALOG)
+        self.assertEqual(result['section_status'],
+                         {'XX':'explicitly_empty','YY':'unread','NACIONAL':'section_not_seen'})
+
+    def test_contradictory_section_marker_does_not_prove_zero(self):
+        url = 'https://www.pciconcursos.com.br/noticias/abc'
+        raw = (f'<div class="ua" id="XX"></div><div data-url="{url}"><a href="{url}">Órgão X</a></div>'
+               '<div class="sem-concursos">Sem concursos abertos</div>').encode()
+        self.assertEqual(compare(raw,'pci',STATES,CATALOG)['section_status']['XX'],'conflicting')
+
+    def test_one_good_article_cannot_hide_another_unread_card_in_the_same_state(self):
+        root = 'https://www.pciconcursos.com.br/noticias/'
+        raw = (f'<div class="ua" id="XX"></div><div data-url="{root}a"><a href="{root}a">Órgão A</a></div>'
+               f'<div data-url="{root}b"><aside class="novo">Outro órgão</aside></div>').encode()
+        result = compare(raw,'pci',STATES,CATALOG)
+        self.assertEqual(result['section_status']['XX'],'partial')
+        self.assertEqual(result['unparsed_advertised_links'],{'XX':1})
+
     def test_mixed_article_remains_available_to_verify_both_openings(self):
         url = 'https://www.pciconcursos.com.br/noticias/editais'
         body = (f'<div class="ua" id="XX"></div><div data-url="{url}"><a href="{url}" '

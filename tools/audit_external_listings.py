@@ -14,6 +14,8 @@ from urllib.parse import urldefrag, urlsplit
 MAP = Path(__file__).resolve().parents[1] / 'rebuild/inventory/national-coverage-map.json.gz'
 HOSTS = {'pci': 'www.pciconcursos.com.br', 'ache': 'www.acheconcursos.com.br'}
 TEMPORARY = re.compile(r'\b(?:processo seletivo(?: simplificado)?|selecao (?:temporaria|simplificada)|temporari[oa]s?|estagi[oa]s?)\b')
+EMPTY = re.compile(r'(?:nenhum concurso(?: (?:aberto|encontrado|disponivel))?|'
+                   r'(?:nao ha|sem) concursos(?: (?:abertos|disponiveis))?)(?: neste estado)?')
 
 
 def words(value):
@@ -31,6 +33,9 @@ class Index(HTMLParser):
         self.section = self.table = self.card = self.link = None
         self.caption = self.label = ''
         self.editorial = False
+        self.seen_sections, self.empty_sections = set(), set()
+        self.empty_cell = None
+        self.advertised = defaultdict(set)
 
     def handle_starttag(self, tag, attributes):
         attrs = dict(attributes)
@@ -53,12 +58,33 @@ class Index(HTMLParser):
             self.editorial = False
         elif tag == 'span' and self.link and 'titulo' in classes:
             self.editorial = True
+        if self.section in self.states.values():
+            self.seen_sections.add(self.section)
+            candidate = (attrs.get('data-url') if self.provider == 'pci' and tag == 'div'
+                         else attrs.get('href') if self.provider == 'ache' and self.table and tag == 'a' else None)
+            if candidate:
+                url = urldefrag(candidate).url
+                parts = urlsplit(url)
+                article = (parts.path.startswith('/noticias/') if self.provider == 'pci'
+                           else re.search(r'-\d{4,10}/?$',parts.path))
+                if parts.scheme == 'https' and parts.netloc == HOSTS[self.provider] and article:
+                    self.advertised[self.section].add(url)
+            if ((tag == 'td' and self.table) or (tag in ('div','p') and
+                    {'sem-concursos','nenhum-concurso','no-results'}.intersection(classes))):
+                self.empty_cell = (self.section, tag, [])
 
     def handle_data(self, data):
+        if self.empty_cell:
+            self.empty_cell[2].append(data)
         if self.link and (self.provider == 'pci' or self.editorial):
             self.label += data
 
     def handle_endtag(self, tag):
+        if self.empty_cell and tag == self.empty_cell[1]:
+            location, _, parts = self.empty_cell
+            if EMPTY.fullmatch(words(' '.join(parts))):
+                self.empty_sections.add(location)
+            self.empty_cell = None
         if tag == 'a' and self.link:
             if self.provider == 'pci' or self.editorial:
                 self._save()
@@ -88,7 +114,7 @@ def compare(raw, provider, states, catalog):
     parser = Index(provider, states)
     parser.feed(raw.decode('utf-8-sig'))
     parser.close()
-    if not parser.rows:
+    if not parser.rows and not parser.empty_sections:
         raise ValueError(f'No recognized national listings in {provider}')
     employers = defaultdict(list)
     for row in catalog:
@@ -107,10 +133,21 @@ def compare(raw, provider, states, catalog):
                   (True, False): 'concurso_language', (False, False): 'unspecified'}[signals]
         leads.append({'url': url, 'areas': sorted(entry['areas']), 'headline_screen': screen,
                       'possible_catalog_ids': candidates})
+    counts = Counter(area for lead in leads for area in lead['areas'])
+    unread = {area:sum(area not in parser.rows.get(url, {}).get('areas', ()) for url in urls)
+              for area,urls in parser.advertised.items()}
+    def status(area):
+        if area in parser.empty_sections:
+            return 'conflicting' if counts[area] or unread.get(area) else 'explicitly_empty'
+        if counts[area]:
+            return 'partial' if unread.get(area) else 'listed'
+        return 'unread' if area in parser.seen_sections else 'section_not_seen'
     return {'source_sha256': sha256(raw).hexdigest(), 'unique_articles': len(leads),
             'headline_counts': dict(Counter(l['headline_screen'] for l in leads)),
             'articles_with_possible_employer': sum(bool(l['possible_catalog_ids']) for l in leads),
-            'areas': dict(sorted(Counter(area for l in leads for area in l['areas']).items())),
+            'areas': dict(sorted(counts.items())),
+            'unparsed_advertised_links': {area:n for area,n in sorted(unread.items()) if n},
+            'section_status': {area:status(area) for area in sorted(set(states.values()))},
             'articles': leads}
 
 

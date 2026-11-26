@@ -11,7 +11,8 @@ import re
 from tools.audit_external_listings import HOSTS, Index, MAP, words
 
 
-OWNER = re.compile(r'\b(prefeitura|camara)(?: municipal)? (?:da estancia turistica |do municipio )?d[aeo] (.+)')
+OWNER = re.compile(r'\b(prefeitura|camara)(?: municipal)? (?:da estancia turistica |do municipio )?d[aeo] ')
+SHARED = re.compile(r'\b(?:prefeitura(?: municipal)? e (?:a )?camara|camara(?: municipal)? e (?:a )?prefeitura)\b')
 
 
 def directory(towns):
@@ -24,10 +25,12 @@ def directory(towns):
 
 def municipal_scope(raw, uf, names):
     """Associate explicit prefeitura or câmara captions only with an exact name and UF."""
-    hit = OWNER.search(words(raw))
-    if hit is None:
+    caption = words(raw)
+    hits = list(OWNER.finditer(caption))
+    if len(hits) != 1 or SHARED.search(caption):
         return None
-    tail = tuple(hit[2].split())
+    hit, = hits
+    tail = tuple(caption[hit.end():].split())
     candidates = []
     for length in range(1, len(tail) + 1):
         ids = names.get(uf, {}).get(tail[:length])
@@ -44,17 +47,29 @@ def audit(provider, raw, states, names, coverage, benchmark):
     index = Index(provider, states)
     index.feed(raw.decode('utf-8-sig'))
     index.close()
-    leads = []
+    leads, withheld = [], []
     for article in benchmark['articles']:
         row = index.rows[article['url']]
-        matches = {scope for uf in row['areas'] for title in row['labels'] | row['titles']
+        captions = row['labels'] | row['titles']
+        matches = {scope for uf in row['areas'] for title in captions
                    if (scope := municipal_scope(title, uf, names))}
-        if len(matches) != 1:
-            continue
-        scope, = matches
-        if scope in coverage:
-            leads.append(dict(article, scope=scope, diario_status=coverage[scope]))
-    return {'counts_by_route_state': dict(Counter(i['diario_status'] for i in leads)), 'articles': leads}
+        reason = None
+        if any(len(OWNER.findall(words(t))) > 1 or SHARED.search(words(t)) for t in captions) or len(matches)>1:
+            reason = 'multiple_possible_municipal_employers'
+        elif not matches:
+            reason = ('municipal_employer_unresolved' if any(OWNER.search(words(t)) for t in captions)
+                      else 'no_explicit_municipal_employer')
+        else:
+            scope, = matches
+            if scope in coverage:
+                leads.append(dict(article, scope=scope, diario_status=coverage[scope]))
+            else:
+                reason = 'scope_absent_from_matrix'
+        if reason:
+            withheld.append({'url':article['url'],'reason':reason,'candidate_scopes':sorted(matches)})
+    return {'counts_by_route_state': dict(Counter(i['diario_status'] for i in leads)), 'articles': leads,
+            'withheld_counts': dict(Counter(i['reason'] for i in withheld)), 'withheld': withheld,
+            'total_articles':len(benchmark['articles'])}
 
 
 def main():
