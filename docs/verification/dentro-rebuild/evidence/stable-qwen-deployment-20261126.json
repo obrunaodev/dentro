@@ -1,0 +1,214 @@
+{
+  "revision": "5c58241f90d68030262d3cfd940d8920ecde4fbb",
+  "cutover": {
+    "dentro-official-archive-peer-1": {
+      "image_sha256": "sha256:1534f73de0bb572621fccbc61695292749afaa5188c8e0dc99310ffc05dd39fc",
+      "name": "dentro-stable-archive:5c58241",
+      "id": "2c68727308d8207e2feb89052c931a71b1da89ac7bd2914ce67ffddcd5b0e2b5",
+      "egress": "no IPv4 default route"
+    },
+    "dentro-official-archive-browser-1": {
+      "image_sha256": "sha256:1534f73de0bb572621fccbc61695292749afaa5188c8e0dc99310ffc05dd39fc",
+      "name": "dentro-stable-archive:5c58241",
+      "id": "ae589f0859ed3204ed6f30ae37206550073620fe661c0243d55ca2211af8debf",
+      "egress": "no IPv4 default route"
+    },
+    "dentro-autopreview24-web-1": {
+      "image_sha256": "sha256:62adebfae7bef3eb35233e2b6f72b7020535c72b73636289832bb0b0eccc2a4f",
+      "name": "dentro-stable-web:5c58241",
+      "id": "5c7f943fa02ffd572c1f515073bc31d25faefc0fdbdc3b29314fe90b7ffd6d2e"
+    },
+    "stable_catalog_ids": 49,
+    "coverage_rows": 11250,
+    "web_sha256": "6a3dda878f8b2dfb7b0e9c18afd12b9a336dbafea1d7cd431ed78c5d6f7a7d1e",
+    "inventory": {
+      "before": 56,
+      "after": 58,
+      "missing": [],
+      "new": [
+        "dentro-official-archive-archive-qwen-1",
+        "dentro-official-archive-archive-qwen-loopback-1"
+      ],
+      "replaced": [
+        "dentro-autopreview24-web-1",
+        "dentro-official-archive-browser-1",
+        "dentro-official-archive-peer-1"
+      ],
+      "unrelated_process_changes": {
+        "dentro-dailycatalog-source-recheck-1": [
+          "183",
+          "184"
+        ]
+      }
+    }
+  },
+  "peer_egress": {
+    "ipv4_has_default_route": false,
+    "publisher_dns": {
+      "conhecimento.fgv.br": {
+        "resolved": false,
+        "errno": -3
+      },
+      "concurso.unimontes.br": {
+        "resolved": false,
+        "errno": -3
+      }
+    },
+    "outbound_tcp_errno": 101
+  },
+  "http_checks": {
+    "first": {
+      "utc": "2026-11-26T20:00:21.419439+00:00",
+      "web": 200,
+      "catalog": 200
+    },
+    "last": {
+      "utc": "2026-11-26T20:09:46.052509+00:00",
+      "web": 200,
+      "catalog": 200
+    },
+    "count": 137,
+    "failures": []
+  },
+  "runtime": {
+    "date_utc": "2026-11-26T20:10:02.517994+00:00",
+    "weight_sha256": "f4ffe03c9139e6a905a5d346f77d9fabdd179367c3280dfd005d1e75ca5ed8c8",
+    "model_filename": "Qwen3.6-35B-A3B-Q4_K_M.gguf",
+    "active_params_format": "Q4_K_M",
+    "runtime_model": {
+      "name": "dentro-official-archive-archive-qwen-1",
+      "id": "8097757afa900c408a36c0e01fdca5405cddc5b91e910480bec16171242c85c6",
+      "image": "sha256:721d41c4a628347d3b15e6acbba0379a234f46de28bae0e367f29c6fd5b19f43",
+      "running": true,
+      "pid": 3639128,
+      "restart_count": 0,
+      "restart_policy": "unless-stopped",
+      "network_mode": "none",
+      "ports": {},
+      "gpu_requests": null,
+      "cpu_limit": 2.0,
+      "memory_limit": 26843545600,
+      "root_fs_read_only": true,
+      "user": "1000:1000"
+    },
+    "runtime_relay": {
+      "name": "dentro-official-archive-archive-qwen-loopback-1",
+      "id": "a6bf9242e67f12ff0ae8ec4dfe2aa4b000fcdde44459dcd99c168f8c8fe46bc4",
+      "image": "sha256:fa253f007d263f7451f3d2e7f2885c98e1dcef9afe49822ac3fa088009499ec2",
+      "running": true,
+      "pid": 3558477,
+      "restart_count": 0,
+      "restart_policy": "unless-stopped",
+      "network_mode": "container:2c68727308d8207e2feb89052c931a71b1da89ac7bd2914ce67ffddcd5b0e2b5",
+      "ports": {},
+      "gpu_requests": null,
+      "cpu_limit": 0.2,
+      "memory_limit": 67108864,
+      "root_fs_read_only": true,
+      "user": "1000:1000"
+    },
+    "warm": {
+      "epoch": 1795723671.77,
+      "pid": 3639202,
+      "memory_current_bytes": 24555917312,
+      "anonymous_bytes": 18474270720,
+      "file_cache_bytes": 5997158400,
+      "RSS_kib": 34815548,
+      "state": "running",
+      "oom_killed": false,
+      "gpu_devices": [],
+      "network_mode": "none",
+      "cpu_quota": 2000000000,
+      "memory_limit": 26843545600
+    },
+    "idle": {
+      "epoch": 1795723679.92,
+      "pid": 3639202,
+      "memory_current_bytes": 6100197376,
+      "anonymous_bytes": 94703616,
+      "file_cache_bytes": 5997232128,
+      "RSS_kib": 106964,
+      "state": "running",
+      "oom_killed": false,
+      "gpu_devices": [],
+      "network_mode": "none",
+      "cpu_quota": 2000000000,
+      "memory_limit": 26843545600
+    },
+    "cold_browser": {
+      "response_time_seconds": 47.25,
+      "mode": "qwen",
+      "status": "answered",
+      "page": 61,
+      "quotes": [
+        "SALÁRIO BASE: R$ 7.221,00",
+        "FUNÇÃO: ANALISTA DE SISTEMAS"
+      ],
+      "offsets": [
+        677,
+        624
+      ],
+      "pdf_sha256": "9f7ae27502f7a61adfefa45a13b5b025cee148162bac11551acdcd2b20174c47",
+      "browser": "158.0.8127.88",
+      "official_domains_blocked": [
+        "conhecimento.fgv.br"
+      ]
+    },
+    "anonymous_freed_bytes": 18379567104,
+    "cgroup_file_cache_at_idle_bytes": 5997232128,
+    "socket_recovery_tests": {
+      "stale": "claimed, concurrent owner fenced",
+      "absent": "claimed, concurrent owner fenced",
+      "live": "preserved",
+      "regular": "preserved"
+    },
+    "network_namespace_recreation": {
+      "method": "isolated compose apply with shared network namespace and restart dependency",
+      "peer_recreated": true,
+      "relay_recreated": true,
+      "relay_points_to_current_peer_after_recreation": true
+    },
+    "full_apply": "apply.sh",
+    "full_rollback": "rollback.sh",
+    "services": {
+      "before": 56,
+      "after": 58,
+      "missing": [],
+      "new": [
+        "/dentro-official-archive-archive-qwen-1",
+        "/dentro-official-archive-archive-qwen-loopback-1"
+      ],
+      "changes": {
+        "/dentro-official-archive-peer-1": {
+          "same_container": false,
+          "restart_count_before": 0,
+          "restart_count_after": 0
+        },
+        "/dentro-autopreview24-web-1": {
+          "same_container": false,
+          "restart_count_before": 0,
+          "restart_count_after": 0
+        },
+        "/dentro-database-backup-1": {
+          "same_container": true,
+          "restart_count_before": 13629,
+          "restart_count_after": 13630
+        },
+        "/dentro-dailycatalog-source-recheck-1": {
+          "same_container": true,
+          "restart_count_before": 183,
+          "restart_count_after": 186
+        },
+        "/dentro-official-archive-browser-1": {
+          "same_container": false,
+          "restart_count_before": 0,
+          "restart_count_after": 0
+        }
+      }
+    },
+    "gpu_contexts": [
+      "GPU-9eb82ea5-551d-043b-42d3-f486d40be7b0, 655100, 6034 MiB",
+      "GPU-3858ea44-d0cf-4b11-4090-2bbc81987476, 655100, 7674 MiB"
+    ]
+  }
+}

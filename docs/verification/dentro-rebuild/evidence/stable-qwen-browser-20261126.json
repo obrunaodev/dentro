@@ -1,0 +1,219 @@
+{
+  "base": "http://localhost:18129",
+  "browser": "158.0.8127.88",
+  "retained_originals": [
+    "0dbdfa6d53d698db58a37ff4306ae124c4742f70f0cf0d184a8942e1b1b68092",
+    "1b1ef5210b4e0422d8dd9683db7f676323889f90129f70aa6bbdf9d0f90518bb",
+    "203ba3ccb2319d0f8fd729d14399d059a4ac1cd68d7a5e43807afeee4870a4fc",
+    "3dd542bb503e5a2a32bcae092d8f324418d12b35501efb347c2980823aafa489",
+    "9f7ae27502f7a61adfefa45a13b5b025cee148162bac11551acdcd2b20174c47",
+    "a73067c39ed3d86e4445eb17b371904ef9f435611b5ec1c71b5efdc023837b5f",
+    "d6f8ed7033f677c0a5c25f599bb3ac756539075dbcad9d6d6a19e97467231679",
+    "de87da6d820307565502772d02793877e18e44146b44ec6ea61ab0cdebb76350"
+  ],
+  "publisher_probes_blocked": [
+    "concurso.unimontes.br",
+    "conhecimento.fgv.br"
+  ],
+  "answers": [
+    {
+      "case": "salary",
+      "contest": "fbf742d3-1f70-485c-9d9c-d16c6db98fe7",
+      "question": "Qual é o salário-base do cargo de Analista de Sistemas da INB?",
+      "mode": "qwen",
+      "seconds": 4.09,
+      "citations": [
+        {
+          "url": "http://localhost:18129/?edital=fbf742d3-1f70-485c-9d9c-d16c6db98fe7%2F703cdf235acf959bbcabfc2cc9977548cf03d51208cbeac1963298051f1dc4a6&pagina=61&versao=9f7ae27502f7a61adfefa45a13b5b025cee148162bac11551acdcd2b20174c47",
+          "title": "1/2026",
+          "digest": "9f7ae27502f7a61adfefa45a13b5b025cee148162bac11551acdcd2b20174c47",
+          "act": "703cdf235acf959bbcabfc2cc9977548cf03d51208cbeac1963298051f1dc4a6",
+          "page": 61,
+          "offset": 677,
+          "quote": "SALÁRIO BASE: R$ 7.221,00",
+          "basis": "role",
+          "reader_exact": true,
+          "pdf_page_match": true
+        },
+        {
+          "url": "http://localhost:18129/?edital=fbf742d3-1f70-485c-9d9c-d16c6db98fe7%2F703cdf235acf959bbcabfc2cc9977548cf03d51208cbeac1963298051f1dc4a6&pagina=61&versao=9f7ae27502f7a61adfefa45a13b5b025cee148162bac11551acdcd2b20174c47",
+          "title": "1/2026",
+          "digest": "9f7ae27502f7a61adfefa45a13b5b025cee148162bac11551acdcd2b20174c47",
+          "act": "703cdf235acf959bbcabfc2cc9977548cf03d51208cbeac1963298051f1dc4a6",
+          "page": 61,
+          "offset": 624,
+          "quote": "FUNÇÃO: ANALISTA DE SISTEMAS",
+          "basis": "role",
+          "reader_exact": true,
+          "pdf_page_match": true
+        }
+      ]
+    },
+    {
+      "case": "city",
+      "contest": "fbf742d3-1f70-485c-9d9c-d16c6db98fe7",
+      "question": "Qual é a lotação prevista para o cargo de Analista de Sistemas da INB?",
+      "mode": "qwen",
+      "seconds": 16.1,
+      "citations": [
+        {
+          "url": "http://localhost:18129/?edital=fbf742d3-1f70-485c-9d9c-d16c6db98fe7%2F703cdf235acf959bbcabfc2cc9977548cf03d51208cbeac1963298051f1dc4a6&pagina=61&versao=9f7ae27502f7a61adfefa45a13b5b025cee148162bac11551acdcd2b20174c47",
+          "title": "1/2026",
+          "digest": "9f7ae27502f7a61adfefa45a13b5b025cee148162bac11551acdcd2b20174c47",
+          "act": "703cdf235acf959bbcabfc2cc9977548cf03d51208cbeac1963298051f1dc4a6",
+          "page": 61,
+          "offset": 1476,
+          "quote": "LOCAIS DAS VAGAS(CR): Resende/RJ",
+          "basis": "role",
+          "reader_exact": true,
+          "pdf_page_match": true
+        },
+        {
+          "url": "http://localhost:18129/?edital=fbf742d3-1f70-485c-9d9c-d16c6db98fe7%2F703cdf235acf959bbcabfc2cc9977548cf03d51208cbeac1963298051f1dc4a6&pagina=61&versao=9f7ae27502f7a61adfefa45a13b5b025cee148162bac11551acdcd2b20174c47",
+          "title": "1/2026",
+          "digest": "9f7ae27502f7a61adfefa45a13b5b025cee148162bac11551acdcd2b20174c47",
+          "act": "703cdf235acf959bbcabfc2cc9977548cf03d51208cbeac1963298051f1dc4a6",
+          "page": 61,
+          "offset": 624,
+          "quote": "FUNÇÃO: ANALISTA DE SISTEMAS",
+          "basis": "role",
+          "reader_exact": true,
+          "pdf_page_match": true
+        }
+      ]
+    },
+    {
+      "case": "deadline",
+      "contest": "fbf742d3-1f70-485c-9d9c-d16c6db98fe7",
+      "question": "Após as retificações, até que dia e horário foi possível fazer a inscrição?",
+      "mode": "qwen",
+      "seconds": 7.77,
+      "citations": [
+        {
+          "url": "http://localhost:18129/?edital=fbf742d3-1f70-485c-9d9c-d16c6db98fe7%2Fafd609ae000115428a13ffe68feee1513885df63383ee97c030f8b5c35f45a7f&pagina=1&versao=1b1ef5210b4e0422d8dd9683db7f676323889f90129f70aa6bbdf9d0f90518bb",
+          "title": "2ª Retificação",
+          "digest": "1b1ef5210b4e0422d8dd9683db7f676323889f90129f70aa6bbdf9d0f90518bb",
+          "act": "afd609ae000115428a13ffe68feee1513885df63383ee97c030f8b5c35f45a7f",
+          "page": 1,
+          "offset": 1829,
+          "quote": "4.1 As inscrições para o Concurso Público estarão abertas no período das 16h do dia 13 de\noutubro de 2026 até as 16h do dia 18 de novembro de 2026, de acordo com o horário oficial\nde Brasília/DF.",
+          "basis": "correction",
+          "reader_exact": true,
+          "pdf_page_match": true
+        }
+      ]
+    },
+    {
+      "case": "u_salary",
+      "contest": "6fe33668-0bab-4fa8-b575-9543fc5a8395",
+      "question": "Qual é o vencimento básico e a remuneração inicial total para Professor de Educação Superior de História, nível VI Doutor, código 01?",
+      "mode": "qwen",
+      "seconds": 13.19,
+      "citations": [
+        {
+          "url": "http://localhost:18129/?edital=6fe33668-0bab-4fa8-b575-9543fc5a8395%2F437fa7561b4f2ed3dc653c8e631fe94bb2b67e745d619bcad27d7b0ef7d99eaf&pagina=5&versao=0dbdfa6d53d698db58a37ff4306ae124c4742f70f0cf0d184a8942e1b1b68092",
+          "title": "3/2026",
+          "digest": "0dbdfa6d53d698db58a37ff4306ae124c4742f70f0cf0d184a8942e1b1b68092",
+          "act": "437fa7561b4f2ed3dc653c8e631fe94bb2b67e745d619bcad27d7b0ef7d99eaf",
+          "page": 5,
+          "offset": 881,
+          "quote": "    Doutor        VI     A     40 horas   R$ 4.831,81   R$ 2.459,32     R$ 966,36       R$ 8.257,49",
+          "basis": "pay_table",
+          "reader_exact": true,
+          "pdf_page_match": true
+        },
+        {
+          "url": "http://localhost:18129/?edital=6fe33668-0bab-4fa8-b575-9543fc5a8395%2F437fa7561b4f2ed3dc653c8e631fe94bb2b67e745d619bcad27d7b0ef7d99eaf&pagina=48&versao=0dbdfa6d53d698db58a37ff4306ae124c4742f70f0cf0d184a8942e1b1b68092",
+          "title": "3/2026",
+          "digest": "0dbdfa6d53d698db58a37ff4306ae124c4742f70f0cf0d184a8942e1b1b68092",
+          "act": "437fa7561b4f2ed3dc653c8e631fe94bb2b67e745d619bcad27d7b0ef7d99eaf",
+          "page": 48,
+          "offset": 2059,
+          "quote": "  01\n         HUMANAS/HISTÓRIA      (DOUTOR) Doutorado em\n                                                                               40 horas     Janaúba        3           1           1             1",
+          "basis": "vacancy",
+          "reader_exact": true,
+          "pdf_page_match": true
+        },
+        {
+          "url": "http://localhost:18129/?edital=6fe33668-0bab-4fa8-b575-9543fc5a8395%2F437fa7561b4f2ed3dc653c8e631fe94bb2b67e745d619bcad27d7b0ef7d99eaf&pagina=5&versao=0dbdfa6d53d698db58a37ff4306ae124c4742f70f0cf0d184a8942e1b1b68092",
+          "title": "3/2026",
+          "digest": "0dbdfa6d53d698db58a37ff4306ae124c4742f70f0cf0d184a8942e1b1b68092",
+          "act": "437fa7561b4f2ed3dc653c8e631fe94bb2b67e745d619bcad27d7b0ef7d99eaf",
+          "page": 5,
+          "offset": 318,
+          "quote": "                         Gra              Vencimento     GDPES                          Remuneração\n  Titulação      Nível         Horária                                 Incentivo à\n                          u                 Básico       Inicial                           Inicial\n                               Semanal                                  Docência",
+          "basis": "pay_table",
+          "reader_exact": true,
+          "pdf_page_match": true
+        }
+      ]
+    },
+    {
+      "case": "u_city",
+      "contest": "6fe33668-0bab-4fa8-b575-9543fc5a8395",
+      "question": "Considerando as retificações, qual é a lotação atual do Professor de Educação Superior de História, código 01?",
+      "mode": "qwen",
+      "seconds": 15.88,
+      "citations": [
+        {
+          "url": "http://localhost:18129/?edital=6fe33668-0bab-4fa8-b575-9543fc5a8395%2Feb7dc5a9d16d831e0ef0f6f03606a14958a927287363f199cee75d643ba376e4&pagina=1&versao=203ba3ccb2319d0f8fd729d14399d059a4ac1cd68d7a5e43807afeee4870a4fc",
+          "title": "3/2026 - 1ª retificação",
+          "digest": "203ba3ccb2319d0f8fd729d14399d059a4ac1cd68d7a5e43807afeee4870a4fc",
+          "act": "eb7dc5a9d16d831e0ef0f6f03606a14958a927287363f199cee75d643ba376e4",
+          "page": 1,
+          "offset": 2749,
+          "quote": "(…)\n2.11. Lotação: as vagas oferecidas neste Edital serão lotadas na Universidade Estadual de Montes Claros - Unimontes, no Campus Janaúba.",
+          "basis": "correction",
+          "reader_exact": true,
+          "pdf_page_match": true
+        },
+        {
+          "url": "http://localhost:18129/?edital=6fe33668-0bab-4fa8-b575-9543fc5a8395%2F437fa7561b4f2ed3dc653c8e631fe94bb2b67e745d619bcad27d7b0ef7d99eaf&pagina=48&versao=0dbdfa6d53d698db58a37ff4306ae124c4742f70f0cf0d184a8942e1b1b68092",
+          "title": "3/2026",
+          "digest": "0dbdfa6d53d698db58a37ff4306ae124c4742f70f0cf0d184a8942e1b1b68092",
+          "act": "437fa7561b4f2ed3dc653c8e631fe94bb2b67e745d619bcad27d7b0ef7d99eaf",
+          "page": 48,
+          "offset": 2059,
+          "quote": "  01\n         HUMANAS/HISTÓRIA      (DOUTOR) Doutorado em\n                                                                               40 horas     Janaúba        3           1           1             1",
+          "basis": "vacancy",
+          "reader_exact": true,
+          "pdf_page_match": true
+        },
+        {
+          "url": "http://localhost:18129/?edital=6fe33668-0bab-4fa8-b575-9543fc5a8395%2Fb3d83f06cc5c306112eb625082f87baa7026bf76fe1b0511fb731fc73da5c00c&pagina=2&versao=3dd542bb503e5a2a32bcae092d8f324418d12b35501efb347c2980823aafa489",
+          "title": "3/2026 - 2ª retificação",
+          "digest": "3dd542bb503e5a2a32bcae092d8f324418d12b35501efb347c2980823aafa489",
+          "act": "b3d83f06cc5c306112eb625082f87baa7026bf76fe1b0511fb731fc73da5c00c",
+          "page": 2,
+          "offset": 2864,
+          "quote": "inclusive a lotação no Campus Janaúba",
+          "basis": "confirmation",
+          "reader_exact": true,
+          "pdf_page_match": true
+        }
+      ]
+    },
+    {
+      "case": "u_deadline",
+      "contest": "6fe33668-0bab-4fa8-b575-9543fc5a8395",
+      "question": "Após as retificações, até que dia e horário foi possível fazer a inscrição?",
+      "mode": "qwen",
+      "seconds": 14.14,
+      "citations": [
+        {
+          "url": "http://localhost:18129/?edital=6fe33668-0bab-4fa8-b575-9543fc5a8395%2Feb7dc5a9d16d831e0ef0f6f03606a14958a927287363f199cee75d643ba376e4&pagina=1&versao=203ba3ccb2319d0f8fd729d14399d059a4ac1cd68d7a5e43807afeee4870a4fc",
+          "title": "3/2026 - 1ª retificação",
+          "digest": "203ba3ccb2319d0f8fd729d14399d059a4ac1cd68d7a5e43807afeee4870a4fc",
+          "act": "eb7dc5a9d16d831e0ef0f6f03606a14958a927287363f199cee75d643ba376e4",
+          "page": 1,
+          "offset": 3351,
+          "quote": "(…)\n4.2.1. As inscrições para este Concurso Público serão realizadas exclusivamente pela internet, no sistema de inscrição disponível no sítio oficial https://inscricaoconcurso.unimontes.br, no período das 8h00 do\ndia 24/08/2026 às 23h59 do dia 24/10/2026, observado o horário oficial de Brasília/DF e o prazo mínimo de 30 (trinta) dias para inscrição.",
+          "basis": "correction",
+          "reader_exact": true,
+          "pdf_page_match": true
+        }
+      ]
+    }
+  ],
+  "complete": true
+}
