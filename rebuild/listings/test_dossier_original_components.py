@@ -12,7 +12,7 @@ from rebuild.catalog.act_delivery import publish_act
 from rebuild.catalog.test_availability_wire import opening_snapshot
 from rebuild.events.lifecycle_document_scope import is_opening, is_original_document
 from rebuild.institutions.source import canonical, digest
-from rebuild.listings.dossier_original_archive import _seed, advance
+from rebuild.listings.dossier_original_archive import _seed, advance, replay
 from rebuild.listings.dossier_original_components import components, record
 from rebuild.listings.test_dossier_extraction import _pdf
 from rebuild.listings.test_dossier_original_archive import _Objects, _offline
@@ -40,6 +40,24 @@ def _fixture():
 
 
 class OriginalComponentTests(TestCase):
+    @skipUnless(os.environ.get('DENTRO_TEST_OFFICIAL_ACT_DSN'), 'isolated PostgreSQL required')
+    def test_bounded_replay_resumes_without_moving_worker_cursor(self):
+        with (psycopg.connect(os.environ['DENTRO_TEST_OFFICIAL_ACT_DSN'], autocommit=True) as db,
+              db.transaction(force_rollback=True)):
+            for index in range(10):
+                act = opening_snapshot()['acts'][0]
+                act['identity']['identifier'] = f'Opening {index}'
+                act['source']['document_digest'] = digest(str(index).encode())
+                publish_act(db, act)
+            db.execute('INSERT INTO dentro_iaia_original_cursor VALUES (TRUE,2)')
+            first = replay(db,pages=1)
+            self.assertEqual((first['revisions'],first['complete']), (8,False))
+            second = replay(db,after=first['after'],through=first['through'],pages=1)
+            self.assertEqual((second['revisions'],second['complete']), (2,True))
+            self.assertTrue(replay(db)['complete'])
+            self.assertEqual(db.execute('SELECT count(*) FROM dentro_iaia_original_acquisition').fetchone(), (10,))
+            self.assertEqual(db.execute('SELECT after_sequence FROM dentro_iaia_original_cursor').fetchone(), (2,))
+
     def test_archive_official_document_kind_independently_of_stage(self):
         for kind in ('edital','edital-sem-data','edital_abertura','anexo_tecnico'):
             with self.subTest(kind=kind):

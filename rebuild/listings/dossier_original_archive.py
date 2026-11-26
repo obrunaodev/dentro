@@ -49,26 +49,58 @@ def acquire(source, storage, artifacts, retained, deadline, *, network=None):
     return raw
 
 
+def _seed_page(connection, after, through):
+    rows = connection.execute("""SELECT o.sequence,o.contest_id,s.snapshot,o.envelope,o.envelope_digest
+        FROM public.dentro_iaia_official_act_outbox o JOIN public.dentro_iaia_official_act_snapshot s
+        USING (contest_id,revision) WHERE sequence>%s AND sequence<=%s ORDER BY sequence LIMIT 8""",
+        (after,through)).fetchall()
+    for sequence, contest, snapshot, envelope, fingerprint in rows:
+        lifecycle_wire.validate_envelope(envelope)
+        if wire.digest(envelope) != fingerprint or lifecycle_wire.public_snapshot(snapshot) != envelope['payload']:
+            raise ValueError('Original archive input differs from signed snapshot')
+        for act in snapshot['acts']:
+            if is_original_document(act):
+                source = act['source']
+                connection.execute(f"""INSERT INTO {_JOBS}(contest_id,source_url,content_digest,sequence)
+                    VALUES (%s,%s,%s,%s) ON CONFLICT DO NOTHING""",
+                    (contest, source['url'], source['document_digest'], sequence))
+    return (rows[-1][0] if rows else after), len(rows)
+
+
 def _seed(connection):
     # One cursor covers old and new signed revisions, including ones superseded between scheduler ticks.
     with connection.transaction():
         connection.execute(f'INSERT INTO {_CURSOR} DEFAULT VALUES ON CONFLICT DO NOTHING')
         cursor = connection.execute(f'SELECT after_sequence FROM {_CURSOR} FOR UPDATE').fetchone()[0]
-        rows = connection.execute("""SELECT o.sequence,o.contest_id,s.snapshot,o.envelope,o.envelope_digest
-            FROM public.dentro_iaia_official_act_outbox o JOIN public.dentro_iaia_official_act_snapshot s
-            USING (contest_id,revision) WHERE sequence>%s ORDER BY sequence LIMIT 8""", (cursor,)).fetchall()
-        for sequence, contest, snapshot, envelope, fingerprint in rows:
-            lifecycle_wire.validate_envelope(envelope)
-            if wire.digest(envelope) != fingerprint or lifecycle_wire.public_snapshot(snapshot) != envelope['payload']:
-                raise ValueError('Original archive input differs from signed snapshot')
-            for act in snapshot['acts']:
-                if is_original_document(act):
-                    source = act['source']
-                    connection.execute(f"""INSERT INTO {_JOBS}(contest_id,source_url,content_digest,sequence)
-                        VALUES (%s,%s,%s,%s) ON CONFLICT DO NOTHING""",
-                        (contest, source['url'], source['document_digest'], sequence))
-        if rows:
-            connection.execute(f'UPDATE {_CURSOR} SET after_sequence=%s', (rows[-1][0],))
+        after, count = _seed_page(connection, cursor, 2**53-1)
+        if count:
+            connection.execute(f'UPDATE {_CURSOR} SET after_sequence=%s', (after,))
+
+
+def replay(connection, *, after=0, through=None, pages=8, seconds=30):
+    """Rescan bounded pages of signed history without moving the live worker's cursor."""
+    if (type(after) is not int or not 0 <= after < 2**53 or type(pages) is not int or not 1 <= pages <= 100
+            or type(seconds) is not int or not 1 <= seconds <= 120):
+        raise ValueError('Bounded sequence, page and time limits required')
+    head = connection.execute('SELECT coalesce(max(sequence),0) FROM public.dentro_iaia_official_act_outbox').fetchone()[0]
+    if through is None:
+        through = head
+    if type(through) is not int or not after <= through <= head:
+        raise ValueError('Replay boundary outside the signed outbox')
+    deadline, count = monotonic()+seconds, 0
+    for _ in range(pages):
+        if after >= through or monotonic() >= deadline:
+            break
+        with connection.transaction():
+            connection.execute("SELECT set_config('lock_timeout','1s',true)")
+            after, read = _seed_page(connection, after, through)
+        count += read
+        if read < 8:
+            # Other delivery types share the sequence lane; a requested boundary can fall in a gap.
+            after = through
+            break
+    return {'after':after, 'through':through, 'revisions':count, 'complete':after==through}
+
 
 
 def _record(connection, key, raw):
@@ -114,3 +146,24 @@ def advance(connection, storage, artifacts, retained=(), *, network=None):
         return state
     _record(connection, key, raw)
     return 'archived'
+
+
+def main():
+    """Replay a fixed range and print a checkpoint usable by the next bounded invocation."""
+    import argparse
+    import json
+    from rebuild.listings.runner import connect
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('command', choices=['replay'])
+    parser.add_argument('--after', type=int, default=0)
+    parser.add_argument('--through', type=int)
+    parser.add_argument('--pages', type=int, default=8)
+    parser.add_argument('--seconds', type=int, default=30)
+    options = parser.parse_args()
+    with connect() as connection:
+        print(json.dumps(replay(connection, after=options.after, through=options.through,
+                                pages=options.pages, seconds=options.seconds)))
+
+
+if __name__ == '__main__':
+    main()
