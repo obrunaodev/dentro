@@ -1,4 +1,4 @@
-"""Requeue a bounded set of old CIGA reader holds for full evidence verification."""
+"""Requeue previously unsupported reader openings for full evidence verification."""
 
 import argparse
 from datetime import date
@@ -40,19 +40,33 @@ def _candidates(payload, target, directory):
             yield prefix + index
 
 
-def recheck(connection, directory, day, *, after=('', '', 0), checkpoints=32, apply=False):
+def _municipal_editions(payload, target, directory):
+    from rebuild.listings import reader_municipal_issue
+
+    reader_municipal_issue.authority(target)
+    prefix = sum(len(payload.get(key, ())) for key in reader_intake.TYPED)
+    for index in range(len(payload[reader_intake.SHARED])):
+        try:
+            reader_municipal_issue.opening_page(reader_intake.publication(payload,index),directory)
+        except (OSError,ValueError):
+            continue
+        yield prefix + index
+
+
+def recheck(connection, directory, day, *, after=('', '', 0), checkpoints=32, apply=False, family='ciga'):
     """Inspect one date in stable cursor order, preserving attempts and completed deliveries."""
-    if (type(day) is not date or not isinstance(directory, Path) or not directory.is_dir()
+    readers = {'ciga': _candidates, 'municipal-edition': _municipal_editions}
+    if (family not in readers or type(day) is not date or not isinstance(directory, Path) or not directory.is_dir()
             or type(checkpoints) is not int or not 1 <= checkpoints <= 128 or type(apply) is not bool
             or not isinstance(after, (tuple, list)) or len(after) != 3
             or not all(isinstance(x, str) for x in after[:2]) or type(after[2]) is not int):
         raise ValueError('A valid CIGA replay date, cursor and bounded batch are required')
     rows = connection.execute('''SELECT root_id,run_id,attempt,input_digest FROM public.dentro_iaia_date_range_checkpoint p
-        WHERE publication_day=%s AND root_id LIKE 'ciga-%%' AND (root_id,run_id,attempt)>(%s,%s,%s)
+        WHERE publication_day=%s AND root_id LIKE %s AND (root_id,run_id,attempt)>(%s,%s,%s)
           AND EXISTS (SELECT 1 FROM public.dentro_iaia_official_act_intake i WHERE
           (i.run_id,i.root_id,i.publication_day,i.attempt)=(p.run_id,p.root_id,p.publication_day,p.attempt)
           AND i.state='held' AND i.reason=%s)
-        ORDER BY root_id,run_id,attempt LIMIT %s''', (day, *after, UNSUPPORTED, checkpoints + 1)).fetchall()
+        ORDER BY root_id,run_id,attempt LIMIT %s''', (day, family+'-%', *after, UNSUPPORTED, checkpoints + 1)).fetchall()
     found, updated, held_routes = 0, 0, 0
     for root, run, attempt, inputs in rows[:checkpoints]:
         key = (run, root, day, attempt)
@@ -60,7 +74,7 @@ def recheck(connection, directory, day, *, after=('', '', 0), checkpoints=32, ap
                  WHERE (run_id,root_id,publication_day,attempt)=(%s,%s,%s,%s)''', key).fetchone()
         try:
             target = reader_intake.verified_target(connection, root, day, inputs, payload)
-            ordinals = list(_candidates(payload, target, directory))
+            ordinals = list(readers[family](payload, target, directory))
         except ValueError:
             held_routes += 1
             continue
@@ -85,11 +99,12 @@ def main():
     parser.add_argument('--bodies', type=Path, required=True)
     parser.add_argument('--after', type=json.loads, default=['', '', 0])
     parser.add_argument('--checkpoints', type=int, default=32)
+    parser.add_argument('--family', choices=('ciga','municipal-edition'), default='ciga')
     parser.add_argument('--apply', action='store_true')
     args = parser.parse_args()
     with connect() as connection:
         print(json.dumps(recheck(connection, args.bodies.resolve(), args.date, after=args.after,
-                                 checkpoints=args.checkpoints, apply=args.apply)))
+                                 checkpoints=args.checkpoints, apply=args.apply, family=args.family)))
 
 
 if __name__ == '__main__':

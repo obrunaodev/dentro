@@ -80,6 +80,11 @@ def _qualified_reader(target):
     if not isinstance(proof, dict):
         raise ValueError('Current publisher verification is unavailable')
     protocol = profile.get('protocol', profile['adapter'])
+    if protocol == 'scoped-edition-daily' and profile.get('edition_journal'):
+        from rebuild.listings import reader_municipal_issue
+
+        reader_municipal_issue.authority(target)
+        return reader_municipal_issue.replay
     if protocol == 'sp-doe-executive-chapter':
         from rebuild.listings import reader_sp_chapter
 
@@ -126,7 +131,7 @@ def replay(payload, item, directory, trusted_target):
     if profile['adapter'] != payload['adapter']:
         raise ValueError('Reader adapter differs from its verified publisher enrollment')
     reader = _qualified_reader(trusted_target)
-    if profile.get('protocol') == 'sp-doe-executive-chapter':
+    if profile.get('protocol') in ('sp-doe-executive-chapter','scoped-edition-daily'):
         return reader(payload, item, directory, trusted_target)
     scope = root['scope']
     if (not applicable(scope) or not scope.startswith('municipal:') or root['kind'] != 'publication_directory'
