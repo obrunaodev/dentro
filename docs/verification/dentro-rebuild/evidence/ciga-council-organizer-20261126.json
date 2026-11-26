@@ -1,0 +1,42 @@
+{
+  "checked_on": "2026-11-26",
+  "authority_chain": {
+    "published_opening": "https://diariomunicipal.sc.gov.br/atos/8914127",
+    "published_amendment": "https://diariomunicipal.sc.gov.br/atos/8923011",
+    "basis": "Opening page 1, clause 1.1 names Fundação FAFIPA, CNPJ 05.566.804/0001-76, as executor. Its printed root directly links one Câmara Municipal de Águas Frias event.",
+    "organizer_root": "https://www.fundacaofafipa.org.br/",
+    "event_url": "https://www.fundacaofafipa.org.br/concurso/4231-concurso-publico-da-camara-municipal-de-aguas-frias-sc",
+    "discovery_inputs": ["retained official opening PDF", "organizer root printed in opening"]
+  },
+  "official_versions": {
+    "comparison": "GET 200 on both PDFs linked by the organizer. Poppler -layout for all pages, NFKC normalization and whitespace folding, page boundaries preserved.",
+    "opening": {
+      "organizer_caption_date": "2026-11-13",
+      "organizer_url": "https://anexos-r2.selecao.net.br/uploads/281/concursos/4231/anexos/aab67935-f2af-4f3a-83e1-ff09453b95d4.pdf",
+      "organizer_sha256": "8c1f270ede8e2df937afae53addd35486e6b30e847f52469c698982f9a99ae60",
+      "ciga_sha256": "c2af1126862195b6845b58b80995a092c53ab31d2a808ef62ffc68a0751a4dd7",
+      "same_normalized_text_pages": 28,
+      "total_pages_each": 29,
+      "difference": "Page 2 labels the changes as originating from Retificação 01. Its three rows update the weekly hours, initial pay and meal allowance for Tesoureiro, Contador and Controle Interno to the amended amounts."
+    },
+    "amendment": {
+      "organizer_caption_date": "2026-11-17",
+      "organizer_url": "https://anexos-r2.selecao.net.br/uploads/281/concursos/4231/anexos/4fecde46-dc0b-4a80-b0c0-333d0a9083a1.pdf",
+      "organizer_sha256": "f2338fe572d8e155a2de7c3dab0d21e2808030a3052a385579fed7c3509743da",
+      "ciga_sha256": "0a3e2b7cf8df67b0ef39c7793da6fe202578a24c14ee5c719737aa942d07adda",
+      "same_normalized_text_pages": 1,
+      "total_pages_each": 2,
+      "difference": "Page 1 and the new vacancy table match. The only normalized-text difference on page 2 is the digital signing annotation present in the CIGA copy. This comparison does not verify a cryptographic signature."
+    }
+  },
+  "stable_observation": {
+    "scope": "municipal:legislative:42:4200556",
+    "contest_id": "09978b62-54ce-46c7-832d-fd2e84a47eeb",
+    "public_brief": "http://localhost:18129/?abrangencia=brasil&area=todas&concurso=09978b62-54ce-46c7-832d-fd2e84a47eeb",
+    "national_catalog_occurrences": 1,
+    "revision": 2,
+    "organizer": null,
+    "matching_registry_banca_rows": 0,
+    "ordinary_handoff": "deepseek_scout advances evidence_ready banca receipts through scout_banca_intake.bind_referral. It resolves the exact signed opening URL and digest, locks and checks the contest, then records the event binding in source history. The brief derives its banca from organizer facts in the signed snapshot. An issuer PDF and a banca's consolidated version can represent the same opening while differing on a material table."
+  }
+}
