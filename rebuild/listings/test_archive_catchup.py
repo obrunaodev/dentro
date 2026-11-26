@@ -87,6 +87,18 @@ class CatchupPostgreSQL(TestCase):
                         (run,target['root']['id'],day,checksum,run,Jsonb(payload)))
         return run
 
+    def test_predecessor_search_does_not_spend_daily_attempts(self):
+        key,target=self.enroll(331)
+        day=self.window.end
+        for _ in range(2):
+            run=self.seed(target,day,'partial')
+            self.db.execute("""UPDATE public.dentro_iaia_date_range_checkpoint
+                SET payload=payload || '{"ciga_parent_search":true}'::jsonb WHERE run_id=%s""",(run,))
+        now=datetime.now(timezone.utc)
+        with self.db.transaction():
+            unit=archive._choose_day(self.db,self.window,(key,target,key),now)
+        self.assertEqual((day,1),unit)
+
     def test_fresh_enrollment_and_cross_connection_limit_replay_and_fairness(self):
         key,target=self.enroll(71)
         self.enroll(72,first=self.today+timedelta(days=1));self.enroll(73,fresh=31);self.enroll(74,branch='executive')

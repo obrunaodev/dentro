@@ -148,7 +148,7 @@ def _choose_day(db, window, row, now, *, manifest_days=None):
                 AND payload->'original_documents' @> %s))"""
             args += (revision,Jsonb([{'url':url} for url in required]))
         saved=db.execute(f'''SELECT run_id,receipt_digest,payload,attempt,count(*) OVER () FROM public.dentro_iaia_date_range_checkpoint
-            WHERE root_id=%s AND publication_day=%s AND input_digest=%s {filter_sql}
+            WHERE root_id=%s AND publication_day=%s AND input_digest=%s AND NOT (payload ? 'ciga_parent_search') {filter_sql}
             ORDER BY (payload->>'state'='checked') DESC,recorded_at DESC LIMIT 1''',args).fetchone()
         if saved:
             result=outcome(saved[2],window.protocol)

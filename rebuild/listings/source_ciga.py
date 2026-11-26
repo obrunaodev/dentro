@@ -14,13 +14,21 @@ from rebuild.listings.scout_organizer import _ReferralHTML, _links, _parse_refer
 ROOT = 'https://diariomunicipal.sc.gov.br/'
 
 
+class _CigaHTML(_ReferralHTML):
+    def handle_starttag(self, tag, attrs):
+        # The Diário repeats CSS classes on layout inputs; input identity and all link attributes stay strict.
+        if tag == 'input':
+            attrs = [(name, value) for name, value in attrs if name != 'class']
+        super().handle_starttag(tag, attrs)
+
+
 def ciga_html(response):
     """Preserve typed CIGA fields when snippets contain malformed UTF-8."""
     try:
-        return _parse_referral_html(response.raw)
+        return _parse_referral_html(response.raw, _CigaHTML)
     except UnicodeDecodeError:
         # Exact issuer, date and act checks still reject damaged identity fields.
-        return _ReferralHTML(response.raw.decode('utf-8', errors='replace'))
+        return _CigaHTML(response.raw.decode('utf-8', errors='replace'))
 
 
 def _rows(listing, label, first, last):
