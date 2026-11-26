@@ -81,25 +81,34 @@ def _declared_total(page, label, start, end):
                                  r'para a seguinte pesquisa:', normalized(_text(node)))
             if count:
                 totals.append(int(count[1]))
-    if len(totals) != 1 or totals[0] > 1200:
-        raise ValueError('Official search total missing, ambiguous or above budget')
-    return totals[0]
+    return totals[0] if len(totals) == 1 and totals[0] <= 1200 else None
 
 
-def verified_rows(response, root, label, start, end):
-    """Read dated act identities only from a listing that echoes the complete official query."""
+def _listing_evidence(response, root, label, start, end):
     page = ciga_html(response)
     if response.status != 200 or not _issuer_heading(page, root, label):
         raise ValueError('Publisher did not confirm the specific issuer')
     total = _declared_total(page, label, start, end)
     headings = [url for node, url in _links(page, response.url) if any(p['tag'] == 'h4' for p in node['parents'])]
     rows = list(_rows(response, label, start.isoformat(), end.isoformat()))
-    if Counter(url for _, url in rows) != Counter(headings) or len(set(headings)) != len(headings):
-        raise ValueError('Unidentified, out-of-range, duplicate or wrong-issuer original row')
     empty = any(node['tag'] == 'strong' and normalized(_text(node)) == 'nao encontramos nenhum resultado para sua consulta.'
                 for node in page.nodes)
-    if (total == 0) != empty or (total > 0) != bool(rows):
-        raise ValueError('Publisher total, rows and no-results message disagree')
+    if total is None:
+        reason = 'Official search total missing, ambiguous or above budget'
+    elif Counter(url for _, url in rows) != Counter(headings) or len(set(headings)) != len(headings):
+        reason = 'Unidentified, out-of-range, duplicate or wrong-issuer original row'
+    elif (total == 0) != empty or (total > 0) != bool(rows):
+        reason = 'Publisher total, rows and no-results message disagree'
+    else:
+        reason = None
+    return total, rows, reason
+
+
+def verified_rows(response, root, label, start, end):
+    """Require a fully reconciled result page before a window can establish empty dates."""
+    total, rows, reason = _listing_evidence(response, root, label, start, end)
+    if reason:
+        raise ValueError(reason)
     return total, rows
 
 
@@ -113,18 +122,21 @@ def _daily_listing(root, day, fetch, label, gaps):
             listing = fetch(url, parent=listings[-1]['url'] if listings else root)
             if listing.url != url:
                 raise ValueError('CIGA dated listing URL changed')
-            expected, rows = verified_rows(listing, root, label, day, day)
+            expected, rows, reason = _listing_evidence(listing, root, label, day, day)
             if (total is not None and expected != total) or any(link in parents for _, link in rows):
-                raise ValueError('Publisher total changed or result duplicated across pages')
+                reason = 'Publisher total changed or result duplicated across pages'
             total = expected
-            following = _next_page(listing, query, number)
             listings.append({'url': url, 'sha256': retain(fetch.directory, listing.raw)})
-            parents.update((link, url) for _, link in rows)
-            # A missing last page cannot prove a quiet day. Keep independently located originals.
+            # A defective row invalidates a coverage claim, while each exact issuer/date row can still lead to an original.
+            for _, link in rows:
+                parents.setdefault(link, url)
+            if reason:
+                gaps.append({'url': url, 'date': stamp, 'reason': reason})
+            following = _next_page(listing, query, number)
             if following is None and len(parents) != total:
                 raise ValueError('Pagination ended before every official result was accounted for')
-            if following and len(parents) >= total:
-                raise ValueError('Continuation exceeds official total')
+            if following and total is not None and len(parents) >= total:
+                gaps.append({'url': url, 'date': stamp, 'reason': 'Continuation exceeds official total'})
         except (OSError, ValueError) as error:
             gaps.append({'url': url, 'date': stamp, 'reason': str(error)})
             break
@@ -133,7 +145,7 @@ def _daily_listing(root, day, fetch, label, gaps):
             break
     else:
         gaps.append({'url': url, 'date': stamp, 'reason': 'ciga_listing_page_limit'})
-    return parents, {'date': stamp, 'pages': listings, 'next_url': url}
+    return parents, {'date': stamp, 'pages': listings, 'next_url': url or (gaps[0]['url'] if gaps else None)}
 
 
 def scan(root, day, fetch, profile, deadline):

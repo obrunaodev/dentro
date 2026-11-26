@@ -100,3 +100,29 @@ class PublisherWindow(TestCase):
                 else:
                     self.assertTrue(any(expected_gap in gap['reason'] for gap in result['gaps']))
                     self.assertIn(coverage['next_url'], pages)
+
+    def test_partial_daily_pages_preserve_every_independently_identified_act_once(self):
+        from rebuild.listings.range_ciga import scan
+
+        day = self.start
+        query = source_ciga.search_url(self.root, day, day)
+        second = query + '&AtoASolrDocument_page=2'
+        third = query + '&AtoASolrDocument_page=3'
+        def row(number):
+            return (number, day, self.label)
+        bodies = {
+            query: listing(self.label, day, day, 3, [row(123)], second),
+            second: listing(self.label, day, day, 3, [row(123), row(456), (777, day, 'Outra Câmara')], third),
+            third: listing(self.label, day, day, 3, [row(789)]),
+        }
+        requested = []
+        def network(url, *args, **kwargs):
+            requested.append(url)
+            return Response(url, bodies.get(url, b'<html></html>'), 200, {})
+        until = time.monotonic() + 10
+        fetch = OfficialFetch(self.root, self.target['profile'], self.folder, until, network=network)
+        result = scan(self.root, day, fetch, self.target['profile'], until)
+        originals = [url for url in requested if url.startswith(source_ciga.ROOT + 'atos/')]
+        self.assertEqual(originals, [source_ciga.ROOT + 'atos/' + str(n) for n in (123, 456, 789)])
+        self.assertEqual(result['archive_coverage'][0]['next_url'], second)
+        self.assertTrue(any(gap['url'] == second for gap in result['gaps']))
