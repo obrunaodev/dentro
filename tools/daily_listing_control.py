@@ -89,11 +89,27 @@ def run(destination, now, snapshot, geography, catalog, fetch):
     return result
 
 
+def capture_openings(destination, now, observe):
+    """Keep the first complete public observation per local day and retry after failed observations."""
+    folder = destination / now.astimezone(ZoneInfo('America/Sao_Paulo')).date().isoformat()
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    output = folder / 'public-openings.json.gz'
+    if output.exists():
+        return {'state': 'already_recorded'}
+    try:
+        observed = observe()
+        publish(output, observed)
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        return {'failed': str(error)[:180]}
+    return {key: len(rows) for key, rows in observed.items()}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--destination', type=Path, required=True)
     parser.add_argument('--coverage', type=Path, required=True)
     parser.add_argument('--catalog-runtime', required=True)
+    parser.add_argument('--public-base', help='Observe signed openings visible on this public catalog')
     args = parser.parse_args()
 
     def catalog():
@@ -105,8 +121,15 @@ def main():
         with gzip.open(MAP) as stream:
             return json.load(stream)
 
-    result = run(args.destination, datetime.now(timezone.utc), lambda: json.loads(args.coverage.read_bytes()),
+    now = datetime.now(timezone.utc)
+    visibility = {}
+    if args.public_base:
+        from tools.observe_public_openings import capture_runtime
+        visibility['public_openings'] = capture_openings(args.destination, now,
+            lambda: capture_runtime(args.public_base, args.catalog_runtime))
+    result = run(args.destination, now, lambda: json.loads(args.coverage.read_bytes()),
                  geography, catalog, get_index)
+    result.update(visibility)
     print(json.dumps(result or {'state': 'already_recorded'}, sort_keys=True))
     return int(any('failed' in receipt or 'partial' in receipt for receipt in result.values()))
 

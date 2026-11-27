@@ -103,24 +103,29 @@ def capture(base, fetch, receipts, clock):
     return result
 
 
-def main():
-    parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--base',required=True)
-    parser.add_argument('--catalog-runtime',required=True)
-    parser.add_argument('--output',type=Path,required=True)
-    args=parser.parse_args()
+def capture_runtime(base, catalog_runtime):
+    """Read the candidate API and verify its current revisions against receiver receipts."""
     def fetch(url):
         with urlopen(url,timeout=15) as response:
             if response.geturl()!=url:
                 raise ValueError('Catalog redirected during observation')
             return response.read(8*1024*1024+1)
     def receipts(keys):
-        proc=subprocess.run(['docker','exec','-i',args.catalog_runtime,'python','-B','-c',RECEIVER],
+        proc=subprocess.run(['docker','exec','-i',catalog_runtime,'python','-B','-c',RECEIVER],
                             input=json.dumps(keys).encode(),capture_output=True,timeout=25,check=True)
         return json.loads(proc.stdout)
+    return capture(base,fetch,receipts,lambda:datetime.now(timezone.utc))
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--base',required=True)
+    parser.add_argument('--catalog-runtime',required=True)
+    parser.add_argument('--output',type=Path,required=True)
+    args=parser.parse_args()
     if args.output.exists():
         raise FileExistsError(args.output)
-    data=capture(args.base,fetch,receipts,lambda:datetime.now(timezone.utc))
+    data=capture_runtime(args.base,args.catalog_runtime)
     publish(args.output,data)
     print(json.dumps({k:len(v) for k,v in data.items()}))
 

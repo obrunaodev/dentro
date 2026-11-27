@@ -6,10 +6,23 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from tools.daily_listing_control import run
+from tools.daily_listing_control import capture_openings, run
 
 
 class DailyControlTests(unittest.TestCase):
+    def test_failed_visibility_retries_and_first_success_is_preserved_by_local_date(self):
+        now = datetime(2026, 11, 27, 1, tzinfo=timezone.utc)
+        payload = {'public': [{'evidence': 'signed revision'}], 'historical': [], 'pages': []}
+        def failed():
+            raise ValueError('mismatched revision')
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            self.assertEqual(capture_openings(folder, now, failed), {'failed': 'mismatched revision'})
+            self.assertEqual(capture_openings(folder, now, lambda: payload)['public'], 1)
+            self.assertEqual(capture_openings(folder, now, failed), {'state': 'already_recorded'})
+            with gzip.open(folder/'2026-11-26'/'public-openings.json.gz') as receipt:
+                self.assertEqual(json.load(receipt), payload)
+
     def test_partial_retry_and_complete_replay_make_no_repeated_requests(self):
         now = datetime(2026, 1, 2, 1, tzinfo=timezone.utc)
         scope = 'municipal:executive:35:3550308'
