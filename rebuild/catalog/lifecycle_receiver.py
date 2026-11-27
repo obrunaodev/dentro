@@ -4,7 +4,7 @@ from urllib.parse import urlsplit
 
 from psycopg.types.json import Jsonb
 
-from rebuild.events.act_snapshots_evidence import act_key
+from rebuild.events.act_snapshots_evidence import act_key, preserves_homologation
 from receiver import SequenceGap
 from wire import ContractError
 
@@ -56,7 +56,7 @@ def _extends_history(previous, current, previous_digest, correction):
             findings = successor['facts'].get('collective_authorization_evidence', ())
             if any(item not in findings for item in act['facts'].get('collective_authorization_evidence', ())):
                 return False
-        if (successor is None or successor['lifecycle'] != act['lifecycle']
+        if (successor is None or successor['lifecycle'] != act['lifecycle'] or not preserves_homologation(act, successor)
                 or not {act_key(ref) for ref in act['references']} <= {act_key(ref) for ref in successor['references']}
                 or not set(map(act_key, act['facts'].get('collective_authorizations', ())))
                        <= set(map(act_key, successor['facts'].get('collective_authorizations', ())))):

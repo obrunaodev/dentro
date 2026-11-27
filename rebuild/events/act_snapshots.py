@@ -7,7 +7,8 @@ from psycopg.pq import TransactionStatus
 from psycopg.types.json import Jsonb
 
 from rebuild.events.act_snapshots_evidence import (
-    LIFECYCLES, act_key, collective_closure_allowed, collective_lifecycle, material, validate_evidence,
+    act_key, chronology, collective_closure_allowed, collective_lifecycle, effective_lifecycle,
+    homologations_match_openings, material, preserves_homologation, validate_evidence,
 )
 from rebuild.events.gazette_correction import supersedes
 from rebuild.institutions.source import canonical, digest
@@ -62,21 +63,14 @@ def _previous_material(connection, contest_id, evidence_digest):
     return row[0] if row else None
 
 
-def _chronology(evidence):
-    # Dated acts control stage. Stage order breaks ties when multiple acts share a signed/publication day.
-    stage = evidence['lifecycle']
-    return (evidence['published_on'], evidence['identity']['signed_on'],
-            LIFECYCLES.index(stage) if stage is not None else -1)
-
-
 def _assemble(contest_id, head, acts):
-    acts = sorted(acts, key=_chronology)
+    acts = sorted(acts, key=chronology)
     beneficiary = dict(acts[0]['beneficiary'])
     lifecycle, it_status, workplace = None, 'unresolved', None
     for act in acts:
         beneficiary.update({key: value for key, value in act['beneficiary'].items() if value is not None})
-        if act['lifecycle'] is not None:
-            lifecycle = act['lifecycle']
+        if (stage := effective_lifecycle(act)) is not None:
+            lifecycle = stage
         facts = act['facts']
         # Absent keys convey no new finding. Explicit values can withdraw an earlier finding.
         it_status = facts.get('it_status', it_status)
@@ -100,6 +94,7 @@ def _update_acts(acts, evidence, bound):
     if ((existing['source']['document_digest'] != evidence['source']['document_digest']
              or existing['published_on'] != evidence['published_on']) and not supersedes(evidence, existing)
             or existing['lifecycle'] != evidence['lifecycle']
+            or not preserves_homologation(existing, evidence)
             or not {act_key(ref) for ref in existing['references']} <= {act_key(ref) for ref in evidence['references']}):
         return None
     return [*acts[:index], evidence, *acts[index + 1:]]
@@ -143,6 +138,8 @@ def _write(connection, contest_id, evidence, key, bound):
     acts = _update_acts(head['acts'] if head else [], evidence, bound)
     if acts is None:
         return _pending('conflicting_act_evidence')
+    if not homologations_match_openings(acts):
+        return _pending('conflicting_homologation_opening')
     snapshot = _assemble(contest_id, head, acts)
     if snapshot['lifecycle'] == 'finalized' and not collective_closure_allowed(acts):
         return _pending('collective_role_coverage_incomplete')

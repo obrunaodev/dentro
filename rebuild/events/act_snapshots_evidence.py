@@ -195,6 +195,57 @@ def collective_lifecycle(stage, acts):
     return stage
 
 
+def _whole_homologation(act):
+    proof = act['facts']['whole_homologation']
+    _fields(proof, 'basis opening_document act_document proof_digest')
+    for field in ('opening_document', 'act_document', 'proof_digest'):
+        _pattern(proof[field], HEX)
+    party, identity, refs = act['beneficiary'], act['identity'], act['references']
+    if (proof['basis'] not in ('operative_declaration', 'all_opening_roles')
+            or proof['act_document'] != act['source']['document_digest']
+            or identity['kind'] != 'publicacao' or act['lifecycle'] is not None
+            or party['level'] != 'municipal' or party['power'] not in ('legislative', 'executive')
+            or party['jurisdiction_city'] is None or identity['issuer_id'] != party['institution_id']
+            or len(refs) != 1 or refs[0]['kind'] != 'edital' or refs[0]['issuer_id'] != identity['issuer_id']
+            or refs[0]['signed_on'] > identity['signed_on']):
+        raise ValueError('Whole homologation requires a verified municipal publication and its cited opening')
+
+
+def homologations_match_openings(acts):
+    """Bind each homologation finding to the exact earlier opening bytes in this contest."""
+    for act in acts:
+        if 'whole_homologation' in act['facts']:
+            proof = act['facts']['whole_homologation']
+            opening = next((other for other in acts if other['identity'] == act['references'][0]), None)
+            if (opening is None or opening['lifecycle'] != 'edital_published'
+                    or opening['source']['document_digest'] != proof['opening_document']
+                    or opening['beneficiary'] != act['beneficiary'] or opening['published_on'] > act['published_on']):
+                return False
+            if any(other is not act and (other['source']['url'] == act['source']['url']
+                       or other['source']['document_digest'] == proof['act_document']) for other in acts):
+                return False
+    return True
+
+
+def preserves_homologation(before, after):
+    """Allow a finding to enrich its original act exactly once without rewriting that publication."""
+    if not any('whole_homologation' in act['facts'] for act in (before, after)):
+        return True
+    return (all(before[key] == after[key] for key in before if key != 'facts')
+            and all(key in after['facts'] and after['facts'][key] == value for key, value in before['facts'].items()))
+
+
+def effective_lifecycle(act):
+    """Read the documented stage including subsequent verification of the same publication."""
+    return 'finalized' if 'whole_homologation' in act['facts'] else act['lifecycle']
+
+
+def chronology(act):
+    """Order stages by publication and signature dates, resolving same-day ties by stage."""
+    stage = effective_lifecycle(act)
+    return act['published_on'], act['identity']['signed_on'], LIFECYCLES.index(stage) if stage is not None else -1
+
+
 def validate_evidence(evidence):
     """Validate evidence shape, returning its exact key and sorted explicit reference keys."""
     _fields(evidence, 'identity references beneficiary lifecycle published_on source facts')
@@ -216,10 +267,12 @@ def validate_evidence(evidence):
     _pattern(source['proof_id'], HEX)
     facts = evidence['facts']
     _facts(facts)
+    if 'whole_homologation' in facts:
+        _whole_homologation(evidence)
     if 'role_workplaces' in facts:
         _role_workplaces(facts['role_workplaces'], evidence)
     clause = facts.get('official_clause')
-    if (evidence['lifecycle'] == 'finalized' and isinstance(clause, str)
+    if (effective_lifecycle(evidence) == 'finalized' and isinstance(clause, str)
             and homologation_scope(clause) == 'partial'):
         raise ValueError('A scoped homologation cannot close the entire concurso')
     if 'collective_authorizations' in facts:

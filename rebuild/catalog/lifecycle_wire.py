@@ -1,7 +1,8 @@
 """Validate cited contest lifecycle snapshots on the official transfer lane."""
 
 from rebuild.events.act_snapshots_evidence import (
-    IT_STATUSES, LIFECYCLES, UFS, collective_closure_allowed, collective_lifecycle, validate_evidence,
+    IT_STATUSES, LIFECYCLES, UFS, chronology, collective_closure_allowed, collective_lifecycle,
+    effective_lifecycle, homologations_match_openings, validate_evidence,
 )
 
 if __package__:
@@ -14,7 +15,7 @@ else:
 
 VERSION = '2.5.0'
 _PUBLIC_FACTS = frozenset({'it_status', 'workplace_ufs', 'workplace_cities', 'role_workplaces', 'history_it', 'organizer', 'collective_authorizations',
-                           'collective_authorization_evidence', 'role_homologation'})
+                           'collective_authorization_evidence', 'role_homologation', 'whole_homologation'})
 _UF = ('enum', *sorted(UFS))
 _BENEFICIARY = {
     'institution_id': ID,
@@ -71,12 +72,15 @@ def _history(payload):
             for field, value in act['beneficiary'].items():
                 if value is not None or field not in combined:
                     combined[field] = value
-            if act['lifecycle'] is not None:
-                current = act['lifecycle']
+            if (stage := effective_lifecycle(act)) is not None:
+                current = stage
             it_status = facts.get('it_status', it_status)
             workplace_ufs = facts.get('workplace_ufs', workplace_ufs)
     except (ValueError, UnicodeError) as error:
         raise ContractError('lifecycle: invalid cited act') from error
+    if any('whole_homologation' in act['facts'] for act in acts):
+        if not homologations_match_openings(acts) or acts != sorted(acts, key=chronology):
+            raise ContractError('lifecycle: homologation differs from the documented opening or chronology')
     current = collective_lifecycle(current, acts)
     if (current, combined, it_status, workplace_ufs) != (payload['lifecycle'], beneficiary, payload['it_status'], workplaces):
         raise ContractError('lifecycle: current findings differ from cited acts')

@@ -13,7 +13,7 @@ from lifecycle_wire import VERSION, validate_payload
 from official_documents import readable
 from official_reader import reader_enabled
 from rebuild.accounts.router import response
-from rebuild.events.act_snapshots_evidence import IT_STATUSES, LIFECYCLES, act_key
+from rebuild.events.act_snapshots_evidence import IT_STATUSES, LIFECYCLES, act_key, effective_lifecycle
 from reference_preview import _page_parameters
 from wire import ContractError, digest
 
@@ -130,7 +130,7 @@ def _present(row, preferences, territories, *, all_areas, cities=(), nationwide=
     history = [{'act_id': act_key(act['identity']), 'kind': act['identity']['kind'],
                 'identifier': act['identity']['identifier'],
                 **({'reader': True} if show_reader and readable(act) else {}),
-                'stage': act['lifecycle'], 'published_on': act['published_on'], 'source_url': act['source']['url']}
+                'stage': effective_lifecycle(act), 'published_on': act['published_on'], 'source_url': act['source']['url']}
                for act in sorted(payload['acts'], key=lambda act: act['published_on'], reverse=True)]
     availability = None
     organizer = next((act['facts']['organizer'] | {'source_url': act['source']['url']}
