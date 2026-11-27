@@ -21,7 +21,8 @@ _FILTER = re.compile(rb"var urlapi\s*=\s*'dioedata'\s*\$?\s*\.ajax\(\{\s*url:\s*
 
 def journal(listing, scope, city, portal):
     """Bind the official portal, tenant heading and publisher-advertised date controls."""
-    if (not scope.startswith('municipal:executive:35:') or not urlsplit(portal).hostname.endswith('.sp.gov.br')
+    host = urlsplit(portal).hostname
+    if (not scope.startswith('municipal:executive:35:') or not host or not host.endswith(('.sp.gov.br','.sp.leg.br'))
             or not TENANT.fullmatch(listing.url) or listing.status != 200):
         raise ValueError('dioe_municipal_delegation_unverified')
     nodes = read_archive_html(listing).nodes
@@ -32,7 +33,11 @@ def journal(listing, scope, city, portal):
     scripts = {m.decode() for m in _FILTER.findall(listing.raw)}
     if heading not in titles or not {'from', 'to', 'filtrodata'} <= controls or len(scripts) != 1 or scripts != clients:
         raise ValueError('dioe_tenant_heading_or_date_filter_changed')
-    return {'title': heading, 'archive': listing.url, 'issuer_portal': portal, 'scope': scope, 'dioe_client': scripts.pop()}
+    witness = {'title': heading, 'archive': listing.url, 'issuer_portal': portal, 'scope': scope, 'dioe_client': scripts.pop()}
+    if host.endswith('.sp.leg.br'):
+        from rebuild.listings.national_source_leads import municipal_peer
+        witness['sibling_scope'] = municipal_peer(scope)
+    return witness
 
 
 def index_url(journal, day):
@@ -86,7 +91,10 @@ def verify_pdf(pages, witness, day, member):
     if not any(dated(line) for line in headings):
         raise ValueError('dioe_original_date_or_number_mismatch')
     municipal_banner = r'(?:imprensa oficial|diario oficial)\s*[-–]\s*municipio de ' + city + r'\s+(?:(?:segunda|terca|quarta|quinta|sexta)-feira|sabado|domingo)\b'
-    if not (any(re.match(municipal_banner, line) and dated(line) for line in headings)
+    cover_head = [normalized(line) for line in pages[0].splitlines()[:8] if line.strip()]
+    named = any(pair == ('diario oficial','municipio de ' + witness['title'].removeprefix('diario oficial - '))
+                for pair in zip(cover_head, cover_head[1:]))
+    if not (named or any(re.match(municipal_banner, line) and dated(line) for line in headings)
             or re.search(r'\bpublicacao oficial do municipio de ' + city + r'\s*,\s*conforme lei municipal\b',
                          normalized(pages[0][-2000:]).replace('ﬁ', 'fi'))):
         raise ValueError('dioe_original_city_mismatch')
@@ -148,8 +156,15 @@ def qualify(listing, witness, issuer, end, bodies, deadline, fetch):
         if result['gaps']:
             issue = result['gaps'][0]['reason']
             continue
-        originals = {e['edition_url']: e['edition_sha256'] for e in result['editions']}
         sample = result['editions'][0]
+        if 'sibling_scope' in witness:
+            from rebuild.listings.dioe_sibling import colophon
+            sample = next((e for e in result['editions'] if colophon(
+                (bodies / e['page_text_sha256']).read_bytes().split(b'\f',1)[0].decode(), witness,issuer)), None)
+            if sample is None:
+                issue = 'dioe_sibling_executive_colophon_unverified'
+                continue
+        originals = {e['edition_url']: e['edition_sha256'] for e in result['editions']}
         sha = digest(listing.raw)
         ready = {'state': 'ready', 'protocol': PROTOCOL, 'scope': witness['scope'], 'edition_day': day.isoformat(),
                  'issuer': issuer, 'listing_sha256': sha, 'originals': originals, 'edition_journal': witness}

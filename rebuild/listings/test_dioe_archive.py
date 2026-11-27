@@ -85,3 +85,21 @@ class DioeTests(TestCase):
         for old, new in [(b'Adolfo',b'Outro'), (b'/123/',b'/321/'), (b'dioedata',b'filtrasecao')]:
             with self.subTest(old=old), self.assertRaisesRegex(ValueError, 'filter_changed'):
                 dioe_archive.journal(Response(ROOT,LANDING.replace(old,new),200,{}),SCOPE,'adolfo',PORTAL)
+
+    def test_sibling_directory_needs_the_executives_own_colophon_block(self):
+        from rebuild.listings.dioe_sibling import colophon
+        cover = '\n'.join(['SUMARIO          EXPEDIENTE', 'Poder Executivo        ENTIDADES',
+                          ISSUER, 'CNPJ 01.234.567/0001-89', 'Site: www.adolfo.sp.gov.br',
+                          'Diario: www.imprensaoficialmunicipal.com.br/adolfo', 'Camara Municipal de Adolfo'])
+        self.assertTrue(colophon(cover,JOURNAL,ISSUER.lower()))
+        for old,new in [(ISSUER,ISSUER+' do Sul'), ('Site: www.adolfo','Site: www.outro'),
+                        ('Diario:', 'Camara Municipal de Adolfo\nDiario:'), ('/adolfo','/outra')]:
+            with self.subTest(old=old):
+                self.assertFalse(colophon(cover.replace(old,new),JOURNAL,ISSUER.lower()))
+
+    def test_tenant_delegation_on_portal_not_found_page_is_rejected(self):
+        from rebuild.listings.source_discovery_worker import _verified_portal
+        url = PORTAL + '?pagina=404'
+        with TemporaryDirectory() as tmp, self.assertRaisesRegex(ValueError,'portal_not_found'):
+            _verified_portal(dict(url=url,authority=ISSUER),Path(tmp),monotonic()+5,
+                             lambda u,d: Response(u,b'<title>Prefeitura Municipal de Adolfo</title>',200,{}))

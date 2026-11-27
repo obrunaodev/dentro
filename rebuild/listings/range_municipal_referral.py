@@ -139,7 +139,16 @@ def enroll(connection, scope, first_day, lookback, *, only_url=None, window=None
         if not isinstance(ready, dict) or not isinstance(ready.get('originals'), dict):
             raise ValueError('Municipal archive has no complete source-bound daily reader proof')
         originals = ready['originals']
-        if ((proof.get('issuer_portal'), proof.get('issuer_portal_sha256')) not in portals
+        allowed_portals = portals
+        if proof.get('referral') == 'sibling_municipal_journal':
+            from rebuild.listings.national_source_leads import municipal_peer
+            from rebuild.listings.dioe_archive import TENANT
+            peer = municipal_peer(scope)
+            if (not TENANT.fullmatch(url) or not scope.startswith('municipal:executive:35:')
+                    or ready.get('edition_journal',{}).get('sibling_scope') != peer):
+                raise ValueError('Municipal journal sibling does not match the enrolled jurisdiction')
+            allowed_portals = {(url,row.get('root_sha256')) for kind,url,row in current(connection,peer) if kind == 'orgao'}
+        if ((proof.get('issuer_portal'), proof.get('issuer_portal_sha256')) not in allowed_portals
                 or ready.get('state') != 'ready' or ready.get('protocol') != PROTOCOL or ready.get('scope') != scope
                 or proof.get('root') != url or normalized(proof.get('authority','')) != issuer or ready.get('issuer') != issuer
                 or not isinstance(proof.get('edition_day'), str) or ready.get('edition_day') != proof['edition_day']
@@ -159,9 +168,11 @@ def enroll(connection, scope, first_day, lookback, *, only_url=None, window=None
             if dioe_archive.TENANT.fullmatch(url):
                 fields.add('dioe_client')
                 profile['hosts'].append('dosp.com.br')
+            if proof.get('referral') == 'sibling_municipal_journal':
+                fields.add('sibling_scope')
             if (not isinstance(journal, dict) or set(journal) != fields
                     or journal['issuer_portal'] != proof['issuer_portal'] or journal['archive'] != url
-                    or journal['scope'] != scope or proof.get('referral') != 'official_portal_referral'):
+                    or journal['scope'] != scope or proof.get('referral') not in ('official_portal_referral','sibling_municipal_journal')):
                 raise ValueError('Municipal journal lacks its owning portal referral')
             profile['edition_journal'] = journal
         target = {'root':root,'profile':profile,'url':url,'lookback':lookback}
