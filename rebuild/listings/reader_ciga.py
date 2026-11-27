@@ -42,7 +42,10 @@ def _listing(receipts, root, label, day, act_url, directory):
             raise ValueError('CIGA dated listing differs from its enrolled issuer or pagination')
         stamp = day.isoformat()
         if (stamp, act_url) in source._rows(listing, label, stamp, stamp):
-            return current, sha
+            from rebuild.listings.scout_organizer import _links, _text
+            titles = {_text(a) for a,u in _links(source.ciga_html(listing),current)
+                      if u==act_url and any(p['tag']=='h4' for p in a['parents'])}
+            return current, sha, titles.pop() if len(titles)==1 else ''
         parent, current = current, _next_page(listing, query, number)
         if current is None:
             break
@@ -67,7 +70,7 @@ def _linked(receipts, requested, destination, parent, directory, checksum, *, pd
     return response
 
 
-def reconstruct(payload, item, directory, target):
+def reconstruct(payload, item, directory, target, *, with_title=False):
     """Bind an individual original to its issuer and replay its text from verified PDF bytes."""
     label = authority(target)
     root, receipts = target['url'], payload['requests']
@@ -75,7 +78,7 @@ def reconstruct(payload, item, directory, target):
     number = re.fullmatch(re.escape(source.ROOT) + r'atos/([1-9][0-9]{0,12})', url)
     if not number or item['edition_page'] is not None:
         raise ValueError('CIGA shared edition needs an independently bounded act')
-    parent, listing_sha = _listing(receipts, root, label, day, url, directory)
+    parent, listing_sha, title = _listing(receipts, root, label, day, url, directory)
     card = _linked(receipts, url, 'https://static.dom.sc.gov.br/?r=site/atoView&id=' + number[1],
                    parent, directory, item['act_sha256'])
     links = set(source._pdf_links(card))
@@ -95,4 +98,5 @@ def reconstruct(payload, item, directory, target):
         raise ValueError('CIGA retained page text differs from the original PDF')
     identity = [target['root']['scope'], root, day.isoformat(), listing_sha, url,
                 item['act_sha256'], advertised, item['doc_sha256']]
-    return label, text, dict(url=pdf.url, document_digest=item['doc_sha256'], proof_id=digest(canonical(identity)))
+    verified = label, text, dict(url=pdf.url, document_digest=item['doc_sha256'], proof_id=digest(canonical(identity)))
+    return (*verified,title) if with_title else verified

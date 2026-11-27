@@ -135,7 +135,11 @@ def _ciga_act(scope, issuer, text, day, source, *, publisher_title='', opening_o
 
         result = historic_opening(scope,issuer,text,day,source,publisher_title)
         if result is None:
-            raise ValueError('Historical search candidate is not an original opening')
+            from rebuild.listings.reader_ciga_notices import inspect as historical_notice
+
+            result = historical_notice(scope,issuer,text,day,source,publisher_title=publisher_title)
+            if not getattr(result, 'assess_finality', False):
+                raise ValueError('Historical search candidate is not an original opening')
         return result
     from rebuild.listings.reader_ciga_notices import inspect as referred_notice
 
@@ -174,8 +178,11 @@ def replay(payload, item, directory, trusted_target):
         if (item.get('kind') != 'ciga_original' or item.get('date') != stamp
                 or original not in payload.get('original_documents', ()) or item not in payload.get('publications', ())):
             raise ValueError('CIGA page does not belong to a retained dated original')
-        issuer, text, source = reader(payload, item, directory, trusted_target)
-        return _ciga_act(scope, issuer, text, date.fromisoformat(stamp), source)
+        issuer, text, source, title = reader(payload, item, directory, trusted_target, with_title=True)
+        # Preserve the established admission path for other PDF publications.
+        from rebuild.blind.handoff_html import normalized
+        caption = title if len(title)<=200 and re.search(r'\b(?:homologacao|resultado final)\b',normalized(title)) else ''
+        return _ciga_act(scope, issuer, text, date.fromisoformat(stamp), source, publisher_title=caption)
     formats = {reader_dom_es.reconstruct: ('html_article', 'pdf_article'),
                reader_sp_doe.reconstruct: ('json_article',)}.get(reader, ('html_article',))
     if (item.get('kind') not in formats or item.get('date') != stamp or item not in payload.get('original_documents', [])

@@ -70,7 +70,7 @@ def publish(connection, evidence):
                 and re.fullmatch(r'https://diariomunicipal[.]sc[.]gov[.]br/atos/[1-9][0-9]*',evidence['source']['url'])):
             same = _reissued_post(connection, matches[1][0]['identity'], evidence)
             if same is not None:
-                return publish_act(connection,same)
+                return publish_act(connection, _verified_finding(same, evidence))
         if matches[0]:
             act = matches[0][0]
             if (act['source']['document_digest'] != evidence['source']['document_digest']
@@ -80,11 +80,21 @@ def publish(connection, evidence):
                     or any(not group for group in matches[1:])
                     or act['references'] != [group[0]['identity'] for group in matches[1:]]):
                 return {'status':'pending', 'reason':'conflicting_municipal_original'}
-            return publish_act(connection, act)
+            return publish_act(connection, _verified_finding(act, evidence))
         issuer = authority['institution_id']
         return publish_act(connection, dict(evidence, beneficiary=authority,
                            identity=dict(evidence['identity'],issuer_id=issuer),
                            references=[dict(ref,issuer_id=issuer) for ref in evidence['references']]))
+
+
+def _verified_finding(stored, observation):
+    finding = observation['facts'].get('whole_homologation')
+    # A second publisher ID may serve the same bytes under another caption. Only
+    # the original verified identity can add an interpretation to its signed act.
+    if not finding or any(stored[key] != observation[key] for key in
+                          ('identity', 'beneficiary', 'references', 'published_on', 'source', 'lifecycle')):
+        return stored
+    return {**stored, 'facts': {**stored['facts'], 'whole_homologation': finding}}
 
 
 def _reissued_post(connection, parent, evidence):

@@ -1,6 +1,7 @@
 """Resolve a printed concurso citation from an independently retained earlier opening."""
 
 from datetime import date,timedelta
+import re
 from urllib.parse import urlsplit
 
 from rebuild.events.act_snapshots import _lock
@@ -90,14 +91,39 @@ def _ciga_materialize(notice, parent, directory):
     if (parent['lifecycle'] != 'edital_published' or expected['kind'] != 'edital'
             or expected['identifier'] != notice.opening or expected['signed_on'] > str(notice.signed)
             or expected['issuer_id'] != notice.beneficiary['institution_id'] or parent['beneficiary'] != notice.beneficiary
-            or urlsplit(parent['source']['url']).hostname != 'diariomunicipal.sc.gov.br'
-            or urlsplit(notice.source['url']).hostname != 'diariomunicipal.sc.gov.br'):
+            or not _ciga_original(parent['source']['url']) or not _ciga_original(notice.source['url'])):
         raise ValueError('Referred publication differs from its verified issuer or opening')
     from rebuild.listings.range_http import MIB
-    _body(directory, parent['source']['document_digest'], 16 * MIB)
+    opening = _body(directory, parent['source']['document_digest'], 16 * MIB)
     source = dict(notice.source, proof_id=digest(canonical([notice.source['proof_id'],parent['source'],expected])))
     act = dict(identity=dict(issuer_id=expected['issuer_id'],kind=notice.kind,identifier=notice.identifier,
                              signed_on=str(notice.signed)),references=[expected],beneficiary=parent['beneficiary'],
                lifecycle=notice.lifecycle,published_on=str(notice.published),source=source,facts={})
+    if notice.assess_finality:
+        from rebuild.listings.reader_ciga_finality import finality_facts
+
+        original = _body(directory, source['document_digest'], 16 * MIB)
+        act['facts'] = finality_facts(parent, act, municipal_document_text(opening),
+                                     municipal_document_text(original), notice.identifier)
     validate_evidence(act)
     return act
+
+
+def _ciga_original(url):
+    parts = urlsplit(url)
+    # The verified publisher card may serve the same official PDF from CIGA's storage origin.
+    if parts.scheme != 'https' or parts.query or parts.fragment:
+        return False
+    if parts.netloc == 'diariomunicipal.sc.gov.br':
+        return bool(re.fullmatch(r'/atos/[1-9]\d*|/arquivosbd/atos/.+\.pdf', parts.path, re.I))
+    return parts.netloc == 's3cache.dom.sc.gov.br' and bool(re.fullmatch(r'/atos/.+\.pdf', parts.path, re.I))
+
+
+def municipal_document_text(raw):
+    """Read the retained bytes using the publisher's native document format."""
+    if raw.startswith(b'%PDF-'):
+        from time import monotonic
+        from rebuild.listings.range_content import _pdf_text
+        return '\f'.join(_pdf_text(raw,monotonic()+20))
+    from rebuild.listings.ciga_open_data import original_text
+    return original_text(raw.decode('utf-8'))

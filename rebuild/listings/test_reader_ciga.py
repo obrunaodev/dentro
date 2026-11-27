@@ -22,21 +22,22 @@ DAY = date(2026, 11, 24)
 SCOPE = 'municipal:executive:42:4208906'
 
 
-def fixture(folder, scope=SCOPE):
+def fixture(folder, scope=SCOPE, *, lines=None, caption='Aviso'):
     route, = [r for r in publisher_candidates(scope) if r['provider'] == 'ciga']
     root = source_ciga.entity_root(route['entity_id'])
     act = source_ciga.ROOT + 'atos/9876'
     advertised = source_ciga.ROOT + 'arquivosbd/atos/file.pdf'
     label = route['label']
-    body = pdf(['Edital n. 08/2026, de 24 de novembro de 2026.',
+    body = pdf(lines if lines is not None else ['Edital n. 08/2026, de 24 de novembro de 2026.',
                 'A ' + normalized(label) + ', no uso de suas atribuicoes,',
                 'torna publica a abertura de concurso publico para cargos efetivos.'])
     query = source_ciga.search_url(root, DAY, DAY)
-    files = {root: b'<h1>Portal</h1>', query: listing(label, DAY, DAY, 1, [(9876, DAY, label)]),
+    listing_body = listing(label, DAY, DAY, 1, [(9876, DAY, label)]).replace(b'>Aviso</a>',('>'+caption+'</a>').encode())
+    files = {root: b'<h1>Portal</h1>', query: listing_body,
              act: '<a href="/arquivosbd/atos/file.pdf">Salvar original</a>'.encode(), advertised: body}
     profile = dict(entity_label=label, entity_id=route['entity_id'], adapter='portal',
                    protocol='ciga-entity-daily', hosts=['diariomunicipal.sc.gov.br'])
-    target = dict(root=dict(id='daily-test',scope=scope,kind='publication_directory',branch='executive'),
+    target = dict(root=dict(id='daily-test',scope=scope,kind='publication_directory',branch=route['branch']),
                   url=root,profile=profile,publisher_evidence={**route,'root':root,
                                                               'verification':'ciga_entity_and_dated_original'})
     fetch = OfficialFetch(root, profile, folder, monotonic()+20,
@@ -47,6 +48,19 @@ def fixture(folder, scope=SCOPE):
 
 
 class CigaReplayTests(TestCase):
+    def test_dedicated_final_result_pdf_uses_caption_from_the_verified_listing(self):
+        scope = 'municipal:legislative:42:4208906'
+        issuer, = [r['label'] for r in publisher_candidates(scope) if r['provider']=='ciga']
+        lines = [normalized(issuer), 'CONCURSO PUBLICO - 001/2025', 'ORGANIZACAO: Provas',
+                 'HOMOLOGACAO DO CONCURSO PUBLICO','Analista','Pagina 1 de 1']
+        title = 'Homologação do Concurso Público 01/2025'
+        with TemporaryDirectory() as temp:
+            folder = Path(temp)
+            payload,target=fixture(folder,scope,lines=lines,caption=title)
+            lead, = payload['publications']
+            notice=reader_act_evidence.replay(payload,lead,folder,target)
+            self.assertEqual((notice.identifier,notice.opening,notice.assess_finality),(title,'1/2025',True))
+
     def test_replays_exact_listing_issuer_pdf_and_page_from_retained_bytes(self):
         with TemporaryDirectory() as temp:
             folder = Path(temp)
