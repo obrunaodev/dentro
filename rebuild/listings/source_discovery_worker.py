@@ -399,6 +399,9 @@ def _resolve_demand(connection, scope, wanted, routes, issues, bodies, deadline,
                 from rebuild.listings.source_ba_imap import qualify as qualify_imap
 
                 accept(qualify_imap, scope, portal, today, bodies, deadline)
+        if scope.startswith('municipal:executive:35:') and not found('diario') and monotonic() < deadline:
+            from rebuild.listings.dioe_sibling import qualify as qualify_sibling
+            accept(qualify_sibling, scope, today, bodies, deadline, fetch, inventory)
 
 
 def run_one(connection, work, *, registry=ROOTS, fetcher=_fetch, inventory=INVENTORY):
