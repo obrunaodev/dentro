@@ -45,7 +45,7 @@ def _targets(links, portal, suggested):
             url = canonical_url(href, portal)
         except ValueError:
             continue
-        same_site_journal = (_authority(url) == _authority(portal) and not caption
+        same_site_journal = (_authority(url) == _authority(portal) and (not caption or re.fullmatch(r'diario oficial (?:imprensa municipal )?ver mais', caption))
                              and urlsplit(url).path.rstrip('/').rsplit('/',1)[-1].lower() in ('diariooficial','diario-oficial'))
         if _CAPTION.fullmatch(caption) or url in suggested or same_site_journal:
             found[url] = "official_portal_referral"
@@ -128,6 +128,23 @@ def qualify(scope, institution, today, bodies, deadline, fetch, suggested):
                  "issuer_portal_sha256": institution["root_sha256"], "referral": origin,
                  "verification": "issuer_portal_and_dated_edition"}
         return [("diario", archive, [scope], proof)], issues
+    from rebuild.listings import archive_imprint, dioe_archive
+    for archive, origin in _targets(links, url, suggested):
+        if (origin != 'official_portal_referral' or _authority(archive) != _authority(url)
+                or not any(dioe_archive.TENANT.fullmatch(u) for u in suggested)):
+            continue
+        try:
+            from rebuild.listings.national_source_leads import municipal_identity
+            delegated, chain = archive_imprint.resolve(archive, url, municipal_identity(scope), suggested, bodies, deadline, fetch)
+            evidence = _verify_archive(scope, delegated, authority, today, bodies, deadline, fetch, referred_by=url)
+        except (OSError, ValueError) as error:
+            issues.append(str(error)[:240])
+            continue
+        proof = {**evidence, 'root': delegated, 'root_sha256': evidence['listing_sha256'],
+                 'authority': evidence['daily_reader']['issuer'], 'issuer_portal': url,
+                 'issuer_portal_sha256': institution['root_sha256'], 'referral': 'official_portal_referral',
+                 'archive_imprint': chain, 'verification': 'issuer_portal_and_dated_edition'}
+        return [('diario', delegated, [scope], proof)], issues
     return [], issues or ["no_qualified_municipal_archive_referral"]
 
 
