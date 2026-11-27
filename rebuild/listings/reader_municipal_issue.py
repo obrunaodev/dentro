@@ -82,6 +82,9 @@ def replay(payload, item, directory, target):
         member = dioe_archive.members(index,journal,day).get(url)
         if parents != {root} or not member or edition.get('index_url') != pdf_parent:
             raise ValueError('Municipal PDF has no matching dated DiOE index receipt')
+    elif journal.get('format') == 'wordpress_weekly_journal':
+        from rebuild.listings import weekly_journal
+        pdf_parent = weekly_journal.replay_parent(listing, edition, day, profile['edition_issuer'], rows, directory)
     elif not any(url in group for group in dated_edition_links.listing(listing, day.isoformat())[0]):
         raise ValueError('Official archive does not advertise this dated municipal PDF')
     parents,sha,original = capture(rows,url,directory,checksum=item['pdf_sha256'],limit=MAX_RESPONSE)
@@ -92,6 +95,8 @@ def replay(payload, item, directory, target):
         raise ValueError('Retained page text does not match the original municipal PDF')
     if 'dioe_client' in journal:
         dioe_archive.verify_pdf(pages,journal,day,member)
+    elif journal.get('format') == 'wordpress_weekly_journal':
+        weekly_journal.verify_pdf(pages, journal, day, edition['number'])
     else:
         referral.masthead(pages,{'scope':scope,'edition_issuer':profile['edition_issuer'], 'edition_journal':journal},day)
     return reader_issue_opening.qualify(scope,pages,number-1,day,url,sha)

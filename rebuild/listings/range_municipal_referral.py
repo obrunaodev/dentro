@@ -30,6 +30,9 @@ def journal_for(listing, scope, portal):
     if (not scope.startswith('municipal:executive:') or not issuer or not uf
             or not host.endswith('.' + uf.lower() + '.gov.br') or urlsplit(listing.url).netloc != host):
         return None
+    if urlsplit(listing.url).path.rstrip('/').endswith('/semanario-digital'):
+        from rebuild.listings import weekly_journal
+        return weekly_journal.journal(listing, scope, issuer, portal)
     city = normalized(issuer).removeprefix(_ISSUER['executive'])
     pattern = (r'diario oficial (?:do municipio|municipal|da estancia (?:turistica|balnearia|hidromineral)) de '
                + re.escape(city))
@@ -168,6 +171,8 @@ def enroll(connection, scope, first_day, lookback, *, only_url=None, window=None
             if dioe_archive.TENANT.fullmatch(url):
                 fields.add('dioe_client')
                 profile['hosts'].append('dosp.com.br')
+            if isinstance(journal, dict) and journal.get('format') == 'wordpress_weekly_journal':
+                fields.add('format')
             if proof.get('referral') == 'sibling_municipal_journal':
                 fields.add('sibling_scope')
             if (not isinstance(journal, dict) or set(journal) != fields

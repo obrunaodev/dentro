@@ -94,6 +94,10 @@ def scan(root, day, fetch, profile, deadline):
         if 'dioe_client' in profile['edition_journal']:
             from rebuild.listings import dioe_archive
             return dioe_archive.read_day(listing, profile['edition_journal'], day, fetch, deadline, screen=True)
+        if profile['edition_journal'].get('format') == 'wordpress_weekly_journal':
+            from rebuild.listings import weekly_journal
+            return weekly_journal.read_day(listing, profile['edition_journal'], profile['edition_issuer'],
+                                          day, fetch, deadline, screen=True)
     sha = retain(fetch.directory, listing.raw)
     script = calendar.advertised_script(listing.raw.decode('latin1'), root)
     members, calendar_proof = {}, {}

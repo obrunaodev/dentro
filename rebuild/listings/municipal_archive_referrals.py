@@ -54,8 +54,10 @@ def _targets(links, portal, suggested, *, only_target=None):
             continue
         same_site_journal = (_authority(url) == _authority(portal) and (not caption or re.fullmatch(r'diario oficial (?:imprensa municipal )?ver mais', caption))
                              and urlsplit(url).path.rstrip('/').rsplit('/',1)[-1].lower() in ('diariooficial','diario-oficial'))
+        weekly = (_authority(url) == _authority(portal) and caption in ('digital', 'semanario digital')
+                  and urlsplit(url).path.rstrip('/').endswith('/semanario-digital'))
         eligible = same_archive(url, only_target) if only_target else (
-            _CAPTION.fullmatch(caption) or url in suggested or same_site_journal)
+            _CAPTION.fullmatch(caption) or url in suggested or same_site_journal or weekly)
         if eligible:
             found[url] = "official_portal_referral"
     for url in suggested:
@@ -98,6 +100,9 @@ def _verify_archive(scope, archive, authority, today, bodies, deadline, fetch, *
     if journal and 'dioe_client' in journal:
         from rebuild.listings import dioe_archive
         return dioe_archive.qualify(listing, journal, issuer, today, bodies, deadline, fetch)
+    if journal and journal.get('format') == 'wordpress_weekly_journal':
+        from rebuild.listings import weekly_journal
+        return weekly_journal.qualify(listing, journal, issuer, today, bodies, deadline, fetch)
     route = {'scope': scope, 'edition_issuer': issuer, 'edition_journal': journal}
     for day, original in _editions(links, archive, today):
         response = fetch(original, deadline)

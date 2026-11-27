@@ -35,6 +35,8 @@ class GovernmentPortalTests(TestCase):
         self.assertFalse(issuer_in_title(authority, 'Prefeitura de Exemplo do Norte'))
         self.assertFalse(issuer_in_title(authority, 'Notícias sobre a Prefeitura de Exemplo'))
         self.assertFalse(issuer_in_title(authority, 'Câmara Municipal de Exemplo | Prefeitura de Exemplo'))
+        self.assertTrue(issuer_in_title(authority, 'Prefeitura de Estância Turística de Exemplo | Gestão 2025-2028'))
+        self.assertFalse(issuer_in_title(authority, 'Prefeitura de Estância Turística de Exemplo do Norte'))
         portal = 'https://council.example.leg.br/'
         city = 'https://example.ro.gov.br/'
         html = (f'<a href="{city}">Prefeitura Municipal</a>'

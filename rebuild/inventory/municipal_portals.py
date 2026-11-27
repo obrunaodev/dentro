@@ -76,7 +76,7 @@ def issuer_in_title(authority, title):
             city = name[len(prefix):]
             markers = "|".join(re.escape(v + city) for v in variants)
             if prefix == "prefeitura municipal de ":
-                markers += (r"|prefeitura (?:municipal )?(?:da )?estancia (?:turistica|balnearia|hidromineral)"
+                markers += (r"|prefeitura (?:municipal )?(?:(?:da|de) )?estancia (?:turistica|balnearia|hidromineral)"
                             r" (?:de )?" + re.escape(city))
             return re.search(r"(?:^|[-|–—:]\s*|^portal (?:oficial )?(?:da |do )?)(?:" + markers + r")(?=$|\s*[-|–—:/,.(])", title) is not None
     return False
