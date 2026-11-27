@@ -141,3 +141,36 @@ class OpeningCoverageTest(unittest.TestCase):
         result = evaluate(PUBLIC, dict(PUBLIC, edital='2/2026'), controls=controls, history=[HISTORY])
         self.assertEqual(result['outcomes']['timing_unknown'], 2)
         self.assertTrue(all(c['conflicting_public_ids'] == ['c1'] for c in result['cases']))
+
+    def test_confirmation_and_unattended_receipt_cannot_predate_the_official_opening(self):
+        old = '2025-10-01T12:00:00Z'
+        control = dict(CONTROL)
+        del control['timezone']
+        for c in (control, CONTROL):
+            with self.assertRaisesRegex(ValueError, 'prior publication'):
+                evaluate(dict(PUBLIC, observed_at=old), controls=[c])
+            case, = evaluate(PUBLIC, stages=[dict(DELIVERY, observed_at=old)], controls=[c])['cases']
+            self.assertTrue(case['confirmed_before_deadline'])
+            self.assertFalse(case['confirmed_unattended_before_deadline'])
+
+    def test_unmatched_second_opening_on_same_catalog_id_is_an_identity_conflict(self):
+        case, = evaluate(PUBLIC, dict(PUBLIC, edital='2/2026'), history=[HISTORY])['cases']
+        self.assertEqual((case['outcome'], case['conflicting_public_ids']), ('timing_unknown', ['c1']))
+
+    def test_unlocated_public_appearance_conflicts_with_proven_absence(self):
+        case, = evaluate(dict(PUBLIC, observed_at=None), history=[HISTORY])['cases']
+        self.assertEqual((case['outcome'], case['untimed_public_rows']), ('timing_unknown', 1))
+
+    def test_manual_rescue_keeps_the_blind_failure_and_retry_chronology(self):
+        fail = dict(IDENTITY, stage='route', status='failed', observed_at=TIMELY, evidence='neutral run failed')
+        pass_ = dict(fail, status='passed', observed_at='2026-11-01T15:00:00Z')
+        seen = dict(PUBLIC, observed_at='2026-11-04T12:00:00Z')
+        case, = evaluate(seen, stages=[pass_, fail, dict(DELIVERY, mode='manual')])['cases']
+        self.assertEqual(case['stage_diagnosis'], 'publicly_confirmed')
+        self.assertEqual(case['first_blind_failure_as_of']['stage'], 'route')
+        case, = evaluate(seen, stages=[pass_, fail, DELIVERY])['cases']
+        self.assertIsNone(case['first_blind_failure_as_of'])
+        later = dict(fail, stage='public_visibility', observed_at=AS_OF)
+        case, = evaluate(seen, stages=[DELIVERY, later])['cases']
+        self.assertTrue(case['confirmed_unattended_before_deadline'])
+        self.assertEqual(case['first_evidenced_failure_as_of']['stage'], 'public_visibility')

@@ -1,7 +1,7 @@
 """Score independent opening controls against frozen crawler and public observations, offline."""
 import argparse
 from collections import Counter, defaultdict
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, time, timedelta, timezone
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -140,6 +140,7 @@ def _route_events(observations, controls, as_of, traces):
 
 def _observed(observations, index, as_of):
     public, traces, unmatched = defaultdict(list), defaultdict(list), Counter()
+    owners = defaultdict(set)
     for row in _rows(observations, 'stages'):
         key, stamp = index.get(_identity(row)), _trace_event(row)
         if stamp <= as_of:
@@ -152,14 +153,18 @@ def _observed(observations, index, as_of):
             _text(row, field)
         if row.get('lane') not in LANES or 'observed_at' not in row:
             raise ValueError('Public observation needs a lane and an observed_at timestamp or null')
-        key = index.get(_identity(row))
+        identity = _identity(row)
+        key = index.get(identity)
         stamp = None if row['observed_at'] is None else _instant(row['observed_at'])
         if stamp is None or stamp <= as_of:
+            if stamp:
+                owners[row['contest_id']].add(identity if key is None else key)
             if key is None:
                 unmatched['public'] += 1
             else:
                 public[key].append((stamp, row))
-    return public, traces, unmatched
+    conflicts = {i for i, keys in owners.items() if len(keys) > 1}
+    return public, traces, unmatched, conflicts
 
 
 def _history(observations):
@@ -173,21 +178,24 @@ def _history(observations):
     return histories
 
 
-def _failure(events, visible):
-    # A downstream success proves progress beyond a previously failed stage.
-    if visible:
-        return None
-    reached = max((STAGES.index(r['stage']) for _, r in events if r['status'] == 'passed'), default=-1)
-    for stage in STAGES[reached + 1:]:
-        failures = [(t, r) for t, r in events if r['stage'] == stage and r['status'] == 'failed']
+def _failure(events, confirmed_times=()):
+    # A later downstream success resolves the failure for this opening.
+    successes = [(t, STAGES.index(r['stage'])) for t, r in events if r['status'] == 'passed']
+    successes.extend((t, STAGES.index('public_visibility')) for t in confirmed_times)
+    for i, stage in enumerate(STAGES):
+        latest_success = max((t for t, reached in successes if reached >= i), default=None)
+        failures = [(t, r) for t, r in events if r['stage'] == stage and r['status'] == 'failed'
+                    and (latest_success is None or t > latest_success)]
         if failures:
             stamp, row = min(failures, key=lambda event: event[0])
             return {'stage': stage, 'observed_at': stamp.isoformat(), 'evidence': row['evidence']}
     return None
 
 
-def _appearance(public, traces, conflicts, lower):
+def _appearance(public, traces, conflicts, lower, publication_start):
     credited = [(t, r) for t, r in public if t and r['contest_id'] not in conflicts]
+    if any(r['lane'] == 'confirmed' and t < publication_start for t, r in credited):
+        raise ValueError('Confirmed observation requires evidence of prior publication in the official timezone')
     timely = [(t, r) for t, r in credited if lower and t < lower]
     deliveries = [(t, r) for t, r in traces if 'mode' in r]
     modes_by_receipt = {}
@@ -195,14 +203,16 @@ def _appearance(public, traces, conflicts, lower):
         key = row['contest_id'], row['signed_receipt']
         if modes_by_receipt.setdefault(key, row['mode']) != row['mode']:
             raise ValueError('Conflicting provenance for the same signed delivery')
-    lineage = {(d['mode'], d['lineage_evidence']) for pt, p in timely if p['lane'] == 'confirmed'
-               for dt, d in deliveries if dt <= pt and
-               (d['contest_id'], d['signed_receipt']) == (p['contest_id'], p['signed_receipt'])}
+    linked = [(pt, d) for pt, p in credited if p['lane'] == 'confirmed'
+              for dt, d in deliveries if publication_start <= dt <= pt and
+              (d['contest_id'], d['signed_receipt']) == (p['contest_id'], p['signed_receipt'])]
+    lineage = {(d['mode'], d['lineage_evidence']) for pt, d in linked if lower and pt < lower}
+    automatic = [pt for pt, d in linked if d['mode'] == 'unattended']
     by_snapshot = defaultdict(set)
     for stamp, row in credited:
         by_snapshot[stamp].add(row['contest_id'])
     duplicates = {i for ids in by_snapshot.values() if len(ids) > 1 for i in ids}
-    return credited, {r['lane'] for _, r in timely}, sorted(lineage), sorted(duplicates)
+    return credited, {r['lane'] for _, r in timely}, sorted(lineage), sorted(duplicates), automatic
 
 
 def _outcome(lanes, credited, bounds, as_of, history):
@@ -219,28 +229,39 @@ def _outcome(lanes, credited, bounds, as_of, history):
     return 'timing_unknown'
 
 
+def _stage_diagnosis(traces, credited, automatic, start, conflicts):
+    confirmed = [t for t, r in credited if r['lane'] == 'confirmed']
+    valid = [(t, r) for t, r in traces if r['stage'] != 'signed_delivery' or
+             r['status'] == 'failed' or (t >= start and r.get('contest_id') not in conflicts)]
+    failure = _failure(valid, confirmed)
+    # A signed manual recovery can resolve a public gap while the crawler's route still fails.
+    blind = [(t, r) for t, r in valid if r['status'] == 'failed'
+             or STAGES.index(r['stage']) < STAGES.index('signed_delivery') or r.get('mode') == 'unattended']
+    diagnosis = 'unknown'
+    if failure:
+        diagnosis = 'evidenced_failure'
+    elif confirmed:
+        diagnosis = 'publicly_confirmed'
+    return {'stage_diagnosis': diagnosis, 'first_evidenced_failure_as_of': failure,
+            'first_blind_failure_as_of': _failure(blind, automatic)}
+
+
 def _case(control, bounds, public, traces, histories, as_of, conflicts):
     zone, lower, upper = bounds
-    credited, lanes, lineage, duplicates = _appearance(public, traces, conflicts, lower)
-    modes = sorted({m for m, _ in lineage})
     published = _day(control['published_on'])
-    if zone and any(r['lane'] == 'confirmed' and t.astimezone(zone).date() < published for t, r in credited):
-        raise ValueError('Confirmed opening observed before its original official publication')
+    # UTC-12 is the last civil zone to enter the official day. Near midnight the
+    # source timezone is necessary to establish which side of publication we saw.
+    start = datetime.combine(published, time.min, zone or timezone(timedelta(hours=-12)))
+    credited, lanes, lineage, duplicates, automatic = _appearance(public, traces, conflicts, lower, start)
+    modes = sorted({m for m, _ in lineage})
     history = []
     if zone and upper and upper <= as_of:
-        start = datetime.combine(published, time.min, zone)
         history = [e for lo, hi, e in histories if lo <= start and hi >= upper]
     # A public ID assigned to different controls makes its appearance ambiguous.
     conflicted = sorted({r['contest_id'] for t, r in public if t and r['contest_id'] in conflicts})
-    outcome = _outcome(lanes, credited, bounds, as_of, history and not conflicted)
+    untimed = sum(t is None for t, _ in public)
+    outcome = _outcome(lanes, credited, bounds, as_of, history and not conflicted and not untimed)
     same_day = sorted({r['lane'] for t, r in credited if zone and t.astimezone(zone).date() == published})
-    confirmed = any(r['lane'] == 'confirmed' for _, r in credited)
-    failure = _failure(traces, confirmed)
-    diagnosis = 'unknown'
-    if confirmed:
-        diagnosis = 'publicly_confirmed'
-    elif failure:
-        diagnosis = 'evidenced_failure'
     return {'id': control['id'], 'published_on': control['published_on'], 'deadline': control['deadline'],
             'deadline_elapsed': upper is not None and upper <= as_of, 'outcome': outcome,
             'confirmed_before_deadline': 'confirmed' in lanes, 'to_confirm_before_deadline': 'to_confirm' in lanes,
@@ -249,10 +270,9 @@ def _case(control, bounds, public, traces, histories, as_of, conflicts):
             'seen_on_publication_day': same_day if zone else None,
             'first_observed_by_lane': {lane: min(t for t, r in credited if r['lane'] == lane).isoformat()
                                        for lane in LANES if any(r['lane'] == lane for _, r in credited)},
-            'untimed_public_rows': sum(t is None for t, _ in public), 'duplicate_public_ids': duplicates,
+            'untimed_public_rows': untimed, 'duplicate_public_ids': duplicates,
             'conflicting_public_ids': conflicted, 'deadline_history_evidence': history,
-            'first_evidenced_failure_as_of': failure,
-            'stage_diagnosis': diagnosis,
+            **_stage_diagnosis(traces, credited, automatic, start, conflicts),
             'public_evidence': sorted({r['evidence'] for _, r in credited}),
             'signed_receipts': sorted({r['signed_receipt'] for _, r in credited})}
 
@@ -262,15 +282,9 @@ def score(reference, observations, as_of):
     cutoff = _instant(as_of)
     controls, index = _controls(reference)
     blind_run = _text(observations, 'blind_run')
-    public, traces, unmatched = _observed(observations, index, cutoff)
+    public, traces, unmatched, conflicts = _observed(observations, index, cutoff)
     _route_events(observations, controls, cutoff, traces)
     histories = _history(observations)
-    owners = defaultdict(set)
-    for key, items in public.items():
-        for stamp, row in items:
-            if stamp:
-                owners[row['contest_id']].add(key)
-    conflicts = {i for i, keys in owners.items() if len(keys) > 1}
     future = {key for key, (row, (zone, _, _)) in controls.items()
               if _day(row['published_on']) > cutoff.astimezone(zone or cutoff.tzinfo).date()}
     cases = [_case(row, bounds, public[key], traces[key], histories[row['scope']], cutoff, conflicts)
