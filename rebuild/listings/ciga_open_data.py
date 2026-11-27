@@ -124,6 +124,18 @@ class _BodyText(HTMLParser):
             self.lines.append(data)
 
 
+def original_text(xhtml):
+    """Extract the line-preserving act text from one publisher XHTML document."""
+    if not isinstance(xhtml, str) or not 0 < len(xhtml) <= MAX_JSON:
+        raise ValueError('Expected bounded publisher XHTML')
+    parser = _BodyText()
+    parser.feed(xhtml)
+    parser.close()
+    if not parser.complete:
+        raise ValueError('CIGA structured text has no complete document body')
+    return '\n'.join(' '.join(line.split()) for line in ''.join(parser.lines).splitlines() if line.strip())
+
+
 def row_proof(listing, resource, kind, issue, row):
     """Bind a publisher row to a separately verified dated listing before exposing its text."""
     act = str(row['codigo'])
@@ -144,12 +156,7 @@ def row_proof(listing, resource, kind, issue, row):
                 or f'{u.scheme}://{u.netloc}' not in DOM_ROOTS or u.query or u.fragment
                 or not re.fullmatch(r'/arquivosbd/atos/[0-9]{4}/[0-9]{2}/[^/]+\.(?i:pdf|zip)', u.path)):
             raise ValueError('CIGA self-publication original or interval mismatch')
-    parser = _BodyText()
-    parser.feed(row['texto'])
-    parser.close()
-    if not parser.complete:
-        raise ValueError('CIGA structured text has no complete document body')
-    text = '\n'.join(' '.join(line.split()) for line in ''.join(parser.lines).splitlines() if line.strip())
+    text = original_text(row['texto'])
     return dict(act_id=act, date=day, issuer=listing['issuer'], title=listing['title'], group=kind,
                 resource_url=resource['url'], resource_sha256=resource['sha256'], source_row_sha256=digest(canonical(row)),
                 listing_sha256=listing['listing_sha256'], text=text, text_sha256=digest(text.encode()),

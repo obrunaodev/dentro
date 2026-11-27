@@ -1,11 +1,12 @@
 """Qualify official municipal opening declarations and numbered, parent-referencing notices."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 import re
 
 from rebuild.blind.handoff_html import dates, normalized
 from rebuild.catalog.edition_full_allocation import _UF_CODES
 from rebuild.institutions.source import canonical, digest
+from rebuild.listings.reader_ciga_finality import finality_candidate
 from rebuild.listings.reader_ciga_lifecycle import confirmed_suspension
 from rebuild.listings.reader_municipal_opening import _DATE, _TEMPORARY, _is_operative_subject, _municipal_issuer
 from rebuild.listings.reader_numbered_correction import NumberedCorrection
@@ -24,6 +25,7 @@ class MunicipalNotice(NumberedCorrection):
 
     kind: str
     lifecycle: str | None = None
+    assess_finality: bool = False
 
 
 def _party(scope, issuer):
@@ -83,10 +85,14 @@ def inspect(scope, issuer, text, day, source, *, publisher_title=''):
         proposal = opening(scope, issuer, text, day, source, publisher_title)
         if proposal is not None:
             return proposal
+    candidate = finality_candidate(issuer, text, publisher_title, published=day, uf=party['jurisdiction_uf']) if publisher_title else None
     if publisher_title and len(refs) == 1:
         bulletin = _bulletin(lines, publisher_title, party, city, day, source, refs.pop())
         if bulletin is not None:
-            return bulletin
+            return replace(bulletin, assess_finality=candidate == bulletin.opening)
+    if candidate:
+        return MunicipalNotice(party, candidate, publisher_title.strip(), day, day, source,
+                               'publicacao', assess_finality=True)
     return None
 
 
