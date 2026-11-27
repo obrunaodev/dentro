@@ -157,6 +157,9 @@ def reuse_and_queue(connection, scope, today):
         connection.execute('SELECT pg_advisory_xact_lock(1313093)')
         known = current(connection,scope)
         kinds = {kind for kind, _, _ in known}
+        if 'diario' in kinds:
+            from rebuild.listings import supplemental_archive
+            supplemental_archive.enqueue(connection, [(scope, 'diario')])
         missing = [kind for kind in KINDS if kind not in kinds]
         for kind in missing:
             connection.execute('''INSERT INTO public.dentro_iaia_official_source_discovery

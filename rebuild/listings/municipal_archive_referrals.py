@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 
 from rebuild.blind.handoff_html import dates, normalized
 from rebuild.blind.handoff_trust import canonical_url
-from rebuild.institutions.source import digest
+from rebuild.institutions.source import digest, source_url
 from rebuild.listings.range_content import _pdf_text
 from rebuild.listings.range_http import retain
 
@@ -38,7 +38,14 @@ def _authority(url):
     return urlsplit(url).hostname.removeprefix("www.")
 
 
-def _targets(links, portal, suggested):
+def same_archive(left, right):
+    """Match journal candidates across www and terminal-slash variants while retaining the tenant and query."""
+    a, b = source_url(left), source_url(right)
+    return (a.hostname.removeprefix('www.') == b.hostname.removeprefix('www.')
+            and a.path.rstrip('/') == b.path.rstrip('/') and a.query == b.query)
+
+
+def _targets(links, portal, suggested, *, only_target=None):
     found = {}
     for caption, href in links:
         try:
@@ -47,10 +54,12 @@ def _targets(links, portal, suggested):
             continue
         same_site_journal = (_authority(url) == _authority(portal) and (not caption or re.fullmatch(r'diario oficial (?:imprensa municipal )?ver mais', caption))
                              and urlsplit(url).path.rstrip('/').rsplit('/',1)[-1].lower() in ('diariooficial','diario-oficial'))
-        if _CAPTION.fullmatch(caption) or url in suggested or same_site_journal:
+        eligible = same_archive(url, only_target) if only_target else (
+            _CAPTION.fullmatch(caption) or url in suggested or same_site_journal)
+        if eligible:
             found[url] = "official_portal_referral"
     for url in suggested:
-        if _authority(url) == _authority(portal):
+        if _authority(url) == _authority(portal) and (only_target is None or same_archive(url, only_target)):
             found.setdefault(url, "same_official_portal")
     return list(found.items())[:3]
 
@@ -105,7 +114,7 @@ def _verify_archive(scope, archive, authority, today, bodies, deadline, fetch, *
     raise ValueError("municipal_archive_dated_issuer_original_missing")
 
 
-def qualify(scope, institution, today, bodies, deadline, fetch, suggested):
+def qualify(scope, institution, today, bodies, deadline, fetch, suggested, *, only_target=None):
     """Follow the scoped official portal and require matching index and original PDF evidence."""
     from rebuild.listings.source_discovery_worker import DirectoryLinks
     url = institution["root"]
@@ -115,7 +124,7 @@ def qualify(scope, institution, today, bodies, deadline, fetch, suggested):
         raise ValueError("municipal_issuer_portal_digest_mismatch")
     links = DirectoryLinks(portal.decode("utf-8", "replace")).links
     issues = []
-    for archive, origin in _targets(links, url, suggested):
+    for archive, origin in _targets(links, url, suggested, only_target=only_target):
         try:
             evidence = _verify_archive(scope, archive, authority, today, bodies, deadline, fetch,
                                        referred_by=url if origin == 'official_portal_referral' else None)

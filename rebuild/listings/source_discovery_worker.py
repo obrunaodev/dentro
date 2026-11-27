@@ -404,7 +404,7 @@ def _resolve_demand(connection, scope, wanted, routes, issues, bodies, deadline,
             accept(qualify_sibling, scope, today, bodies, deadline, fetch, inventory)
 
 
-def run_one(connection, work, *, registry=ROOTS, fetcher=_fetch, inventory=INVENTORY):
+def run_one(connection, work, *, registry=ROOTS, fetcher=_fetch, inventory=INVENTORY, supplemental_first=True):
     """Claim one scope, retain source bodies, then atomically settle verified routes."""
     if not 0 < registry.stat().st_size <= 65536:
         raise ValueError('Bounded official discovery roots required')
@@ -416,9 +416,18 @@ def run_one(connection, work, *, registry=ROOTS, fetcher=_fetch, inventory=INVEN
                 or not set(rule['organization_scopes']) <= set(rule['scopes'])
                 or canonical_url(rule['url']) != rule['url']):
             raise ValueError('Invalid official root scope')
+    from rebuild.listings import supplemental_archive
+    if supplemental_first:
+        supplemental = supplemental_archive.run_one(connection, work, fetcher, inventory)
+        if supplemental is not None:
+            return supplemental
     token = uuid4()
     job = _claim(connection,token)
     if job is None:
+        if not supplemental_first:
+            supplemental = supplemental_archive.run_one(connection, work, fetcher, inventory)
+            if supplemental is not None:
+                return supplemental
         return {'state':'idle'}
     scope, attempt = job
     wanted = {row[0] for row in connection.execute("""SELECT kind FROM public.dentro_iaia_official_source_discovery
@@ -448,7 +457,7 @@ def _poll_one(args):
 
     try:
         with connect() as connection:
-            return run_one(connection, args.work, registry=args.roots)
+            return run_one(connection, args.work, registry=args.roots, supplemental_first=args.supplemental_first)
     except (OperationalError, OSError, ValueError) as error:
         if args.interval is None:
             raise
@@ -469,6 +478,7 @@ def main():
     if args.workers > 1 and args.interval is None:
         parser.error('Parallel discovery requires an interval')
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
+        args.supplemental_first = True
         while True:
             busy = False
             for result in pool.map(_poll_one, [args] * args.workers):
@@ -476,6 +486,7 @@ def main():
                 busy |= result['state'] == 'checked'
             if args.interval is None:
                 return
+            args.supplemental_first = not args.supplemental_first
             sleep(2 if busy else args.interval)
 
 

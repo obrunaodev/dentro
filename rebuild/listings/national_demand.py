@@ -6,6 +6,7 @@ from pathlib import Path
 
 from rebuild.listings.national_registry_batch import scopes
 from rebuild.listings.national_source_leads import institution_candidates, municipal_peer, publisher_candidates
+from rebuild.listings.municipal_archive_referrals import SEEDS, seeds
 
 
 def seed_pairs(keys, roots, institutions, publishers):
@@ -21,12 +22,13 @@ def seed_pairs(keys, roots, institutions, publishers):
         portal = portal or (peer and institutions(peer))
         if portal:
             yield key, "orgao"
-        if publishers(key) or (key, "diario") in explicit or portal:
+        if publishers(key) or (key, "diario") in explicit or portal or seeds(key):
             yield key, "diario"
 
 
-def enqueue(connection, pairs):
-    """Record missing scope/kind pairs in short transactions shared with the normal verifier."""
+def enqueue(connection, pairs, *, archive_inventory=SEEDS):
+    """Record missing scope/kind pairs and independent local leads in bounded transactions."""
+    from rebuild.listings import supplemental_archive
     inserted = Counter()
     for offset in range(0, len(pairs), 256):
         group = pairs[offset:offset + 256]
@@ -41,6 +43,9 @@ def enqueue(connection, pairs):
                 ON CONFLICT (scope,kind) DO NOTHING RETURNING kind""",
                 tuple(map(list, zip(*group)))).fetchall()
             inserted.update(row[0] for row in rows)
+            supplemental = supplemental_archive.enqueue(connection, group, archive_inventory)
+            if supplemental:
+                inserted["supplemental_diario"] += supplemental
     return dict(inserted)
 
 
