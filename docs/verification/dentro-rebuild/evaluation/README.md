@@ -77,3 +77,31 @@ For explicitly selected live acquisition, the directory command supports
 certificate trust with public-address pinning; default Python acquisition stays
 separate. The retained report documents a successful local ICB-root request and
 the default Python certificate-chain limitation.
+
+## Timely public opening score
+
+Use the offline opening scorer after freezing independent controls and capturing the measured public view. The unit is a distinct in-scope edital de abertura. Record the sampling frame, jurisdiction, period, candidate filters and how each original and effective application deadline were verified. A convenience sample estimates performance on those controls only. Keep the reference file and external listing articles outside acquisition.
+
+```sh
+python3 -m tools.score_opening_coverage --reference reference.json \
+  --observations observations.json --as-of 2026-11-27T12:00:00-03:00
+```
+
+The scorer prints JSON with both input hashes. It reads two files locally. Capture producers and the independent reviewer establish provenance. The scorer checks identity and chronology and preserves links to their evidence.
+
+| Input | Required fields and meaning |
+| --- | --- |
+| Reference object | `method` records sampling and verification. `openings` contains eligible, officially verified controls. Record unverified leads and exclusions in the accompanying sample ledger. |
+| Opening identity | `scope`, `issuer`, `edital`, `original_url`, `published_on` (original official date as YYYY-MM-DD). The same five fields appear on each matched trace or public row. A shared edition can contain several separate editais. |
+| Opening control | Identity, unique `id`, `verification` (retained official evidence for the opening and deadline), `deadline` (offset-aware timestamp, local date, or null for unknown). Optional `timezone` gives the official IANA timezone. Supply it for date-only deadlines, historical absence, and same-publication-day measurements. Optional `publisher` is the exact registered route URL. |
+| Verified aliases | An optional opening `aliases` array. Each row supplies `verification` and differing `issuer`, `edital` or `original_url` values. Supply evidence identifying the same act at both locators. Every other identity field must match. |
+| Observations object | `blind_run` cites the independent acquisition and its neutral inputs, or records the absence of retained run evidence. `stages` and `public` are arrays. Empty arrays preserve the evidence gap. |
+| Trace | Opening identity, `stage`, `status` (passed or failed), `observed_at` with offset, and `evidence`. Stage order is route, date, original, qualification, linkage, signed_delivery, public_visibility. Scoped failures before an act was known can use the route checks below. |
+| Public appearance | Opening identity, `contest_id`, `lane` (confirmed or to_confirm), `observed_at`, `evidence` for actual candidate visibility and `signed_receipt` for the same revision. Untimed appearances use null and earn no timing credit. A signed receiver timestamp alone measures delivery. A browser capture or audited public response measures visibility. |
+| Acquisition lineage | A passed signed_delivery trace can include `mode` (unattended, manual, or replay), `lineage_evidence`, `contest_id`, and `signed_receipt`. Unattended evidence must trace the scheduled neutral roots/date job through the original to that exact published revision. The public appearance must follow that delivery and precede the application cutoff for timely unattended credit. |
+| Optional `route_checks` | `scope`, `publisher`, inclusive local dates `from` and `through`, `stage` (route or date), `status`, `observed_at`, `evidence`. A failed publisher check must match the control's verified publisher exactly. A check across all configured roots uses publisher `all_configured_roots` and supplies `completeness_evidence` for that exact scope and period. |
+| Optional `history` | `scope`, offset-aware `from` and `through`, `evidence`. Include a row only when the underlying evidence exhausts public appearances, revisions, lane changes and withdrawals for the measured candidate view throughout the interval. Positive observations for that history must be in `public`. A single current listing or daily sample cannot attest to continuous history. |
+
+The elapsed-deadline denominator includes every verified control with a known cutoff already passed at the audit time, including unresolved visibility. Its confirmed unattended numerator counts openings with positive public and acquisition evidence. The two lane counters can overlap after promotion from **A confirmar**. The mutually exclusive outcomes count each opening once, preferring timely confirmation. The report retains controls with pending or unknown deadlines. Future publication dates are excluded using the supplied opening timezone, or the audit timestamp's offset when no zone is supplied.
+
+At the exact deadline the opening is already late. For a date-only cutoff, an appearance before the local closing day is provably timely. An appearance during that day has uncertain timing. Proven late appearances and proven misses require a complete history from the original local publication day through the cutoff. A present-day snapshot taken after applications closed proves only that the opening was visible by the snapshot time. An empty `timely_confirmed_modes` list means that the acquisition path for timely confirmation is unverified. A stage diagnosis of `unknown` preserves a missing trace. The reported failure is the earliest evidenced stage still unresolved as of the audit, after accounting for later successful stages. A duplicate requires distinct public contest IDs for one exact opening at the same observation instant. A single contest ID associated with distinct reference openings is ambiguous and earns no credit.
