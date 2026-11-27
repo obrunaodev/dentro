@@ -1,0 +1,623 @@
+{
+  "browser": "158.0.8127.88",
+  "baseline_utc": "2026-11-27T00:16:35.815Z",
+  "verified_utc": "2026-11-27T00:22:27.900Z",
+  "history_url": "http://localhost:18129/?abrangencia=brasil&area=todas&encerrados=1",
+  "before_counts": {
+    "current-confirmed": 69,
+    "current-pending": 0,
+    "history": 10
+  },
+  "after_counts": {
+    "current-confirmed": 61,
+    "current-pending": 0,
+    "history": 18
+  },
+  "contests": [
+    {
+      "contest_id": "67f850d4-850d-4852-98dd-98e364cf849f",
+      "issuer": "Câmara de Vereadores de Guatambu",
+      "parent": "01/2024",
+      "appearances": 1,
+      "before": {
+        "list": "current-confirmed",
+        "stage": "edital_published",
+        "timeline_sources": 2
+      },
+      "after": {
+        "list": "history",
+        "stage": "finalized",
+        "label": "Homologado",
+        "timeline_sources": 3,
+        "detail_url": "http://localhost:18129/?abrangencia=brasil&area=todas&encerrados=1&concurso=67f850d4-850d-4852-98dd-98e364cf849f"
+      },
+      "additional_sources": [
+        "https://diariomunicipal.sc.gov.br/atos/5974264"
+      ],
+      "missing_sources": [],
+      "duplicate_source_urls": 0,
+      "signed_revision": {
+        "sequence": 646,
+        "revision": 3,
+        "acknowledged_at": "2026-11-27 00:21:36.187425+00:00"
+      },
+      "proof": {
+        "basis": "operative_declaration",
+        "act_document": "70507c606b6de1f3a474910d2463b5ea6074a4124bd2338d9b36e980590bb77c",
+        "proof_digest": "7a385e772ea7946b3d5f7425cfec34526dad3749a5e849196af4f4717d84976b",
+        "opening_document": "837d783a6b3980c1f5d89815953b332445327593ed15c731ec2f633194344ccf"
+      },
+      "official_final": "https://diariomunicipal.sc.gov.br/atos/5974264",
+      "previous_sequence": 636,
+      "opening": "https://diariomunicipal.sc.gov.br/atos/5719830",
+      "additional_official_evidence": []
+    },
+    {
+      "contest_id": "0451c83e-e89b-41fe-91f2-4a54212a35a8",
+      "issuer": "Câmara de Vereadores de Imbituba",
+      "parent": "01/2025",
+      "appearances": 1,
+      "before": {
+        "list": "current-confirmed",
+        "stage": "edital_published",
+        "timeline_sources": 3
+      },
+      "after": {
+        "list": "history",
+        "stage": "finalized",
+        "label": "Homologado",
+        "timeline_sources": 4,
+        "detail_url": "http://localhost:18129/?abrangencia=brasil&area=todas&encerrados=1&concurso=0451c83e-e89b-41fe-91f2-4a54212a35a8"
+      },
+      "additional_sources": [
+        "https://diariomunicipal.sc.gov.br/atos/7561258"
+      ],
+      "missing_sources": [],
+      "duplicate_source_urls": 0,
+      "signed_revision": {
+        "sequence": 648,
+        "revision": 4,
+        "acknowledged_at": "2026-11-27 00:21:36.248901+00:00"
+      },
+      "proof": {
+        "basis": "all_opening_roles",
+        "act_document": "1acc25f9f09c2469876ba2ed2e7b11938c4f2db8b245b4476daafca0861ef66d",
+        "proof_digest": "84d2a1e159bccccf9168696eb97e0b35a5b8a8d45a9fd33aa571e1d4809281fa",
+        "opening_document": "3e07cebfc8915a430f3d62c657a2e5510ce14d38c6b45ae96777c5bac3788e70"
+      },
+      "official_final": "https://diariomunicipal.sc.gov.br/atos/7561258",
+      "previous_sequence": 633,
+      "opening": "https://diariomunicipal.sc.gov.br/atos/7386046",
+      "additional_official_evidence": [
+        "https://diariomunicipal.sc.gov.br/atos/7628663"
+      ]
+    },
+    {
+      "contest_id": "448303c6-40a2-40a4-9be2-47bd2c03903a",
+      "issuer": "Câmara de Vereadores de Itapema",
+      "parent": "001/2023",
+      "appearances": 1,
+      "before": {
+        "list": "current-confirmed",
+        "stage": "edital_published",
+        "timeline_sources": 2
+      },
+      "after": {
+        "list": "history",
+        "stage": "finalized",
+        "label": "Homologado",
+        "timeline_sources": 3,
+        "detail_url": "http://localhost:18129/?abrangencia=brasil&area=todas&encerrados=1&concurso=448303c6-40a2-40a4-9be2-47bd2c03903a"
+      },
+      "additional_sources": [
+        "https://diariomunicipal.sc.gov.br/atos/5384792"
+      ],
+      "missing_sources": [],
+      "duplicate_source_urls": 0,
+      "signed_revision": {
+        "sequence": 645,
+        "revision": 3,
+        "acknowledged_at": "2026-11-27 00:21:36.154995+00:00"
+      },
+      "proof": {
+        "basis": "all_opening_roles",
+        "act_document": "dac952264456285a4c9e8e05097ec211ea051d349f9b5efda333f410a35855ad",
+        "proof_digest": "4dc79cea8bbb7f9d364243b7d31da934db051d29f0e31705ebf5c374e42fdcb1",
+        "opening_document": "791f52db6af9b284c78164230105a9b2dd9be441b28885412dbf5f6e2727af32"
+      },
+      "official_final": "https://diariomunicipal.sc.gov.br/atos/5384792",
+      "previous_sequence": 625,
+      "opening": "https://diariomunicipal.sc.gov.br/atos/5054360",
+      "additional_official_evidence": []
+    },
+    {
+      "contest_id": "0c405621-7b94-4328-ae78-5f1450f17299",
+      "issuer": "Câmara de Vereadores de Ituporanga",
+      "parent": "004/2026",
+      "appearances": 1,
+      "before": {
+        "list": "current-confirmed",
+        "stage": "edital_published",
+        "timeline_sources": 2
+      },
+      "after": {
+        "list": "current-confirmed",
+        "stage": "edital_published",
+        "label": "Edital publicado",
+        "timeline_sources": 2,
+        "detail_url": "http://localhost:18129/?abrangencia=brasil&area=todas&concurso=0c405621-7b94-4328-ae78-5f1450f17299"
+      },
+      "additional_sources": [],
+      "missing_sources": [],
+      "duplicate_source_urls": 0,
+      "partial_original": "https://diariomunicipal.sc.gov.br/atos/8774582"
+    },
+    {
+      "contest_id": "0aff56e6-ce91-47e5-a49f-21804caf24ea",
+      "issuer": "Câmara de Vereadores de Monte Castelo",
+      "parent": "01/2024",
+      "appearances": 1,
+      "before": {
+        "list": "current-confirmed",
+        "stage": "edital_published",
+        "timeline_sources": 2
+      },
+      "after": {
+        "list": "history",
+        "stage": "finalized",
+        "label": "Homologado",
+        "timeline_sources": 3,
+        "detail_url": "http://localhost:18129/?abrangencia=brasil&area=todas&encerrados=1&concurso=0aff56e6-ce91-47e5-a49f-21804caf24ea"
+      },
+      "additional_sources": [
+        "https://sctreinamentos.selecao.site/arquivo.php?file=edital/1/698/cab3dc821ac4d036dbab28fa802b2151.pdf"
+      ],
+      "missing_sources": [],
+      "duplicate_source_urls": 0,
+      "signed_revision": {
+        "sequence": 651,
+        "revision": 3,
+        "acknowledged_at": "2026-11-27 00:22:21.407123+00:00"
+      },
+      "proof": {
+        "basis": "all_opening_roles",
+        "opening_document": "b947dcf88a601ec6ef8f7e3253efa5f431acfc307fb38b24df93e91c91e0fe7f",
+        "act_document": "04d94f63567849d85ad81aa9fd233f8af3f1e91c23fa939f51a78bc4d7a241cd",
+        "proof_digest": "bfe5696bd308e59a76d87ff447fd611f8812f57c892f9dd2521cebd79f1c791b"
+      },
+      "official_final": "https://sctreinamentos.selecao.site/arquivo.php?file=edital/1/698/cab3dc821ac4d036dbab28fa802b2151.pdf",
+      "organizer_chain": {
+        "pages": [
+          {
+            "url": "https://portal.sctreinamentos.selecao.site/",
+            "sha256": "c4cdb532e1a9452af79748f3a929ab68f9966da7e13c816969d673d48f421901"
+          },
+          {
+            "url": "https://portal.sctreinamentos.selecao.site/edital/index/encerrados",
+            "sha256": "d846de8ed2373cbad6d6667a2752f8bb09fd93799be0fdd0ce27fb67b28b3d70"
+          },
+          {
+            "url": "https://portal.sctreinamentos.selecao.site/edital/ver/698",
+            "sha256": "fe7ac01b31957de0ddcc3d78150f2401f0aee917b0145747fa793d91d23cb16e"
+          }
+        ],
+        "attachment": {
+          "url": "https://sctreinamentos.selecao.site/arquivo.php?file=edital/1/698/cab3dc821ac4d036dbab28fa802b2151.pdf",
+          "sha256": "04d94f63567849d85ad81aa9fd233f8af3f1e91c23fa939f51a78bc4d7a241cd"
+        }
+      },
+      "opening": "https://diariomunicipal.sc.gov.br/atos/6528736",
+      "additional_official_evidence": [
+        "https://diariomunicipal.sc.gov.br/atos/8929024"
+      ]
+    },
+    {
+      "contest_id": "170071a5-9a59-4176-9f3f-4f260b366144",
+      "issuer": "Câmara de Vereadores de São Joaquim",
+      "parent": "01/2025",
+      "appearances": 1,
+      "before": {
+        "list": "current-confirmed",
+        "stage": "edital_published",
+        "timeline_sources": 2
+      },
+      "after": {
+        "list": "history",
+        "stage": "finalized",
+        "label": "Homologado",
+        "timeline_sources": 3,
+        "detail_url": "http://localhost:18129/?abrangencia=brasil&area=todas&encerrados=1&concurso=170071a5-9a59-4176-9f3f-4f260b366144"
+      },
+      "additional_sources": [
+        "https://diariomunicipal.sc.gov.br/atos/7098241"
+      ],
+      "missing_sources": [],
+      "duplicate_source_urls": 0,
+      "signed_revision": {
+        "sequence": 647,
+        "revision": 3,
+        "acknowledged_at": "2026-11-27 00:21:36.217287+00:00"
+      },
+      "proof": {
+        "basis": "operative_declaration",
+        "act_document": "e96a060fab64df4d8e276cb90d96f13535e32d0867826097387dbd154c69e685",
+        "proof_digest": "6fbd10097edf6b4276767a468b5d8fb71c950899a3c1cba884c08d8e66903e1e",
+        "opening_document": "5c01ef39d07683a0dd1e5d2cdb27071e9627315600da84eb61f07eadeb079cef"
+      },
+      "official_final": "https://diariomunicipal.sc.gov.br/atos/7098241",
+      "previous_sequence": 637,
+      "opening": "https://diariomunicipal.sc.gov.br/atos/6948211",
+      "additional_official_evidence": []
+    },
+    {
+      "contest_id": "a2a4fdee-0c29-4697-8b08-5d9b09253419",
+      "issuer": "Câmara de Vereadores de São Joaquim",
+      "parent": "01/2026",
+      "appearances": 1,
+      "before": {
+        "list": "current-confirmed",
+        "stage": "edital_published",
+        "timeline_sources": 4
+      },
+      "after": {
+        "list": "history",
+        "stage": "finalized",
+        "label": "Homologado",
+        "timeline_sources": 4,
+        "detail_url": "http://localhost:18129/?abrangencia=brasil&area=todas&encerrados=1&concurso=a2a4fdee-0c29-4697-8b08-5d9b09253419"
+      },
+      "additional_sources": [],
+      "missing_sources": [],
+      "duplicate_source_urls": 0,
+      "signed_revision": {
+        "sequence": 649,
+        "revision": 5,
+        "acknowledged_at": "2026-11-27 00:21:36.280797+00:00"
+      },
+      "proof": {
+        "basis": "operative_declaration",
+        "act_document": "4d73156593d83e37e20503dbae76570d9ca13841402149c4aae688f604ec73c2",
+        "proof_digest": "233c56db6f44983902a8bffa5a1ca89dd24ebe21641d99497383085ec269926e",
+        "opening_document": "ec93844c5067040cc93a8798fa267b59ee58073a41dbd78792c97ec492c27ff7"
+      },
+      "official_final": "https://diariomunicipal.sc.gov.br/atos/8907388",
+      "previous_sequence": 632,
+      "opening": "https://diariomunicipal.sc.gov.br/atos/8658576",
+      "additional_official_evidence": []
+    },
+    {
+      "contest_id": "bbda89bc-294f-41c6-a90d-2371424200c7",
+      "issuer": "Câmara de Vereadores de Urussanga",
+      "parent": "01/2023",
+      "appearances": 1,
+      "before": {
+        "list": "current-confirmed",
+        "stage": "edital_published",
+        "timeline_sources": 3
+      },
+      "after": {
+        "list": "history",
+        "stage": "finalized",
+        "label": "Homologado",
+        "timeline_sources": 4,
+        "detail_url": "http://localhost:18129/?abrangencia=brasil&area=todas&encerrados=1&concurso=bbda89bc-294f-41c6-a90d-2371424200c7"
+      },
+      "additional_sources": [
+        "https://diariomunicipal.sc.gov.br/atos/5130499"
+      ],
+      "missing_sources": [],
+      "duplicate_source_urls": 0,
+      "signed_revision": {
+        "sequence": 644,
+        "revision": 4,
+        "acknowledged_at": "2026-11-27 00:21:36.128542+00:00"
+      },
+      "proof": {
+        "basis": "all_opening_roles",
+        "act_document": "1d8dcac1d8bf52b866a80abb19a0c97f6ea63bfe11f46a22467558da26937015",
+        "proof_digest": "fb205768d104f5ad3562c57630296ec7175de4a9626281f6066308b167bbdcf8",
+        "opening_document": "a46f0ab8d67bec39ca98c064441cfcf3f92a6acdf04e3e8bab5d4437676bc92e"
+      },
+      "official_final": "https://diariomunicipal.sc.gov.br/atos/5130499",
+      "previous_sequence": 642,
+      "opening": "https://diariomunicipal.sc.gov.br/atos/4964509",
+      "additional_official_evidence": []
+    },
+    {
+      "contest_id": "b9c6ae74-4709-4df5-922d-7996fbdca584",
+      "issuer": "Câmara de Vereadores de Balneário Rincão",
+      "parent": "01/2026",
+      "appearances": 1,
+      "before": {
+        "list": "current-confirmed",
+        "stage": "edital_published",
+        "timeline_sources": 6
+      },
+      "after": {
+        "list": "history",
+        "stage": "finalized",
+        "label": "Homologado",
+        "timeline_sources": 6,
+        "detail_url": "http://localhost:18129/?abrangencia=brasil&area=todas&encerrados=1&concurso=b9c6ae74-4709-4df5-922d-7996fbdca584"
+      },
+      "additional_sources": [],
+      "missing_sources": [],
+      "duplicate_source_urls": 0,
+      "signed_revision": {
+        "sequence": 650,
+        "revision": 7,
+        "acknowledged_at": "2026-11-27 00:21:36.326655+00:00"
+      },
+      "proof": {
+        "basis": "all_opening_roles",
+        "act_document": "ade98d8a6765bb46d6f786e1095b0778df32b8c56912d675064bbe3a79d82c10",
+        "proof_digest": "2e555bd04258c5abc971dd6c741310f0e25938338256b61223b4a253d9bc17dc",
+        "opening_document": "b8079ef5fa2f9525f015d6d942ee20bbaf64112087ee96e3420a45dba7b5e1f3"
+      },
+      "official_final": "https://diariomunicipal.sc.gov.br/atos/8924077",
+      "previous_sequence": 641,
+      "opening": "https://diariomunicipal.sc.gov.br/atos/8580289",
+      "additional_official_evidence": [
+        "https://diariomunicipal.sc.gov.br/atos/8928779",
+        "https://diariomunicipal.sc.gov.br/atos/8928818"
+      ]
+    }
+  ],
+  "rechecks": {
+    "blind_window": {
+      "from": "2026-11-09",
+      "through": "2026-11-22",
+      "dates": {
+        "2026-11-18": 143,
+        "2026-11-11": 127,
+        "2026-11-09": 133,
+        "2026-11-10": 101,
+        "2026-11-19": 183,
+        "2026-11-12": 95,
+        "2026-11-13": 102,
+        "2026-11-16": 107,
+        "2026-11-17": 106,
+        "2026-11-20": 2
+      },
+      "checked": 1099,
+      "selected": [
+        {
+          "scope": "municipal:legislative:42:4216503",
+          "issuer": "Câmara de Vereadores de São Joaquim",
+          "act_id": "8907388",
+          "date": "2026-11-11",
+          "title": "PORTARIA Nº 58/2026 HOMOLOGAÇÃO DO CONCURSO PÚBLICO Nº 01/2026",
+          "text_sha256": "7b25c7f4dcd78b424b6a8e8d97d3a060b4db76f63a0e6c40fdd94c8a68efaf05",
+          "source_row_sha256": "5bca65d322c368ddcbb27c8822ea7e514ea42aa50d3b25ccd923bbd2da8ccbbb",
+          "original_xhtml_sha256": "4d73156593d83e37e20503dbae76570d9ca13841402149c4aae688f604ec73c2",
+          "parent": "1/2026"
+        },
+        {
+          "scope": "municipal:legislative:42:4216503",
+          "issuer": "Câmara de Vereadores de São Joaquim",
+          "act_id": "8907439",
+          "date": "2026-11-12",
+          "title": "PORTARIA Nº 58/2026 HOMOLOGAÇÃO DO CONCURSO PÚBLICO Nº 01/2026",
+          "text_sha256": "7b25c7f4dcd78b424b6a8e8d97d3a060b4db76f63a0e6c40fdd94c8a68efaf05",
+          "source_row_sha256": "e5576b4ac51bc1448a34726a20601155db728a8ccc2501e05baeaa81a523af2a",
+          "original_xhtml_sha256": "4d73156593d83e37e20503dbae76570d9ca13841402149c4aae688f604ec73c2",
+          "parent": "1/2026"
+        },
+        {
+          "scope": "municipal:legislative:42:4220000",
+          "issuer": "Câmara de Vereadores de Balneário Rincão",
+          "act_id": "8924077",
+          "date": "2026-11-17",
+          "title": "RESULTADO FINAL CONCURSO PÚBLICO 0001/2026",
+          "text_sha256": "ae800fa143d0d35f6552e6c7178deab9259f731815db4987e923f161cac8fdc8",
+          "source_row_sha256": "8b910176e974b78d2bbc8a22a713af034f681c639c72d187b535cc59a1b2df7a",
+          "original_xhtml_sha256": "ade98d8a6765bb46d6f786e1095b0778df32b8c56912d675064bbe3a79d82c10",
+          "parent": "1/2026"
+        }
+      ],
+      "distinct_selected": 2
+    },
+    "retained_intake": {
+      "after": [
+        650,
+        379
+      ],
+      "results": {
+        "replayed": 10,
+        "neutral": 72
+      },
+      "inspected": 82
+    },
+    "organizer": [
+      {
+        "status": "queued",
+        "contest_id": "0aff56e6-ce91-47e5-a49f-21804caf24ea",
+        "revision": 3,
+        "sequence": 651
+      },
+      {
+        "status": "replayed",
+        "contest_id": "0aff56e6-ce91-47e5-a49f-21804caf24ea",
+        "revision": 3,
+        "sequence": 651
+      }
+    ],
+    "deployed_reader_verified_intake_receipts": 53
+  },
+  "candidate_reader": [
+    {
+      "issuer": "Câmara de Vereadores de Guatambu",
+      "parent": "01/2024",
+      "source": "https://diariomunicipal.sc.gov.br/atos/5974264",
+      "status": 200,
+      "bytes": 25819,
+      "sha256": "70507c606b6de1f3a474910d2463b5ea6074a4124bd2338d9b36e980590bb77c",
+      "reader_url": "http://localhost:18129/?edital=67f850d4-850d-4852-98dd-98e364cf849f%2F0077576b4f3d49c1d047d4c947c3d30bc17f725121cab155c4c60d75a68247fd&abrangencia=brasil",
+      "download_url": "http://localhost:18129/api/catalog/document/67f850d4-850d-4852-98dd-98e364cf849f/0077576b4f3d49c1d047d4c947c3d30bc17f725121cab155c4c60d75a68247fd/original?version=70507c606b6de1f3a474910d2463b5ea6074a4124bd2338d9b36e980590bb77c&abrangencia=brasil",
+      "indexed_text": true,
+      "indexed_pages": [
+        {
+          "page": 1,
+          "indexed": true,
+          "characters": 15408,
+          "text_sha256": "d03551c4b1ada22949840e7385c2995eec8890a00e51d99fe0f96aadb883cac3",
+          "reader_url": "http://localhost:18129/?edital=67f850d4-850d-4852-98dd-98e364cf849f%2F0077576b4f3d49c1d047d4c947c3d30bc17f725121cab155c4c60d75a68247fd&abrangencia=brasil"
+        }
+      ]
+    },
+    {
+      "issuer": "Câmara de Vereadores de Imbituba",
+      "parent": "01/2025",
+      "source": "https://diariomunicipal.sc.gov.br/atos/7561258",
+      "status": 200,
+      "bytes": 53445,
+      "sha256": "1acc25f9f09c2469876ba2ed2e7b11938c4f2db8b245b4476daafca0861ef66d",
+      "reader_url": "http://localhost:18129/?edital=0451c83e-e89b-41fe-91f2-4a54212a35a8%2Facbfeac362f466775008dd0da4d98b6e051affa163788345e0d91448494e5ab5&abrangencia=brasil",
+      "download_url": "http://localhost:18129/api/catalog/document/0451c83e-e89b-41fe-91f2-4a54212a35a8/acbfeac362f466775008dd0da4d98b6e051affa163788345e0d91448494e5ab5/original?version=1acc25f9f09c2469876ba2ed2e7b11938c4f2db8b245b4476daafca0861ef66d&abrangencia=brasil",
+      "indexed_text": true,
+      "indexed_pages": [
+        {
+          "page": 1,
+          "indexed": true,
+          "characters": 7510,
+          "text_sha256": "bad59f389db79fb273ddc5c72f86f85e1d0bd9595264c9f5275418bef382d62b",
+          "reader_url": "http://localhost:18129/?edital=0451c83e-e89b-41fe-91f2-4a54212a35a8%2Facbfeac362f466775008dd0da4d98b6e051affa163788345e0d91448494e5ab5&abrangencia=brasil"
+        }
+      ]
+    },
+    {
+      "issuer": "Câmara de Vereadores de Itapema",
+      "parent": "001/2023",
+      "source": "https://diariomunicipal.sc.gov.br/atos/5384792",
+      "status": 200,
+      "bytes": 460629,
+      "sha256": "dac952264456285a4c9e8e05097ec211ea051d349f9b5efda333f410a35855ad",
+      "reader_url": "http://localhost:18129/?edital=448303c6-40a2-40a4-9be2-47bd2c03903a%2F86f64d59df1f96e54f2ceb4fe5d4a2d8ff98af4af2555ca5a44252e92301bd2e&abrangencia=brasil",
+      "download_url": "http://localhost:18129/api/catalog/document/448303c6-40a2-40a4-9be2-47bd2c03903a/86f64d59df1f96e54f2ceb4fe5d4a2d8ff98af4af2555ca5a44252e92301bd2e/original?version=dac952264456285a4c9e8e05097ec211ea051d349f9b5efda333f410a35855ad&abrangencia=brasil",
+      "indexed_text": true,
+      "indexed_pages": [
+        {
+          "page": 1,
+          "indexed": true,
+          "characters": 339393,
+          "text_sha256": "297482e36e7ed60919e9fa25a65af3c1cf251f830322b9941fba8dbc5c2e9762",
+          "reader_url": "http://localhost:18129/?edital=448303c6-40a2-40a4-9be2-47bd2c03903a%2F86f64d59df1f96e54f2ceb4fe5d4a2d8ff98af4af2555ca5a44252e92301bd2e&abrangencia=brasil"
+        }
+      ]
+    },
+    {
+      "issuer": "Câmara de Vereadores de Monte Castelo",
+      "parent": "01/2024",
+      "source": "https://sctreinamentos.selecao.site/arquivo.php?file=edital/1/698/cab3dc821ac4d036dbab28fa802b2151.pdf",
+      "status": 200,
+      "bytes": 190330,
+      "sha256": "04d94f63567849d85ad81aa9fd233f8af3f1e91c23fa939f51a78bc4d7a241cd",
+      "reader_url": "http://localhost:18129/?edital=0aff56e6-ce91-47e5-a49f-21804caf24ea%2F12404851aff00d65907430d4e61c4e6ba12178959db2ffbbf849de0187cbace8&abrangencia=brasil",
+      "download_url": "http://localhost:18129/api/catalog/document/0aff56e6-ce91-47e5-a49f-21804caf24ea/12404851aff00d65907430d4e61c4e6ba12178959db2ffbbf849de0187cbace8/original?version=04d94f63567849d85ad81aa9fd233f8af3f1e91c23fa939f51a78bc4d7a241cd&abrangencia=brasil",
+      "indexed_text": true,
+      "indexed_pages": [
+        {
+          "page": 1,
+          "indexed": true,
+          "characters": 2880,
+          "text_sha256": "d7221a1aced194b9d2b2dd2e5a5d7adf01bba7f383416ea1cb2b2a733a12ce46",
+          "reader_url": "http://localhost:18129/?edital=0aff56e6-ce91-47e5-a49f-21804caf24ea%2F12404851aff00d65907430d4e61c4e6ba12178959db2ffbbf849de0187cbace8&abrangencia=brasil"
+        },
+        {
+          "page": 2,
+          "indexed": true,
+          "characters": 3787,
+          "text_sha256": "341ea7f59e6224fe292c594b609f6af3222804e8635ccf129730a99cbe218fe7",
+          "reader_url": "http://localhost:18129/?edital=0aff56e6-ce91-47e5-a49f-21804caf24ea%2F12404851aff00d65907430d4e61c4e6ba12178959db2ffbbf849de0187cbace8&pagina=2&versao=04d94f63567849d85ad81aa9fd233f8af3f1e91c23fa939f51a78bc4d7a241cd&abrangencia=brasil"
+        },
+        {
+          "page": 3,
+          "indexed": true,
+          "characters": 759,
+          "text_sha256": "30e5bc932e547c61ef0890d55402f46f185a099c3e4b4d3c353ba517476c69e0",
+          "reader_url": "http://localhost:18129/?edital=0aff56e6-ce91-47e5-a49f-21804caf24ea%2F12404851aff00d65907430d4e61c4e6ba12178959db2ffbbf849de0187cbace8&pagina=3&versao=04d94f63567849d85ad81aa9fd233f8af3f1e91c23fa939f51a78bc4d7a241cd&abrangencia=brasil"
+        }
+      ]
+    },
+    {
+      "issuer": "Câmara de Vereadores de São Joaquim",
+      "parent": "01/2025",
+      "source": "https://diariomunicipal.sc.gov.br/atos/7098241",
+      "status": 200,
+      "bytes": 51504,
+      "sha256": "e96a060fab64df4d8e276cb90d96f13535e32d0867826097387dbd154c69e685",
+      "reader_url": "http://localhost:18129/?edital=170071a5-9a59-4176-9f3f-4f260b366144%2Fcedbcccf15ac4d00daf0107115ed1f9261075943f07f5c2d76ad604346dc8652&abrangencia=brasil",
+      "download_url": "http://localhost:18129/api/catalog/document/170071a5-9a59-4176-9f3f-4f260b366144/cedbcccf15ac4d00daf0107115ed1f9261075943f07f5c2d76ad604346dc8652/original?version=e96a060fab64df4d8e276cb90d96f13535e32d0867826097387dbd154c69e685&abrangencia=brasil",
+      "indexed_text": true,
+      "indexed_pages": [
+        {
+          "page": 1,
+          "indexed": true,
+          "characters": 4684,
+          "text_sha256": "c5baf8181a6af5ba77b531f40047b8c67bcc84b8e0ec092061ca00966488758e",
+          "reader_url": "http://localhost:18129/?edital=170071a5-9a59-4176-9f3f-4f260b366144%2Fcedbcccf15ac4d00daf0107115ed1f9261075943f07f5c2d76ad604346dc8652&abrangencia=brasil"
+        }
+      ]
+    },
+    {
+      "issuer": "Câmara de Vereadores de São Joaquim",
+      "parent": "01/2026",
+      "source": "https://diariomunicipal.sc.gov.br/atos/8907388",
+      "status": 200,
+      "bytes": 5535,
+      "sha256": "4d73156593d83e37e20503dbae76570d9ca13841402149c4aae688f604ec73c2",
+      "reader_url": "http://localhost:18129/?edital=a2a4fdee-0c29-4697-8b08-5d9b09253419%2F6df9d4a6251f8d19c37a7878d9cd0da8fd86ce5b9cae2c8ac6c2371a3db0de33&abrangencia=brasil",
+      "download_url": "http://localhost:18129/api/catalog/document/a2a4fdee-0c29-4697-8b08-5d9b09253419/6df9d4a6251f8d19c37a7878d9cd0da8fd86ce5b9cae2c8ac6c2371a3db0de33/original?version=4d73156593d83e37e20503dbae76570d9ca13841402149c4aae688f604ec73c2&abrangencia=brasil",
+      "indexed_text": true,
+      "indexed_pages": [
+        {
+          "page": 1,
+          "indexed": true,
+          "characters": 1442,
+          "text_sha256": "851d7dd52b8f9f1552987559b638b813605e5859f2ea91e5d611eefefcbfd0f2",
+          "reader_url": "http://localhost:18129/?edital=a2a4fdee-0c29-4697-8b08-5d9b09253419%2F6df9d4a6251f8d19c37a7878d9cd0da8fd86ce5b9cae2c8ac6c2371a3db0de33&abrangencia=brasil"
+        }
+      ]
+    },
+    {
+      "issuer": "Câmara de Vereadores de Urussanga",
+      "parent": "01/2023",
+      "source": "https://diariomunicipal.sc.gov.br/atos/5130499",
+      "status": 200,
+      "bytes": 15602,
+      "sha256": "1d8dcac1d8bf52b866a80abb19a0c97f6ea63bfe11f46a22467558da26937015",
+      "reader_url": "http://localhost:18129/?edital=bbda89bc-294f-41c6-a90d-2371424200c7%2Ffe9ae5355c358b0b1d6e3433cddd17f29176d1d95028f63c79539db3f93ff99b&abrangencia=brasil",
+      "download_url": "http://localhost:18129/api/catalog/document/bbda89bc-294f-41c6-a90d-2371424200c7/fe9ae5355c358b0b1d6e3433cddd17f29176d1d95028f63c79539db3f93ff99b/original?version=1d8dcac1d8bf52b866a80abb19a0c97f6ea63bfe11f46a22467558da26937015&abrangencia=brasil",
+      "indexed_text": true,
+      "indexed_pages": [
+        {
+          "page": 1,
+          "indexed": true,
+          "characters": 10024,
+          "text_sha256": "3176d048d8acbf7e66892077bc0818e716d5b528598059dd80ecdb0fdeba8321",
+          "reader_url": "http://localhost:18129/?edital=bbda89bc-294f-41c6-a90d-2371424200c7%2Ffe9ae5355c358b0b1d6e3433cddd17f29176d1d95028f63c79539db3f93ff99b&abrangencia=brasil"
+        }
+      ]
+    },
+    {
+      "issuer": "Câmara de Vereadores de Balneário Rincão",
+      "parent": "01/2026",
+      "source": "https://diariomunicipal.sc.gov.br/atos/8924077",
+      "status": 200,
+      "bytes": 35949,
+      "sha256": "ade98d8a6765bb46d6f786e1095b0778df32b8c56912d675064bbe3a79d82c10",
+      "reader_url": "http://localhost:18129/?edital=b9c6ae74-4709-4df5-922d-7996fbdca584%2F598aad0a5f2926baf36b7c4f94b242884125497b0d2656a1d0c9929a3de639bb&abrangencia=brasil",
+      "download_url": "http://localhost:18129/api/catalog/document/b9c6ae74-4709-4df5-922d-7996fbdca584/598aad0a5f2926baf36b7c4f94b242884125497b0d2656a1d0c9929a3de639bb/original?version=ade98d8a6765bb46d6f786e1095b0778df32b8c56912d675064bbe3a79d82c10&abrangencia=brasil",
+      "indexed_text": true,
+      "indexed_pages": [
+        {
+          "page": 1,
+          "indexed": true,
+          "characters": 25917,
+          "text_sha256": "7baccc593eb0bb9d8bf628ec231e46b583fcd25dd6e6b6f1b0a674bb6a24d888",
+          "reader_url": "http://localhost:18129/?edital=b9c6ae74-4709-4df5-922d-7996fbdca584%2F598aad0a5f2926baf36b7c4f94b242884125497b0d2656a1d0c9929a3de639bb&abrangencia=brasil"
+        }
+      ]
+    }
+  ]
+}
