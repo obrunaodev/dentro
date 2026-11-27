@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 from threading import Lock
 from time import monotonic
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 
 from psycopg.types.json import Jsonb
@@ -197,6 +197,8 @@ def _verified_portal(candidate, bodies, deadline, fetch):
     proof = _probe(candidate['url'], bodies, deadline, fetch, include_content_type=True)
     if 'sha256' not in proof:
         raise ValueError('inventory_portal_unavailable')
+    if parse_qs(urlsplit(proof['url']).query).get('pagina') == ['404']:
+        raise ValueError('inventory_portal_not_found')
     if candidate.get('portal_type') == 'hosted_transparency':
         before, after = (urlsplit(candidate['url']), urlsplit(proof['url']))
         if before._replace(path=before.path.rstrip('/')) != after._replace(path=after.path.rstrip('/')):

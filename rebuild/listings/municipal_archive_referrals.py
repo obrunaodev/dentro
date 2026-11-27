@@ -86,6 +86,9 @@ def _verify_archive(scope, archive, authority, today, bodies, deadline, fetch, *
     journal = (journal_for(listing, scope, referred_by)
                if referred_by and expected and issuer_in_title(expected, authority) else None)
     issuer = normalized(expected) if journal else authority
+    if journal and 'dioe_client' in journal:
+        from rebuild.listings import dioe_archive
+        return dioe_archive.qualify(listing, journal, issuer, today, bodies, deadline, fetch)
     route = {'scope': scope, 'edition_issuer': issuer, 'edition_journal': journal}
     for day, original in _editions(links, archive, today):
         response = fetch(original, deadline)

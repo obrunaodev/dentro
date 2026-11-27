@@ -91,6 +91,9 @@ def scan(root, day, fetch, profile, deadline):
     if profile.get('edition_journal'):
         from rebuild.listings.range_municipal_referral import attest_listing
         attest_listing(listing, profile)
+        if 'dioe_client' in profile['edition_journal']:
+            from rebuild.listings import dioe_archive
+            return dioe_archive.read_day(listing, profile['edition_journal'], day, fetch, deadline, screen=True)
     sha = retain(fetch.directory, listing.raw)
     script = calendar.advertised_script(listing.raw.decode('latin1'), root)
     members, calendar_proof = {}, {}

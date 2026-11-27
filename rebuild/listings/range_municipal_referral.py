@@ -23,6 +23,10 @@ def journal_for(listing, scope, portal):
 
     issuer, uf = municipal_identity(scope), municipal_uf(scope)
     host = urlsplit(portal).netloc
+    from rebuild.listings import dioe_archive
+    if issuer and dioe_archive.TENANT.fullmatch(listing.url):
+        city = normalized(issuer).removeprefix(_ISSUER['executive'])
+        return dioe_archive.journal(listing, scope, city, portal)
     if (not scope.startswith('municipal:executive:') or not issuer or not uf
             or not host.endswith('.' + uf.lower() + '.gov.br') or urlsplit(listing.url).netloc != host):
         return None
@@ -150,7 +154,12 @@ def enroll(connection, scope, first_day, lookback, *, only_url=None, window=None
         profile = {'adapter':'portal','protocol':PROTOCOL,'hosts':[urlsplit(url).hostname],
                    'edition_scope':scope,'edition_issuer':issuer}
         if journal := ready.get('edition_journal'):
-            if (not isinstance(journal, dict) or set(journal) != {'scope','title','archive','issuer_portal'}
+            from rebuild.listings import dioe_archive
+            fields = {'scope','title','archive','issuer_portal'}
+            if dioe_archive.TENANT.fullmatch(url):
+                fields.add('dioe_client')
+                profile['hosts'].append('dosp.com.br')
+            if (not isinstance(journal, dict) or set(journal) != fields
                     or journal['issuer_portal'] != proof['issuer_portal'] or journal['archive'] != url
                     or journal['scope'] != scope or proof.get('referral') != 'official_portal_referral'):
                 raise ValueError('Municipal journal lacks its owning portal referral')

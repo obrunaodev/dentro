@@ -69,17 +69,29 @@ def replay(payload, item, directory, target):
         raise ValueError('Municipal PDF differs from its retained edition checkpoint')
     rows = payload['requests']
     parents,_,listing = capture(rows,root,directory,checksum=edition['listing_sha256'])
-    referral.attest_listing(listing,target['profile'])
-    groups,_ = dated_edition_links.listing(listing, day.isoformat())
-    if parents != {None} or not any(url in group for group in groups):
+    profile = target['profile']
+    referral.attest_listing(listing,profile)
+    if parents != {None}:
+        raise ValueError('Municipal archive did not originate at the enrolled root')
+    journal = profile['edition_journal']
+    pdf_parent = root
+    if 'dioe_client' in journal:
+        from rebuild.listings import dioe_archive
+        pdf_parent = dioe_archive.index_url(journal,day)
+        parents,_,index = capture(rows,pdf_parent,directory,checksum=edition['index_sha256'])
+        member = dioe_archive.members(index,journal,day).get(url)
+        if parents != {root} or not member or edition.get('index_url') != pdf_parent:
+            raise ValueError('Municipal PDF has no matching dated DiOE index receipt')
+    elif not any(url in group for group in dated_edition_links.listing(listing, day.isoformat())[0]):
         raise ValueError('Official archive does not advertise this dated municipal PDF')
     parents,sha,original = capture(rows,url,directory,checksum=item['pdf_sha256'],limit=MAX_RESPONSE)
-    if parents != {root}:
+    if parents != {pdf_parent}:
         raise ValueError('Municipal PDF did not originate at its enrolled official archive')
     pages = _pdf_text(original.raw,monotonic()+32)
     if len(pages) != edition.get('pages') or digest('\f'.join(pages).encode()) != item['page_text_sha256']:
         raise ValueError('Retained page text does not match the original municipal PDF')
-    profile = target['profile']
-    referral.masthead(pages,{'scope':scope,'edition_issuer':profile['edition_issuer'],
-                             'edition_journal':profile['edition_journal']},day)
+    if 'dioe_client' in journal:
+        dioe_archive.verify_pdf(pages,journal,day,member)
+    else:
+        referral.masthead(pages,{'scope':scope,'edition_issuer':profile['edition_issuer'], 'edition_journal':journal},day)
     return reader_issue_opening.qualify(scope,pages,number-1,day,url,sha)
