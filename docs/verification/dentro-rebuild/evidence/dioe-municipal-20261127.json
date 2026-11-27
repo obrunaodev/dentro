@@ -1,0 +1,817 @@
+{
+  "verified_at": "2026-11-27T16:59:53.069929+00:00",
+  "environment": "Stable iaia rebuild and the national preview; official source bodies verified from the shared immutable store.",
+  "issuer_selection": "Before visiting publisher pages, the first six SP executive entries in backend/reference_data/official_sources.json with the DiOE tenant hostname were selected in registry order. Group A was the first three; B the next three. Institution roots came from the territorial registry. No expected openings, organizer leads, act identifiers or individual edition URLs were discovery inputs.",
+  "windows": {
+    "A": [
+      "2026-11-16",
+      "2026-11-18"
+    ],
+    "B": [
+      "2026-11-09",
+      "2026-11-11"
+    ]
+  },
+  "baseline": {
+    "A": [
+      {
+        "scope": "municipal:executive:35:3500204",
+        "institution_roots": [
+          "https://www.adolfo.sp.gov.br/"
+        ],
+        "institution": "https://www.adolfo.sp.gov.br/",
+        "institution_gaps": [],
+        "journal_gaps": [
+          "no_qualified_municipal_archive_referral"
+        ],
+        "qualified_journals": 0
+      },
+      {
+        "scope": "municipal:executive:35:3500303",
+        "institution_roots": [
+          "https://www.aguai.sp.gov.br/home/index.php/",
+          "https://aguai.sp.gov.br/home/",
+          "https://www.aguai.sp.gov.br/"
+        ],
+        "institution": "https://www.aguai.sp.gov.br/?pagina=404",
+        "institution_gaps": [],
+        "journal_gaps": [
+          "municipal_archive_dated_issuer_original_missing"
+        ],
+        "qualified_journals": 0
+      },
+      {
+        "scope": "municipal:executive:35:3502804",
+        "institution_roots": [
+          "https://aracatuba.sp.gov.br/",
+          "https://www.aracatuba.sp.gov.br/"
+        ],
+        "institution": "https://aracatuba.sp.gov.br/",
+        "institution_gaps": [],
+        "journal_gaps": [
+          "municipal_archive_dated_issuer_original_missing"
+        ],
+        "qualified_journals": 0
+      }
+    ],
+    "B": [
+      {
+        "scope": "municipal:executive:35:3504503",
+        "institution_roots": [
+          "https://www.avare.sp.gov.br/"
+        ],
+        "institution": null,
+        "institution_gaps": [
+          "inventory_portal_authority_unverified",
+          "inventory_portal_authority_unverified"
+        ],
+        "journal_gaps": [],
+        "qualified_journals": 0
+      },
+      {
+        "scope": "municipal:executive:35:3506508",
+        "institution_roots": [
+          "https://www.birigui.sp.gov.br/birigui/home.php",
+          "https://www.birigui.sp.gov.br/"
+        ],
+        "institution": null,
+        "institution_gaps": [
+          "transport_SSLError",
+          "transport_SSLError",
+          "transport_SSLError",
+          "transport_SSLError"
+        ],
+        "journal_gaps": [],
+        "qualified_journals": 0
+      },
+      {
+        "scope": "municipal:executive:35:3507506",
+        "institution_roots": [
+          "https://www.botucatu.sp.gov.br/"
+        ],
+        "institution": "https://www.botucatu.sp.gov.br/",
+        "institution_gaps": [],
+        "journal_gaps": [
+          "municipal_archive_dated_issuer_original_missing",
+          "municipal_archive_listing_unavailable"
+        ],
+        "qualified_journals": 0
+      }
+    ]
+  },
+  "initial_unseen_B_code_sha256": {
+    "dioe_archive.py": "e120ac37be254151bd31ab72bbb205201e8026b6358daed6747fd7c5ba2a8e9b",
+    "range_municipal_referral.py": "3efba109ab8359e23ca066dc5922373d19658ec1746bc3a990efb1ca0f24c189",
+    "range_directory_edition.py": "19dd0f462f4e815244f848414532867da1ab2928d5cc5e07f35c993c5646d453",
+    "municipal_archive_referrals.py": "28307f7f80c85cf713fe3b0174e83d6cc363c3c3713c689971a07312a10f6d05",
+    "source_discovery_worker.py": "11bd2434a3a9f77aaad812eccc955be04eca8115b2a25ff97082965eee62a024",
+    "reader_municipal_issue.py": "ee7742d7d1189e296dafaeca9c0574a4d3f1897de465b0573cc37dd4cd67c439"
+  },
+  "initial_unseen_B_result": [
+    {
+      "scope": "municipal:executive:35:3504503",
+      "institution_issues": [
+        "inventory_portal_authority_unverified",
+        "inventory_portal_authority_unverified"
+      ]
+    },
+    {
+      "scope": "municipal:executive:35:3506508",
+      "institution_issues": [
+        "transport_SSLError",
+        "transport_SSLError",
+        "transport_SSLError",
+        "transport_SSLError"
+      ]
+    },
+    {
+      "scope": "municipal:executive:35:3507506",
+      "institution_issues": [],
+      "issues": [],
+      "receipts": [
+        {
+          "path": "3507506-2026-11-09.json",
+          "sha256": "0facf4b6e57f184f3f87758f4285afb3d69633f05a69ca97cc4e089e4d9e2a3f",
+          "state": "checked",
+          "editions": 2,
+          "leads": 6,
+          "gaps": 0
+        },
+        {
+          "path": "3507506-2026-11-10.json",
+          "sha256": "1320e2d0388693a337c1bdecba1d05c424512b3faae304c290d4e6fdd68b00a0",
+          "state": "checked",
+          "editions": 3,
+          "leads": 11,
+          "gaps": 0
+        },
+        {
+          "path": "3507506-2026-11-11.json",
+          "sha256": "3af04a249d95d81e595a1677b025e0ad884e6521913ddd62c41913eb48200097",
+          "state": "checked",
+          "editions": 2,
+          "leads": 6,
+          "gaps": 0
+        }
+      ]
+    }
+  ],
+  "followups": {
+    "Adolfo": "After the first sweep, the government-hosted archive imprint identified the exact tenant. New government-portal and historical backfill observations supplied the original opening.",
+    "Birigui": "After B was opened, the independent municipal Câmara referral and printed executive publisher block qualified the shared journal. It is a repaired B result.",
+    "Avaré": "Government-hosted weekly journal follows a separate reader. It is outside this DiOE receipt."
+  },
+  "mode": "A bounded operator-started ordinary scheduled_backfill replayed the preselected dates on enabled scopes. Live signed-intake and outbox workers processed the resulting leads without targeted processing or a catalog upsert. Retrying the historical window generated a second checkpoint for partial dates.",
+  "registered": [
+    {
+      "scope": "municipal:executive:35:3500303",
+      "root": "https://imprensaoficialmunicipal.com.br/aguai",
+      "key": "7b36b3577ad74a3d7df32db4af06473f512f3614578a491a978d61c8114113d3",
+      "edition_day": "2026-11-18",
+      "proof": "4f506787eb1cfe8bb29498af911ff89e0eeca70e855d731b77d539329369dcff"
+    },
+    {
+      "scope": "municipal:executive:35:3502804",
+      "root": "https://imprensaoficialmunicipal.com.br/aracatuba",
+      "key": "09075128477dca349b22d0dea8b2999f16203e897c7983ac2bd9bcdb7daac2d2",
+      "edition_day": "2026-11-18",
+      "proof": "6631366692966c68d12793533e6f3779a652d9f4cb8d0f6ee40be558fdb6af6f"
+    },
+    {
+      "scope": "municipal:executive:35:3507506",
+      "root": "https://imprensaoficialmunicipal.com.br/botucatu",
+      "key": "b502deade87f148fe41b230166b3a065c7711d4b89802689506ef5b20b7a2e35",
+      "edition_day": "2026-11-11",
+      "proof": "922b729241c6fb660403afeefe599303f3d7be9aae141ed444239d3a6a909d74"
+    },
+    {
+      "scope": "municipal:executive:35:3500204",
+      "root": "https://imprensaoficialmunicipal.com.br/adolfo",
+      "key": "303d8c5f239dfc464b0c9bd1a37d212ac49bc2692c9b1d14b2de2fcbbbee4093",
+      "edition_day": "2026-11-18",
+      "proof": "d16850b5fbd49669aa29d7d2d83a5beda07ffc5651de0a742cc168c52b6d5326"
+    },
+    {
+      "scope": "municipal:executive:35:3506508",
+      "root": "https://imprensaoficialmunicipal.com.br/birigui",
+      "key": "cba0422c3d2d5038fa6b79d55d783e0054f18fe39dff5a7c607e868d05b7a9db",
+      "edition_day": "2026-11-11",
+      "proof": "898fe863f7207ed3f645663a7f1cb339c1110e4d98ed00377b2e8866edb31731"
+    }
+  ],
+  "first_pass": [
+    {
+      "scope": "municipal:executive:35:3500204",
+      "schedule": "303d8c5f239dfc464b0c9bd1a37d212ac49bc2692c9b1d14b2de2fcbbbee4093",
+      "day": "2026-11-16",
+      "root": "https://imprensaoficialmunicipal.com.br/adolfo",
+      "state": "checked",
+      "run": "44a55f5ffb02aae9861c13e7cdc31587cd77a89c59e8c7c6282fcf663014da5d",
+      "receipt": "850881c06e9f375e0302f64e9e7d294b2d7d47ec85ea31c867e252ff40ddaf3d",
+      "publisher_pages_scanned": 3,
+      "screened_leads": 1,
+      "intake": [
+        [
+          "held",
+          "Page has no unique numbered municipal opening heading",
+          1
+        ]
+      ],
+      "gaps": {},
+      "originals": [
+        {
+          "url": "https://dosp.com.br/diario/sp/adolfo/2026-11-16/ed-1374-907406-5dead062c109.pdf",
+          "sha256": "9ca2bc9c6f92f94a9903f85162778d257c321911a97c17c8ea29783d52dc3d84",
+          "number": "1374",
+          "pages": 3,
+          "index_url": "https://dosp.com.br/api/index.php/dioedata.js/4650/2026-11-16/2026-11-16?callback=dioe",
+          "index_sha256": "b3ea90260f5989ca7ad95c3cd76145895f498a94aa83bdac615da36079a869b7"
+        }
+      ]
+    },
+    {
+      "scope": "municipal:executive:35:3500204",
+      "schedule": "303d8c5f239dfc464b0c9bd1a37d212ac49bc2692c9b1d14b2de2fcbbbee4093",
+      "day": "2026-11-17",
+      "root": "https://imprensaoficialmunicipal.com.br/adolfo",
+      "state": "checked",
+      "run": "44a55f5ffb02aae9861c13e7cdc31587cd77a89c59e8c7c6282fcf663014da5d",
+      "receipt": "ea6f517df16ac2d7ce8f60bdfdbb19247b53e6c6e529a1864c097c7ef461c727",
+      "publisher_pages_scanned": 5,
+      "screened_leads": 1,
+      "intake": [
+        [
+          "held",
+          "Page has no unique numbered municipal opening heading",
+          1
+        ]
+      ],
+      "gaps": {},
+      "originals": [
+        {
+          "url": "https://dosp.com.br/diario/sp/adolfo/2026-11-17/ed-1375a-908125-c4c7524304cc.pdf",
+          "sha256": "6b1ce1886000dfcc02b62fbeb039bbe827cb8b6f84986f625eefcd195fb19151",
+          "number": "1375A",
+          "pages": 3,
+          "index_url": "https://dosp.com.br/api/index.php/dioedata.js/4650/2026-11-17/2026-11-17?callback=dioe",
+          "index_sha256": "275d13919c86e20a240d2d73fd599253af5c95247588cdfd77264cd20b4dcf8d"
+        },
+        {
+          "url": "https://dosp.com.br/diario/sp/adolfo/2026-11-17/ed-1375-908053-19eff45b5b54.pdf",
+          "sha256": "48c607393deb085a0ab3cb62e79850916c15aee47252ded32dd6d0f2a2252747",
+          "number": "1375",
+          "pages": 2,
+          "index_url": "https://dosp.com.br/api/index.php/dioedata.js/4650/2026-11-17/2026-11-17?callback=dioe",
+          "index_sha256": "275d13919c86e20a240d2d73fd599253af5c95247588cdfd77264cd20b4dcf8d"
+        }
+      ]
+    },
+    {
+      "scope": "municipal:executive:35:3500204",
+      "schedule": "303d8c5f239dfc464b0c9bd1a37d212ac49bc2692c9b1d14b2de2fcbbbee4093",
+      "day": "2026-11-18",
+      "root": "https://imprensaoficialmunicipal.com.br/adolfo",
+      "state": "partial",
+      "run": "44a55f5ffb02aae9861c13e7cdc31587cd77a89c59e8c7c6282fcf663014da5d",
+      "receipt": "1e82077fb7044bea3c0f95d306351d6eae68f07cc49de6b1a9874cf0bcd4ecf7",
+      "publisher_pages_scanned": 28,
+      "screened_leads": 23,
+      "intake": [
+        [
+          "delivered_to_outbox",
+          null,
+          1
+        ],
+        [
+          "held",
+          "Page has no unique numbered municipal opening heading",
+          22
+        ]
+      ],
+      "gaps": {
+        "edition_scan_body_unresolved": 15,
+        "edition_scan_screening_deferred": 12
+      },
+      "originals": [
+        {
+          "url": "https://dosp.com.br/diario/sp/adolfo/2026-11-18/ed-1376-908714-86408fe320af.pdf",
+          "sha256": "d16850b5fbd49669aa29d7d2d83a5beda07ffc5651de0a742cc168c52b6d5326",
+          "number": "1376",
+          "pages": 28,
+          "index_url": "https://dosp.com.br/api/index.php/dioedata.js/4650/2026-11-18/2026-11-18?callback=dioe",
+          "index_sha256": "6a2af9edbcc1b892afb4874d33c63085552a815d60b50a0ce84ba6cb495762e5"
+        }
+      ]
+    },
+    {
+      "scope": "municipal:executive:35:3500303",
+      "schedule": "7b36b3577ad74a3d7df32db4af06473f512f3614578a491a978d61c8114113d3",
+      "day": "2026-11-16",
+      "root": "https://imprensaoficialmunicipal.com.br/aguai",
+      "state": "partial",
+      "run": "8fd416456011a3f6c90db4ffdb33c81d31f6f7bae2857969b788f2917a730900",
+      "receipt": "d6e79eebbb266bc3cced9043e484ee60442fa3e1b8020f3a194a1c82390cc66b",
+      "publisher_pages_scanned": 23,
+      "screened_leads": 3,
+      "intake": [
+        [
+          "held",
+          "Page has no unique numbered municipal opening heading",
+          3
+        ]
+      ],
+      "gaps": {
+        "edition_scan_body_unresolved": 2
+      },
+      "originals": [
+        {
+          "url": "https://dosp.com.br/diario/sp/aguai/2026-11-16/ed-1645a-907775-7b85c210c4ea.pdf",
+          "sha256": "a00f25a56791afd8fae9d47e1f19b81e757de4a8005caaadbca6bbeccdaa9bbe",
+          "number": "1645A",
+          "pages": 3,
+          "index_url": "https://dosp.com.br/api/index.php/dioedata.js/4651/2026-11-16/2026-11-16?callback=dioe",
+          "index_sha256": "0a8d4ce8b84ae5a5052649ae57771e4258bc1477e089724b43fb20d5eb247a45"
+        },
+        {
+          "url": "https://dosp.com.br/diario/sp/aguai/2026-11-16/ed-1645-907413-9ea05c130aaf.pdf",
+          "sha256": "23c7bb6790f5259c4117557f8dfe295a580234cb00d3446ae8f3e697e60e19f9",
+          "number": "1645",
+          "pages": 20,
+          "index_url": "https://dosp.com.br/api/index.php/dioedata.js/4651/2026-11-16/2026-11-16?callback=dioe",
+          "index_sha256": "0a8d4ce8b84ae5a5052649ae57771e4258bc1477e089724b43fb20d5eb247a45"
+        }
+      ]
+    },
+    {
+      "scope": "municipal:executive:35:3500303",
+      "schedule": "7b36b3577ad74a3d7df32db4af06473f512f3614578a491a978d61c8114113d3",
+      "day": "2026-11-17",
+      "root": "https://imprensaoficialmunicipal.com.br/aguai",
+      "state": "partial",
+      "run": "8fd416456011a3f6c90db4ffdb33c81d31f6f7bae2857969b788f2917a730900",
+      "receipt": "88826a12c93f99590c11c7d0ef52a5d45e0c3399ec32389f5cdc37e520c62311",
+      "publisher_pages_scanned": 24,
+      "screened_leads": 1,
+      "intake": [
+        [
+          "held",
+          "Page has no unique numbered municipal opening heading",
+          1
+        ]
+      ],
+      "gaps": {
+        "edition_scan_body_unresolved": 3
+      },
+      "originals": [
+        {
+          "url": "https://dosp.com.br/diario/sp/aguai/2026-11-17/ed-1646b-908089-27cf7eddbd23.pdf",
+          "sha256": "b57bd42e97b7eb74f6782ec78ee3765794517a9d3426af90d913760c5738c157",
+          "number": "1646B",
+          "pages": 6,
+          "index_url": "https://dosp.com.br/api/index.php/dioedata.js/4651/2026-11-17/2026-11-17?callback=dioe",
+          "index_sha256": "b0c844a75e46d10353ff1cdc04da36d43b0f13d61522da87a5a765a1cc20c614"
+        },
+        {
+          "url": "https://dosp.com.br/diario/sp/aguai/2026-11-17/ed-1646a-908043-4f5eb515ff90.pdf",
+          "sha256": "4915250281107979b0b4b5904439dea8f329012d73124843a4193470159b58c6",
+          "number": "1646A",
+          "pages": 6,
+          "index_url": "https://dosp.com.br/api/index.php/dioedata.js/4651/2026-11-17/2026-11-17?callback=dioe",
+          "index_sha256": "b0c844a75e46d10353ff1cdc04da36d43b0f13d61522da87a5a765a1cc20c614"
+        },
+        {
+          "url": "https://dosp.com.br/diario/sp/aguai/2026-11-17/ed-1646-907776-4caf41126331.pdf",
+          "sha256": "5e5e7f7fe8c4b6e68760e0bf63bc0bb9762e4cb2009527ea71e5662b5759fe96",
+          "number": "1646",
+          "pages": 12,
+          "index_url": "https://dosp.com.br/api/index.php/dioedata.js/4651/2026-11-17/2026-11-17?callback=dioe",
+          "index_sha256": "b0c844a75e46d10353ff1cdc04da36d43b0f13d61522da87a5a765a1cc20c614"
+        }
+      ]
+    },
+    {
+      "scope": "municipal:executive:35:3500303",
+      "schedule": "7b36b3577ad74a3d7df32db4af06473f512f3614578a491a978d61c8114113d3",
+      "day": "2026-11-18",
+      "root": "https://imprensaoficialmunicipal.com.br/aguai",
+      "state": "partial",
+      "run": "8fd416456011a3f6c90db4ffdb33c81d31f6f7bae2857969b788f2917a730900",
+      "receipt": "e39c232dd586d7070b5ad1f426383491eda5833576a2505c980d5cac8d820a0c",
+      "publisher_pages_scanned": 32,
+      "screened_leads": 3,
+      "intake": [
+        [
+          "held",
+          "Page has no unique numbered municipal opening heading",
+          3
+        ]
+      ],
+      "gaps": {
+        "edition_scan_body_unresolved": 6
+      },
+      "originals": [
+        {
+          "url": "https://dosp.com.br/diario/sp/aguai/2026-11-18/ed-1647a-908664-75bd74c3a402.pdf",
+          "sha256": "4f506787eb1cfe8bb29498af911ff89e0eeca70e855d731b77d539329369dcff",
+          "number": "1647A",
+          "pages": 5,
+          "index_url": "https://dosp.com.br/api/index.php/dioedata.js/4651/2026-11-18/2026-11-18?callback=dioe",
+          "index_sha256": "8c1a07b3361e59004def0fff64a6e1645403aab6022840ead042f58ed4914414"
+        },
+        {
+          "url": "https://dosp.com.br/diario/sp/aguai/2026-11-18/ed-1647e-909193-886612f45ee6.pdf",
+          "sha256": "e4397058304ec22cd2e87634b21bb2627abb4d895e36530704de9e9cea9a9890",
+          "number": "1647E",
+          "pages": 3,
+          "index_url": "https://dosp.com.br/api/index.php/dioedata.js/4651/2026-11-18/2026-11-18?callback=dioe",
+          "index_sha256": "8c1a07b3361e59004def0fff64a6e1645403aab6022840ead042f58ed4914414"
+        },
+        {
+          "url": "https://dosp.com.br/diario/sp/aguai/2026-11-18/ed-1647d-909031-14bb46a6378f.pdf",
+          "sha256": "4de1eaeba87f3da65eda16c251e5f11f4e265d51812615a60419cf78a191a7e6",
+          "number": "1647D",
+          "pages": 3,
+          "index_url": "https://dosp.com.br/api/index.php/dioedata.js/4651/2026-11-18/2026-11-18?callback=dioe",
+          "index_sha256": "8c1a07b3361e59004def0fff64a6e1645403aab6022840ead042f58ed4914414"
+        },
+        {
+          "url": "https://dosp.com.br/diario/sp/aguai/2026-11-18/ed-1647c-908930-37334135c36c.pdf",
+          "sha256": "84a16ebe215537d9f21bb06ad76825bd6769d8bbc2c8a7bead62cbbca8af03b4",
+          "number": "1647C",
+          "pages": 3,
+          "index_url": "https://dosp.com.br/api/index.php/dioedata.js/4651/2026-11-18/2026-11-18?callback=dioe",
+          "index_sha256": "8c1a07b3361e59004def0fff64a6e1645403aab6022840ead042f58ed4914414"
+        },
+        {
+          "url": "https://dosp.com.br/diario/sp/aguai/2026-11-18/ed-1647b-908871-d1dabca970fa.pdf",
+          "sha256": "7939b70bb67049af19cb53eb0895e255dec75c9e99586d4e9b588572077ddab6",
+          "number": "1647B",
+          "pages": 11,
+          "index_url": "https://dosp.com.br/api/index.php/dioedata.js/4651/2026-11-18/2026-11-18?callback=dioe",
+          "index_sha256": "8c1a07b3361e59004def0fff64a6e1645403aab6022840ead042f58ed4914414"
+        },
+        {
+          "url": "https://dosp.com.br/diario/sp/aguai/2026-11-18/ed-1647-908377-b636982c7a52.pdf",
+          "sha256": "121d35fef0d3e401dd481724a976ab9b642062224afa05fdac09cdaf364c05ba",
+          "number": "1647",
+          "pages": 7,
+          "index_url": "https://dosp.com.br/api/index.php/dioedata.js/4651/2026-11-18/2026-11-18?callback=dioe",
+          "index_sha256": "8c1a07b3361e59004def0fff64a6e1645403aab6022840ead042f58ed4914414"
+        }
+      ]
+    },
+    {
+      "scope": "municipal:executive:35:3502804",
+      "schedule": "09075128477dca349b22d0dea8b2999f16203e897c7983ac2bd9bcdb7daac2d2",
+      "day": "2026-11-16",
+      "root": "https://imprensaoficialmunicipal.com.br/aracatuba",
+      "state": "blocked",
+      "run": "b6e9c0c03819e8750fadb4a90a80214b74fc2c055cd17cd2e9afe1d4fb38decc",
+      "receipt": "f1aa62fba47b50d3234b41023e25b5f5f361a1f22b83b3ac5be8f2d44b1e4c82",
+      "publisher_pages_scanned": 0,
+      "screened_leads": 0,
+      "intake": [],
+      "gaps": {
+        "http_400": 1
+      },
+      "originals": []
+    },
+    {
+      "scope": "municipal:executive:35:3502804",
+      "schedule": "09075128477dca349b22d0dea8b2999f16203e897c7983ac2bd9bcdb7daac2d2",
+      "day": "2026-11-17",
+      "root": "https://imprensaoficialmunicipal.com.br/aracatuba",
+      "state": "partial",
+      "run": "b6e9c0c03819e8750fadb4a90a80214b74fc2c055cd17cd2e9afe1d4fb38decc",
+      "receipt": "d3e2925a307b6cf9fde271801e0e728c5201adb12fb514af046451f379640a8b",
+      "publisher_pages_scanned": 37,
+      "screened_leads": 5,
+      "intake": [
+        [
+          "held",
+          "Page has no unique numbered municipal opening heading",
+          5
+        ]
+      ],
+      "gaps": {
+        "edition_scan_body_unresolved": 2
+      },
+      "originals": [
+        {
+          "url": "https://dosp.com.br/diario/sp/aracatuba/2026-11-17/ed-1625-907811-38b484a7dbca.pdf",
+          "sha256": "ac6a4f998e590840f16a85420628d2b65a6fc1d91ea1a3d6d75115c6e0a3182d",
+          "number": "1625",
+          "pages": 37,
+          "index_url": "https://dosp.com.br/api/index.php/dioedata.js/4680/2026-11-17/2026-11-17?callback=dioe",
+          "index_sha256": "738002339f147dff479b291ab33c547bab392be4c989437f1ccfb3ceac3b1735"
+        }
+      ]
+    },
+    {
+      "scope": "municipal:executive:35:3502804",
+      "schedule": "09075128477dca349b22d0dea8b2999f16203e897c7983ac2bd9bcdb7daac2d2",
+      "day": "2026-11-18",
+      "root": "https://imprensaoficialmunicipal.com.br/aracatuba",
+      "state": "partial",
+      "run": "b6e9c0c03819e8750fadb4a90a80214b74fc2c055cd17cd2e9afe1d4fb38decc",
+      "receipt": "13fc8593c2db46a3bc0d0026e048f4f89788289ddf7bc1bc709208ea6f9e28da",
+      "publisher_pages_scanned": 13,
+      "screened_leads": 7,
+      "intake": [
+        [
+          "held",
+          "Page has no unique numbered municipal opening heading",
+          7
+        ]
+      ],
+      "gaps": {
+        "edition_scan_body_unresolved": 1
+      },
+      "originals": [
+        {
+          "url": "https://dosp.com.br/diario/sp/aracatuba/2026-11-18/ed-1626-908481-818151c633db.pdf",
+          "sha256": "6631366692966c68d12793533e6f3779a652d9f4cb8d0f6ee40be558fdb6af6f",
+          "number": "1626",
+          "pages": 13,
+          "index_url": "https://dosp.com.br/api/index.php/dioedata.js/4680/2026-11-18/2026-11-18?callback=dioe",
+          "index_sha256": "e12da9492f4e4b826b202ee328a4e93a75be7207a7193ee0faf0b6b53aded540"
+        }
+      ]
+    },
+    {
+      "scope": "municipal:executive:35:3506508",
+      "schedule": "cba0422c3d2d5038fa6b79d55d783e0054f18fe39dff5a7c607e868d05b7a9db",
+      "day": "2026-11-09",
+      "root": "https://imprensaoficialmunicipal.com.br/birigui",
+      "state": "checked",
+      "run": "eb292e66c7544a07bc9f0df76e21154ed852f9340d37270a467fd442bf708e34",
+      "receipt": "3cc6ec7ee1ef84f062edd9100d53da2c1f1df0215cbf00487cf5819fc0375729",
+      "publisher_pages_scanned": 26,
+      "screened_leads": 6,
+      "intake": [
+        [
+          "held",
+          "Page has no unique numbered municipal opening heading",
+          6
+        ]
+      ],
+      "gaps": {},
+      "originals": [
+        {
+          "url": "https://dosp.com.br/diario/sp/birigui/2026-11-09/ed-1266-904113-56ebf00257b8.pdf",
+          "sha256": "299c2b0146bc2c8e32e100c20703c5d89d007c96b7a140fd64cf2a4048c2ba50",
+          "number": "1266",
+          "pages": 26,
+          "index_url": "https://dosp.com.br/api/index.php/dioedata.js/4722/2026-11-09/2026-11-09?callback=dioe",
+          "index_sha256": "8c381ccd656155edc476242519fb2f570c9319700c5355c4ad8f403d560c9e56"
+        }
+      ]
+    },
+    {
+      "scope": "municipal:executive:35:3506508",
+      "schedule": "cba0422c3d2d5038fa6b79d55d783e0054f18fe39dff5a7c607e868d05b7a9db",
+      "day": "2026-11-10",
+      "root": "https://imprensaoficialmunicipal.com.br/birigui",
+      "state": "partial",
+      "run": "eb292e66c7544a07bc9f0df76e21154ed852f9340d37270a467fd442bf708e34",
+      "receipt": "477fdfa8b8bdc17b94a76848b38e7be19b2a18339bf0916b4128d55eeeaf5cc7",
+      "publisher_pages_scanned": 24,
+      "screened_leads": 7,
+      "intake": [
+        [
+          "held",
+          "Page has no unique numbered municipal opening heading",
+          7
+        ]
+      ],
+      "gaps": {
+        "edition_scan_body_unresolved": 2
+      },
+      "originals": [
+        {
+          "url": "https://dosp.com.br/diario/sp/birigui/2026-11-10/ed-1267a-905063-3570131863e9.pdf",
+          "sha256": "de8299a3941b96e152fe75f6a2339a103a5bb5ea11713820d0b1880b2e69ad10",
+          "number": "1267A",
+          "pages": 2,
+          "index_url": "https://dosp.com.br/api/index.php/dioedata.js/4722/2026-11-10/2026-11-10?callback=dioe",
+          "index_sha256": "dac5beae58e06ae425881b5de932e7b58aa1465396d4bffcc7850f1f826f5f9f"
+        },
+        {
+          "url": "https://dosp.com.br/diario/sp/birigui/2026-11-10/ed-1267-904913-705764179f42.pdf",
+          "sha256": "f5a409f2ad7f3e69481862f8ad378d699763acf941052a81c989d1f54f958a52",
+          "number": "1267",
+          "pages": 22,
+          "index_url": "https://dosp.com.br/api/index.php/dioedata.js/4722/2026-11-10/2026-11-10?callback=dioe",
+          "index_sha256": "dac5beae58e06ae425881b5de932e7b58aa1465396d4bffcc7850f1f826f5f9f"
+        }
+      ]
+    },
+    {
+      "scope": "municipal:executive:35:3506508",
+      "schedule": "cba0422c3d2d5038fa6b79d55d783e0054f18fe39dff5a7c607e868d05b7a9db",
+      "day": "2026-11-11",
+      "root": "https://imprensaoficialmunicipal.com.br/birigui",
+      "state": "partial",
+      "run": "eb292e66c7544a07bc9f0df76e21154ed852f9340d37270a467fd442bf708e34",
+      "receipt": "2dfbc880ba6e55504cf473ba9cd34f15e9685ef9feb94062a80325adf6adae3e",
+      "publisher_pages_scanned": 30,
+      "screened_leads": 7,
+      "intake": [
+        [
+          "held",
+          "Page has no unique numbered municipal opening heading",
+          7
+        ]
+      ],
+      "gaps": {
+        "edition_scan_body_unresolved": 1
+      },
+      "originals": [
+        {
+          "url": "https://dosp.com.br/diario/sp/birigui/2026-11-11/ed-1268-905350-3181d4129dcd.pdf",
+          "sha256": "898fe863f7207ed3f645663a7f1cb339c1110e4d98ed00377b2e8866edb31731",
+          "number": "1268",
+          "pages": 30,
+          "index_url": "https://dosp.com.br/api/index.php/dioedata.js/4722/2026-11-11/2026-11-11?callback=dioe",
+          "index_sha256": "930a9544882da6a7eb11c2fa67bf5ffea4b52fa5f0cf71ef1f8df2c60fedbed6"
+        }
+      ]
+    },
+    {
+      "scope": "municipal:executive:35:3507506",
+      "schedule": "b502deade87f148fe41b230166b3a065c7711d4b89802689506ef5b20b7a2e35",
+      "day": "2026-11-09",
+      "root": "https://imprensaoficialmunicipal.com.br/botucatu",
+      "state": "checked",
+      "run": "5092608de3dcfb7540197f6bfc89824908fa3bf2a6ff0874fe0aa2022b6b29a3",
+      "receipt": "a8c69386a9ab7065f8e149583696635c2e1bfc05784b044508ff957bfa2dbf4e",
+      "publisher_pages_scanned": 23,
+      "screened_leads": 6,
+      "intake": [
+        [
+          "held",
+          "Page has no unique numbered municipal opening heading",
+          6
+        ]
+      ],
+      "gaps": {},
+      "originals": [
+        {
+          "url": "https://dosp.com.br/diario/sp/botucatu/2026-11-09/ed-3027a-904563-0f4352b43b2e.pdf",
+          "sha256": "00a8eed131902c94183890e16805b13c8c9eaf1e81a577e4ae9c9ed03b142061",
+          "number": "3027A",
+          "pages": 20,
+          "index_url": "https://dosp.com.br/api/index.php/dioedata.js/4734/2026-11-09/2026-11-09?callback=dioe",
+          "index_sha256": "b0e803ddc65c1cfda9a8d751f55d036d2f31bfd03a2da8cd033e035741542c17"
+        },
+        {
+          "url": "https://dosp.com.br/diario/sp/botucatu/2026-11-09/ed-3027-904214-f0ce2af8692c.pdf",
+          "sha256": "3005df276a7e0ab749ee01fc8ebca86e7d60e2c05aa47a7bdc2b015abd37c748",
+          "number": "3027",
+          "pages": 3,
+          "index_url": "https://dosp.com.br/api/index.php/dioedata.js/4734/2026-11-09/2026-11-09?callback=dioe",
+          "index_sha256": "b0e803ddc65c1cfda9a8d751f55d036d2f31bfd03a2da8cd033e035741542c17"
+        }
+      ]
+    },
+    {
+      "scope": "municipal:executive:35:3507506",
+      "schedule": "b502deade87f148fe41b230166b3a065c7711d4b89802689506ef5b20b7a2e35",
+      "day": "2026-11-10",
+      "root": "https://imprensaoficialmunicipal.com.br/botucatu",
+      "state": "checked",
+      "run": "5092608de3dcfb7540197f6bfc89824908fa3bf2a6ff0874fe0aa2022b6b29a3",
+      "receipt": "efe9c4b20394b3c1c3240b6d4238530e336890069beb66392ef7ad5a1980de04",
+      "publisher_pages_scanned": 36,
+      "screened_leads": 11,
+      "intake": [
+        [
+          "held",
+          "Page has no unique numbered municipal opening heading",
+          11
+        ]
+      ],
+      "gaps": {},
+      "originals": [
+        {
+          "url": "https://dosp.com.br/diario/sp/botucatu/2026-11-10/ed-3028b-905192-2c1901eabc02.pdf",
+          "sha256": "fb0e5b0a4efb2d15e6e552974fb6f4bd167ebb712b3a777e1c9ef7691498cd04",
+          "number": "3028B",
+          "pages": 13,
+          "index_url": "https://dosp.com.br/api/index.php/dioedata.js/4734/2026-11-10/2026-11-10?callback=dioe",
+          "index_sha256": "50c3c2b3a0683bb294e0d407d5059627470299f3045a8104fb0a57d9600d6351"
+        },
+        {
+          "url": "https://dosp.com.br/diario/sp/botucatu/2026-11-10/ed-3028a-904949-04ab185ef12f.pdf",
+          "sha256": "60997d0d8d667a88c7de1217105565135fcdf466cd1399d5fd0ab7f953825e27",
+          "number": "3028A",
+          "pages": 7,
+          "index_url": "https://dosp.com.br/api/index.php/dioedata.js/4734/2026-11-10/2026-11-10?callback=dioe",
+          "index_sha256": "50c3c2b3a0683bb294e0d407d5059627470299f3045a8104fb0a57d9600d6351"
+        },
+        {
+          "url": "https://dosp.com.br/diario/sp/botucatu/2026-11-10/ed-3028-904593-99ab1b502504.pdf",
+          "sha256": "52b15b0b302d72f728f57a01bac31bbd3261749f97170b60d27dd1e9d58abddb",
+          "number": "3028",
+          "pages": 16,
+          "index_url": "https://dosp.com.br/api/index.php/dioedata.js/4734/2026-11-10/2026-11-10?callback=dioe",
+          "index_sha256": "50c3c2b3a0683bb294e0d407d5059627470299f3045a8104fb0a57d9600d6351"
+        }
+      ]
+    },
+    {
+      "scope": "municipal:executive:35:3507506",
+      "schedule": "b502deade87f148fe41b230166b3a065c7711d4b89802689506ef5b20b7a2e35",
+      "day": "2026-11-11",
+      "root": "https://imprensaoficialmunicipal.com.br/botucatu",
+      "state": "checked",
+      "run": "5092608de3dcfb7540197f6bfc89824908fa3bf2a6ff0874fe0aa2022b6b29a3",
+      "receipt": "b88055fc80e3aa8389f72cb3f5a6a3a3a4276c951dd19ff7a29c69b8a18a7fc1",
+      "publisher_pages_scanned": 10,
+      "screened_leads": 6,
+      "intake": [
+        [
+          "held",
+          "Page has no unique numbered municipal opening heading",
+          6
+        ]
+      ],
+      "gaps": {},
+      "originals": [
+        {
+          "url": "https://dosp.com.br/diario/sp/botucatu/2026-11-11/ed-3029a-905740-489a80f1d089.pdf",
+          "sha256": "922b729241c6fb660403afeefe599303f3d7be9aae141ed444239d3a6a909d74",
+          "number": "3029A",
+          "pages": 6,
+          "index_url": "https://dosp.com.br/api/index.php/dioedata.js/4734/2026-11-11/2026-11-11?callback=dioe",
+          "index_sha256": "17e7a499e2466b5426a7d3dbfbaaf7cc794ecd2c3695d3c54f2772b0569ae45d"
+        },
+        {
+          "url": "https://dosp.com.br/diario/sp/botucatu/2026-11-11/ed-3029-905196-740a173f9b39.pdf",
+          "sha256": "ef635fcfb8ac3c8c26e64c5edd6d18571a8dfa23a3c7f2cb20484dc9593197c8",
+          "number": "3029",
+          "pages": 4,
+          "index_url": "https://dosp.com.br/api/index.php/dioedata.js/4734/2026-11-11/2026-11-11?callback=dioe",
+          "index_sha256": "17e7a499e2466b5426a7d3dbfbaaf7cc794ecd2c3695d3c54f2772b0569ae45d"
+        }
+      ]
+    }
+  ],
+  "signed_intake": [
+    {
+      "run_id": "44a55f5ffb02aae9861c13e7cdc31587cd77a89c59e8c7c6282fcf663014da5d",
+      "root_id": "municipal-edition-80abaf1d83255a01c354ee0c4f646b8dfdf0e73c",
+      "publication_day": "2026-11-18",
+      "attempt": 1,
+      "ordinal": 0,
+      "lifecycle_sequence": 681,
+      "receipt_digest": "1e82077fb7044bea3c0f95d306351d6eae68f07cc49de6b1a9874cf0bcd4ecf7",
+      "input_digest": "dab003c8995bbabda8758bb29bcca3742200994a4bbc081fd7308d0bc65d7b59",
+      "lead": {
+        "url": "https://dosp.com.br/diario/sp/adolfo/2026-11-18/ed-1376-908714-86408fe320af.pdf",
+        "date": "2026-11-18",
+        "kind": "page_lead",
+        "page": 2,
+        "pdf_sha256": "d16850b5fbd49669aa29d7d2d83a5beda07ffc5651de0a742cc168c52b6d5326",
+        "page_text_sha256": "848984d3af9f7d111e4bd48725537f60ca607785e63697443957299e7e155760"
+      }
+    },
+    {
+      "run_id": "44a55f5ffb02aae9861c13e7cdc31587cd77a89c59e8c7c6282fcf663014da5d",
+      "root_id": "municipal-edition-80abaf1d83255a01c354ee0c4f646b8dfdf0e73c",
+      "publication_day": "2026-11-18",
+      "attempt": 2,
+      "ordinal": 0,
+      "lifecycle_sequence": 681,
+      "receipt_digest": "f5f68d61be2615e7b53a1a6d651e988e06eb70dcfda5bb2f9994091ed6df02fe",
+      "input_digest": "dab003c8995bbabda8758bb29bcca3742200994a4bbc081fd7308d0bc65d7b59",
+      "lead": {
+        "url": "https://dosp.com.br/diario/sp/adolfo/2026-11-18/ed-1376-908714-86408fe320af.pdf",
+        "date": "2026-11-18",
+        "kind": "page_lead",
+        "page": 2,
+        "pdf_sha256": "d16850b5fbd49669aa29d7d2d83a5beda07ffc5651de0a742cc168c52b6d5326",
+        "page_text_sha256": "848984d3af9f7d111e4bd48725537f60ca607785e63697443957299e7e155760"
+      }
+    }
+  ],
+  "public_api": {
+    "contest_id": "c70a4b46-6405-4a9b-b044-4861ad127ff2",
+    "revision": 1,
+    "institution": "Prefeitura Municipal de Adolfo",
+    "lifecycle": "edital_published",
+    "acts": [
+      {
+        "act_id": "5ec0a345b11c4cc8c2f0f4865d9340af6a203aec49748a4f956e11b1a3da5857",
+        "kind": "edital",
+        "identifier": "1/2026",
+        "reader": true,
+        "stage": "edital_published",
+        "published_on": "2026-11-18",
+        "source_url": "https://dosp.com.br/diario/sp/adolfo/2026-11-18/ed-1376-908714-86408fe320af.pdf"
+      }
+    ],
+    "it_status": "unresolved"
+  },
+  "retained": "/home/iaia/dentro-dioe-20261127; first-pass date_range checkpoints in /home/iaia/dentro-daily-catalog.ZV7mZD/live-evidence and stable PostgreSQL; /home/iaia/dentro-opening-accountability.ReBRrkvC for the isolated Adolfo imprint proof."
+}
