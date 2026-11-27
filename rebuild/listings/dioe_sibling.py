@@ -35,6 +35,7 @@ def colophon(cover, witness, issuer):
 
 
 def _journal_from_peer(scope, proof, end, bodies, deadline, fetch, only_target):
+    from rebuild.listings.municipal_archive_referrals import same_archive
     from rebuild.listings.source_discovery_worker import DirectoryLinks
     links = DirectoryLinks((bodies / proof['root_sha256']).read_bytes().decode(proof['root_charset'])).links
     urls = set()
@@ -45,7 +46,7 @@ def _journal_from_peer(scope, proof, end, bodies, deadline, fetch, only_target):
             url = canonical_url(href, proof['root'])
         except ValueError:
             continue
-        if dioe_archive.TENANT.fullmatch(url) and only_target in (None, url):
+        if dioe_archive.TENANT.fullmatch(url) and (only_target is None or same_archive(only_target,url)):
             urls.add(url)
     if len(urls) != 1:
         raise ValueError('dioe_sibling_municipal_journal_referral_missing')

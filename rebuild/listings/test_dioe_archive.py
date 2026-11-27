@@ -103,3 +103,17 @@ class DioeTests(TestCase):
         with TemporaryDirectory() as tmp, self.assertRaisesRegex(ValueError,'portal_not_found'):
             _verified_portal(dict(url=url,authority=ISSUER),Path(tmp),monotonic()+5,
                              lambda u,d: Response(u,b'<title>Prefeitura Municipal de Adolfo</title>',200,{}))
+
+    def test_sibling_referrals_preserve_the_tenant_across_www_and_trailing_slash(self):
+        from rebuild.listings.dioe_sibling import _journal_from_peer
+        def unavailable(url, deadline):
+            self.assertEqual(url, ROOT)
+            raise OSError('fixture tenant offline')
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            raw = f'<a href="{ROOT}">Diario oficial do municipio</a>'.encode()
+            proof = dict(root='https://adolfo.sp.leg.br/', root_charset='utf-8', root_sha256=retain(folder,raw))
+            with self.assertRaisesRegex(OSError,'fixture tenant offline'):
+                _journal_from_peer(SCOPE,proof,DAY,folder,0,unavailable,ROOT.replace('://','://www.')+'/')
+            with self.assertRaisesRegex(ValueError,'referral_missing'):
+                _journal_from_peer(SCOPE,proof,DAY,folder,0,unavailable,ROOT+'-do-sul')
