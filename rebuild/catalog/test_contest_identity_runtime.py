@@ -23,7 +23,8 @@ from rebuild.extraction.worker import work_one
 from rebuild.core.encoding import digest
 from rebuild.listings.direct_authority import ADAPTER
 from rebuild.listings.routes import register, revoke
-from rebuild.listings.runner import connect, run
+from rebuild.institutions.sync import connect
+from rebuild.listings.runner import run
 from rebuild.migrations.migrate import apply, load_migrations
 from rebuild.publishers.publisher import extract_page, portuguese_date, qualify
 from rebuild.repair.test_vision_review_runtime import _pdf

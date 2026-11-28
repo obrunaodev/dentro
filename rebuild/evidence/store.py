@@ -1,6 +1,7 @@
 """Publish only verified S3 bodies with immutable references to existing C authority."""
 from rebuild.core.encoding import canonical, digest
-from rebuild.listings.store import boundary, StalePage
+from rebuild.institutions.sync import boundary
+from rebuild.listings.store import StalePage
 import re
 from rebuild.evidence.source import ATTACHMENT_BATCH_BYTES, _legacy_raw, _load_locked, _resolve_metadata_locked, _verify_first_origin, load_version, resolve_metadata
 from rebuild.evidence.storage import MAX_OBJECT, PublicStorage, StorageError

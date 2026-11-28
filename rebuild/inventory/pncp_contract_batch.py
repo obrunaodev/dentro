@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 from psycopg import OperationalError
 from psycopg.types.json import Jsonb
 from rebuild.inventory.pncp_contracts import eligibility, identity, official_fetch, publication_page, verified_lead
-from rebuild.listings.runner import connect
+from rebuild.institutions.sync import connect
 
 TABLE = 'public.dentro_iaia_pncp_contract_page'
 LOCAL_ZONE = ZoneInfo('America/Sao_Paulo')

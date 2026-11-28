@@ -19,7 +19,7 @@ from rebuild.transport.http import Response
 from rebuild.listings.range_member_channels import scheduled_mg_routes
 from rebuild.listings.range_store import commit
 from rebuild.listings.range_trf6_notices import HOME, LEGACY_NOTICES, NOTICES, PUBLICATIONS, scan_trf6_notices
-from rebuild.listings.runner import connect
+from rebuild.institutions.sync import connect
 from rebuild.listings.test_daily_local_openings import DAY, mg_fixture, receipt
 
 

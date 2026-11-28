@@ -10,7 +10,7 @@ from rebuild.listings.date_range import observe, run
 from rebuild.listings.nightly_roster import advance
 from rebuild.listings.range_http import OfficialFetch
 from rebuild.transport.http import Response, SourceFailure
-from rebuild.listings.runner import connect
+from rebuild.institutions.sync import connect
 
 
 ROOT = 'https://www.example.gov.br/directory'

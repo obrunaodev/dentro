@@ -8,7 +8,7 @@ from uuid import UUID, uuid4
 from psycopg.types.json import Jsonb
 
 from rebuild.core.encoding import digest
-from rebuild.listings.runner import connect
+from rebuild.institutions.sync import connect
 from rebuild.listings.source_recheck_advice import advise
 
 TABLE = 'public.dentro_iaia_source_recheck_advice'

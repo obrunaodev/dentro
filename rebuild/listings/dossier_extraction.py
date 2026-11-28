@@ -126,7 +126,8 @@ class Worker:
 
 def main():
     """Run one bounded CPU batch."""
-    from rebuild.listings.runner import configured_public_storage, connect
+    from rebuild.listings.runner import configured_public_storage
+    from rebuild.institutions.sync import connect
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--limit', type=int, default=50)

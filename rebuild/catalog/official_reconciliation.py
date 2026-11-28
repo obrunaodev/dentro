@@ -4,7 +4,7 @@ from uuid import uuid4
 
 from psycopg.types.json import Jsonb
 
-from rebuild.listings.store import boundary
+from rebuild.institutions.sync import boundary
 from rebuild.catalog import official_hold_wire
 from rebuild.catalog.act_scope import _load
 from rebuild.catalog.official_holds import _read

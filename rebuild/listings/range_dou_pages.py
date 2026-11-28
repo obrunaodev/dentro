@@ -16,7 +16,7 @@ from rebuild.listings.range_handoff import _body
 from rebuild.transport.http import MIB, Response
 from rebuild.transport.bodies import retain
 from rebuild.listings.range_store import previous
-from rebuild.listings.runner import connect
+from rebuild.institutions.sync import connect
 from rebuild.publishers.publisher import portuguese_date
 
 

@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 from rebuild.institutions.source import decode
-from rebuild.listings.runner import connect
+from rebuild.institutions.sync import connect
 from rebuild.repair.vision_review import case_history, open_case, read_case, review_case
 
 

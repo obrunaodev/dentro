@@ -171,7 +171,7 @@ def poll(connection, artifacts, *, tls_issuers=None):
 
 def main():
     """Qualify or send the complete chain through the normal signed act outbox."""
-    from rebuild.listings.runner import connect
+    from rebuild.institutions.sync import connect
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('contest', type=UUID, nargs='?')

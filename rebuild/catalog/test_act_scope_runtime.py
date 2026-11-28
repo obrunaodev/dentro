@@ -13,7 +13,7 @@ from rebuild.extraction.queue import advance_policy, enroll, StaleWork
 from rebuild.extraction.worker import work_one
 from rebuild.core.encoding import digest
 from rebuild.listings.routes import revoke
-from rebuild.listings.runner import connect
+from rebuild.institutions.sync import connect
 from rebuild.migrations.migrate import apply, load_migrations
 from rebuild.publishers.publisher import extract_page as publisher_text
 from rebuild.repair.test_native_copy import direct_native_run

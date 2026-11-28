@@ -7,7 +7,7 @@ from psycopg.types.json import Jsonb
 
 from rebuild.extraction.queue import _identity, StaleWork
 from rebuild.core.encoding import canonical, digest
-from rebuild.listings.store import boundary
+from rebuild.institutions.sync import boundary
 from rebuild.catalog.act_evidence import _bounded_payloads, _native_window_locked, _project_pages
 from rebuild.catalog.act_identity_store import _prepare, _with_current
 from rebuild.catalog.act_scope import _current_review_locked

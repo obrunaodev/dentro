@@ -11,7 +11,7 @@ import unittest
 from uuid import UUID, uuid4
 
 from rebuild.extraction.queue import StaleWork
-from rebuild.listings.runner import connect
+from rebuild.institutions.sync import connect
 from rebuild.catalog import test_contest_identity_runtime as opening_fixture
 from rebuild.catalog.act_scope import withdraw_scope
 from rebuild.catalog.contest_identity_store import assign_contest_identity, read_contest_identity

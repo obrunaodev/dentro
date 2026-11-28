@@ -18,7 +18,7 @@ from rebuild.core.encoding import canonical, digest
 from rebuild.listings.range_gazettes import pdf_from_edition
 from rebuild.listings.range_handoff import _body, MAX_RESPONSE
 from rebuild.listings.range_store import _current_locked
-from rebuild.listings.store import boundary
+from rebuild.institutions.sync import boundary
 from rebuild.catalog.act_evidence import _origin
 from rebuild.catalog.act_scope import _reviewer
 

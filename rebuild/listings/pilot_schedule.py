@@ -8,7 +8,7 @@ from psycopg.types.json import Jsonb
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings import daily_store
 from rebuild.listings.date_range import roots_and_profiles, run_identity
-from rebuild.listings.runner import connect
+from rebuild.institutions.sync import connect
 
 ROOTS = Path(__file__).with_name('pilot_sources.json')
 PROFILES = ROOTS.with_name('range_sources.json')

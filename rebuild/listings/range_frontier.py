@@ -6,7 +6,7 @@ from time import monotonic
 
 from rebuild.core.encoding import canonical, digest
 from rebuild.transport.bodies import retain
-from rebuild.listings.store import boundary
+from rebuild.institutions.sync import boundary
 
 
 _TABLE = 'public.dentro_iaia_archive_listing_page'

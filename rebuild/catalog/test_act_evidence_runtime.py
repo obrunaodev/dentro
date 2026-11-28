@@ -20,7 +20,8 @@ from rebuild.extraction.queue import _policy, enroll, StaleWork
 from rebuild.extraction.worker import work_one
 from rebuild.core.encoding import digest
 from rebuild.listings.routes import current, recover, revoke
-from rebuild.listings.runner import connect, run
+from rebuild.institutions.sync import connect
+from rebuild.listings.runner import run
 from rebuild.migrations.migrate import apply, load_migrations
 from rebuild.native.adapter import extract_page
 from rebuild.publishers.publisher import extract_page as publisher_text, qualify

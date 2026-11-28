@@ -154,7 +154,7 @@ class DepartmentRosterTests(TestCase):
 class BlindDirectoryTests(TestCase):
     def test_roots_only_run_cannot_consume_prior_catalog_anchors_or_reuse_assisted_receipt(self):
         from rebuild.listings.date_range import run, run_identity
-        from rebuild.listings.runner import connect
+        from rebuild.institutions.sync import connect
         root = {'id': 'fixture-public-directory'}
         profile = {'adapter': 'portal', 'active_index_family': 'pbh', 'hosts': ['institution.gov.br']}
         roots = [(root, 'https://institution.gov.br/', profile)]

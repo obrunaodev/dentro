@@ -3,7 +3,7 @@ import argparse
 import json
 
 from rebuild.extraction.cli import storage
-from rebuild.listings.runner import connect
+from rebuild.institutions.sync import connect
 from rebuild.repair.scan import recover
 from rebuild.repair.scan_read import words
 

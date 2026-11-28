@@ -9,7 +9,7 @@ from psycopg.errors import UniqueViolation
 from psycopg.types.json import Jsonb
 
 from rebuild.core.encoding import canonical, digest
-from rebuild.listings.runner import connect
+from rebuild.institutions.sync import connect
 from rebuild.catalog import test_contest_identity_runtime as fixture
 from rebuild.catalog.contest_identity_store import assign_contest_identity, read_contest_identity
 from rebuild.catalog.contest_opening import opening_edition, opening_edition_key, opening_key

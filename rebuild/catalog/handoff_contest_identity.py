@@ -1,7 +1,7 @@
 """Fence a state contest opening against its paired issuer and native proofs."""
 
 from rebuild.extraction.queue import StaleWork, _identity, _policy
-from rebuild.listings.store import boundary
+from rebuild.institutions.sync import boundary
 from rebuild.catalog.act_evidence import read_native_window
 from rebuild.catalog.act_scope import _current_review_locked, read_scope
 from rebuild.catalog.handoff_canonical_issuer import _prepare_current, _recheck_current

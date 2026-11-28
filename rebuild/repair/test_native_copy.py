@@ -16,7 +16,8 @@ from rebuild.evidence.cli import eligible
 from rebuild.evidence.store import promote
 from rebuild.core.encoding import digest
 from rebuild.listings.routes import register,revoke
-from rebuild.listings.runner import connect,run
+from rebuild.institutions.sync import connect
+from rebuild.listings.runner import run
 from rebuild.publishers.publisher import qualify as qualify_publisher,extract_page
 from rebuild.native.ocr import ocr_page
 from rebuild.migrations.migrate import apply,load_migrations

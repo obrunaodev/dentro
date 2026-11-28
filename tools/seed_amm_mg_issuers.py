@@ -71,7 +71,7 @@ def main():
               'scopes': sorted(scopes)}
     if args.apply:
         from rebuild.listings import daily_store
-        from rebuild.listings.runner import connect
+        from rebuild.institutions.sync import connect
 
         with connect() as connection:
             covered = {scope for scope, in connection.execute("""SELECT DISTINCT scope

@@ -103,7 +103,8 @@ def recover_pdf(connection, contest, storage, pdf):
 
 def main():
     """Enroll one current dossier without requiring a supported organizer inventory."""
-    from rebuild.listings.runner import configured_public_storage, connect
+    from rebuild.listings.runner import configured_public_storage
+    from rebuild.institutions.sync import connect
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('contest', type=UUID)

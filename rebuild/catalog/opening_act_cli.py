@@ -3,7 +3,7 @@
 import argparse
 import json
 
-from rebuild.listings.runner import connect
+from rebuild.institutions.sync import connect
 from rebuild.catalog.opening_act_store import assign_opening_act, read_opening_act
 
 

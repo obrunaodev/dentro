@@ -94,7 +94,7 @@ def export(connection, inventory=INVENTORY):
 
 
 if __name__ == "__main__":
-    from rebuild.listings.runner import connect
+    from rebuild.institutions.sync import connect
 
     with connect() as connection:
         print(json.dumps(export(connection), ensure_ascii=False, separators=(",", ":")))

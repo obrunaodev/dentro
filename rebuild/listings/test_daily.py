@@ -19,7 +19,7 @@ from rebuild.listings.range_http import OfficialFetch
 from rebuild.transport.http import Response
 from rebuild.listings.range_mg_sweep import ROOT_ID
 from rebuild.listings.routes import register, revoke
-from rebuild.listings.runner import connect
+from rebuild.institutions.sync import connect
 from rebuild.listings.test_daily_local_openings import document, mg_fixture
 from rebuild.listings.test_durable_handoff import AUTHORITY, configuration, graph, transport
 from rebuild.listings.test_range_mg_sweep import ARCHIVE, SCOPE, _html, url as gallery_url

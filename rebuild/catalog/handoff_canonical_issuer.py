@@ -5,7 +5,7 @@ from psycopg.types.json import Jsonb
 
 from rebuild.extraction.queue import StaleWork, _identity
 from rebuild.core.encoding import canonical, digest
-from rebuild.listings.store import boundary
+from rebuild.institutions.sync import boundary
 from rebuild.publishers.publisher import current_anchor
 from rebuild.catalog.handoff_issuer_policy import IssuerPolicy, verify
 from rebuild.catalog.handoff_opening_authority import _only, _read_current

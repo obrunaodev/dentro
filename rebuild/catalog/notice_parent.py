@@ -10,7 +10,7 @@ from psycopg.types.json import Jsonb
 from rebuild.transport.spool import MAX_REVIEWED_PDF_BYTES
 from rebuild.core.encoding import digest
 from rebuild.core.urls import source_url
-from rebuild.listings.store import boundary
+from rebuild.institutions.sync import boundary
 from rebuild.catalog.lifecycle_wire import public_snapshot, validate_envelope
 from rebuild.catalog.opening_act_store import read_opening_act
 from rebuild.delivery.contract import digest as envelope_digest
@@ -78,7 +78,7 @@ def resolve_reviewed_parent(connection, opening_url, opening_digest):
 
 def main():
     """Verify retained opening evidence and optionally queue its reviewed notices."""
-    from rebuild.listings.runner import connect
+    from rebuild.institutions.sync import connect
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--url', required=True)

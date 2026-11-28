@@ -6,7 +6,8 @@ from psycopg.types.json import Jsonb
 from rebuild.evidence.source import resolve_metadata, _resolve_metadata_locked
 from rebuild.evidence.store import read_body
 from rebuild.core.encoding import canonical, digest
-from rebuild.listings.store import boundary, StalePage
+from rebuild.institutions.sync import boundary
+from rebuild.listings.store import StalePage
 from rebuild.native.adapter import inspect_document
 from rebuild.extraction.validation import CONFIGURATION, CONFIGURATION_DIGEST,cache_key
 from rebuild.extraction import execution

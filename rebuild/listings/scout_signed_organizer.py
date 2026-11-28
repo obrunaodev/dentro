@@ -150,7 +150,7 @@ def main():
     parser.add_argument('--work',required=True,type=Path)
     parser.add_argument('--apply',action='store_true')
     args=parser.parse_args()
-    from rebuild.listings.runner import connect
+    from rebuild.institutions.sync import connect
     from rebuild.listings.source_discovery_worker import _fetch
     with connect() as db:
         day,=db.execute("SELECT (clock_timestamp() AT TIME ZONE 'America/Sao_Paulo')::date").fetchone()

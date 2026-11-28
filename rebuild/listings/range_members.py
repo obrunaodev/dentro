@@ -14,7 +14,7 @@ from rebuild.transport.http import MIB, Response, issuer_contexts
 from rebuild.listings.range_member_archive import host_aliases, permitted_host
 from rebuild.listings.range_registry import verified_members
 from rebuild.listings.range_store import previous
-from rebuild.listings.runner import connect
+from rebuild.institutions.sync import connect
 
 TRANSIENT = frozenset({'transport_TimeoutError', 'response_deadline', 'scope_budget_exhausted',
                        'http_502', 'http_503', 'http_504'})

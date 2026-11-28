@@ -21,7 +21,8 @@ from rebuild.blind.test_handoff import NOTICE, POLICY, ROOT, WINDOW, receipt
 from rebuild.blind.handoff_capture import retained_fetcher
 from rebuild.blind.handoff_week import retained_notices
 from rebuild.listings.routes import register, revoke, recover
-from rebuild.listings.runner import connect, run
+from rebuild.institutions.sync import connect
+from rebuild.listings.runner import run
 from rebuild.listings.store import StalePage
 from rebuild.core.encoding import digest
 from rebuild.migrations.migrate import apply, load_migrations

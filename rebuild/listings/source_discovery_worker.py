@@ -454,7 +454,7 @@ def run_one(connection, work, *, registry=ROOTS, fetcher=_fetch, inventory=INVEN
 
 def _poll_one(args):
     from psycopg import OperationalError
-    from rebuild.listings.runner import connect
+    from rebuild.institutions.sync import connect
 
     try:
         with connect() as connection:

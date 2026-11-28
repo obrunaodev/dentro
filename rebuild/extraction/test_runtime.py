@@ -19,7 +19,8 @@ from rebuild.evidence.source import load_version
 from rebuild.evidence.store import promote
 from rebuild.evidence.test_runtime import AUTHORITY, replay_official_emater
 from rebuild.listings.routes import register
-from rebuild.listings.runner import connect,run
+from rebuild.institutions.sync import connect
+from rebuild.listings.runner import run
 from rebuild.migrations.migrate import apply,load_migrations
 from rebuild.native import adapter
 from rebuild.native.adapter import extract_page,NativeExtractionError

@@ -18,8 +18,8 @@ from rebuild.listings.range_handoff import SHA256
 from rebuild.transport.http import MIB, SourceFailure, issuer_contexts
 from rebuild.listings.range_http import OfficialFetch
 from rebuild.listings.range_mg_sweep import ROOT_ID, _gallery_tasks, verify_gallery_receipt
-from rebuild.listings.runner import connect
-from rebuild.listings.store import boundary
+from rebuild.institutions.sync import connect
+from rebuild.institutions.sync import boundary
 
 
 JOURNAL = 'mg-publication'

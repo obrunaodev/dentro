@@ -9,7 +9,7 @@ from rebuild.transport.http import MIB, Response, SourceFailure
 from rebuild.listings.range_member_pbh import department_options, match_department
 from rebuild.listings.range_pbh_recruitment import ARCHIVE, HOME, NAVIGATION
 from rebuild.listings.range_store import _current_locked
-from rebuild.listings.store import boundary
+from rebuild.institutions.sync import boundary
 
 
 PBH_SOURCE = 'pbh-recruitment'

@@ -22,7 +22,7 @@ from rebuild.extraction.queue import advance_policy,LeaseLost,StaleWork
 from rebuild.extraction.queue import _context
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings.routes import revoke
-from rebuild.listings.runner import connect
+from rebuild.institutions.sync import connect
 from rebuild.migrations.migrate import apply,load_migrations
 from rebuild.native.ocr import ocr_page,FIELDS
 from rebuild.native.uncovered import ocr_uncovered

@@ -3,7 +3,7 @@
 import argparse
 import json
 
-from rebuild.listings.runner import connect
+from rebuild.institutions.sync import connect
 from rebuild.catalog.offering_store import assign_offering, read_offering
 
 

@@ -17,7 +17,7 @@ from psycopg.types.json import Jsonb
 from rebuild.extraction.queue import advance_policy, StaleWork
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings.routes import revoke
-from rebuild.listings.runner import connect
+from rebuild.institutions.sync import connect
 from rebuild.catalog import test_act_identity_runtime as homologation
 from rebuild.catalog import test_contest_identity_runtime as opening_fixture
 from rebuild.catalog import test_offering_runtime as offering_fixture

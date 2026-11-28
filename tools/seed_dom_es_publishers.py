@@ -81,7 +81,7 @@ def main():
                                                       separators=(',', ':')).encode(), mtime=0))
     counts = {'verified_scopes': len(proofs), 'issue_counts': issues, 'registered': None}
     if args.register:
-        from rebuild.listings.runner import connect
+        from rebuild.institutions.sync import connect
         with connect() as connection:
             counts['registered'] = record(connection, proofs, today)
     print(json.dumps(counts, sort_keys=True))

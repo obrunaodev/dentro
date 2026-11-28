@@ -20,7 +20,7 @@ from rebuild.listings.range_http import OfficialFetch
 from rebuild.transport.http import issuer_contexts
 from rebuild.listings.range_retry_pages import RetryPages
 from rebuild.listings.range_store import commit, previous
-from rebuild.listings.runner import connect
+from rebuild.institutions.sync import connect
 
 
 KINDS = frozenset({'geographic_directory', 'institution_directory', 'institution_directory_portal',

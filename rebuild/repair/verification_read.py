@@ -1,6 +1,6 @@
 """Read bounded current independent-character evidence without extraction or verification."""
 from rebuild.extraction.queue import _identity,StaleWork
-from rebuild.listings.store import boundary
+from rebuild.institutions.sync import boundary
 from rebuild.repair.verification_store import _selection
 from rebuild.repair.verification_policy import RULE_VERSION
 from rebuild.repair.verification_union import combine,MAX_PROOFS

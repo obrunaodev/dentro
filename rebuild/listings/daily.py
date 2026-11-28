@@ -14,7 +14,8 @@ from rebuild.core.encoding import canonical, digest
 from rebuild.listings import daily_store, date_range, routes, runner
 from rebuild.listings.protocol import fetch_page
 from rebuild.transport.http import issuer_contexts
-from rebuild.listings.store import StalePage, boundary
+from rebuild.listings.store import StalePage
+from rebuild.institutions.sync import boundary
 
 
 def enroll_range(connection, registry, profiles, root_id, first_day, lookback):

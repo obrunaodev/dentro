@@ -7,7 +7,7 @@ from uuid import uuid4
 from rebuild.extraction.queue import StaleWork
 from rebuild.core.encoding import digest
 from rebuild.listings.routes import revoke
-from rebuild.listings.runner import connect
+from rebuild.institutions.sync import connect
 from rebuild.repair.test_vision_review_runtime import _pdf
 from rebuild.catalog import test_contest_identity_runtime as contest_fixture
 from rebuild.catalog import test_offering_runtime as offering_fixture

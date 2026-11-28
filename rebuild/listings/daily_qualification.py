@@ -24,7 +24,7 @@ from rebuild.inventory.qualifications import exact_issue
 from rebuild.listings import daily_dou_store as intake, direct, routes, runner
 from rebuild.listings.direct_authority import ADAPTER, validate_configuration, validate_receipt
 from rebuild.listings.range_dou_pages import PUBLICATION_ID, _observation, _plan, capture_page
-from rebuild.listings.store import boundary
+from rebuild.institutions.sync import boundary
 from rebuild.publishers.authority import lock as authority_lock
 from rebuild.publishers.publisher import extract_page, qualify, validate
 

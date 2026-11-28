@@ -61,7 +61,7 @@ def main():
     pairs = list(seed_pairs(keys, root_policy["roots"], institution_candidates, publisher_candidates))
     report = {"applicable_scopes": len(keys), "with_discovery_path": dict(Counter(kind for _, kind in pairs))}
     if args.enqueue:
-        from rebuild.listings.runner import connect
+        from rebuild.institutions.sync import connect
         with connect() as connection:
             report["new_requests"] = enqueue(connection, pairs)
     print(json.dumps(report, sort_keys=True))

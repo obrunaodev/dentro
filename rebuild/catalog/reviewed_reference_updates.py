@@ -3,7 +3,8 @@
 from psycopg.errors import DeadlockDetected, LockNotAvailable, QueryCanceled
 
 from rebuild.extraction.queue import StaleWork
-from rebuild.listings.store import StalePage, boundary
+from rebuild.listings.store import StalePage
+from rebuild.institutions.sync import boundary
 from rebuild.catalog.official_publisher import enqueue_initial_official_reference
 
 

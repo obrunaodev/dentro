@@ -188,7 +188,7 @@ def project_capture(db, bodies, capture):
 
 if __name__ == '__main__':
     import argparse
-    from rebuild.listings.runner import connect
+    from rebuild.institutions.sync import connect
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--capture',type=Path,required=True)
     parser.add_argument('--bodies',type=Path,required=True)

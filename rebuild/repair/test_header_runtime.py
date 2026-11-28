@@ -17,7 +17,8 @@ from rebuild.extraction.queue import enroll,advance_policy,StaleWork
 from rebuild.extraction.worker import work_one
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings.routes import register,revoke
-from rebuild.listings.runner import connect,run
+from rebuild.institutions.sync import connect
+from rebuild.listings.runner import run
 from rebuild.migrations.migrate import apply,load_migrations
 from rebuild.native.layout import layout_page,CONFIGURATION
 from rebuild.repair.header_store import qualify_headers,record_headers,read_header,review_boundary,revoke_boundary

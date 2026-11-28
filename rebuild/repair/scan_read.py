@@ -1,6 +1,6 @@
 """Read bounded unverified OCR observations after current source/native-policy checks."""
 from rebuild.extraction.queue import _identity
-from rebuild.listings.store import boundary
+from rebuild.institutions.sync import boundary
 from rebuild.repair.scan import _page
 from rebuild.repair.scan_policy import RULE_VERSION
 

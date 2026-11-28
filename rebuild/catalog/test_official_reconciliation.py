@@ -10,7 +10,8 @@ from uuid import uuid4
 from rebuild.evidence.cli import eligible
 from rebuild.evidence.store import promote
 from rebuild.listings.routes import current, recover, revoke
-from rebuild.listings.runner import connect, run
+from rebuild.institutions.sync import connect
+from rebuild.listings.runner import run
 from rebuild.catalog import official_hold_wire, official_wire
 from rebuild.catalog import test_contest_identity_runtime as contest_fixture
 from rebuild.catalog import test_offering_runtime as offering_fixture

@@ -3,7 +3,7 @@ import argparse
 import json
 from pathlib import Path
 
-from rebuild.listings.runner import connect
+from rebuild.institutions.sync import connect
 from rebuild.repair.verification_cli import configured_provider
 from rebuild.repair.vision_store import assess_gap,read_assessment,request_pixel,read_pixel,pending_pixels
 

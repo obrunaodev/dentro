@@ -161,7 +161,7 @@ def main():
     """Replay a fixed range and print a checkpoint usable by the next bounded invocation."""
     import argparse
     import json
-    from rebuild.listings.runner import connect
+    from rebuild.institutions.sync import connect
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('command', choices=['replay'])
     parser.add_argument('--after', type=int, default=0)

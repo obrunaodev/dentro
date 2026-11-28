@@ -6,7 +6,7 @@ from psycopg.types.json import Jsonb
 
 from rebuild.extraction.queue import _identity, StaleWork
 from rebuild.core.encoding import canonical, digest
-from rebuild.listings.store import boundary
+from rebuild.institutions.sync import boundary
 from rebuild.catalog.act_assembly import MAX_PAGES, MAX_WORDS
 from rebuild.catalog.act_evidence import _native_window_locked, read_native_window
 from rebuild.catalog.act_scope_policy import MAX_FRAGMENTS, bind_scope, conflicts, reviewed_locators, scope_identity

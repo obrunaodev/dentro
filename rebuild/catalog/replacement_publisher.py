@@ -7,8 +7,9 @@ from uuid import uuid4
 from psycopg.types.json import Jsonb
 
 from rebuild.extraction.queue import StaleWork
-from rebuild.listings.runner import connect
-from rebuild.listings.store import StalePage, boundary
+from rebuild.institutions.sync import connect
+from rebuild.listings.store import StalePage
+from rebuild.institutions.sync import boundary
 from rebuild.catalog.official_publisher import _lane
 from rebuild.catalog.replacement_wire import AMENDMENT_PAGES, VERSION, validate_envelope, validate_payload, validate_restoration
 from rebuild.catalog.reviewed_reference_scope import lock_reference_scope

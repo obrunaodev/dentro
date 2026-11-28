@@ -4,8 +4,8 @@ import json
 import os
 from pathlib import Path
 
-from rebuild.listings.runner import connect
-from rebuild.listings.store import boundary
+from rebuild.institutions.sync import connect
+from rebuild.institutions.sync import boundary
 from rebuild.evidence.storage import PublicStorage
 from rebuild.evidence.store import promote
 

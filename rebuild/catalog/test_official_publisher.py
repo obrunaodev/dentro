@@ -12,7 +12,7 @@ from uuid import uuid4
 
 from rebuild.extraction.queue import StaleWork
 from rebuild.listings.routes import revoke
-from rebuild.listings.runner import connect
+from rebuild.institutions.sync import connect
 from rebuild.catalog import test_contest_identity_runtime as contest_fixture
 from rebuild.catalog import test_official_projection as reference_fixture
 from rebuild.catalog.official_publisher import enqueue_official_reference

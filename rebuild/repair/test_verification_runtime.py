@@ -14,7 +14,7 @@ from rebuild.extraction.cli import storage
 from rebuild.extraction.queue import LeaseLost,StaleWork
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings.routes import revoke
-from rebuild.listings.runner import connect
+from rebuild.institutions.sync import connect
 from rebuild.native.pixel_vision import PixelVisionProvider
 from rebuild.native.test_pixel_vision import endpoint,PINS
 from rebuild.repair.scan import recover

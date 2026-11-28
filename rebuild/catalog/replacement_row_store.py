@@ -13,8 +13,8 @@ from rebuild.core.text import normalized
 from rebuild.extraction.queue import StaleWork, _identity
 from rebuild.institutions.source import decode
 from rebuild.core.encoding import canonical, digest
-from rebuild.listings.runner import connect
-from rebuild.listings.store import boundary
+from rebuild.institutions.sync import connect
+from rebuild.institutions.sync import boundary
 from rebuild.catalog.act_evidence import _native_window_locked
 from rebuild.catalog.act_scope import _reviewer
 from rebuild.catalog.handoff_amendment_source import OBSERVATION_WINDOW, employer_annex, paired_sources

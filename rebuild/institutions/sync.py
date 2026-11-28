@@ -8,6 +8,7 @@ import sys
 
 import psycopg
 from psycopg.conninfo import conninfo_to_dict
+from psycopg.pq import TransactionStatus
 from psycopg.types.json import Jsonb
 
 from rebuild.institutions.normalize import normalize
@@ -15,6 +16,15 @@ from rebuild.institutions.source import MAX_CAPTURE, ROOT, decode
 
 FIELDS = ('name', 'government_level', 'power', 'institution_type', 'autonomy', 'administration',
           'jurisdiction_id', 'jurisdiction_basis', 'provenance_kind', 'discovery_status', 'evidence')
+
+
+def boundary(connection):
+    """Require an idle iaia app connection so fetches cannot retain SQL locks."""
+    if not isinstance(connection, psycopg.Connection) or connection.info.transaction_status != TransactionStatus.IDLE:
+        raise ValueError('Idle PostgreSQL connection required')
+    if connection.info.dbname != 'dentro_iaia' or connection.info.user != 'dentro_iaia_app':
+        raise ValueError('iaia application authority required')
+
 
 
 def connect():

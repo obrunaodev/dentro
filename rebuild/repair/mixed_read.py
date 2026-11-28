@@ -1,6 +1,6 @@
 """Read bounded mixed-region observations and retained token gaps without running CPU producers."""
 from rebuild.extraction.queue import _identity
-from rebuild.listings.store import boundary
+from rebuild.institutions.sync import boundary
 from rebuild.repair.mixed import selection
 
 

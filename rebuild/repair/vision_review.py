@@ -6,7 +6,7 @@ from psycopg.types.json import Jsonb
 
 from rebuild.extraction.queue import _identity, StaleWork
 from rebuild.core.encoding import canonical, digest
-from rebuild.listings.store import boundary
+from rebuild.institutions.sync import boundary
 from rebuild.repair.vision_review_evidence import charged_attempt, gap_anchor, header_continuity, official_correction
 from rebuild.repair.vision_store import _assessment, _fresh, _prepared_pixel
 

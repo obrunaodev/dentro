@@ -98,7 +98,7 @@ def recheck(connection, directory, day, *, after=('', '', 0), checkpoints=32, ap
 
 def main():
     """Inspect historical holds by default and submit only on explicit request."""
-    from rebuild.listings.runner import connect
+    from rebuild.institutions.sync import connect
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--date', type=date.fromisoformat, required=True)
     parser.add_argument('--bodies', type=Path, required=True)

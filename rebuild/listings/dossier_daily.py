@@ -89,7 +89,8 @@ def tick(connection, worker, storage, artifacts, *, retained=()):
 
 def main():
     """Run one daily slice or poll using the existing iaia credentials."""
-    from rebuild.listings.runner import configured_public_storage, connect
+    from rebuild.listings.runner import configured_public_storage
+    from rebuild.institutions.sync import connect
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--artifacts', required=True, type=Path)

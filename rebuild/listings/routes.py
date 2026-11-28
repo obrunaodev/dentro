@@ -5,7 +5,7 @@ from datetime import date
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings.protocol import validate_inputs
 from rebuild.listings.route_proof import validate_policy, verify
-from rebuild.listings.store import boundary
+from rebuild.institutions.sync import boundary
 
 
 def identity(source, listing):

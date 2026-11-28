@@ -143,7 +143,7 @@ def main():
 
     excluded = frozenset()
     if args.missing_only:
-        from rebuild.listings.runner import connect
+        from rebuild.institutions.sync import connect
 
         with connect() as connection:
             excluded = frozenset(scope for scope, in connection.execute('''SELECT DISTINCT scope
@@ -159,7 +159,7 @@ def main():
               'verified_scopes': len(capture['scopes']),
               'recruitment_mentions': sum(row.get('recruitment_mention', False) for row in capture['recruitment_leads'])}
     if args.register:
-        from rebuild.listings.runner import connect
+        from rebuild.institutions.sync import connect
 
         with connect() as connection:
             result['newly_covered'] = register(connection, capture['scopes'], today)

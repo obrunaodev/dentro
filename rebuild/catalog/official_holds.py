@@ -1,6 +1,6 @@
 """Read captured authority changes that affect the latest immutable iaia reference."""
 
-from rebuild.listings.store import boundary
+from rebuild.institutions.sync import boundary
 from rebuild.delivery.contract import UUID, check
 
 

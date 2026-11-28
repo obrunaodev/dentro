@@ -1,21 +1,12 @@
 """Atomic complete-page checkpoints with optimistic cursor fencing."""
-import psycopg
-from psycopg.pq import TransactionStatus
 from psycopg.types.json import Jsonb
 from rebuild.core.encoding import canonical, digest
+from rebuild.institutions.sync import boundary
 from rebuild.listings.protocol import parse, validate_inputs
 
 
 class StalePage(ValueError):
     """A competing worker already advanced this scan with different evidence."""
-
-
-def boundary(connection):
-    """Require an idle iaia app connection so fetches cannot retain SQL locks."""
-    if not isinstance(connection, psycopg.Connection) or connection.info.transaction_status != TransactionStatus.IDLE:
-        raise ValueError('Idle PostgreSQL connection required')
-    if connection.info.dbname != 'dentro_iaia' or connection.info.user != 'dentro_iaia_app':
-        raise ValueError('iaia application authority required')
 
 
 def open_scan(connection, source_key, listing_key, inputs, *, route_generation=None):

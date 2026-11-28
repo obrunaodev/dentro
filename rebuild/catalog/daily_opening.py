@@ -10,8 +10,9 @@ from psycopg.errors import DeadlockDetected, LockNotAvailable, QueryCanceled
 
 from rebuild.extraction.queue import StaleWork, _identity
 from rebuild.listings.range_dou_pages import PUBLICATION_ID
-from rebuild.listings.runner import connect
-from rebuild.listings.store import StalePage, boundary
+from rebuild.institutions.sync import connect
+from rebuild.listings.store import StalePage
+from rebuild.institutions.sync import boundary
 from rebuild.catalog.act_evidence import read_native_window
 from rebuild.catalog.act_identity_policy import _exact_heading
 from rebuild.catalog.act_identity_store import _source_configuration

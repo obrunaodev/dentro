@@ -7,7 +7,7 @@ from time import monotonic, sleep
 from unittest import TestCase, skipUnless
 
 from rebuild.listings.routes import revoke
-from rebuild.listings.runner import connect
+from rebuild.institutions.sync import connect
 from rebuild.catalog import test_dynamic_offering_runtime as dynamic
 from rebuild.catalog import test_official_projection as saved
 from rebuild.catalog.act_scope import withdraw_scope

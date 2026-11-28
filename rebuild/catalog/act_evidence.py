@@ -7,8 +7,9 @@ from rebuild.evidence.source import _resolve_metadata_locked, _verify_first_orig
 from rebuild.extraction.queue import _context, _identity, _policy, StaleWork
 from rebuild.extraction.validation import cache_key, decide
 from rebuild.core.encoding import canonical, digest
-from rebuild.listings.runner import connect
-from rebuild.listings.store import boundary, StalePage
+from rebuild.institutions.sync import connect
+from rebuild.institutions.sync import boundary
+from rebuild.listings.store import StalePage
 from rebuild.catalog.act_assembly import MAX_PAGES, MAX_TEXT_BYTES, MAX_WORDS, NativeSource
 
 

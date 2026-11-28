@@ -120,7 +120,7 @@ def main():
     args.output.write_bytes(gzip.compress(json.dumps(rows, ensure_ascii=False, sort_keys=True).encode(), mtime=0))
     registered = None
     if args.register:
-        from rebuild.listings.runner import connect
+        from rebuild.institutions.sync import connect
         with connect() as connection:
             registered = register(connection, rows, datetime.now(ZoneInfo('America/Sao_Paulo')).date())
     print(json.dumps({'verified':len(rows), 'registered':registered, 'held':held}, ensure_ascii=False))

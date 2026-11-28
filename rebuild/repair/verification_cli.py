@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from rebuild.extraction.cli import storage
-from rebuild.listings.runner import connect
+from rebuild.institutions.sync import connect
 from rebuild.repair.verification_store import retry_region
 from rebuild.repair.verification_read import decisions,evidence
 from rebuild.repair.vision_dispatch import retry,work

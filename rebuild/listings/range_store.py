@@ -3,7 +3,7 @@ from psycopg.types.json import Jsonb
 
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings import reader_intake
-from rebuild.listings.store import boundary
+from rebuild.institutions.sync import boundary
 
 
 def _lookup(connection, run_id, root_id, day, attempt=None):

@@ -8,7 +8,7 @@ from uuid import uuid4
 
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings import reader_intake
-from rebuild.listings.runner import connect
+from rebuild.institutions.sync import connect
 from rebuild.catalog.act_delivery import publish_act
 
 _KEY = '(run_id,root_id,publication_day,attempt,ordinal)=(%s,%s,%s,%s,%s)'

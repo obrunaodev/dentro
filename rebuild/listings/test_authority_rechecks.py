@@ -10,7 +10,7 @@ from uuid import uuid4
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings.authority_rechecks import follow
 from rebuild.listings.range_store import commit
-from rebuild.listings.runner import connect
+from rebuild.institutions.sync import connect
 
 
 @skipUnless(os.environ.get('DATABASE_DSN'), 'isolated PostgreSQL candidate required')

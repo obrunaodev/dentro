@@ -154,7 +154,7 @@ def main():
     args.output.write_bytes(gzip.compress(json.dumps(rows, ensure_ascii=False, sort_keys=True).encode(), mtime=0))
     registered = None
     if args.register:
-        from rebuild.listings.runner import connect
+        from rebuild.institutions.sync import connect
         with connect() as db:
             registered = register(db, accepted, today)
     print(json.dumps(dict(proposals=len(seeds), accepted=len(accepted), held=held, registered=registered)))

@@ -12,7 +12,8 @@ from rebuild.blind.test_handoff import NOTICE, POLICY, ROOT, WINDOW, receipt
 from rebuild.evidence.source import resolve_metadata, load_version, _resolve_metadata_locked, _load_locked
 from rebuild.core.encoding import digest
 from rebuild.listings.routes import register, recover, revoke
-from rebuild.listings.runner import connect, run
+from rebuild.institutions.sync import connect
+from rebuild.listings.runner import run
 from rebuild.listings.store import StalePage
 
 AUTHORITY = {'authority_url': 'https://authority.gov.br/official', 'scope': 'Metadata source fixture',

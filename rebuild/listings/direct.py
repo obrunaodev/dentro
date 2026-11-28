@@ -5,7 +5,8 @@ from psycopg.types.json import Jsonb
 from rebuild.events.transport import fetch
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings.direct_authority import authority, validate_receipt
-from rebuild.listings.store import boundary, open_scan, route_fence, snapshot, StalePage
+from rebuild.institutions.sync import boundary
+from rebuild.listings.store import StalePage, open_scan, route_fence, snapshot
 
 
 def material(inputs):

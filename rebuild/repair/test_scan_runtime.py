@@ -25,7 +25,8 @@ from rebuild.extraction.queue import enroll,LeaseLost,StaleWork
 from rebuild.extraction.worker import work_one
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings.routes import register,revoke
-from rebuild.listings.runner import connect,run
+from rebuild.institutions.sync import connect
+from rebuild.listings.runner import run
 from rebuild.migrations.migrate import apply,load_migrations
 from rebuild.native.ocr import inspect_ocr,ocr_page
 from rebuild.native.adapter import extract_page

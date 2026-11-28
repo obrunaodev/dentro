@@ -8,7 +8,7 @@ from rebuild.evidence.storage import StorageError
 from rebuild.extraction import execution
 from rebuild.extraction.queue import _identity,LeaseLost,StaleWork
 from rebuild.core.encoding import canonical, digest
-from rebuild.listings.store import boundary
+from rebuild.institutions.sync import boundary
 from rebuild.native.pixel_vision import PixelVisionProvider
 from rebuild.repair.scan import _page,_verified_payload
 from rebuild.repair.verification_binding import profile,payload,retained

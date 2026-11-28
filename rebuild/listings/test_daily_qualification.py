@@ -16,7 +16,7 @@ from rebuild.listings import daily, daily_dou_store as intake, date_range
 from rebuild.listings.daily_qualification import _approved_source
 from rebuild.listings.range_http import OfficialFetch
 from rebuild.transport.http import Response
-from rebuild.listings.runner import connect
+from rebuild.institutions.sync import connect
 from rebuild.listings.test_range_dou import READER, ROUTES, listing, publication
 
 ROOT = Path(__file__).resolve().parents[2]

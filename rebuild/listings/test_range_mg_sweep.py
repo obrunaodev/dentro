@@ -18,7 +18,7 @@ from rebuild.transport.http import Response, SourceFailure
 from rebuild.transport.bodies import retain
 from rebuild.listings.range_mg_gallery import CATEGORY, read_gallery
 from rebuild.listings.range_mg_sweep import ROOT_ID, _GalleryFetch, advance, verify_gallery_receipt
-from rebuild.listings.runner import connect
+from rebuild.institutions.sync import connect
 
 
 SCOPE = 'https://www.mg.gov.br/planejamento'

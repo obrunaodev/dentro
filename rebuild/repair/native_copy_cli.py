@@ -3,7 +3,7 @@ import argparse
 import json
 from pathlib import Path
 
-from rebuild.listings.runner import connect
+from rebuild.institutions.sync import connect
 from rebuild.repair.native_copy_store import qualify,apply_copy,preferred,revoke_qualification
 
 

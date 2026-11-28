@@ -16,7 +16,8 @@ from rebuild.evidence.storage import PublicStorage, StorageError
 from rebuild.evidence.store import record_body
 from rebuild.institutions.source import decode
 from rebuild.core.encoding import canonical, digest
-from rebuild.listings.store import boundary, open_scan, route_fence, StalePage
+from rebuild.institutions.sync import boundary
+from rebuild.listings.store import StalePage, open_scan, route_fence
 
 
 def validate_configuration(inputs):

@@ -76,7 +76,7 @@ def enroll_inventory(connection, publisher, due, lookback, window):
 
 def main():
     """Enroll a bounded manual batch or stagger all ready routes from one publisher."""
-    from rebuild.listings.runner import connect
+    from rebuild.institutions.sync import connect
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('publisher', choices=READERS)

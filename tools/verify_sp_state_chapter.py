@@ -31,7 +31,7 @@ def run(day, work):
 
 def backfill(day, work):
     """Read a historical edition into the enrolled worker's immutable checkpoint and normal intake queue."""
-    from rebuild.listings.runner import connect
+    from rebuild.institutions.sync import connect
     with connect() as connection:
         target = connection.execute('SELECT target FROM public.dentro_iaia_source_recheck_schedule '
                                     'WHERE schedule_key=%s AND enabled',
@@ -76,7 +76,7 @@ def qualify_saved(day, work, *, register=False):
 
 def _register(day, proof, target):
     from rebuild.listings.daily_store import EnrollmentWindow, enroll
-    from rebuild.listings.runner import connect
+    from rebuild.institutions.sync import connect
     from rebuild.listings.source_url_registry import _record
 
     today = datetime.now(ZoneInfo('America/Sao_Paulo')).date()

@@ -17,7 +17,8 @@ from rebuild.extraction.queue import enroll
 from rebuild.extraction.worker import work_one
 from rebuild.core.encoding import digest
 from rebuild.listings.routes import register, revoke
-from rebuild.listings.runner import connect, run
+from rebuild.institutions.sync import connect
+from rebuild.listings.runner import run
 from rebuild.listings.store import StalePage
 from rebuild.migrations.migrate import apply, load_migrations
 from rebuild.evidence.cli import eligible

@@ -3,7 +3,7 @@ from psycopg.types.json import Jsonb
 
 from rebuild.extraction.queue import _identity,_context,_authorize,StaleWork
 from rebuild.core.encoding import canonical, digest
-from rebuild.listings.store import boundary
+from rebuild.institutions.sync import boundary
 from rebuild.native.pixel_vision import CONFIGURATION
 from rebuild.repair.verification_store import _policy
 from rebuild.repair.verification_binding import profile

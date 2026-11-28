@@ -64,7 +64,7 @@ def backfill(connection, key, start, end, work, *, tasks, seconds, tls=None, fet
 
 def main():
     """Run one bounded backfill batch for an existing source schedule."""
-    from rebuild.listings.runner import connect
+    from rebuild.institutions.sync import connect
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('schedule_key')

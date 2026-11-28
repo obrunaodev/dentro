@@ -15,7 +15,7 @@ _CAPTURE = os.environ.get('DENTRO_ALLOCATION_OFFICIAL_CAPTURE')
 class ReviewedAllocationRuntimeTests(TestCase):
     @classmethod
     def setUpClass(cls):
-        from rebuild.listings.runner import connect
+        from rebuild.institutions.sync import connect
 
         fixture = Path(__file__).resolve().parents[2] / 'docs/verification/dentro-rebuild/evidence/c-emater-official-opening-20260729.json'
         cls.receipt = json.loads(fixture.read_bytes())

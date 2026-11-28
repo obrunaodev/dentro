@@ -3,7 +3,7 @@ from psycopg.types.json import Jsonb
 import uuid
 
 from rebuild.core.encoding import canonical, digest
-from rebuild.listings.store import boundary
+from rebuild.institutions.sync import boundary
 from rebuild.extraction.queue import LeaseLost, _authorize, _context, _identity
 from rebuild.extraction.validation import cache_key, decide
 from rebuild.extraction import execution

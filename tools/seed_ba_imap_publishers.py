@@ -96,7 +96,7 @@ def discover(args, connection, observed):
 
 def main():
     """Run a date-only discovery sweep from the national inventory with optional enrollment writes."""
-    from rebuild.listings.runner import connect
+    from rebuild.institutions.sync import connect
 
     today = datetime.now(ZoneInfo('America/Sao_Paulo')).date()
     parser = argparse.ArgumentParser(description=__doc__)

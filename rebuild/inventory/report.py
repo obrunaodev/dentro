@@ -4,7 +4,7 @@ from rebuild.events.authorization_store import current_check as authorization_ch
 from rebuild.inventory.config import REBUILD, denominator, policy_file, read_config, settings
 from rebuild.inventory.qualifications import event_check, exact_issue, municipal_issues
 from rebuild.inventory.sources import directories, geography_rows, geography_summary, seeds
-from rebuild.listings.store import boundary
+from rebuild.institutions.sync import boundary
 
 
 def _source_evidence(conn, cohorts, scopes, seed_rows, member_rows):

@@ -24,7 +24,7 @@ from rebuild.core.encoding import digest
 from rebuild.listings.range_handoff import _checkpoint
 from rebuild.listings.range_store import commit
 from rebuild.listings.routes import revoke
-from rebuild.listings.runner import connect
+from rebuild.institutions.sync import connect
 from rebuild.listings.store import StalePage
 
 

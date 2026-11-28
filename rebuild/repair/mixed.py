@@ -8,7 +8,7 @@ from rebuild.evidence.storage import StorageError
 from rebuild.extraction import execution
 from rebuild.extraction.queue import _identity,_context,_authorize,LeaseLost,StaleWork
 from rebuild.core.encoding import canonical, digest
-from rebuild.listings.store import boundary
+from rebuild.institutions.sync import boundary
 from rebuild.native.images import inspect_images,plan_image_regions
 from rebuild.native.ocr import ocr_page,inspect_ocr
 from rebuild.native.uncovered import ocr_uncovered,MASK_POLICY

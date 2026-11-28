@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest import TestCase, skipUnless
 
 from rebuild.core.encoding import canonical, digest
-from rebuild.listings.runner import connect
+from rebuild.institutions.sync import connect
 from rebuild.native.adapter import extract_page
 from rebuild.catalog.act_evidence import read_native_window
 from rebuild.catalog.act_identity_store import _source_configuration

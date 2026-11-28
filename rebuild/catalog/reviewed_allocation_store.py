@@ -7,7 +7,7 @@ from rebuild.evidence.source import _resolve_metadata_locked
 from rebuild.extraction.queue import _identity, StaleWork
 from rebuild.extraction.validation import decide
 from rebuild.core.encoding import canonical, digest
-from rebuild.listings.store import boundary
+from rebuild.institutions.sync import boundary
 from rebuild.native.cells import prove_cells
 from rebuild.repair.store import _context_page, RULE_VERSION as CELL_RULE
 from rebuild.catalog.act_evidence import _checkpoint_reason, _checkpoint_rows, _origin

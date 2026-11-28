@@ -22,7 +22,8 @@ from rebuild.extraction.worker import work_one
 from rebuild.core.encoding import digest
 from rebuild.listings.direct_authority import ADAPTER, authority
 from rebuild.listings.routes import register, recover, revoke
-from rebuild.listings.runner import connect, run
+from rebuild.institutions.sync import connect
+from rebuild.listings.runner import run
 from rebuild.listings.store import StalePage
 from rebuild.publishers.publisher import qualify, extract_page
 

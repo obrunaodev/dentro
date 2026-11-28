@@ -9,8 +9,9 @@ from psycopg import OperationalError
 from psycopg.errors import DeadlockDetected, LockNotAvailable, QueryCanceled
 
 from rebuild.extraction.queue import StaleWork
-from rebuild.listings.runner import connect
-from rebuild.listings.store import StalePage, boundary
+from rebuild.institutions.sync import connect
+from rebuild.listings.store import StalePage
+from rebuild.institutions.sync import boundary
 from rebuild.catalog.official_reconciliation import reconcile_authority_hold
 from rebuild.catalog.replacement_publisher import enqueue_replacement, reconcile_replacement
 

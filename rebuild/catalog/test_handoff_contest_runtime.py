@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 
 from rebuild.extraction.queue import StaleWork
 from rebuild.core.encoding import digest
-from rebuild.listings.runner import connect
+from rebuild.institutions.sync import connect
 from rebuild.catalog.act_evidence import read_native_window
 from rebuild.catalog.act_scope import register_scope, withdraw_scope
 from rebuild.catalog.contest_identity_store import assign_contest_identity, read_contest_identity

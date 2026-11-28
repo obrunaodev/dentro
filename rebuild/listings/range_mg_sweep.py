@@ -18,8 +18,8 @@ from rebuild.transport.http import MIB, Response, SourceFailure, issuer_contexts
 from rebuild.listings.range_http import OfficialFetch
 from rebuild.listings.range_mg_gallery import _form, read_gallery
 from rebuild.listings.range_members import TRANSIENT, transient_members
-from rebuild.listings.runner import connect
-from rebuild.listings.store import boundary
+from rebuild.institutions.sync import connect
+from rebuild.institutions.sync import boundary
 
 
 ROOT_ID = 'mg-active-recruitment'

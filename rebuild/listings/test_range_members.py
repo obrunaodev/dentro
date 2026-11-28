@@ -13,7 +13,7 @@ from rebuild.listings.range_http import OfficialFetch
 from rebuild.transport.http import Response
 from rebuild.listings.range_member_archive import scan_member
 from rebuild.listings.range_members import _retained_roster, transient_members
-from rebuild.listings.runner import connect
+from rebuild.institutions.sync import connect
 
 
 SEED = 'https://www.example.gov.br/orgao'

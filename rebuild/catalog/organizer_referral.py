@@ -6,7 +6,7 @@ import re
 
 from rebuild.core.urls import canonical_url
 from rebuild.extraction.queue import _identity
-from rebuild.listings.runner import connect
+from rebuild.institutions.sync import connect
 from rebuild.catalog.act_evidence import read_native_window
 from rebuild.catalog.act_scope import _current_review_locked, read_scope
 from rebuild.catalog.contest_identity_store import _existing, _pending, with_current_contest_opening

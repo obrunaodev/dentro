@@ -1,5 +1,5 @@
 """Assemble persisted current-policy page evidence without extraction on reads."""
-from rebuild.listings.store import boundary
+from rebuild.institutions.sync import boundary
 from rebuild.extraction.queue import _authorize, _context, _identity
 
 

@@ -6,7 +6,8 @@ import re
 from rebuild.blind.handoff_transport import validate_hops
 from rebuild.core.encoding import canonical, digest
 from rebuild.core.urls import source_url
-from rebuild.listings.store import boundary, route_fence, StalePage
+from rebuild.institutions.sync import boundary
+from rebuild.listings.store import StalePage, route_fence
 from rebuild.evidence.storage import MAX_OBJECT, PublicStorage, StorageError
 
 ATTACHMENT_BATCH_BYTES = 16 * 1024 * 1024

@@ -14,7 +14,7 @@ from psycopg.types.json import Jsonb
 from rebuild.core.encoding import canonical, digest
 from rebuild.transport.http import MIB, SourceFailure
 from rebuild.listings.range_http import OfficialFetch
-from rebuild.listings.runner import connect
+from rebuild.institutions.sync import connect
 from rebuild.listings.scheduled_backfill import backfill
 
 TABLE = 'public.dentro_iaia_archive_catchup'

@@ -16,7 +16,7 @@ from rebuild.core.html import ListingHTML
 from rebuild.core.urls import canonical_url
 from rebuild.inventory.organizers import load as load_organizers, route_leads
 from rebuild.transport.bodies import retain
-from rebuild.listings.runner import connect
+from rebuild.institutions.sync import connect
 from rebuild.listings.source_discovery_worker import _fetch
 from rebuild.listings.source_scout import _official
 from rebuild.listings.scout_organizer import edital_corroborates, referrals

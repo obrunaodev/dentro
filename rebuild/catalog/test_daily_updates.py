@@ -11,7 +11,7 @@ from rebuild.catalog.daily_updates import _LOCK, deliver_once, reconcile_once
 from rebuild.catalog.official_holds import read_official_holds
 from rebuild.catalog.official_publisher import enqueue_official_reference
 from rebuild.catalog.opening_act_store import assign_opening_act
-from rebuild.listings.runner import connect
+from rebuild.institutions.sync import connect
 
 
 @skipUnless(os.environ.get('DENTRO_DAILY_CATALOG_TEST')=='1','Isolated daily catalog database required')

@@ -9,7 +9,7 @@ from unittest import TestCase, skipUnless
 
 from rebuild.extraction.queue import StaleWork
 from rebuild.listings.routes import revoke
-from rebuild.listings.runner import connect
+from rebuild.institutions.sync import connect
 from rebuild.catalog.act_evidence import _native_window_locked
 from rebuild.catalog.handoff_amendment_source import _require_no_competing_listing
 from rebuild.catalog.replacement_row_store import record_replacement_row, with_replacement_row

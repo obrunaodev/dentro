@@ -12,7 +12,7 @@ from psycopg import sql
 from psycopg.errors import CheckViolation
 from psycopg.types.json import Jsonb
 
-from rebuild.listings.runner import connect
+from rebuild.institutions.sync import connect
 from rebuild.catalog import test_contest_identity_runtime as contest_fixture
 from rebuild.catalog import test_official_projection as projection_fixture
 from rebuild.catalog.act_scope import withdraw_scope

@@ -11,7 +11,7 @@ from rebuild.listings.member_channels import PBH_SOURCE, _match_members, institu
 from rebuild.listings.range_members import member_tasks
 from rebuild.listings.range_pbh_recruitment import ARCHIVE, HOME, NAVIGATION
 from rebuild.listings.range_store import commit
-from rebuild.listings.runner import connect
+from rebuild.institutions.sync import connect
 from rebuild.listings.test_range_pbh_recruitment import index
 
 

@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from rebuild.institutions.source import decode
-from rebuild.listings.runner import connect
+from rebuild.institutions.sync import connect
 from rebuild.catalog.act_scope import read_scope, register_scope, withdraw_scope
 
 
