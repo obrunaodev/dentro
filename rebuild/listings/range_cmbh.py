@@ -2,7 +2,7 @@
 from datetime import timedelta
 import re
 
-from rebuild.blind.handoff_html import ListingHTML
+from rebuild.core.html import ListingHTML
 from rebuild.core.text import dates, normalized
 from rebuild.institutions.source import decode
 from rebuild.core.encoding import digest

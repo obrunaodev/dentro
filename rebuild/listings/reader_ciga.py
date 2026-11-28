@@ -42,8 +42,8 @@ def _listing(receipts, root, label, day, act_url, directory):
             raise ValueError('CIGA dated listing differs from its enrolled issuer or pagination')
         stamp = day.isoformat()
         if (stamp, act_url) in source._rows(listing, label, stamp, stamp):
-            from rebuild.listings.scout_organizer import _links, _text
-            titles = {_text(a) for a,u in _links(source.ciga_html(listing),current)
+            from rebuild.core.html import node_text, resolved_links
+            titles = {node_text(a) for a,u in resolved_links(source.ciga_html(listing),current)
                       if u==act_url and any(p['tag']=='h4' for p in a['parents'])}
             return current, sha, titles.pop() if len(titles)==1 else ''
         parent, current = current, _next_page(listing, query, number)

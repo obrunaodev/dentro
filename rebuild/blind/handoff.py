@@ -7,7 +7,7 @@ import time
 from urllib.parse import urlsplit
 from rebuild.blind.handoff_card import CTA, card_headings
 from rebuild.blind.handoff_charset import declared_charset, verify_meta
-from rebuild.blind.handoff_html import ListingHTML
+from rebuild.core.html import ListingHTML
 from rebuild.core.text import normalized
 from rebuild.blind.handoff_identity import _document_evidence, _event_authority, _redirect_event_urls
 from rebuild.blind.handoff_parent_lead import opening_referral

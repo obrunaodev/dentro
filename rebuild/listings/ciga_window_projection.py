@@ -10,7 +10,7 @@ from rebuild.listings import ciga_open_data as data, range_store
 from rebuild.listings.range_http import MIB, Response, retain
 from rebuild.listings.range_handoff import _body
 from rebuild.listings.range_ciga import _next_page, verified_rows
-from rebuild.listings.scout_organizer import _links, _text
+from rebuild.core.html import node_text, resolved_links
 from rebuild.listings.source_ciga import ciga_html, search_url
 
 # This only queues verification. A mention inside procurement or an old appointment cannot admit a contest.
@@ -34,7 +34,7 @@ def listing_rows(proof, bodies):
         current = _next_page(r,query,index)
         if total != proof['total']:
             raise ValueError('Official listing total changed')
-        titles = {url:_text(node) for node,url in _links(ciga_html(r),r.url)
+        titles = {url:node_text(node) for node,url in resolved_links(ciga_html(r),r.url)
                   if any(parent['tag']=='h4' for parent in node['parents'])}
         for day,url in rows:
             if url in found or not titles.get(url):

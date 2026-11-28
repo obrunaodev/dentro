@@ -2,7 +2,7 @@
 import re
 from urllib.parse import urlsplit
 
-from rebuild.blind.handoff_html import ListingHTML
+from rebuild.core.html import ListingHTML
 from rebuild.core.text import dates, normalized
 from rebuild.core.urls import canonical_url
 from rebuild.core.encoding import digest

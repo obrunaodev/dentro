@@ -9,7 +9,7 @@ from rebuild.listings import ciga_open_data, range_ciga, reader_ciga, source_cig
 from rebuild.listings.range_handoff import _body
 from rebuild.listings.range_http import MIB, Response
 from rebuild.listings.reader_capture import capture
-from rebuild.listings.scout_organizer import _links, _text
+from rebuild.core.html import node_text, resolved_links
 
 
 def verified_listing(payload, item, directory, target):
@@ -33,7 +33,7 @@ def verified_listing(payload, item, directory, target):
         listing = Response(url, _body(directory, page['sha256'], 3 * MIB), 200, {})
         _, rows = range_ciga.verified_rows(listing, root, issuer, start, end)
         if (stamp, act) in rows:
-            titles = [_text(n) for n, u in _links(source_ciga.ciga_html(listing), url) if u == act
+            titles = [node_text(n) for n, u in resolved_links(source_ciga.ciga_html(listing), url) if u == act
                       and any(p['tag'] == 'h4' for p in n['parents'])]
             if len(titles) != 1 or not titles[0] or page['sha256'] != item['listing_sha256']:
                 raise ValueError('CIGA publisher title or containing page changed')
@@ -65,7 +65,7 @@ def historical_listing(manifest, item, directory, target, issuer):
         if not range_ciga._issuer_heading(html, root, issuer):
             raise ValueError('Historical search did not confirm the registered issuer')
         if (item['date'],act) in source_ciga._rows(listing,issuer,start.isoformat(),end.isoformat()):
-            names = [_text(n) for n,u in _links(html,url) if u == act and any(p['tag']=='h4' for p in n['parents'])]
+            names = [node_text(n) for n,u in resolved_links(html,url) if u == act and any(p['tag']=='h4' for p in n['parents'])]
             if len(names)!=1 or page['sha256'] != item['listing_sha256']:
                 raise ValueError('Historical CIGA opening has conflicting dated listing evidence')
             return dict(id=act.rsplit('/',1)[-1],title=names[0],issuer=issuer,date=item['date'],url=act,

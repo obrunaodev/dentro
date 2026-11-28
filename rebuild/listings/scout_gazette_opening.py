@@ -10,7 +10,7 @@ from time import monotonic
 from rebuild.core.text import normalized
 from rebuild.catalog.edition_opening_policy import _signed
 from rebuild.core.encoding import digest
-from rebuild.listings.scout_organizer import _host, _links, _parse_referral_html, _text
+from rebuild.core.html import bare_host, node_text, parse_referral_html, resolved_links
 from rebuild.native.adapter import _run
 
 
@@ -78,10 +78,10 @@ def _official_heading(lines, number, signed, edition, published, page):
 def qualify(raw, day, referral, work):
     """Reconcile the exact gazette locator, original opening and live organizer event."""
     index, details = referral['official_chain'][-2:]
-    if _host(index['url']) != _host(details['url']):
+    if bare_host(index['url']) != bare_host(details['url']):
         raise ValueError('Opening details are outside the verified institutional archive')
-    html = _parse_referral_html(_capture(work, details['sha256']))
-    citations = {_CITATION.fullmatch(normalized(_text(node))) for node, url in _links(html, details['url'])
+    html = parse_referral_html(_capture(work, details['sha256']))
+    citations = {_CITATION.fullmatch(normalized(node_text(node))) for node, url in resolved_links(html, details['url'])
                  if url == referral['edital_url']}
     citations.discard(None)
     if len(citations) != 1:
@@ -100,7 +100,7 @@ def qualify(raw, day, referral, work):
     if (not issuer or organizer is None or candidate.casefold().removeprefix('https://').removeprefix('www.')
             not in {url.split('://',1)[1].removeprefix('www.') for url in printed}):
         raise ValueError('The original edital does not name the exact banca event')
-    event = _parse_referral_html(_capture(work, referral.get('candidate_sha256')))
+    event = parse_referral_html(_capture(work, referral.get('candidate_sha256')))
     status = normalized(' '.join(event.nodes[0]['text'])[:90000]) if event.nodes else ''
     if (not re.search(rf'\bedital:\s*0*{int(number)}/{signed.year} de {signed:%d/%m/%Y}\b', status)
             or 'situacao: em andamento' not in status):

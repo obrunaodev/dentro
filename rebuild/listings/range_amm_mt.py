@@ -8,7 +8,7 @@ from rebuild.core.encoding import canonical, digest
 from rebuild.listings import daily_store, source_amm_mt
 from rebuild.listings.range_content import PUBLICATION
 from rebuild.listings.range_http import retain
-from rebuild.listings.scout_organizer import _links, _parse_referral_html, _text
+from rebuild.core.html import node_text, parse_referral_html, resolved_links
 from rebuild.listings.scope_policy import applicable
 
 
@@ -38,8 +38,8 @@ def enroll(connection, scope, first_day, lookback, *, only_url=None, window=None
 
 
 def _next(page, url, identity, stamp):
-    links = {target for node, target in _links(page, url)
-             if normalized(_text(node)) == 'proxima pagina'
+    links = {target for node, target in resolved_links(page, url)
+             if normalized(node_text(node)) == 'proxima pagina'
              and any(p['attrs'].get('id') == 'paginate' for p in node['parents'])}
     if not links:
         return None
@@ -64,10 +64,10 @@ def _listed_page(page, issuer, stamp):
     if identity != issuer['entity_id'] or short != issuer['short'] or selected != [identity] or days != [stamp]:
         raise ValueError('AMM-MT listing did not confirm its issuer and date')
     rows = list(source_amm_mt.rows(page, issuer['label']))
-    advertised = [node for node, _ in _links(page, source_amm_mt.ROOT)
+    advertised = [node for node, _ in resolved_links(page, source_amm_mt.ROOT)
                   if node['attrs'].get('title') == 'Visualizar essa publicação.'
                   and any(p['attrs'].get('id') == 'publications-list' for p in node['parents'])]
-    empty = any(normalized(_text(node)) == 'nao ha mais publicacoes para exibir.'
+    empty = any(normalized(node_text(node)) == 'nao ha mais publicacoes para exibir.'
                 and any(p['attrs'].get('id') == 'publications-list' for p in node['parents']) for node in page.nodes)
     if len(advertised) != len(rows) or any(day != stamp for day, _ in rows) or not rows and not empty:
         raise ValueError('AMM-MT dated results could not be verified')
@@ -87,7 +87,7 @@ def scan(root, day, fetch, profile, deadline):
     for _ in range(6):
         try:
             listing = fetch(url, parent=listings[-1]['url'] if listings else root)
-            page = _parse_referral_html(listing.raw)
+            page = parse_referral_html(listing.raw)
             if listing.url != url or any(url == p['url'] for p in listings):
                 raise ValueError('AMM-MT listing URL changed or repeated')
             rows = _listed_page(page, issuer, stamp)

@@ -7,14 +7,14 @@ from urllib.parse import unquote_plus, urlsplit
 from rebuild.core.text import dates, normalized
 from rebuild.listings.range_content import PUBLICATION, _pdf_text
 from rebuild.listings.range_http import MAX_RESPONSE, retain
-from rebuild.listings.scout_organizer import _links, _parse_referral_html, _text
+from rebuild.core.html import node_text, parse_referral_html, resolved_links
 
 
 def _listed(response, profile, window):
     first, last = (day.isoformat() for day in window)
     links = set()
-    for node, url in _links(_parse_referral_html(response.raw), response.url):
-        if normalized(_text(node)) != normalized(profile['edition_link_caption']):
+    for node, url in resolved_links(parse_referral_html(response.raw), response.url):
+        if normalized(node_text(node)) != normalized(profile['edition_link_caption']):
             continue
         path = unquote_plus(urlsplit(url).path)
         filenames = [segment for segment in path.split('/') if segment.lower().endswith('.pdf')]

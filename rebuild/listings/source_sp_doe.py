@@ -5,7 +5,7 @@ from datetime import date, datetime
 import json
 import re
 
-from rebuild.blind.handoff_html import ListingHTML
+from rebuild.core.html import ListingHTML
 from rebuild.core.text import normalized
 from rebuild.listings.range_http import retain
 

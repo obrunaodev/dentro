@@ -184,10 +184,10 @@ def _directory_masthead(candidate, final_url, headings):
 
 
 def _verified_portal(candidate, bodies, deadline, fetch):
-    from rebuild.listings.scout_organizer import _ReferralHTML, _text
+    from rebuild.core.html import ReferralHTML, node_text
     from rebuild.listings.source_portal_html import decode
 
-    class PortalIdentityHTML(_ReferralHTML):
+    class PortalIdentityHTML(ReferralHTML):
         def handle_starttag(self, tag, attrs):
             # Decorative duplicate attributes cannot affect text identity. Conflicting hrefs or
             # description attributes still fail at the underlying HTML parser boundary.
@@ -206,8 +206,8 @@ def _verified_portal(candidate, bodies, deadline, fetch):
     text, charset = decode((bodies / proof['sha256']).read_bytes(), proof['content_type'])
     page = PortalIdentityHTML(text)
     marker = normalized(candidate['authority'])
-    titles = [normalized(_text(node)) for node in page.nodes
-              if node['tag'] in ('title', 'h1', 'h2') and len(_text(node)) < 300]
+    titles = [normalized(node_text(node)) for node in page.nodes
+              if node['tag'] in ('title', 'h1', 'h2') and len(node_text(node)) < 300]
     titles.extend(normalized(node['attrs']['content']) for node in page.nodes
                   if node['tag'] == 'meta' and node['attrs'].get('name') == 'description'
                   and 0 < len(node['attrs'].get('content', '')) < 300)
@@ -215,8 +215,8 @@ def _verified_portal(candidate, bodies, deadline, fetch):
     titles.extend(mastheads(page, proof['url']))
     if candidate.get('seed_basis'):
         from rebuild.inventory.municipal_portals import issuer_in_title
-        identity_titles = [_text(node) for node in page.nodes if node['tag'] in ('title','h1')
-                           and 0 < len(_text(node)) <= 300]
+        identity_titles = [node_text(node) for node in page.nodes if node['tag'] in ('title','h1')
+                           and 0 < len(node_text(node)) <= 300]
         matches = any(issuer_in_title(marker, title) for title in (*identity_titles, *mastheads(page, proof['url'])))
     elif candidate.get('access') in ('source_read', 'directory_reference_only'):
         from rebuild.inventory.authority_directories import issuer_matches, retired_portal
@@ -228,8 +228,8 @@ def _verified_portal(candidate, bodies, deadline, fetch):
     if not matches:
         from rebuild.inventory.authority_directories import retired_portal
         # A shortened city-hall name is useful only when the directory, UF and masthead agree.
-        headings = [_text(node) for node in page.nodes if node['tag'] == 'title'
-                    and 0 < len(_text(node)) <= 300]
+        headings = [node_text(node) for node in page.nodes if node['tag'] == 'title'
+                    and 0 < len(node_text(node)) <= 300]
         heading = _directory_masthead(candidate, proof['url'], headings)
         if not heading or retired_portal(titles):
             raise ValueError('inventory_portal_authority_unverified')

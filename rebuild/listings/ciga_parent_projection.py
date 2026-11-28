@@ -10,7 +10,7 @@ from rebuild.listings.range_ciga import _issuer_heading, _next_page
 from rebuild.listings.range_handoff import _body
 from rebuild.listings.range_http import MIB, Response, retain
 from rebuild.listings.reader_intake import verified_target
-from rebuild.listings.scout_organizer import _links, _text
+from rebuild.core.html import node_text, resolved_links
 from rebuild.listings.source_ciga import _rows, ciga_html
 
 
@@ -39,7 +39,7 @@ def historical_rows(proof, bodies):
         tree=ciga_html(listing)
         if not _issuer_heading(tree,root,issuer):
             raise ValueError('Historical listing has a different issuer')
-        titles={u:_text(a) for a,u in _links(tree,current) if any(p['tag']=='h4' for p in a['parents'])}
+        titles={u:node_text(a) for a,u in resolved_links(tree,current) if any(p['tag']=='h4' for p in a['parents'])}
         dated={u:ds for ds,u in _rows(listing,issuer,str(first),str(last))}
         if titles.keys()!=dated.keys() or titles.keys() & found.keys():
             raise ValueError('Unidentified or duplicate historical result')

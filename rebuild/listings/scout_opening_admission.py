@@ -10,7 +10,7 @@ from rebuild.catalog.act_delivery import publish_act
 from rebuild.events.act_snapshots import _lock
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings.scout_gazette_opening import qualify
-from rebuild.listings.scout_organizer import _host
+from rebuild.core.html import bare_host
 from rebuild.listings.source_url_registry import record_banca_binding
 
 
@@ -88,7 +88,7 @@ def admit(db, scope, day, reference, referral, raw, checksum, *, work):
         publishers = db.execute("""SELECT DISTINCT url FROM dentro_iaia_official_source_history
             WHERE scope=%s AND kind IN ('diario','orgao')""", (scope,)).fetchall()
         urls = {url for url, in publishers}
-        if reference not in urls or not any(_host(url) == _host(source_url) for url in urls):
+        if reference not in urls or not any(bare_host(url) == bare_host(source_url) for url in urls):
             return {'status': 'held', 'reason': 'opening_publisher_not_registered'}
         # A concurrent admission or a known candidate under another locator needs reconciliation.
         known = db.execute("""SELECT 1 FROM dentro_iaia_official_act_snapshot s

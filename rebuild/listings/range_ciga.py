@@ -9,7 +9,7 @@ from rebuild.core.encoding import canonical, digest
 from rebuild.listings import daily_store
 from rebuild.listings.range_content import PUBLICATION
 from rebuild.listings.range_http import CIGA_SIGNED_PDF_LIMIT, MAX_RESPONSE, _ciga_signed_storage, retain
-from rebuild.listings.scout_organizer import _links, _text
+from rebuild.core.html import node_text, resolved_links
 from rebuild.listings.scope_policy import applicable
 from rebuild.listings.source_ciga import _rows, acquire, ciga_html, entity_root, search_url
 
@@ -43,20 +43,20 @@ def enroll(connection, scope, first_day, lookback, *, only_url=None, window=None
 def _issuer_heading(page, root, label):
     expected, issuer = urlsplit(root), normalized(label)
     headings_with_links = {id(parent) for node in page.links for parent in node['parents'] if parent['tag'] == 'h1'}
-    for anchor, url in _links(page, root):
-        if normalized(_text(anchor)) != issuer or not any(parent['tag'] == 'h1' for parent in anchor['parents']):
+    for anchor, url in resolved_links(page, root):
+        if normalized(node_text(anchor)) != issuer or not any(parent['tag'] == 'h1' for parent in anchor['parents']):
             continue
         actual = urlsplit(url)
         if (actual._replace(query='') == expected._replace(query='')
                 and sorted(parse_qsl(actual.query)) == sorted(parse_qsl(expected.query))):
             return True
-    return any(node['tag'] == 'h1' and id(node) not in headings_with_links and normalized(_text(node)) == issuer
+    return any(node['tag'] == 'h1' and id(node) not in headings_with_links and normalized(node_text(node)) == issuer
                for node in page.nodes)
 
 
 def _next_page(listing, query, number):
     expected = urlsplit(query + '&' + urlencode({'AtoASolrDocument_page': number + 1}))
-    urls = {url for node, url in _links(ciga_html(listing), listing.url)
+    urls = {url for node, url in resolved_links(ciga_html(listing), listing.url)
             if any(p['tag'] == 'li' and 'next' in p['attrs'].get('class', '').split()
                    and 'disabled' not in p['attrs'].get('class', '').split() for p in node['parents'])}
     for url in urls:
@@ -70,7 +70,7 @@ def _next_page(listing, query, number):
 def _declared_total(page, label, start, end):
     stamp = start.strftime('%d/%m/%Y')
     dates = ['data: ' + stamp] if start == end else ['a partir de: ' + stamp, 'ate: ' + end.strftime('%d/%m/%Y')]
-    filters = [normalized(_text(node)) for node in page.nodes if node['tag'] == 'li'
+    filters = [normalized(node_text(node)) for node in page.nodes if node['tag'] == 'li'
                and any(parent['attrs'].get('id') == 'listaConsulta' for parent in node['parents'])]
     if Counter(filters) != Counter(['entidade: ' + normalized(label), 'contendo os termos: *:*', *dates]):
         raise ValueError('Official query did not echo the exact issuer, dates and unfiltered search')
@@ -78,7 +78,7 @@ def _declared_total(page, label, start, end):
     for node in page.nodes:
         if node['tag'] == 'p' and 'quiet' in node['attrs'].get('class', '').split():
             count = re.fullmatch(r'fo(?:i encontrada|ram encontradas) ([0-9]{1,8}) publica(?:cao|coes) '
-                                 r'para a seguinte pesquisa:', normalized(_text(node)))
+                                 r'para a seguinte pesquisa:', normalized(node_text(node)))
             if count:
                 totals.append(int(count[1]))
     return totals[0] if len(totals) == 1 and totals[0] <= 1200 else None
@@ -89,9 +89,9 @@ def _listing_evidence(response, root, label, start, end):
     if response.status != 200 or not _issuer_heading(page, root, label):
         raise ValueError('Publisher did not confirm the specific issuer')
     total = _declared_total(page, label, start, end)
-    headings = [url for node, url in _links(page, response.url) if any(p['tag'] == 'h4' for p in node['parents'])]
+    headings = [url for node, url in resolved_links(page, response.url) if any(p['tag'] == 'h4' for p in node['parents'])]
     rows = list(_rows(response, label, start.isoformat(), end.isoformat()))
-    empty = any(node['tag'] == 'strong' and normalized(_text(node)) == 'nao encontramos nenhum resultado para sua consulta.'
+    empty = any(node['tag'] == 'strong' and normalized(node_text(node)) == 'nao encontramos nenhum resultado para sua consulta.'
                 for node in page.nodes)
     if total is None:
         reason = 'Official search total missing, ambiguous or above budget'

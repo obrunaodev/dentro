@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
-from rebuild.blind.handoff_html import ListingHTML
+from rebuild.core.html import ListingHTML
 from rebuild.inventory.am_institution_referrals import leads, mastheads
 from rebuild.listings.range_http import Response
 from tools.seed_am_institution_referrals import HOST, issuer, roster

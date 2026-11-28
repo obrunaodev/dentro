@@ -12,7 +12,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 from psycopg import OperationalError
 from psycopg.types.json import Jsonb
 
-from rebuild.blind.handoff_html import ListingHTML
+from rebuild.core.html import ListingHTML
 from rebuild.core.urls import canonical_url
 from rebuild.inventory.organizers import load as load_organizers, route_leads
 from rebuild.listings.range_http import retain

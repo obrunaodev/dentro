@@ -12,7 +12,7 @@ from rebuild.listings.range_content import _pdf_text
 from rebuild.listings.range_handoff import _body
 from rebuild.listings.range_http import retain
 from rebuild.listings.reader_municipal_opening import _municipal_issuer, qualify
-from rebuild.listings.scout_organizer import _links, _parse_referral_html, _text
+from rebuild.core.html import node_text, parse_referral_html, resolved_links
 
 
 _APPOINTS = re.compile(
@@ -86,8 +86,8 @@ def _read(fetch, url, deadline, *, pdf=False):
 
 def _event(root, name, beneficiary, fetch, deadline):
     raw = _read(fetch, root, deadline)
-    index = _parse_referral_html(raw)
-    titles = [normalized(_text(n)) for n in index.nodes if n['tag'] == 'title']
+    index = parse_referral_html(raw)
+    titles = [normalized(node_text(n)) for n in index.nodes if n['tag'] == 'title']
     if len(titles) != 1 or not re.match(re.escape(normalized(name)) + r'(?:$|\s*[|–—-])', titles[0]):
         raise ValueError('Organizer homepage does not identify its appointed name')
     branch = beneficiary['power']
@@ -104,11 +104,11 @@ def _event(root, name, beneficiary, fetch, deadline):
         if node['tag'] in ('h2', 'h3', 'h4'):
             article = next((p for p in reversed(node['parents']) if p['tag'] == 'article'), None)
             if article is not None:
-                cards.setdefault(id(article), []).append(normalized(_text(node)))
+                cards.setdefault(id(article), []).append(normalized(node_text(node)))
     urls = set()
-    for link, url in _links(index, root):
+    for link, url in resolved_links(index, root):
         article = next((p for p in reversed(link['parents']) if p['tag'] == 'article'), None)
-        caption = normalized(_text(link))
+        caption = normalized(node_text(link))
         labels = cards.get(id(article), [])
         if (url != root and urlsplit(url).hostname == urlsplit(root).hostname and
                 (heading.fullmatch(caption) or (caption in ('mais informacoes', 'saiba mais') and
@@ -118,8 +118,8 @@ def _event(root, name, beneficiary, fetch, deadline):
         raise ValueError('Organizer index lacks one distinct event for this issuer and jurisdiction')
     event = urls.pop()
     body = _read(fetch, event, deadline)
-    page = _parse_referral_html(body)
-    headings = [normalized(_text(n)) for n in page.nodes if n['tag'] == 'h1']
+    page = parse_referral_html(body)
+    headings = [normalized(node_text(n)) for n in page.nodes if n['tag'] == 'h1']
     if len(headings) != 1 or not heading.fullmatch(headings[0]):
         raise ValueError('Organizer event heading differs from the signed issuing authority')
     return [(root, raw), (event, body)], page
@@ -127,8 +127,8 @@ def _event(root, name, beneficiary, fetch, deadline):
 
 def _event_files(page,event,identifier):
     openings,amendments = set(),{}
-    for link,url in _links(page,event):
-        text = normalized(_text(link))
+    for link,url in resolved_links(page,event):
+        text = normalized(node_text(link))
         if m := _NUMBER.match(text):
             if '.'.join(str(int(piece)) for piece in m[1].split('.'))+'/'+m[2]==identifier:
                 openings.add(url)

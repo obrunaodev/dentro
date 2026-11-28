@@ -7,7 +7,7 @@ from urllib.parse import urlencode, urlsplit
 from rebuild.core.text import dates, normalized
 from rebuild.listings.range_content import PUBLICATION, _pdf_text
 from rebuild.listings.range_http import MAX_RESPONSE, retain
-from rebuild.listings.scout_organizer import _links, _parse_referral_html, _text
+from rebuild.core.html import node_text, parse_referral_html, resolved_links
 
 
 ROOT = 'https://diariooficial.to.gov.br/'
@@ -15,18 +15,18 @@ ROOT = 'https://diariooficial.to.gov.br/'
 
 def listed(response):
     """Read an edition only when the download belongs to its own dated result row."""
-    for node, url in _links(_parse_referral_html(response.raw), response.url):
+    for node, url in resolved_links(parse_referral_html(response.raw), response.url):
         parts = urlsplit(url)
         if (parts.netloc != 'doe.to.gov.br' or parts.query
                 or not re.fullmatch(r'/diario/[1-9][0-9]{0,11}/download', parts.path)):
             continue
         row = next((p for p in reversed(node['parents']) if p['tag'] == 'tr'), None)
         number = re.fullmatch(r'edi[cç][aã]o ([0-9]+)', node['attrs'].get('title', '').lower())
-        stamps = dates(_text(row)) if row else set()
+        stamps = dates(node_text(row)) if row else set()
         if not number or len(stamps) != 1:
             continue
         issue = int(number[1])
-        if re.search(rf'\bn[º°o]\s*{issue}\b', normalized(_text(row))):
+        if re.search(rf'\bn[º°o]\s*{issue}\b', normalized(node_text(row))):
             yield next(iter(stamps)), issue, url
 
 

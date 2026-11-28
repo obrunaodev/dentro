@@ -3,12 +3,12 @@
 import re
 from urllib.parse import parse_qsl, urlsplit
 
-from rebuild.blind.handoff_html import ListingHTML
+from rebuild.core.html import ListingHTML
 from rebuild.core.text import dates, normalized
 from rebuild.core.urls import canonical_url
 from rebuild.listings.range_content import MAX_RESPONSE, PUBLICATION, _pdf_text
 from rebuild.listings.range_http import retain
-from rebuild.listings.scout_organizer import _links, _text
+from rebuild.core.html import node_text, resolved_links
 
 
 
@@ -32,7 +32,7 @@ def _references(response, day, profile):
     page = _html(response)
     pattern = re.compile(profile['edition_link'])
     found = set()
-    for node, url in _links(page, response.url):
+    for node, url in resolved_links(page, response.url):
         if not pattern.fullmatch(url):
             continue
         row_class = profile.get('edition_row_class')
@@ -43,7 +43,7 @@ def _references(response, day, profile):
                 continue
         else:
             row = next((parent for parent in reversed(node['parents']) if parent['tag'] == 'tr'), node)
-        text = normalized(_text(row))
+        text = normalized(node_text(row))
         number = re.search(profile['listing_number'], text)
         if number and dates(text) == {day.isoformat()}:
             found.add((number[1], url))
@@ -91,7 +91,7 @@ def _pdf(response, day, number, fetch, profile, deadline):
         if profile.get('format') == 'pdfjs_edition':
             links = {_viewer_pdf(response,number)}
         else:
-            links = {url for _, url in _links(_html(response), response.url)
+            links = {url for _, url in resolved_links(_html(response), response.url)
                  if re.fullmatch(profile['original_link'], url)}
         if len(links) != 1:
             raise ValueError('Municipal edition does not identify one original PDF')

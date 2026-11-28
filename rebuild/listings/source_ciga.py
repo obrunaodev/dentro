@@ -8,13 +8,13 @@ from rebuild.core.text import dates, normalized
 from rebuild.core.urls import canonical_url
 from rebuild.listings.range_content import _pdf_text
 from rebuild.listings.range_http import retain
-from rebuild.listings.scout_organizer import _ReferralHTML, _links, _parse_referral_html, _text
+from rebuild.core.html import ReferralHTML, node_text, parse_referral_html, resolved_links
 
 
 ROOT = 'https://diariomunicipal.sc.gov.br/'
 
 
-class _CigaHTML(_ReferralHTML):
+class _CigaHTML(ReferralHTML):
     def handle_starttag(self, tag, attrs):
         # The Diário repeats CSS classes on layout inputs; input identity and all link attributes stay strict.
         if tag == 'input':
@@ -25,7 +25,7 @@ class _CigaHTML(_ReferralHTML):
 def ciga_html(response):
     """Preserve typed CIGA fields when snippets contain malformed UTF-8."""
     try:
-        return _parse_referral_html(response.raw, _CigaHTML)
+        return parse_referral_html(response.raw, _CigaHTML)
     except UnicodeDecodeError:
         # Exact issuer, date and act checks still reject damaged identity fields.
         return _CigaHTML(response.raw.decode('utf-8', errors='replace'))
@@ -33,7 +33,7 @@ def ciga_html(response):
 
 def _rows(listing, label, first, last):
     page = ciga_html(listing)
-    links = {id(node): url for node, url in _links(page, ROOT)}
+    links = {id(node): url for node, url in resolved_links(page, ROOT)}
     pending = None
     for node in page.nodes:
         attrs = node['attrs']
@@ -44,7 +44,7 @@ def _rows(listing, label, first, last):
                 parent['tag'] == 'h4' for parent in node['parents']):
             pending = url
         if pending and node['tag'] == 'span' and 'quiet' in attrs.get('class', '').split():
-            caption = _text(node)
+            caption = node_text(node)
             number = re.match(r'N\.[º°]\s*([0-9]+)\s*-', caption, re.I)
             stamped = dates(caption)
             if (number and pending.endswith('/' + number[1]) and len(stamped) == 1
@@ -56,10 +56,10 @@ def _rows(listing, label, first, last):
 
 
 def _pdf_links(act):
-    for node, url in _links(ciga_html(act), act.url):
+    for node, url in resolved_links(ciga_html(act), act.url):
         parts = urlsplit(url)
         if (parts.netloc == 'edicao.dom.sc.gov.br' and node['attrs'].get('id') == 'abrirPub'
-                and _text(node) == 'Abrir publicação (pdf)' and not parts.query
+                and node_text(node) == 'Abrir publicação (pdf)' and not parts.query
                 and re.fullmatch(r'/20[0-9]{2}/(?:0[1-9]|1[0-2])/[0-9]+_edicao_[0-9]+_assinada[.]pdf', parts.path)):
             position = re.fullmatch(r'page=([1-9][0-9]{0,3})', urlsplit(node['attrs']['href']).fragment)
             if position and int(position[1]) <= 4096:
@@ -68,9 +68,9 @@ def _pdf_links(act):
         if (parts.netloc != 'diariomunicipal.sc.gov.br' or not parts.path.startswith('/arquivosbd/atos/')
                 or not parts.path.lower().endswith('.pdf') or parts.query):
             continue
-        if _text(node) == 'Salvar original':
+        if node_text(node) == 'Salvar original':
             yield 'publisher_original_pdf', url, None
-        elif node['attrs'].get('id') == 'abrirPub' and _text(node) == 'Abrir publicação (pdf)':
+        elif node['attrs'].get('id') == 'abrirPub' and node_text(node) == 'Abrir publicação (pdf)':
             yield 'publisher_rendered_pdf', url, None
 
 

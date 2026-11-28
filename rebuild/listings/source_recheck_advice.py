@@ -1,7 +1,7 @@
 """Accept Qwen route advice only when it cites an exact observed official link."""
 from urllib.parse import urlsplit
 
-from rebuild.blind.handoff_html import ListingHTML
+from rebuild.core.html import ListingHTML
 from rebuild.core.urls import canonical_url
 from rebuild.core.encoding import digest
 from rebuild.listings.dossier_analysis import model_quote

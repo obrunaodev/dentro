@@ -1,7 +1,7 @@
 """Verify PBH-run openings against their official DOM print and published registration window."""
 import re
 
-from rebuild.blind.handoff_html import ListingHTML
+from rebuild.core.html import ListingHTML
 from rebuild.core.text import dates, normalized
 from rebuild.listings.range_http import SourceFailure
 

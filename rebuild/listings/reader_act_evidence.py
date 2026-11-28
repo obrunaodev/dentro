@@ -11,7 +11,7 @@ from rebuild.listings.reader_capture import capture as _capture
 from rebuild.listings.reader_municipal_opening import qualify
 from rebuild.listings import reader_ciga, reader_dom_es, reader_sp_doe
 from rebuild.listings.scope_policy import applicable
-from rebuild.listings.scout_organizer import _parse_referral_html
+from rebuild.core.html import parse_referral_html
 
 
 def _rooted(receipts, listing, root, reader):
@@ -66,7 +66,7 @@ def _amm(root, stamp, profile, listing, article):
     if (listing.url != root + '&dates=' + stamp
             and not listing.url.startswith(root + '&dates=' + stamp + '&')):
         raise ValueError('AMM-MT listing falls outside the dated issuer search')
-    rows = range_amm_mt._listed_page(_parse_referral_html(listing.raw), entity, stamp)
+    rows = range_amm_mt._listed_page(parse_referral_html(listing.raw), entity, stamp)
     if (stamp, article.url) not in rows:
         raise ValueError('AMM-MT listing does not advertise this original')
     return entity['label'], source_amm_mt.read_original(article, article.url, stamp, entity['short'])

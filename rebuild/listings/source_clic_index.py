@@ -1,7 +1,7 @@
 """Read the official CLIC contest directory without treating validity dates as act dates."""
 from urllib.parse import urlsplit
 
-from rebuild.blind.handoff_html import ListingHTML
+from rebuild.core.html import ListingHTML
 from rebuild.core.text import normalized
 from rebuild.core.urls import canonical_url
 from rebuild.listings.source_sinj_archive import _body

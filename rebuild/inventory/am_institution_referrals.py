@@ -9,7 +9,7 @@ from urllib.parse import urlsplit
 
 from rebuild.core.text import normalized
 from rebuild.core.urls import canonical_url
-from rebuild.listings.scout_organizer import _text
+from rebuild.core.html import node_text
 
 
 _FILE = Path(__file__).with_name('am-institution-referrals.json.gz')
@@ -29,9 +29,9 @@ def mastheads(page, root):
         except ValueError:
             continue
         if (destination.hostname != urlsplit(root).hostname or destination.query
-                or destination.path != '/' or not 0 < len(_text(link)) <= 200):
+                or destination.path != '/' or not 0 < len(node_text(link)) <= 200):
             continue
-        found[id(link)] = normalized(_text(link))
+        found[id(link)] = normalized(node_text(link))
     return list(found.values())
 
 

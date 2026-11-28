@@ -1,7 +1,7 @@
 """Offline boundary and discovery regressions; fixture event IDs never enter runtime."""
 import unittest
 from rebuild.blind.handoff import DEFAULT_LIMITS, discover, notice_urls
-from rebuild.blind.handoff_html import ListingHTML
+from rebuild.core.html import ListingHTML
 from rebuild.blind.handoff_trust import edge_allowed
 from rebuild.core.urls import canonical_url
 from rebuild.core.encoding import digest

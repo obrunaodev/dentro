@@ -6,7 +6,7 @@ from urllib.parse import urlencode, urlsplit
 
 from rebuild.core.text import dates, normalized
 from rebuild.listings.range_http import retain
-from rebuild.listings.scout_organizer import _links, _parse_referral_html, _text
+from rebuild.core.html import node_text, parse_referral_html, resolved_links
 
 
 ORIGIN = 'https://amm.diariomunicipal.org/'
@@ -16,7 +16,7 @@ ROOT = ORIGIN + 'publicacoes/'
 def entity(page, label):
     """Find the publisher's current entity identity and displayed short name."""
     expected = normalized(label)
-    matches = {(node['attrs'].get('value', ''), normalized(_text(node))) for node in page.nodes
+    matches = {(node['attrs'].get('value', ''), normalized(node_text(node))) for node in page.nodes
                if node['tag'] == 'option' and normalized(node['attrs'].get('data-full', '')) == expected
                and any(p['tag'] == 'select' and p['attrs'].get('name') == 'e' for p in node['parents'])}
     if len(matches) != 1:
@@ -36,13 +36,13 @@ def entity_root(identity):
 
 def rows(page, label):
     """Read dated act links only when the result row names the exact issuer."""
-    for link, url in _links(page, ROOT):
+    for link, url in resolved_links(page, ROOT):
         if (urlsplit(url).netloc != 'amm.diariomunicipal.org'
                 or not re.fullmatch(re.escape(ORIGIN) + r'publicacao/[1-9][0-9]{0,12}/', url)
                 or not any(p['attrs'].get('id') == 'publications-list' for p in link['parents'])):
             continue
         children = [node for node in page.nodes if any(p is link for p in node['parents'])]
-        labels = [normalized(_text(node)) for node in children
+        labels = [normalized(node_text(node)) for node in children
                   if 'entity-title' in node['attrs'].get('class', '').split()]
         stamps = set().union(*(dates(node['attrs'].get('title', '')) for node in children
                                if 'date' in node['attrs'].get('class', '').split()))
@@ -54,18 +54,18 @@ def read_original(response, url, day, short):
     """Verify the dated original act and return its visible publication text."""
     if response.status != 200 or response.url != url:
         raise ValueError('AMM-MT original publication unavailable')
-    html = _parse_referral_html(response.raw)
+    html = parse_referral_html(response.raw)
     bodies = [node for node in html.nodes if node['attrs'].get('id') == 'publication-text'
               and any(p['tag'] == 'article' and p['attrs'].get('id') == 'publication-info' for p in node['parents'])]
-    issuers = [normalized(_text(node)) for node in html.nodes
+    issuers = [normalized(node_text(node)) for node in html.nodes
                if 'entity-title' in node['attrs'].get('class', '').split()]
-    links = [(node, target) for node,target in _links(html, url)
+    links = [(node, target) for node,target in resolved_links(html, url)
              if node['attrs'].get('title') == 'Edição relacionada a essa publicação']
     expected = 'https://amm.diariomunicipal.org/edicoes/?dates=' + day
     if (len(bodies) != 1 or issuers != [short] or [target for _, target in links] != [expected]
-            or not _text(bodies[0])):
+            or not node_text(bodies[0])):
         raise ValueError('AMM-MT original does not confirm its issuer and edition date')
-    return _text(bodies[0])
+    return node_text(bodies[0])
 
 
 def qualify(route, today, evidence, deadline, fetch):
@@ -73,12 +73,12 @@ def qualify(route, today, evidence, deadline, fetch):
     roster = fetch(ROOT, deadline)
     if roster.url != ROOT or roster.status != 200:
         raise ValueError('AMM-MT official roster unavailable')
-    identity, short = entity(_parse_referral_html(roster.raw), route['label'])
+    identity, short = entity(parse_referral_html(roster.raw), route['label'])
     root = entity_root(identity)
     listing = fetch(root, deadline)
     if listing.url != root or listing.status != 200:
         raise ValueError('AMM-MT official issuer listing unavailable')
-    for day, url in list(rows(_parse_referral_html(listing.raw), route['label']))[:3]:
+    for day, url in list(rows(parse_referral_html(listing.raw), route['label']))[:3]:
         if not today - timedelta(days=90) <= date.fromisoformat(day) <= today:
             continue
         try:

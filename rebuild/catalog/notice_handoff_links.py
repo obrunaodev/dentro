@@ -5,7 +5,7 @@ import json
 import re
 
 from rebuild.blind.handoff import _StaticHandoffHTML
-from rebuild.blind.handoff_html import ListingHTML
+from rebuild.core.html import ListingHTML
 from rebuild.blind.handoff_pdf_limits import HTML_BYTES
 from rebuild.blind.handoff_parent_lead import opening_referral
 from rebuild.blind.handoff_trust import edge_allowed, validate_policy

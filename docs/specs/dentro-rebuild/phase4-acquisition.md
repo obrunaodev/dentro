@@ -1,6 +1,6 @@
 # Refactor phase 4 — acquisition by platform, step by step
 
-**Status:** step 4.1 committed 2026-11-28 as `53fc487d` (not deployed). Step 4.2 committed 2026-11-28 (not deployed). This note splits the phase-4 bullets of the [refactor plan](refactor-plan.md), plus two findings from [phase 3](phase3-layers.md), into steps that can each be checked on their own.
+**Status:** step 4.1 committed 2026-11-28 as `53fc487d` (not deployed). Step 4.2 committed 2026-11-28 as `7bfc770c` (not deployed). Step 4.3 committed 2026-11-28 (not deployed). This note splits the phase-4 bullets of the [refactor plan](refactor-plan.md), plus two findings from [phase 3](phase3-layers.md), into steps that can each be checked on their own.
 
 ## Steps
 
@@ -10,7 +10,7 @@ Steps 4.1–4.5 change structure only; their tests run locally. Steps 4.6–4.9 
 |---|---|---|
 | **4.1 portal reader table** | `date_range._portal_inventory` was a chain of 33 `if protocol == ...` branches reaching 35 protocols. It is now `PORTAL_READERS`, a table from protocol to reader module, function and argument names. Each reader is still imported only when its protocol runs | a one-off proof that the old chain and the table make identical calls for all 35 protocols and 4 fallback profiles; new `test_portal_readers`; full suite |
 | **4.2 act verifier table** | `catalog/act_intake` chose a replay verifier by portal protocol in three places: acts (4 protocols), availability (2) and organizer updates (2). These are now `VERIFIERS`, one table that says per protocol which item kinds its replay can verify. The choice by adapter or proof type (SINJ, DOU with the TRF6 proof, portal with the TRF5 diary proof) stays as code | a one-off proof: identical results and error messages in 32 cases; new `test_act_verifiers`; the 13 test modules that use `act_intake` match their 4.1 results |
-| 4.3 shared HTML helpers | `_text`, `_links`, `_parse_referral_html`, `_ReferralHTML` and `_host` leave `listings/scout_organizer` for a module below registry, as public names. Removes 16 allow-list entries | layer test; full suite |
+| **4.3 shared HTML parser in core** | `blind/handoff_html.py` (the `ListingHTML` parser, no concurso terms) moves unchanged to `core/html.py`. Five helpers from `listings/scout_organizer` move there too, unchanged except for public names: `ReferralHTML`, `parse_referral_html`, `node_text`, `resolved_links`, `bare_host`. 23 helper importers and 20 `ListingHTML` importers updated | allow-list 234 → 215 pairs, none added; both catalog images unchanged; full suite |
 | 4.4 transport below registry | New foundation package `rebuild/transport` between `delivery` and `registry` (decided 2026-11-28). It receives the domain-free parts of `range_http` (`Response`, `SourceFailure`, bounded read and request, `retain`, `OfficialFetch` without publisher branches), `store` and `range_store`. The layer order, `layers.py` and the plan's architecture table gain the new layer | layer test (registry → acquisition entries drop); full suite |
 | 4.5 publisher profiles | Per-publisher constants in `range_http` (TRF4 and TRF5 forms, Acre, Roraima, CIGA, AMM-MG, the Senado and CIGA size limits) move into the profiles of the readers that use them | full suite; `range_http` contains no publisher host |
 | 4.6 one DOU intake | Merge `daily_dou_*` and `daily_edition_*`. `daily_dou_page_scope.py` has uncommitted GPT edits; this step waits until they are committed or dropped | gates (c) and (d) after deploy |
@@ -48,6 +48,20 @@ The first full-suite attempt stopped at module 251 because the test runner could
 **What `test_act_verifiers` checks from now on:** every protocol in `VERIFIERS` has a reader in `PORTAL_READERS` (otherwise no checkpoint could reach it), and each entry names only `act`, `availability` or `organizer`.
 
 **Tests run:** `catalog.test_act_verifiers` and `infra.test_layers` pass; the 13 test modules that import `act_intake` gave the same results as in the 4.1 full run (`catalog.test_reader_catalog_delivery` fails in both; it is one of the 39). The full suite was not re-run for 4.2. The allow-list is unchanged.
+
+## Step 4.3 details
+
+**Why `core`, not `blind/handoff_html`.** The helpers subclass `ListingHTML`, which lived in `blind/handoff_html` (acquisition). Moving only the helpers there would still leave them above the registry modules that use them, and `handoff_html` already had three registry importers on the allow-list. `handoff_html` has no concurso vocabulary and imports only `core`, so the parser and the helpers both go to `core/html.py`. This follows step 2.1, which moved `normalized` and `dates` out of the same module.
+
+**How it was done:** `git mv` kept the module's history. A scripted rewrite cut the five helpers out of `scout_organizer` byte for byte, appended them to `core/html.py` with the public names, and rewrote each import and bare use in the importers. Before writing anything it checked that no importer already defines one of the new names. `scout_organizer` keeps its concurso logic (`referrals`, `edital_corroborates`) and imports the helpers back from `core`. `listings/source_clic_index.py` defines its own `_text`; only its `ListingHTML` import changed. GPT's uncommitted files import neither module and were not touched. The evidence file `c-emater-official-opening-20260729.json` still names `blind/handoff_html`, because it records an earlier run.
+
+**Allow-list:** 19 entries removed, none added: 16 imports of `scout_organizer` helpers and 3 registry imports of `blind/handoff_html` (`deepseek_scout`, `source_assomasul`, `source_recheck_advice`). `deepseek_scout` still imports `referrals` and `edital_corroborates`, which is a real registry → interpretation import.
+
+**Full suite** (2026-11-28): 312 modules, 275 passed, 37 failed, against 272 and 39 in the 4.1 run. No module got worse. Two modules got better, and neither because of 4.3:
+- `evidence.test_handoff_pdf_runtime` passed; it is the timing-sensitive test described under 4.1.
+- `listings.test_archive_catchup` passed for the first time in these runs. Its three earlier failures and four errors reported `storage_floor`: the catch-up job refuses to run below a free-disk floor, and the Docker VM disk was 88% full. After Bruno removed the old containers and volumes it was 13% full. The 2.5 and 4.1 baselines therefore include one failing module caused by the environment.
+
+Getting this run took four attempts. Three stopped in the test runner's own setup between modules (`mc rb`, `mc mb`, a `psql` call), because the Docker engine was failing and stalling commands: 336 containers, 196 networks (no free address pool left for new networks) and 44.8 GB of volumes. After the cleanup the run completed without a setup error.
 
 ## Decision: where the shared transport goes
 

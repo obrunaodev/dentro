@@ -32,10 +32,10 @@ class DetailReferralTests(TestCase):
         self.assertEqual([page.url for page in found[2]], [ROOT, DETAIL])
 
     def test_declared_latin1_preserves_original_citations(self):
-        from rebuild.listings.scout_organizer import _parse_referral_html
+        from rebuild.core.html import parse_referral_html
 
         html = ('<meta charset="iso-8859-1">' + OPENING).encode('latin1')
-        self.assertIn('Edital Nº 72', ' '.join(_parse_referral_html(html).links[0]['text']))
+        self.assertIn('Edital Nº 72', ' '.join(parse_referral_html(html).links[0]['text']))
 
     def test_ambiguous_card_and_multiple_openings_stay_unverified(self):
         ambiguous = CARD.replace('</div>\n<a', '<a href="https://another.example.org/event">Banca</a></div>\n<a')

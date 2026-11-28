@@ -17,7 +17,7 @@ from rebuild.inventory.am_institution_referrals import mastheads
 from rebuild.inventory.municipal_portals import issuer_in_title
 from rebuild.listings.national_source_leads import INVENTORY
 from rebuild.listings.range_http import _one_request, retain
-from rebuild.listings.scout_organizer import _parse_referral_html, _text
+from rebuild.core.html import node_text, parse_referral_html
 from tools.seed_am_institution_referrals import HOST, KINDS, page, register
 
 
@@ -78,8 +78,8 @@ def verify_render(row, url, checksum, receipt, evidence):
             or not isinstance(receipt.get('html'), str) or not 0 < len(receipt['html']) <= 3*1024*1024):
         raise ValueError('audited_browser_origin_unverified')
     raw = receipt['html'].encode()
-    dom = _parse_referral_html(raw)
-    titles = [_text(n) for n in dom.nodes if n['tag'] in ('title','h1','h2') and len(_text(n)) < 300]
+    dom = parse_referral_html(raw)
+    titles = [node_text(n) for n in dom.nodes if n['tag'] in ('title','h1','h2') and len(node_text(n)) < 300]
     if not any(issuer_in_title(row['authority'], text) for text in titles):
         raise ValueError('audited_browser_issuer_unverified')
     return {**row, 'url':url, 'representation':'browser_rendered', 'static_portal_sha256':checksum,
@@ -92,8 +92,8 @@ def verify(row, evidence, renderer=None):
     tenant = row['portal_type'] == 'hosted_transparency'
     if tenant and result.rstrip('/') != row['url'].rstrip('/'):
         raise ValueError('municipal_transparency_tenant_changed')
-    titles = [normalized(_text(n)) for n in document.nodes if n['tag'] in ('title', 'h1', 'h2')
-              and len(_text(n)) < 300]
+    titles = [normalized(node_text(n)) for n in document.nodes if n['tag'] in ('title', 'h1', 'h2')
+              and len(node_text(n)) < 300]
     if not tenant:
         titles.extend(mastheads(document, result))
     if not any(issuer_in_title(row['authority'], t) for t in titles):

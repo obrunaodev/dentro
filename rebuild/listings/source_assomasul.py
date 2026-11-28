@@ -2,7 +2,7 @@
 
 import re
 
-from rebuild.blind.handoff_html import ListingHTML
+from rebuild.core.html import ListingHTML
 from rebuild.core.text import dates, normalized
 from rebuild.listings.range_content import _pdf_text
 from rebuild.listings.range_http import MAX_RESPONSE, _one_request, retain

@@ -17,7 +17,7 @@ from rebuild.inventory.am_institution_referrals import mastheads
 from rebuild.inventory.municipal_portals import issuer_in_title
 from rebuild.listings.national_source_leads import INVENTORY
 from rebuild.listings.range_http import _one_request, retain
-from rebuild.listings.scout_organizer import _parse_referral_html, _text
+from rebuild.core.html import node_text, parse_referral_html
 
 
 HOST = 'transparenciamunicipalaam.org.br'
@@ -31,7 +31,7 @@ def page(url, evidence):
     for _ in range(3):
         response = _one_request(url, 'GET', None, {}, 3*1024*1024, cutoff, contexts={})
         if response.status == 200:
-            return _parse_referral_html(response.raw), url, retain(evidence, response.raw)
+            return parse_referral_html(response.raw), url, retain(evidence, response.raw)
         if response.status not in (301, 302, 303, 307, 308) or not response.headers.get('location'):
             break
         url = canonical_url(response.headers['location'], url)
@@ -45,7 +45,7 @@ def roster(branch, towns, evidence):
     directory, url, checksum = page(f'https://{HOST}/{ROSTERS[branch]}', evidence)
     prefix = 'prefeitura de ' if branch == 'executive' else 'camara de '
     for a in directory.links:
-        label = normalized(_text(a))
+        label = normalized(node_text(a))
         town = towns.get(label.removeprefix(prefix))
         if not town or not label.startswith(prefix):
             continue
@@ -57,16 +57,16 @@ def roster(branch, towns, evidence):
 def issuer(referral, evidence):
     branch, town, route, label, index, index_hash = referral
     profile, url, checksum = page(route, evidence)
-    if label not in {normalized(_text(n)) for n in profile.nodes if n['tag'] == 'h1'}:
+    if label not in {normalized(node_text(n)) for n in profile.nodes if n['tag'] == 'h1'}:
         raise ValueError('local_profile_identity_missing')
     targets = {canonical_url(a['attrs']['href'], url) for a in profile.links
-               if normalized(_text(a)) == 'site institucional'}
+               if normalized(node_text(a)) == 'site institucional'}
     targets = [target for target in targets if urlsplit(target).hostname.endswith(('.am.gov.br', '.am.leg.br'))]
     if len(targets) != 1:
         raise ValueError('government_site_referral_missing_or_ambiguous')
     portal, site, site_hash = page(targets[0], evidence)
-    titles = [normalized(_text(n)) for n in portal.nodes if n['tag'] in ('title', 'h1', 'h2')
-              and len(_text(n)) < 300]
+    titles = [normalized(node_text(n)) for n in portal.nodes if n['tag'] in ('title', 'h1', 'h2')
+              and len(node_text(n)) < 300]
     titles.extend(mastheads(portal, site))
     authority = KINDS[branch] + ' de ' + town['name']
     if not any(issuer_in_title(authority, title) for title in titles):

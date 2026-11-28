@@ -1,9 +1,11 @@
-"""Read bounded static attachment rows without executing publisher scripts."""
+"""Parse bounded official HTML listings without executing publisher scripts."""
 from datetime import date
 from html.parser import HTMLParser
 import re
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit
+
 from rebuild.core.text import normalized, dates
+from rebuild.core.urls import canonical_url
 
 
 _PUBLICATION_STAMP = re.compile(
@@ -152,3 +154,36 @@ class ListingHTML(HTMLParser):
                            or normalized(caption) in ('proxima', 'proximo', 'seguinte', 'next', '>')
                            or (caption.isdigit() and any(set(parent['attrs'].get('class', '').split())
                                 & {'pagination', 'pager', 'pages'} for parent in link['parents']))}
+
+
+class ReferralHTML(ListingHTML):
+    def handle_starttag(self, tag, attrs):
+        # Cosmetic classes on publisher buttons have no role in anchor proof.
+        if tag == 'button':
+            attrs = [(name, value) for name, value in attrs if name != 'class']
+        super().handle_starttag(tag, attrs)
+
+
+def parse_referral_html(raw, parser=ReferralHTML):
+    meta = re.search(rb'<meta\s+charset=["\']?([a-z0-9-]+)', raw[:4096], re.I)
+    encoding = meta[1].decode().lower() if meta else 'utf-8'
+    if encoding not in ('utf-8', 'iso-8859-1', 'windows-1252'):
+        raise ValueError('Unsupported official HTML charset')
+    return parser(raw.decode(encoding))
+
+
+def node_text(node):
+    return ' '.join(' '.join(node['text']).split())
+
+
+def resolved_links(html, base):
+    for link in html.links:
+        try:
+            target = canonical_url(link['attrs']['href'], base)
+        except (TypeError, ValueError):
+            continue
+        yield link, target
+
+
+def bare_host(url):
+    return urlsplit(url).hostname.removeprefix('www.')

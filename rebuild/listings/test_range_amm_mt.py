@@ -3,7 +3,7 @@ from unittest import TestCase
 
 from rebuild.listings.range_amm_mt import _listed_page, _next
 from rebuild.listings.range_http import Response
-from rebuild.listings.scout_organizer import _parse_referral_html
+from rebuild.core.html import parse_referral_html
 from rebuild.listings.source_amm_mt import ORIGIN, ROOT, entity, read_original
 
 
@@ -21,18 +21,18 @@ class AmmMtReaderTests(TestCase):
                '<ol id="publications-list"><li><a href="/publicacao/123/" title="Visualizar essa publicação.">'
                f'<div class="entity-title">{LABEL}</div><span class="date" '
                'title="Publicado em: 23 de Novembro de 2026">23/11/26</span></a></li></ol>').encode()
-        page = _parse_referral_html(raw)
+        page = parse_referral_html(raw)
         self.assertEqual(entity(page, LABEL), ('46', 'pref. exemplo'))
         self.assertEqual(_listed_page(page, ISSUER, DAY), [(DAY, ACT)])
         foreign = raw.replace(LABEL.encode() + b'</div>', b'Outro emissor</div>')
         with self.assertRaisesRegex(ValueError, 'dated results'):
-            _listed_page(_parse_referral_html(foreign), ISSUER, DAY)
+            _listed_page(parse_referral_html(foreign), ISSUER, DAY)
 
     def test_continuation_cannot_redirect_to_another_issuer(self):
         raw = ('<nav id="paginate"><a href="/publicacoes/?e=47&amp;dates=2026-11-23'
                '&amp;sa=1234%2C123&amp;sb=">Próxima Página</a></nav>').encode()
         with self.assertRaisesRegex(ValueError, 'date or issuer'):
-            _next(_parse_referral_html(raw), ROOT, '46', DAY)
+            _next(parse_referral_html(raw), ROOT, '46', DAY)
 
     def test_original_body_requires_same_issuer_and_related_edition(self):
         raw = (f'<a href="/edicoes/?dates={DAY}" title="Edição relacionada a essa publicação">Edição</a>'

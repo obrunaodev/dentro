@@ -8,13 +8,13 @@ from urllib.parse import urlencode, urlsplit
 
 from rebuild.core.text import dates, normalized
 from rebuild.listings.range_http import retain
-from rebuild.listings.scout_organizer import _ReferralHTML, _links, _text
+from rebuild.core.html import ReferralHTML, node_text, resolved_links
 
 
 _HOST = 'www.diariomunicipal.com.br'
 
 
-class _SigpubHTML(_ReferralHTML):
+class _SigpubHTML(ReferralHTML):
     def handle_starttag(self, tag, attrs):
         # The outer section repeats a cosmetic class. Keep article and link attributes strict.
         if tag == 'section' and sum(key == 'class' for key, _ in attrs) > 1:
@@ -37,15 +37,15 @@ def _matches(page, route, first, last):
         if card is None:
             continue
         if 'materia-card__entidade' in node['attrs'].get('class', '').split():
-            entities[id(card)].append(normalized(_text(node)))
+            entities[id(card)].append(normalized(node_text(node)))
         elif node['tag'] == 'dd':
-            field = normalized(_text(node['parents'][-1]))
+            field = normalized(node_text(node['parents'][-1]))
             if field.startswith('circulacao '):
-                circulation[id(card)].update(dates(_text(node)))
+                circulation[id(card)].update(dates(node_text(node)))
             elif field.startswith('codigo identificador '):
-                identifiers[id(card)].add(_text(node))
+                identifiers[id(card)].add(node_text(node))
     found, matched_cards = set(), set()
-    for node, url in _links(page, route['search_url']):
+    for node, url in resolved_links(page, route['search_url']):
         parsed = urlsplit(url)
         card = _card(node)
         if (card is None or parsed.hostname != _HOST
@@ -84,7 +84,7 @@ def _listing(query, deadline, fetch):
 
 
 def _confirm_listing(page, route, first, last, number, matched_cards):
-    selected = {_text(node) for node in page.nodes if node['tag'] == 'option'
+    selected = {node_text(node) for node in page.nodes if node['tag'] == 'option'
                 and node['attrs'].get('value') == route['entity_id'] and 'selected' in node['attrs']}
     fields = {node['attrs'].get('name'): node['attrs'].get('value')
               for node in page.nodes if node['tag'] == 'input'}
@@ -96,7 +96,7 @@ def _confirm_listing(page, route, first, last, number, matched_cards):
     cards = {id(node) for node in page.nodes if node['tag'] in ('article', 'li')
              and 'materia-card' in node['attrs'].get('class', '').split()}
     empty = any('busca-avancada__aviso' in node['attrs'].get('class', '').split()
-                and normalized(_text(node)).startswith('nenhuma materia encontrada com esses filtros')
+                and normalized(node_text(node)).startswith('nenhuma materia encontrada com esses filtros')
                 for node in page.nodes)
     if cards != matched_cards or not cards and (not empty or number != 1):
         raise ValueError('SIGPub search response has unverified result cards')
@@ -117,7 +117,7 @@ def browse(route, first, last, evidence, deadline, fetch, *, start=1, limit=5, s
             _confirm_listing(page, route, first, last, number, cards)
         for original in urls:
             origins.setdefault(original, query)
-        next_urls = {url for node, url in _links(page, query)
+        next_urls = {url for node, url in resolved_links(page, query)
                      if 'next' in node['attrs'].get('rel', '').split()}
         if not next_urls:
             return {'listings': listings, 'original_urls': sorted(origins), 'origins': origins, 'next_page': None}

@@ -4,42 +4,13 @@ from html.parser import HTMLParser
 import re
 from urllib.parse import urlsplit
 
-from rebuild.blind.handoff_html import ListingHTML
+from rebuild.core.html import bare_host, node_text, parse_referral_html, resolved_links
 from rebuild.core.text import normalized
 from rebuild.core.urls import canonical_url
 
 _EDICT = re.compile(r'\bedita(?:l|is)\b', re.I)
 _ORGANIZER = re.compile(r'\b(?:banca|organizador[ae]?)\b', re.I)
 _NOTICE = re.compile(r'concurso|edita(?:l|is)|certame', re.I)
-
-
-class _ReferralHTML(ListingHTML):
-    def handle_starttag(self, tag, attrs):
-        # Cosmetic classes on publisher buttons have no role in anchor proof.
-        if tag == 'button':
-            attrs = [(name, value) for name, value in attrs if name != 'class']
-        super().handle_starttag(tag, attrs)
-
-
-def _parse_referral_html(raw, parser=_ReferralHTML):
-    meta = re.search(rb'<meta\s+charset=["\']?([a-z0-9-]+)', raw[:4096], re.I)
-    encoding = meta[1].decode().lower() if meta else 'utf-8'
-    if encoding not in ('utf-8', 'iso-8859-1', 'windows-1252'):
-        raise ValueError('Unsupported official HTML charset')
-    return parser(raw.decode(encoding))
-
-
-def _text(node):
-    return ' '.join(' '.join(node['text']).split())
-
-
-def _links(html, base):
-    for link in html.links:
-        try:
-            target = canonical_url(link['attrs']['href'], base)
-        except (TypeError, ValueError):
-            continue
-        yield link, target
 
 
 def _table_pairs(html, links):
@@ -62,8 +33,8 @@ def _table_pairs(html, links):
         if any(set(cell['attrs']) & {'colspan', 'rowspan'} for cell in columns):
             headers.pop(table_id, None)
             continue
-        edital = [i for i, cell in enumerate(columns) if _EDICT.search(_text(cell))]
-        banca = [i for i, cell in enumerate(columns) if _ORGANIZER.search(_text(cell))]
+        edital = [i for i, cell in enumerate(columns) if _EDICT.search(node_text(cell))]
+        banca = [i for i, cell in enumerate(columns) if _ORGANIZER.search(node_text(cell))]
         if len(edital) == len(banca) == 1 and edital != banca and not any(cell_links[id(c)] for c in columns):
             headers[table_id] = (len(columns), edital[0], banca[0])
         if table_id in headers:
@@ -79,12 +50,12 @@ def _article_pairs(links):
         if article is not None:
             articles[id(article)].append((link, url))
     for entries in articles.values():
-        yield ({url for link, url in entries if _EDICT.search(_text(link))},
-               {url for link, url in entries if _ORGANIZER.search(_text(link))})
+        yield ({url for link, url in entries if _EDICT.search(node_text(link))},
+               {url for link, url in entries if _ORGANIZER.search(node_text(link))})
 
 
 def _bindings(html, base, root_host):
-    links = list(_links(html, base))
+    links = list(resolved_links(html, base))
     pairs = defaultdict(set)
     for editais, organizers in (*_table_pairs(html, links), *_article_pairs(links)):
         if len(editais) == len(organizers) == 1:
@@ -102,31 +73,27 @@ _OPENING_CITATION = re.compile(
     r'(?:diario oficial|do[a-z]{1,5})\b', re.I)
 
 
-def _host(url):
-    return urlsplit(url).hostname.removeprefix('www.')
-
-
 def _details_routes(html, index):
-    links = list(_links(html, index))
+    links = list(resolved_links(html, index))
     labeled = {id(node['parents'][-1]) for node in html.nodes if node['tag'] == 'label'
-               and node['parents'] and normalized(_text(node)) == 'banca'}
+               and node['parents'] and normalized(node_text(node)) == 'banca'}
     groups = defaultdict(list)
     for node, url in links:
         for parent in node['parents']:
             if parent['tag'] in ('article', 'div', 'tr'):
                 groups[id(parent)].append((node, url))
     for node, details in links:
-        if (normalized(_text(node)) not in _DETAIL or details == index
-                or _host(details) != _host(index)):
+        if (normalized(node_text(node)) not in _DETAIL or details == index
+                or bare_host(details) != bare_host(index)):
             continue
         for parent in reversed(node['parents']):
             entries = groups.get(id(parent), ())
-            organizers = {url for link, url in entries if _host(url) != _host(index)
+            organizers = {url for link, url in entries if bare_host(url) != bare_host(index)
                           and (urlsplit(url).path != '/' or urlsplit(url).query)
-                          and (_ORGANIZER.search(_text(link)) or any(
+                          and (_ORGANIZER.search(node_text(link)) or any(
                               id(ancestor) in labeled for ancestor in link['parents']))}
             if organizers:
-                details_urls = {url for link, url in entries if normalized(_text(link)) in _DETAIL}
+                details_urls = {url for link, url in entries if normalized(node_text(link)) in _DETAIL}
                 if len(organizers) == 1 and details_urls == {details}:
                     yield details, organizers.pop()
                 break
@@ -144,14 +111,14 @@ def _detail_referrals(html, index, path, fetch, deadline):
             page = fetch(details, deadline)
             if page.status != 200 or page.url != details:
                 continue
-            listing = _parse_referral_html(page.raw)
+            listing = parse_referral_html(page.raw)
         except (OSError, ValueError):
             continue
-        originals = {url for node, url in _links(listing, details)
-                     if _OPENING_CITATION.match(normalized(_text(node)))}
-        opening = any('concurso publico para o provimento' in normalized(_text(node))
+        originals = {url for node, url in resolved_links(listing, details)
+                     if _OPENING_CITATION.match(normalized(node_text(node)))}
+        opening = any('concurso publico para o provimento' in normalized(node_text(node))
                       for node in listing.nodes if node['tag'] in ('p', 'h1', 'h2', 'h3')
-                      and len(_text(node)) < 10000)
+                      and len(node_text(node)) < 10000)
         if len(originals) == 1 and opening:
             yield originals.pop(), event, (*path, page)
 
@@ -172,7 +139,7 @@ def referrals(reference, known, fetch, deadline):
         if page.status != 200 or page.url != url:
             continue
         try:
-            html = _parse_referral_html(page.raw)
+            html = parse_referral_html(page.raw)
         except ValueError:
             continue
         path = (*chain, page)
@@ -181,12 +148,12 @@ def referrals(reference, known, fetch, deadline):
         yield from _detail_referrals(html, url, path, fetch, deadline)
         if depth == 2:
             continue
-        for link, target in _links(html, url):
+        for link, target in resolved_links(html, url):
             parts = urlsplit(target)
             if len(seen) >= 7:
                 break
             if (target not in seen and parts.hostname == host and not parts.path.lower().endswith('.pdf')
-                    and _NOTICE.search(_text(link)+' '+parts.path)):
+                    and _NOTICE.search(node_text(link)+' '+parts.path)):
                 pending.append((target, path, depth+1))
                 seen.add(target)
 
