@@ -1,17 +1,13 @@
 """Retain bounded official HTTP evidence with a verifiable parent chain."""
 from datetime import datetime, timezone
 from functools import partial
-from http.client import HTTPException
 import re
 import time
 from urllib.parse import parse_qs, urlsplit
 
 from rebuild.core.urls import canonical_url
 from rebuild.transport.bodies import retain
-from rebuild.transport.http import (
-    MAX_RESPONSE, MIB, AlternateAddressTimeout, PublicHTTPS, Response, SourceFailure, read_bounded,
-)
-from rebuild.transport.spool import transfer_deadline
+from rebuild.transport.http import MAX_RESPONSE, MIB, AlternateAddressTimeout, Response, SourceFailure, request
 from rebuild.core.encoding import digest
 from rebuild.listings import ba_imap_protocol as imap
 from rebuild.listings.range_retry_pages import RetryPages
@@ -37,49 +33,14 @@ AMM_MG_CALENDAR = AMM_MG_HOME + 'materia/calendario'
 
 def _one_request(url, method, body, headers, limit, deadline, *, contexts, idle_timeout=8, address_penalties=None, bounded_gzip=False):
     parsed = urlsplit(url)
-    connection = PublicHTTPS(parsed.hostname, context=contexts.get(parsed.hostname), address_penalties=address_penalties,
-                             timeout=min(idle_timeout, max(0.1, deadline - time.monotonic())))
-    try:
-        with transfer_deadline(connection, deadline) as remember:
-            target = parsed.path + ('?' + parsed.query if parsed.query else '')
-            connection.request(method, target, body=body, headers={
-                'user-agent': 'Dentro-publicacao/1', 'accept-encoding': 'identity', 'accept': '*/*', **headers,
-            })
-            remember()
-            response = connection.getresponse()
-            result = {key.lower(): value for key, value in response.getheaders()}
-            if url in (TRF5_DIARY, TRF5_DIARY_FORM):
-                # Other load balancer cookies are unrelated to the publisher form.
-                cookies = [value for key, value in response.getheaders()
-                           if key.lower() == 'set-cookie' and value.startswith('JSESSIONID=')]
-                result.pop('set-cookie', None)
-                if len(cookies) == 1:
-                    result['set-cookie'] = cookies[0]
-            if url == AMM_MG_HOME:
-                # Load balancer cookies are outside the public calendar session.
-                cookies = [value for key, value in response.getheaders()
-                           if key.lower() == 'set-cookie' and value.startswith('PHPSESSID=')]
-                result.pop('set-cookie', None)
-                if len(cookies) == 1:
-                    result['set-cookie'] = cookies[0]
-            gzip_allowed = method == 'GET' and not headers and (bounded_gzip or (
-                (parsed.hostname in ('diariomunicipal.sc.gov.br', 'static.dom.sc.gov.br') and parsed.path == '/')
-                or (parsed.hostname == 'diariooficial.to.gov.br' and parsed.path in ('/', '/busca'))))
-            # A successful HEAD advertises the GET size but carries no representation body.
-            raw = read_bounded(response, limit, deadline, gzip_allowed=gzip_allowed) if response.status == 200 and method != 'HEAD' else b''
-            return Response(url, raw, response.status, result)
-    except SourceFailure:
-        raise
-    except TimeoutError as error:
-        if address_penalties is not None and connection.endpoint and connection.alternative:
-            key = connection.endpoint
-            address_penalties[key] = address_penalties.get(key, 0) + 1
-            raise AlternateAddressTimeout('transport_TimeoutError') from error
-        raise SourceFailure('transport_TimeoutError') from error
-    except (HTTPException, OSError, ValueError) as error:
-        raise SourceFailure('transport_' + type(error).__name__) from error
-    finally:
-        connection.close()
+    # Publishers whose forms keep state in one session cookie, and hosts known to send gzip to plain GETs.
+    session_cookie = ('JSESSIONID=' if url in (TRF5_DIARY, TRF5_DIARY_FORM)
+                      else 'PHPSESSID=' if url == AMM_MG_HOME else None)
+    gzip_allowed = method == 'GET' and not headers and (bounded_gzip or (
+        (parsed.hostname in ('diariomunicipal.sc.gov.br', 'static.dom.sc.gov.br') and parsed.path == '/')
+        or (parsed.hostname == 'diariooficial.to.gov.br' and parsed.path in ('/', '/busca'))))
+    return request(url, method, body, headers, limit, deadline, contexts=contexts, idle_timeout=idle_timeout,
+                   address_penalties=address_penalties, gzip_allowed=gzip_allowed, session_cookie=session_cookie)
 
 
 def _ciga_signed_storage(url):

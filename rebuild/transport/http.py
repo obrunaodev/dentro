@@ -1,6 +1,7 @@
 """Bounded public HTTPS requests: address pinning, size and time limits, and source failures."""
 from dataclasses import dataclass
 import http.client
+from http.client import HTTPException
 import ipaddress
 import json
 import re
@@ -10,9 +11,11 @@ import ssl
 import subprocess
 import tempfile
 import time
+from urllib.parse import urlsplit
 import zlib
 
 from rebuild.core.encoding import digest
+from rebuild.transport.spool import transfer_deadline
 
 
 MIB = 1024 * 1024
@@ -129,3 +132,42 @@ def issuer_contexts(path, hosts, *, selected_only=False):
         context.load_verify_locations(cadata=pem)
         contexts[host] = context
     return contexts
+
+
+def request(url, method, body, headers, limit, deadline, *, contexts, idle_timeout=8, address_penalties=None,
+            gzip_allowed=False, session_cookie=None):
+    """Make one bounded public HTTPS request; `session_cookie` keeps only Set-Cookie values with that prefix."""
+    parsed = urlsplit(url)
+    connection = PublicHTTPS(parsed.hostname, context=contexts.get(parsed.hostname), address_penalties=address_penalties,
+                             timeout=min(idle_timeout, max(0.1, deadline - time.monotonic())))
+    try:
+        with transfer_deadline(connection, deadline) as remember:
+            target = parsed.path + ('?' + parsed.query if parsed.query else '')
+            connection.request(method, target, body=body, headers={
+                'user-agent': 'Dentro-publicacao/1', 'accept-encoding': 'identity', 'accept': '*/*', **headers,
+            })
+            remember()
+            response = connection.getresponse()
+            result = {key.lower(): value for key, value in response.getheaders()}
+            if session_cookie is not None:
+                # Keep only the publisher's own session cookie; load balancer cookies are unrelated to it.
+                cookies = [value for key, value in response.getheaders()
+                           if key.lower() == 'set-cookie' and value.startswith(session_cookie)]
+                result.pop('set-cookie', None)
+                if len(cookies) == 1:
+                    result['set-cookie'] = cookies[0]
+            # A successful HEAD advertises the GET size but carries no representation body.
+            raw = read_bounded(response, limit, deadline, gzip_allowed=gzip_allowed) if response.status == 200 and method != 'HEAD' else b''
+            return Response(url, raw, response.status, result)
+    except SourceFailure:
+        raise
+    except TimeoutError as error:
+        if address_penalties is not None and connection.endpoint and connection.alternative:
+            key = connection.endpoint
+            address_penalties[key] = address_penalties.get(key, 0) + 1
+            raise AlternateAddressTimeout('transport_TimeoutError') from error
+        raise SourceFailure('transport_TimeoutError') from error
+    except (HTTPException, OSError, ValueError) as error:
+        raise SourceFailure('transport_' + type(error).__name__) from error
+    finally:
+        connection.close()
