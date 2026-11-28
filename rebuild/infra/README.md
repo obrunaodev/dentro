@@ -77,26 +77,6 @@ or fixtures. Stop only these named candidates when finished; existing workloads
 are outside this tool's scope. Direct psql integration clients can run in the
 corresponding candidate network with only that side's app credential.
 
-## Native compatibility fallback
-
-If Docker storage prevents creating containers, existing local PostgreSQL tools
-can verify the same SQL and app HBA without changing Docker or existing services:
-
-```sh
-python3 rebuild/infra/verify_native.py init --directory /tmp/dentro-b11-private --root /tmp/dentro-b11-native
-python3 rebuild/infra/verify_native.py restart --directory /tmp/dentro-b11-private --root /tmp/dentro-b11-native
-python3 rebuild/infra/verify_native.py stop --directory /tmp/dentro-b11-private --root /tmp/dentro-b11-native
-```
-
-This creates two fresh clusters on unused loopback ports, recorded in
-`ports.json`. It runs the unchanged bootstrap script with the secret file path supplied through
-a quoted environment setting, and adds an OS-user peer map for local administration. Application
-TCP rules and SQL are unchanged. Data and logs remain in the external root after
-stop. This fallback is compatibility evidence for the installed PG version;
-it does **not** prove the pinned PG16 container or close the Compose acceptance
-gate. Failed Docker attempts may leave candidate-only networks/empty volumes;
-there is no automatic deletion or host-wide cleanup.
-
 Alternative considered: one container with two databases uses fewer resources,
 but shares the administrator and failure boundary. Separate projects match the
 approved host ownership split and permit independent lifecycle verification.
