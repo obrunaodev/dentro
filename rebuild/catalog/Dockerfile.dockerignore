@@ -75,5 +75,4 @@
 !rebuild/evidence/storage.py
 !rebuild/institutions/source.py
 !rebuild/listings/dossier_analysis.py
-!rebuild/storage/fixture.txt
-!rebuild/storage/verify.py
+!rebuild/storage/sigv4.py

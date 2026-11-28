@@ -21,7 +21,7 @@ from xml.etree import ElementTree
 from pypdf import PdfWriter
 from rebuild.delivery.contract import canonical
 
-from rebuild.storage import verify as s3
+from rebuild.storage import sigv4 as s3
 from rebuild.accounts import private_authority as authority, store, upload_capability as upload
 from rebuild.accounts import upload_quarantine as quarantine
 from rebuild.accounts.test_upload_capability import connect, serve

@@ -16,7 +16,7 @@ import uuid
 import psycopg
 from rebuild.delivery.contract import canonical
 
-from rebuild.storage import verify as s3
+from rebuild.storage import sigv4 as s3
 from rebuild.accounts import private_authority as authority, store, upload_capability as upload
 from rebuild.accounts import test_upload_quarantine as f42
 from rebuild.accounts import upload_quarantine as quarantine

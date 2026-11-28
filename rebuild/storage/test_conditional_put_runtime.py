@@ -17,7 +17,7 @@ import uuid
 from xml.etree import ElementTree
 
 from rebuild.evidence.spool import transfer_deadline
-from rebuild.storage import verify
+from rebuild.storage import sigv4
 
 BUCKET, ABSENT_BUCKET = 'f44-private-existing', 'f44-private-absent'
 LIMIT = 4096
@@ -44,8 +44,8 @@ def _conditional_put(target, body, credential, deadline, *, expect_continue=Fals
     extras = {'content-length': str(len(body)), 'content-type': 'application/pdf', 'if-none-match': '*'}
     if expect_continue:
         extras['expect'] = '100-continue'
-    headers = verify.signature('PUT', target, '', body, credential, stamp, extras)
-    connection = HTTPConnection(verify.HOST, timeout=5)
+    headers = sigv4.signature('PUT', target, '', body, credential, stamp, extras)
+    connection = HTTPConnection(sigv4.HOST, timeout=5)
     try:
         with transfer_deadline(connection, deadline) as remember_socket:
             connection.connect()
@@ -124,7 +124,7 @@ class ConditionalPutRuntimeTests(unittest.TestCase):
         self.assertEqual(len(winners), 1, statuses)
         self.assertIn(statuses[1 - winners[0]], (409, 412), statuses)
         winner = (self.original, self.takeover)[winners[0]]
-        status, body, _ = verify.request('GET', target, self.owner)
+        status, body, _ = sigv4.request('GET', target, self.owner)
         self.assertEqual((status, len(body), sha256(body).digest()), (200, len(winner), sha256(winner).digest()))
 
     def test_concurrent_conditional_put_has_one_winner(self):
@@ -147,9 +147,9 @@ class ConditionalPutRuntimeTests(unittest.TestCase):
 
     def test_signed_absence_distinguishes_bucket_and_rejects_inexact_404(self):
         target, absent_bucket = _target(BUCKET), _target(ABSENT_BUCKET)
-        missing_key = verify.request('GET', target, self.owner)
+        missing_key = sigv4.request('GET', target, self.owner)
         self.assertEqual(_absence_code(missing_key, target), 'NoSuchKey')
-        self.assertEqual(_absence_code(verify.request('GET', absent_bucket, self.absent), absent_bucket), 'NoSuchBucket')
+        self.assertEqual(_absence_code(sigv4.request('GET', absent_bucket, self.absent), absent_bucket), 'NoSuchBucket')
         self.assertIsNone(_absence_code(missing_key, _target(BUCKET)))
         xml = b'<Error><Code>NoSuchKey</Code></Error>'
         for raw, mime, size in ((b'not found', 'text/plain', 9), (xml, 'application/xml', len(xml)),

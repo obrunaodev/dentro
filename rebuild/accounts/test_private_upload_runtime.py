@@ -19,7 +19,7 @@ from rebuild.catalog.database import connect
 from rebuild.catalog.wire import ACK
 from rebuild.delivery.contract import ContractError, load_wire
 
-from rebuild.storage.verify import HOST, signature
+from rebuild.storage.sigv4 import HOST, signature
 
 from rebuild.accounts import private_authority, private_delivery, private_ingest_receiver, private_transport, store
 from rebuild.accounts.account_erasure import request_account_erasure

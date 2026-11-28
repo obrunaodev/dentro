@@ -9,6 +9,6 @@ COPY rebuild/events/act_snapshots_evidence.py rebuild/events/gazette_correction.
 COPY rebuild/evidence/__init__.py rebuild/evidence/spool.py rebuild/evidence/storage.py /opt/catalog/rebuild/evidence/
 COPY rebuild/institutions/source.py /opt/catalog/rebuild/institutions/
 COPY rebuild/listings/dossier_analysis.py /opt/catalog/rebuild/listings/
-COPY rebuild/storage/fixture.txt rebuild/storage/verify.py /opt/catalog/rebuild/storage/
+COPY rebuild/storage/sigv4.py /opt/catalog/rebuild/storage/
 ENV PYTHONPATH=/opt/catalog PYTHONDONTWRITEBYTECODE=1
 CMD ["python", "-m", "rebuild.catalog.publisher", "send"]

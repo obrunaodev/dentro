@@ -19,7 +19,7 @@ import verify
 
 ROOT = Path(__file__).resolve().parent
 IMAGE = "chrislusf/seaweedfs@sha256:6f6fc8c7586c6c8f97ed4f9ab4c5a19d11dd97beecf20486e02155bcef7f0fd2"
-FILES = ["compose.yaml", "master.toml", "filer.toml", "verify.py", "recovery.py", "fixture.txt"]
+FILES = ["compose.yaml", "master.toml", "filer.toml", "sigv4.py", "verify.py", "recovery.py", "fixture.txt"]
 FORMAT = "dentro-b33-encrypted-logical-s3-v1"
 OPENSSL = "/usr/local/bin/openssl"
 

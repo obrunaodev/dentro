@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 from rebuild.evidence.spool import CHUNK_BYTES, MAX_PUBLIC_PDF_BYTES, ResponseLimit, spool_pdf
 from rebuild.evidence.storage import PublicStorage
-from rebuild.storage.verify import signature, signature_for_digest
+from rebuild.storage.sigv4 import signature, signature_for_digest
 
 
 class Response(BytesIO):

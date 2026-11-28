@@ -8,7 +8,7 @@ import re
 import time
 from urllib.parse import urlsplit
 
-from rebuild.storage import verify as s3_auth
+from rebuild.storage import sigv4 as s3_auth
 from rebuild.institutions.source import decode
 from rebuild.evidence.spool import MAX_PUBLIC_PDF_BYTES, MAX_REVIEWED_PDF_BYTES, PdfSpool, transfer_deadline, verify_stream
 

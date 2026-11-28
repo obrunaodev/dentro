@@ -25,7 +25,7 @@ from rebuild.listings.runner import connect, run
 from rebuild.listings.store import StalePage
 from rebuild.core.encoding import digest
 from rebuild.migrations.migrate import apply, load_migrations
-from rebuild.storage.verify import signature
+from rebuild.storage.sigv4 import signature
 from rebuild.evidence.cli import eligible
 from rebuild.evidence.source import load_version
 from rebuild.evidence.storage import PublicStorage, StorageError

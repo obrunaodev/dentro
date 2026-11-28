@@ -6,6 +6,7 @@ import unittest
 from unittest.mock import patch
 
 import interrupt
+import sigv4
 import verify
 
 CREDENTIAL = {"accessKey": "synthetic-test-key", "secretKey": "synthetic-test-secret"}
@@ -46,9 +47,11 @@ class InterruptionTests(unittest.TestCase):
         self.worker = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.worker.start()
         host = f"127.0.0.1:{self.server.server_port}"
-        self.endpoint = patch.object(verify, "HOST", host)
-        self.endpoint.start()
-        self.addCleanup(self.endpoint.stop)
+        # verify.request reads sigv4.HOST; interrupt.py also reads verify.HOST directly.
+        for module in (sigv4, verify):
+            endpoint = patch.object(module, "HOST", host)
+            endpoint.start()
+            self.addCleanup(endpoint.stop)
         self.addCleanup(self.server.server_close)
         self.addCleanup(self.worker.join)
         self.addCleanup(self.server.shutdown)
