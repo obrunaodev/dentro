@@ -7,7 +7,8 @@ from time import monotonic
 from unittest import TestCase
 
 from rebuild.listings.municipal_archive_referrals import SEEDS, _targets, qualify, seeds
-from rebuild.listings.range_http import Response, retain
+from rebuild.transport.http import Response
+from rebuild.transport.bodies import retain
 from tools.build_municipal_archive_leads import build
 
 

@@ -307,7 +307,7 @@ class InstitutionTests(unittest.TestCase):
         for url in ['http://example.gov.br/', 'https://localhost/', 'https://10.0.0.1/', 'https://[::1]/']:
             with self.subTest(url=url), self.assertRaises(ValueError):
                 source_url(url)
-        with patch('rebuild.institutions.source.socket.getaddrinfo', return_value=[(2, 1, 6, '', ('127.0.0.1', 443))]):
+        with patch('rebuild.transport.http.socket.getaddrinfo', return_value=[(2, 1, 6, '', ('127.0.0.1', 443))]):
             with self.assertRaisesRegex(ValueError, 'Nonpublic source'):
                 fetch({'url': 'https://directory.example.gov.br/list'}, __import__('time').monotonic() + 10)
 

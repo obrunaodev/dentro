@@ -11,7 +11,8 @@ from rebuild.core.encoding import digest
 from rebuild.listings import range_pbh_recruitment as pbh
 from rebuild.listings.range_active_index import _notice_identity
 from rebuild.listings.range_archive import _nav_target
-from rebuild.listings.range_http import Response, SourceFailure, retain
+from rebuild.transport.http import Response, SourceFailure
+from rebuild.transport.bodies import retain
 
 
 def _links(response):

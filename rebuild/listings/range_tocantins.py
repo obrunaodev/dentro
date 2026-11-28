@@ -6,7 +6,8 @@ from urllib.parse import urlencode, urlsplit
 
 from rebuild.core.text import dates, normalized
 from rebuild.listings.range_content import PUBLICATION, _pdf_text
-from rebuild.listings.range_http import MAX_RESPONSE, retain
+from rebuild.transport.http import MAX_RESPONSE
+from rebuild.transport.bodies import retain
 from rebuild.core.html import node_text, parse_referral_html, resolved_links
 
 

@@ -7,7 +7,8 @@ from unittest.mock import patch
 
 from rebuild.core.encoding import digest
 from rebuild.listings.range_dou_authorizations import _collect_historical_results
-from rebuild.listings.range_http import Response, SourceFailure, retain
+from rebuild.transport.http import Response, SourceFailure
+from rebuild.transport.bodies import retain
 from rebuild.listings.range_prior_edital import _ROSTER, classify_prior_history, replay_prior_history
 
 

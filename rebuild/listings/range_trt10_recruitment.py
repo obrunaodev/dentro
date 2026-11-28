@@ -9,7 +9,8 @@ from rebuild.listings.authorization_leads import authorization_kind
 from rebuild.listings.daily_dou_article import _Article
 from rebuild.listings.range_archive import _url, read_archive_html
 from rebuild.listings.range_content import _pdf_text
-from rebuild.listings.range_http import MIB, SourceFailure, retain
+from rebuild.transport.http import MIB, SourceFailure
+from rebuild.transport.bodies import retain
 from rebuild.listings.range_trt10_organizer import CDN, EVENT, EVENT_HOST, NOTICE, organizer_event
 
 

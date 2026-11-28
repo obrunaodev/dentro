@@ -9,7 +9,8 @@ from rebuild.core.encoding import digest
 from rebuild.inventory.municipal_portals import issuer_in_title
 from rebuild.listings.range_archive import read_archive_html
 from rebuild.listings.range_content import _pdf_text
-from rebuild.listings.range_http import MAX_RESPONSE, retain
+from rebuild.transport.http import MAX_RESPONSE
+from rebuild.transport.bodies import retain
 
 
 FORMAT = 'wordpress_weekly_journal'

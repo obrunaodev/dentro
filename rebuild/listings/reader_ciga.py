@@ -10,7 +10,7 @@ from rebuild.listings import source_ciga as source
 from rebuild.listings.national_source_leads import publisher_candidates
 from rebuild.listings.range_ciga import _issuer_heading, _next_page
 from rebuild.listings.range_content import _pdf_text
-from rebuild.listings.range_http import MAX_RESPONSE
+from rebuild.transport.http import MAX_RESPONSE
 
 
 def authority(target):

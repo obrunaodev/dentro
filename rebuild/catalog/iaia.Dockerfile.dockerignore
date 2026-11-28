@@ -67,8 +67,9 @@
 !rebuild/events/lifecycle_document_scope.py
 !rebuild/events/reviewed_notice_proof.py
 !rebuild/evidence/__init__.py
-!rebuild/evidence/spool.py
 !rebuild/evidence/storage.py
 !rebuild/institutions/source.py
 !rebuild/listings/dossier_analysis.py
 !rebuild/storage/sigv4.py
+!rebuild/transport/http.py
+!rebuild/transport/spool.py

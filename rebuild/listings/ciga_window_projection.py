@@ -7,7 +7,8 @@ import re
 
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings import ciga_open_data as data, range_store
-from rebuild.listings.range_http import MIB, Response, retain
+from rebuild.transport.http import MIB, Response
+from rebuild.transport.bodies import retain
 from rebuild.listings.range_handoff import _body
 from rebuild.listings.range_ciga import _next_page, verified_rows
 from rebuild.core.html import node_text, resolved_links

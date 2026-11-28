@@ -9,7 +9,8 @@ from urllib.parse import urlsplit
 from rebuild.core.text import normalized
 from rebuild.core.encoding import digest
 from rebuild.listings.range_content import _pdf_text
-from rebuild.listings.range_http import MIB, OfficialFetch
+from rebuild.transport.http import MIB
+from rebuild.listings.range_http import OfficialFetch
 from rebuild.listings.range_pbh_roles import PRINT_IDENTITY, _print_roles, _words
 
 

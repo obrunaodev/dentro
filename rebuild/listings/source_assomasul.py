@@ -5,7 +5,9 @@ import re
 from rebuild.core.html import ListingHTML
 from rebuild.core.text import dates, normalized
 from rebuild.listings.range_content import _pdf_text
-from rebuild.listings.range_http import MAX_RESPONSE, _one_request, retain
+from rebuild.transport.http import MAX_RESPONSE
+from rebuild.listings.range_http import _one_request
+from rebuild.transport.bodies import retain
 
 ROOT = 'https://diariooficialms.com.br/assomasul'
 ARCHIVE = 'https://diariooficialms.com.br/'

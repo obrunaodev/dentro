@@ -12,11 +12,12 @@ from rebuild.blind.handoff_pdf_limits import RANGE_PDF_BYTES
 from rebuild.blind.handoff_transport import scoped_fetcher
 from rebuild.blind.handoff_trust import edge_allowed, scope_for, validate_policy
 from rebuild.blind.handoff_week import _merge_candidate
-from rebuild.evidence.spool import PdfSpool
+from rebuild.transport.spool import PdfSpool
 from rebuild.institutions.source import decode, unique_object
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings.range_gazettes import pdf_from_edition
-from rebuild.listings.range_http import MAX_RESPONSE, MIB, retain, retain_pdf
+from rebuild.transport.http import MAX_RESPONSE, MIB
+from rebuild.transport.bodies import retain, retain_pdf
 
 
 MAX_NOTICES = 12

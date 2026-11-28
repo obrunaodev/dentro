@@ -21,7 +21,7 @@ from rebuild.listings.dossier_vacancy_acts import qualify_operation
 from rebuild.listings.pilot_schedule import PROFILES
 from rebuild.listings.range_department_amendments import _ROW, read_amendments
 from rebuild.listings.range_department_roster import DepartmentOpening, _member_notice
-from rebuild.listings.range_http import issuer_contexts
+from rebuild.transport.http import issuer_contexts
 from rebuild.listings.range_unimontes_active import _pdf
 
 

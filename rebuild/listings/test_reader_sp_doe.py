@@ -7,7 +7,8 @@ from time import monotonic
 from unittest import TestCase
 
 from rebuild.listings import range_sp_doe, reader_act_evidence, reader_sp_doe, source_sp_doe as source
-from rebuild.listings.range_http import OfficialFetch, Response
+from rebuild.listings.range_http import OfficialFetch
+from rebuild.transport.http import Response
 from rebuild.listings.test_source_sp_doe import CITY, DAY, HOSTS, LISTING, _json, _original, _row, _summary
 
 

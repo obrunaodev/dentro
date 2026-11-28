@@ -11,7 +11,7 @@ from psycopg.types.json import Jsonb
 from rebuild.blind.handoff import DEFAULT_LIMITS, _initial_state, _validate_inputs, _visit, notice_urls
 from rebuild.blind.handoff_pdf_limits import reserve_task
 from rebuild.blind.handoff_transport import MAX_HTTP_HOPS, scoped_fetcher
-from rebuild.evidence.spool import MAX_PUBLIC_PDF_BYTES, PdfSpool, ResponseLimit, replay_spool
+from rebuild.transport.spool import MAX_PUBLIC_PDF_BYTES, PdfSpool, ResponseLimit, replay_spool
 from rebuild.evidence.storage import PublicStorage, StorageError
 from rebuild.evidence.store import record_body
 from rebuild.institutions.source import decode

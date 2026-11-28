@@ -7,7 +7,8 @@ import time
 from unittest import TestCase
 
 from rebuild.listings.range_camara_journal import ENTRY, LEGACY_PDF_HOST, MONTHS, ORIGIN, scan_camara_journal
-from rebuild.listings.range_http import OfficialFetch, Response
+from rebuild.listings.range_http import OfficialFetch
+from rebuild.transport.http import Response
 
 
 ROOT = 'https://www.camara.leg.br/'

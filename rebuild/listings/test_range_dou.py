@@ -5,7 +5,7 @@ import unittest
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 from rebuild.listings.range_dou import scan_day
-from rebuild.listings.range_http import SourceFailure
+from rebuild.transport.http import SourceFailure
 
 DAY = date(2026, 3, 14)
 SEED = 'https://www.gov.br/pt-br/servicos/acessar-o-diario-oficial-da-uniao'

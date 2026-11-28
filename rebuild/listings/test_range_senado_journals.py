@@ -7,7 +7,8 @@ import tempfile
 import time
 from unittest import TestCase, skipUnless
 
-from rebuild.listings.range_http import MAX_RESPONSE, OfficialFetch, Response, SENADO_JOURNAL_PDF_LIMIT, SourceFailure
+from rebuild.transport.http import MAX_RESPONSE, Response, SourceFailure
+from rebuild.listings.range_http import OfficialFetch, SENADO_JOURNAL_PDF_LIMIT
 from rebuild.listings.range_senado_journals import read_senado_journal_index
 
 

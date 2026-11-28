@@ -8,7 +8,8 @@ from psycopg.types.json import Jsonb
 
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings import archive_catchup as history, ciga_window, range_store
-from rebuild.listings.range_http import MIB,retain
+from rebuild.transport.http import MIB
+from rebuild.transport.bodies import retain
 
 TABLE='public.dentro_iaia_archive_window'
 

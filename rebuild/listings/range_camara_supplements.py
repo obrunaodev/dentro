@@ -7,7 +7,7 @@ from rebuild.core.encoding import digest
 from rebuild.listings.range_archive import _nodes, _selector, _url, read_archive_html
 from rebuild.listings.range_calendars import _caption, _one
 from rebuild.listings.range_camara_journal import DAY_PATH, ENTRY, ORIGIN, _primary
-from rebuild.listings.range_http import SourceFailure
+from rebuild.transport.http import SourceFailure
 
 
 FORM_URL = ORIGIN + '/diarios.asp?selCodColecaoCsv=D'

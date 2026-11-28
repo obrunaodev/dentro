@@ -6,7 +6,7 @@ from rebuild.core.text import normalized
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings import daily_store, source_sigpub
 from rebuild.listings.range_content import PUBLICATION
-from rebuild.listings.range_http import retain
+from rebuild.transport.bodies import retain
 from rebuild.listings.scope_policy import applicable
 
 

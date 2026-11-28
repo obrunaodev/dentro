@@ -9,7 +9,7 @@ from starlette.background import BackgroundTask
 from starlette.requests import ClientDisconnect
 from rebuild.delivery.contract import ContractError
 
-from rebuild.evidence.spool import CHUNK_BYTES
+from rebuild.transport.spool import CHUNK_BYTES
 
 from rebuild.accounts import private_transport, upload_capability as protocol
 from rebuild.accounts.store import Denied

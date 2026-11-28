@@ -11,7 +11,7 @@ from rebuild.core.encoding import digest
 from rebuild.listings import range_ibgp_status as ibgp, range_trt10_organizer as cebraspe
 from rebuild.listings.dossier_event_discovery import EventFetch
 from rebuild.listings.dossier_event_identity import Opening, _career, _issuer, CEBRASPE_OPENING
-from rebuild.listings.range_http import SourceFailure
+from rebuild.transport.http import SourceFailure
 
 
 IBGP_FILES = 'https://arquivos1.ibgpconcursos.com.br/'

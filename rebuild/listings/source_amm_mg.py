@@ -8,7 +8,9 @@ from urllib.parse import urlencode
 from rebuild.core.text import dates, normalized
 from rebuild.listings.range_archive import ArchiveHTML
 from rebuild.listings.range_content import _pdf_text
-from rebuild.listings.range_http import AMM_MG_CALENDAR as CALENDAR, AMM_MG_HOME as ROOT, MAX_RESPONSE, retain
+from rebuild.listings.range_http import AMM_MG_CALENDAR as CALENDAR, AMM_MG_HOME as ROOT
+from rebuild.transport.http import MAX_RESPONSE
+from rebuild.transport.bodies import retain
 
 
 STORAGE = 'https://www-storage.voxtecnologia.com.br/?m=sigpub.publicacao&f=182&i='

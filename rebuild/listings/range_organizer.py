@@ -10,7 +10,7 @@ from rebuild.core.urls import canonical_url
 from rebuild.core.encoding import digest
 from rebuild.listings.organizer_preopening import official_announcement
 from rebuild.listings.range_archive import read_archive_html
-from rebuild.listings.range_http import Response
+from rebuild.transport.http import Response
 
 _LIMIT = 2 * 1024 * 1024
 _GAZETTE = re.compile(r'https://www\.in\.gov\.br/(?:en/)?web/dou/-/[a-z0-9.-]+-[0-9]+')

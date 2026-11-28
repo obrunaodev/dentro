@@ -49,7 +49,7 @@ def materialize(notice, parent, directory):
         return _ciga_materialize(notice, parent, directory)
     if urlsplit(parent['source']['url']).netloc != urlsplit(notice.source['url']).netloc:
         raise ValueError('Opening needs independent cross-publisher evidence')
-    from rebuild.listings.range_http import MAX_RESPONSE
+    from rebuild.transport.http import MAX_RESPONSE
     compound = isinstance(notice, CompoundCorrection)
     raw = _body(directory,parent['source']['document_digest'],MAX_RESPONSE if compound else 3*1024*1024)
     if compound and not raw.startswith(b'%PDF-'):
@@ -93,7 +93,7 @@ def _ciga_materialize(notice, parent, directory):
             or expected['issuer_id'] != notice.beneficiary['institution_id'] or parent['beneficiary'] != notice.beneficiary
             or not _ciga_original(parent['source']['url']) or not _ciga_original(notice.source['url'])):
         raise ValueError('Referred publication differs from its verified issuer or opening')
-    from rebuild.listings.range_http import MIB
+    from rebuild.transport.http import MIB
     opening = _body(directory, parent['source']['document_digest'], 16 * MIB)
     source = dict(notice.source, proof_id=digest(canonical([notice.source['proof_id'],parent['source'],expected])))
     act = dict(identity=dict(issuer_id=expected['issuer_id'],kind=notice.kind,identifier=notice.identifier,

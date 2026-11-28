@@ -14,7 +14,7 @@ from rebuild.catalog.act_delivery import publish_act
 from rebuild.events.test_act_snapshots import evidence
 from rebuild.core.encoding import digest
 from rebuild.listings import deepseek_scout, scout_signed_organizer
-from rebuild.listings.range_http import Response
+from rebuild.transport.http import Response
 from rebuild.listings.scout_banca_intake import bind_referral
 from rebuild.listings.scout_consolidated_edital import compare_table_version, compare_visible_changes, same_amendment
 from rebuild.listings.scout_pdf_organizer import _event, executor

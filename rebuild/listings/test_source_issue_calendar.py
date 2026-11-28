@@ -9,7 +9,8 @@ from unittest import TestCase
 from rebuild.listings import source_issue_calendar as calendar
 from rebuild.listings.date_range import observe
 from rebuild.listings.range_directory_edition import scan
-from rebuild.listings.range_http import OfficialFetch, Response
+from rebuild.listings.range_http import OfficialFetch
+from rebuild.transport.http import Response
 from rebuild.listings.source_directory_edition import qualify
 from rebuild.listings.test_dossier_daily import _fixture_pdf
 

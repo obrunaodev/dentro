@@ -5,7 +5,7 @@ import re
 from urllib.parse import urlencode, urlsplit
 
 from rebuild.core.text import dates, normalized
-from rebuild.listings.range_http import retain
+from rebuild.transport.bodies import retain
 from rebuild.core.html import node_text, parse_referral_html, resolved_links
 
 

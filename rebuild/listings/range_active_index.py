@@ -16,7 +16,8 @@ from rebuild.listings.range_active_availability import availability, index_ancho
 from rebuild.listings.range_archive import _in_scope, _nav_target, read_archive_html
 from rebuild.listings.range_court_dspace import _RetainedCourtFetch, _link, _nodes_for, _one, _text
 from rebuild.listings.range_content import _pdf_text
-from rebuild.listings.range_http import MIB, SourceFailure, retain
+from rebuild.transport.http import MIB, SourceFailure
+from rebuild.transport.bodies import retain
 from rebuild.listings.range_ibgp_status import official_status
 from rebuild.listings.range_mg_gallery import gallery_rows, recover_gallery
 from rebuild.listings.range_pbh_recruitment import (ARCHIVE, DOM_ACT, HOME, MODE, MODALITIES, PORTAL_PDF, STATUS,

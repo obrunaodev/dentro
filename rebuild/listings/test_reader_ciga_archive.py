@@ -8,7 +8,7 @@ from unittest import TestCase
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings import ciga_open_data, reader_ciga_archive, reader_ciga_notices, source_ciga
 from rebuild.listings.national_source_leads import publisher_candidates
-from rebuild.listings.range_http import retain
+from rebuild.transport.bodies import retain
 from rebuild.listings.test_ciga_open_data import ACT, DAY, fixture
 from rebuild.listings.test_ciga_window import listing
 

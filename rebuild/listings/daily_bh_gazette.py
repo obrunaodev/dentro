@@ -10,7 +10,8 @@ from rebuild.institutions.source import decode
 from rebuild.core.encoding import digest
 from rebuild.listings.range_gazettes import (JSON_LIMIT, MAX_PDF_SIZE, _bh_day, _bh_document, _bh_protocol,
                                             _bh_summary, _get, pdf_from_edition)
-from rebuild.listings.range_http import OfficialFetch, Response
+from rebuild.listings.range_http import OfficialFetch
+from rebuild.transport.http import Response
 
 
 PUBLISHER = 'https://dom-web.pbh.gov.br/'

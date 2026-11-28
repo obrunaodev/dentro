@@ -114,8 +114,8 @@ def main():
     if args.tls_issuers is not None:
         if args.replay_capture or args.transport != 'python':
             parser.error('TLS issuer supplements apply only to the verified live Python transport')
-        from rebuild.institutions.source import PublicHTTPS
-        from rebuild.listings.range_http import issuer_contexts
+        from rebuild.transport.http import PublicHTTPS
+        from rebuild.transport.http import issuer_contexts
         hosts = {urlsplit(item['url']).hostname for item in configuration['policy']['scopes']}
         contexts = issuer_contexts(args.tls_issuers, hosts)
         def connection(host, **options):

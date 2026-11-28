@@ -5,7 +5,7 @@ import re
 import time
 from urllib.parse import urlsplit
 
-from rebuild.evidence.spool import MAX_REVIEWED_PDF_BYTES
+from rebuild.transport.spool import MAX_REVIEWED_PDF_BYTES
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings.dossier_extraction_page import _overlap
 from rebuild.listings.dossier_extraction_regions import _literal, page_regions

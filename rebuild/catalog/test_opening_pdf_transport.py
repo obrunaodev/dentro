@@ -7,7 +7,7 @@ from unittest.mock import Mock
 from rebuild.blind.handoff_transport import scoped_fetcher
 from rebuild.blind.test_handoff_directory import BANK, POLICY, SCHOOL
 from rebuild.catalog.daily_notice_delivery import _opening_pdf
-from rebuild.evidence.spool import MAX_PUBLIC_PDF_BYTES, ResponseLimit
+from rebuild.transport.spool import MAX_PUBLIC_PDF_BYTES, ResponseLimit
 
 
 class OpeningPdfTransportTests(TestCase):

@@ -9,7 +9,7 @@ import re
 
 from rebuild.core.text import normalized
 from rebuild.core.encoding import digest
-from rebuild.listings.range_http import retain
+from rebuild.transport.bodies import retain
 
 
 ORIGIN = 'https://ioes.dio.es.gov.br'

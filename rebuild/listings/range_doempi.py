@@ -7,7 +7,7 @@ from urllib.parse import parse_qsl, urlsplit
 
 from rebuild.core.text import dates, normalized
 from rebuild.listings.range_content import MAX_RESPONSE, _pdf_text
-from rebuild.listings.range_http import retain
+from rebuild.transport.bodies import retain
 
 ROOT = 'https://sggp.com.br/doem'
 _EDITION = re.compile(re.escape(ROOT) + r'/visualizar/diario/([1-9][0-9]{0,11})')

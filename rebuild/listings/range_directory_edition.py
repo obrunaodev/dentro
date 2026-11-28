@@ -8,7 +8,8 @@ from rebuild.core.encoding import canonical, digest
 from rebuild.inventory.authority_directories import directory_leads
 from rebuild.listings.dated_edition_links import listing as _listing
 from rebuild.listings.range_content import PUBLICATION, _pdf_text
-from rebuild.listings.range_http import MAX_RESPONSE, retain
+from rebuild.transport.http import MAX_RESPONSE
+from rebuild.transport.bodies import retain
 from rebuild.listings.source_directory_edition import _masthead
 from rebuild.listings import source_issue_calendar as calendar
 

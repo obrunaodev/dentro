@@ -6,7 +6,7 @@ import json
 import unittest
 
 from rebuild.listings.organizer_preopening import official_announcement, pncp_contract
-from rebuild.listings.range_http import Response
+from rebuild.transport.http import Response
 
 
 class OrganizerPreopeningTests(unittest.TestCase):

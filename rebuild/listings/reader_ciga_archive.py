@@ -7,7 +7,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings import ciga_open_data, range_ciga, reader_ciga, source_ciga
 from rebuild.listings.range_handoff import _body
-from rebuild.listings.range_http import MIB, Response
+from rebuild.transport.http import MIB, Response
 from rebuild.listings.reader_capture import capture
 from rebuild.core.html import node_text, resolved_links
 

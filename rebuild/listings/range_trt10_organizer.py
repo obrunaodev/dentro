@@ -9,7 +9,7 @@ from rebuild.core.text import normalized
 from rebuild.core.urls import canonical_url
 from rebuild.institutions.source import decode
 from rebuild.core.encoding import digest
-from rebuild.listings.range_http import SourceFailure
+from rebuild.transport.http import SourceFailure
 
 
 EVENT_HOST = 'www.cebraspe.org.br'

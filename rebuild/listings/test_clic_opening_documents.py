@@ -15,7 +15,7 @@ class ClicOpeningDocumentsTests(TestCase):
 
     def test_follows_one_explicit_same_host_pdf_with_the_html_as_parent(self):
         from rebuild.listings.clic_opening_documents import inspect
-        from rebuild.listings.range_http import Response
+        from rebuild.transport.http import Response
 
         listing = 'https://portal.example.gov.br/concursos'
         opening = 'https://diario.example.gov.br/ato/123'

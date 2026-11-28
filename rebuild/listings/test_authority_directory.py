@@ -7,7 +7,7 @@ from unittest import TestCase
 
 from rebuild.inventory.authority_directories import directory_leads
 from rebuild.listings.national_source_leads import institution_candidates, publisher_candidates
-from rebuild.listings.range_http import Response
+from rebuild.transport.http import Response
 from rebuild.listings.source_directory_edition import qualify
 from rebuild.listings.test_dossier_daily import _fixture_pdf
 

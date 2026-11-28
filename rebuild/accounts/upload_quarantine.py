@@ -13,7 +13,7 @@ import time
 import uuid
 from xml.etree import ElementTree
 
-from rebuild.evidence.spool import CHUNK_BYTES, transfer_deadline
+from rebuild.transport.spool import CHUNK_BYTES, transfer_deadline
 from rebuild.storage.sigv4 import HOST, signature_for_digest
 from rebuild.delivery.contract import UUID, canonical, check, load_wire
 

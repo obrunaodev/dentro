@@ -16,7 +16,8 @@ from rebuild.catalog.auth import verify_official_ack
 from rebuild.catalog.delivery_outbox import commit_verified_ack
 from rebuild.catalog.test_official_receiver import _deliver, _login, _request, _running_api
 from rebuild.listings import date_range
-from rebuild.listings.range_http import OfficialFetch, Response
+from rebuild.listings.range_http import OfficialFetch
+from rebuild.transport.http import Response
 from rebuild.listings.range_sigpub import enroll, search_root
 from rebuild.listings.source_url_registry import _record
 from rebuild.listings.test_range_frontier import Archive

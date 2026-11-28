@@ -9,7 +9,7 @@ from rebuild.listings.range_archive import _nodes, _selector, _url, read_archive
 from rebuild.listings.range_content import _pdf_text
 from rebuild.listings.range_dou import SECTION_BYTES, SECTION_TIMEOUTS, _Page, _read_section, _reader
 from rebuild.listings.range_dou_pages import MAX_PDF, VIEWER
-from rebuild.listings.range_http import SourceFailure
+from rebuild.transport.http import SourceFailure
 from rebuild.listings.range_trf5_acts import ISSUER_NAME, NUMBER, DAY, LONG_DAY, identity, long_day, printed_day
 from rebuild.listings.range_trf5_form import HOME, _label, _unique
 from rebuild.publishers.publisher import portuguese_date

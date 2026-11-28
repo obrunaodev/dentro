@@ -1,7 +1,8 @@
 """Prove all publication dates in one official CIGA entity search."""
 
 from rebuild.listings import range_ciga, source_ciga
-from rebuild.listings.range_http import MIB, retain
+from rebuild.transport.http import MIB
+from rebuild.transport.bodies import retain
 
 MAX_PAGES = 12
 MAX_BYTES = 8 * MIB

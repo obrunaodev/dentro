@@ -7,7 +7,7 @@ from pathlib import Path
 import time
 
 from rebuild.listings.archive_catchup import BudgetFetch, PublisherDeferred, ZONE
-from rebuild.listings.range_http import MIB
+from rebuild.transport.http import MIB
 
 HOUR_REQUESTS = 640
 DAY_REQUESTS = 2000

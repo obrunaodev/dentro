@@ -8,7 +8,7 @@ from rebuild.core.text import normalized
 from rebuild.core.encoding import digest
 from rebuild.listings.range_archive import _by_row, _nav_target, _nodes, _selector, _url, read_archive_html
 from rebuild.listings.range_content import _pdf_text
-from rebuild.listings.range_http import MIB, SourceFailure
+from rebuild.transport.http import MIB, SourceFailure
 
 
 HOME = 'https://prefeitura.pbh.gov.br/'

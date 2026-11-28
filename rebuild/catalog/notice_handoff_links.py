@@ -10,7 +10,7 @@ from rebuild.blind.handoff_pdf_limits import HTML_BYTES
 from rebuild.blind.handoff_parent_lead import opening_referral
 from rebuild.blind.handoff_trust import edge_allowed, validate_policy
 from rebuild.core.urls import canonical_url
-from rebuild.evidence.spool import MAX_REVIEWED_PDF_BYTES
+from rebuild.transport.spool import MAX_REVIEWED_PDF_BYTES
 from rebuild.core.encoding import digest
 from rebuild.listings.range_handoff import _body
 from rebuild.catalog.notice_parent import resolve_reviewed_parent

@@ -6,7 +6,7 @@ from time import monotonic
 
 from rebuild.catalog import lifecycle_wire, wire
 from rebuild.events.lifecycle_document_scope import is_original_document
-from rebuild.evidence.spool import MAX_REVIEWED_PDF_BYTES, replay_spool
+from rebuild.transport.spool import MAX_REVIEWED_PDF_BYTES, replay_spool
 from rebuild.evidence.storage import StorageError, bounded_html
 from rebuild.core.encoding import digest
 from rebuild.listings import dossier_publisher_original as publisher

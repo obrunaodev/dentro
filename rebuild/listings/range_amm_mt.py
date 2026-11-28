@@ -7,7 +7,7 @@ from rebuild.core.text import normalized
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings import daily_store, source_amm_mt
 from rebuild.listings.range_content import PUBLICATION
-from rebuild.listings.range_http import retain
+from rebuild.transport.bodies import retain
 from rebuild.core.html import node_text, parse_referral_html, resolved_links
 from rebuild.listings.scope_policy import applicable
 

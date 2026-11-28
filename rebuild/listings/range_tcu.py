@@ -5,7 +5,7 @@ from urllib.parse import urlencode, urlsplit
 from rebuild.core.urls import canonical_url
 from rebuild.listings.range_archive import _nav_target, _navigate, _nodes, _selector, _url, read_archive_html
 from rebuild.listings.range_calendars import Scripts, _caption, _edition_record, _one, scan_exact_days
-from rebuild.listings.range_http import SourceFailure
+from rebuild.transport.http import SourceFailure
 
 
 TCU_LEGACY = 'https://www.tcu.gov.br/'

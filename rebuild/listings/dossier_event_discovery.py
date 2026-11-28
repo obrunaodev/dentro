@@ -9,7 +9,8 @@ from rebuild.core.urls import canonical_url
 from rebuild.listings import dossier_event_identity as identity
 from rebuild.listings import range_ibgp_status as ibgp
 from rebuild.listings.dossier_event_directory import directory_referrals
-from rebuild.listings.range_http import OfficialFetch, SourceFailure
+from rebuild.listings.range_http import OfficialFetch
+from rebuild.transport.http import SourceFailure
 from rebuild.listings.range_trt10_organizer import API, EVENT, EVENT_HOST
 
 

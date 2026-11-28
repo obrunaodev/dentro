@@ -4,7 +4,8 @@ from unittest import TestCase
 
 from rebuild.listings.ciga_parent_projection import historical_rows
 from rebuild.listings.ciga_window_projection import listing_rows, match_resources, payload_for_day
-from rebuild.listings.range_http import Response, retain
+from rebuild.transport.http import Response
+from rebuild.transport.bodies import retain
 from rebuild.listings.source_ciga import ciga_html, entity_root, search_url
 from rebuild.listings.test_ciga_open_data import ACT, DAY, LISTING, fixture
 from rebuild.listings.test_ciga_window import listing

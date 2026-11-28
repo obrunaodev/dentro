@@ -14,7 +14,8 @@ from rebuild.listings.authorization_leads import authorization_kind
 from rebuild.listings.range_archive import _nodes, _selector, _url, read_archive_html
 from rebuild.listings.range_content import _pdf_text
 from rebuild.listings.range_handoff import _body
-from rebuild.listings.range_http import MIB, Response, SourceFailure, retain
+from rebuild.transport.http import MIB, Response, SourceFailure
+from rebuild.transport.bodies import retain
 
 
 RESULTS = 'div#aspect_artifactbrowser_AdvancedSearch_div_search-results'

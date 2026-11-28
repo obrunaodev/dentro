@@ -7,7 +7,7 @@ from pathlib import Path
 
 from rebuild.listings import reader_ciga, reader_intake
 from rebuild.listings.range_handoff import _body
-from rebuild.listings.range_http import MIB
+from rebuild.transport.http import MIB
 from rebuild.listings.reader_municipal_opening import qualify
 
 

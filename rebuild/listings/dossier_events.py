@@ -15,7 +15,7 @@ from rebuild.institutions.source import decode
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings import dossier_event_authority as authority, dossier_queue
 from rebuild.listings.dossier_event_discovery import EventFetch, resolve
-from rebuild.listings.range_http import SourceFailure
+from rebuild.transport.http import SourceFailure
 
 
 def read_directories(path):

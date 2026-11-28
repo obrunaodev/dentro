@@ -6,7 +6,8 @@ import time
 import unittest
 from urllib.parse import parse_qs, urlsplit
 
-from rebuild.listings.range_http import OfficialFetch, Response, SourceFailure
+from rebuild.listings.range_http import OfficialFetch
+from rebuild.transport.http import Response, SourceFailure
 from rebuild.listings.range_tjmg import scan_tjmg
 
 

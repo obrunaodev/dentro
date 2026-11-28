@@ -9,7 +9,8 @@ from urllib.parse import parse_qs, urlsplit
 
 from rebuild.core.encoding import canonical
 from rebuild.listings.range_almg import scan_almg
-from rebuild.listings.range_http import OfficialFetch, Response, SourceFailure
+from rebuild.listings.range_http import OfficialFetch
+from rebuild.transport.http import Response, SourceFailure
 
 
 ROOT = 'https://www.almg.gov.br/'

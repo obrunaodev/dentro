@@ -10,7 +10,7 @@ from psycopg.types.json import Jsonb
 
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings.ciga_window_projection import project_capture
-from rebuild.listings.range_http import retain
+from rebuild.transport.bodies import retain
 from rebuild.listings.source_ciga import entity_root, search_url
 from rebuild.listings.test_ciga_open_data import ACT, DAY, fixture
 from rebuild.listings.test_ciga_window import listing

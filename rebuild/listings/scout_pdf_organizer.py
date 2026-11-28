@@ -10,7 +10,7 @@ from rebuild.catalog.edition_full_allocation import _UF_CODES
 from rebuild.listings import scout_consolidated_edital as versions
 from rebuild.listings.range_content import _pdf_text
 from rebuild.listings.range_handoff import _body
-from rebuild.listings.range_http import retain
+from rebuild.transport.bodies import retain
 from rebuild.listings.reader_municipal_opening import _municipal_issuer, qualify
 from rebuild.core.html import node_text, parse_referral_html, resolved_links
 

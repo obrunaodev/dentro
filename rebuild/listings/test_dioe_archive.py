@@ -7,7 +7,9 @@ from time import monotonic
 from unittest import TestCase
 
 from rebuild.listings import date_range, dioe_archive, municipal_archive_referrals, reader_act_evidence
-from rebuild.listings.range_http import OfficialFetch, Response, retain
+from rebuild.listings.range_http import OfficialFetch
+from rebuild.transport.http import Response
+from rebuild.transport.bodies import retain
 from rebuild.listings.test_municipal_archive_referrals import pdf
 
 SCOPE = 'municipal:executive:35:3500204'

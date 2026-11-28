@@ -4,7 +4,7 @@ from datetime import date
 import json
 from unittest import TestCase
 
-from rebuild.listings.range_http import Response
+from rebuild.transport.http import Response
 from rebuild.listings.range_municipal_html import listed, original_text
 
 ROOT='https://example.gov.br/diario-oficial'

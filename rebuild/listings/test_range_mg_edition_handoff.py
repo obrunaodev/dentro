@@ -2,7 +2,7 @@
 from datetime import date
 import unittest
 
-from rebuild.listings.range_http import SourceFailure
+from rebuild.transport.http import SourceFailure
 from rebuild.listings.range_mg_edition_handoff import _opening_row, _opening_words, publication_hint
 
 

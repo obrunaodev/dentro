@@ -3,7 +3,8 @@
 from unittest import TestCase
 from urllib.parse import urlencode
 
-from rebuild.listings.range_http import RR_DIARY, Response, _roraima_form
+from rebuild.listings.range_http import RR_DIARY, _roraima_form
+from rebuild.transport.http import Response
 from rebuild.listings.range_roraima import _cover, _forms
 
 

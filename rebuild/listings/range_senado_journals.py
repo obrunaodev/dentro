@@ -13,7 +13,8 @@ from rebuild.institutions.source import decode
 from rebuild.core.encoding import digest
 from rebuild.listings.range_archive import _navigate, _nodes, _selector, read_archive_html
 from rebuild.listings.range_calendars import Scripts, _caption, _one
-from rebuild.listings.range_http import MAX_RESPONSE, MIB, SENADO_JOURNAL_PDF_LIMIT, SourceFailure
+from rebuild.transport.http import MAX_RESPONSE, MIB, SourceFailure
+from rebuild.listings.range_http import SENADO_JOURNAL_PDF_LIMIT
 from rebuild.native.adapter import _page_count
 
 

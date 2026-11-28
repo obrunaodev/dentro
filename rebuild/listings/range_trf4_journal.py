@@ -10,7 +10,8 @@ from rebuild.core.encoding import digest
 from rebuild.listings.range_archive import _nodes, _selector, _url, read_archive_html
 from rebuild.listings.range_calendars import Scripts, _one
 from rebuild.listings.range_content import _pdf_text
-from rebuild.listings.range_http import MAX_RESPONSE, MIB, SourceFailure, TRF4_MONTH_FORM
+from rebuild.transport.http import MAX_RESPONSE, MIB, SourceFailure
+from rebuild.listings.range_http import TRF4_MONTH_FORM
 
 
 HOME = 'https://www.trf4.jus.br/trf4/controlador.php?acao=principal'

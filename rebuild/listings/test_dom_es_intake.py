@@ -8,7 +8,8 @@ from time import monotonic
 from unittest import TestCase, skipUnless
 
 from rebuild.listings import range_dom_es, reader_act_evidence, reader_numbered_correction as correction
-from rebuild.listings.range_http import OfficialFetch, Response
+from rebuild.listings.range_http import OfficialFetch
+from rebuild.transport.http import Response
 from rebuild.listings.source_dom_es import ROOT
 from rebuild.listings.test_source_dom_es import DAY, Publisher
 

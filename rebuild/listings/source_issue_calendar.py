@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 
 from rebuild.core.text import normalized
 from rebuild.core.urls import canonical_url
-from rebuild.listings.range_http import retain
+from rebuild.transport.bodies import retain
 
 
 INDEX = '/apifront/portal/edicoes/edicoes_from_data/'

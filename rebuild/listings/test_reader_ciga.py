@@ -12,7 +12,8 @@ from uuid import uuid4
 from rebuild.core.text import normalized
 from rebuild.listings import range_ciga, reader_act_evidence, source_ciga
 from rebuild.listings.national_source_leads import publisher_candidates
-from rebuild.listings.range_http import OfficialFetch, Response
+from rebuild.listings.range_http import OfficialFetch
+from rebuild.transport.http import Response
 from rebuild.listings.reader_municipal_opening import qualify
 from rebuild.listings.test_ciga_window import listing
 from rebuild.listings.test_municipal_archive_referrals import pdf

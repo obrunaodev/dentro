@@ -10,7 +10,7 @@ from rebuild.core.encoding import canonical, digest
 from rebuild.listings import dossier_event_authority as authority
 from rebuild.listings.dossier_manifest import initial_routes
 from rebuild.listings.dossier_queue import Job
-from rebuild.listings.range_http import SourceFailure
+from rebuild.transport.http import SourceFailure
 
 
 _SCAN = 'public.dentro_iaia_dossier_inventory_scan'

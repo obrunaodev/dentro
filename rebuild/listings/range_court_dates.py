@@ -15,7 +15,8 @@ from rebuild.listings.authorization_leads import authorization_kind
 from rebuild.listings.range_archive import read_archive_html
 from rebuild.listings.range_content import _pdf_text
 from rebuild.listings.range_court_dspace import _item_fields, _link, _nodes_for, _one, _text
-from rebuild.listings.range_http import SourceFailure, retain
+from rebuild.transport.http import SourceFailure
+from rebuild.transport.bodies import retain
 from rebuild.native.adapter import _page_count, _run
 
 

@@ -5,7 +5,7 @@ import re
 from rebuild.core.text import dates, normalized
 from rebuild.events.act_snapshots_evidence import validate_evidence
 from rebuild.core.encoding import canonical, digest
-from rebuild.listings.range_http import SourceFailure
+from rebuild.transport.http import SourceFailure
 
 
 _DATE = r'\d{1,2} de [a-z]+ de 20\d{2}'

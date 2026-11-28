@@ -13,7 +13,8 @@ from rebuild.core.text import normalized
 from rebuild.core.encoding import canonical, digest
 from rebuild.native.pdf_images import carries_page_content, image_inventory
 from rebuild.listings.range_court_dates import _ocr_archive_page, _readable_ocr
-from rebuild.listings.range_http import MIB, SourceFailure, _retain_chunks, retain
+from rebuild.transport.http import MIB, SourceFailure
+from rebuild.transport.bodies import retain, retain_chunks
 from rebuild.native.adapter import _run
 
 
@@ -61,7 +62,7 @@ def _recover(path, page, native, cache, key, until):
         value = retain(path.parent, text.encode()).encode()
     except SourceFailure:
         value = b'unreadable'
-    _retain_chunks(cache, key, (value,))
+    retain_chunks(cache, key, (value,))
     return _read_original(cache, key, path.parent)
 
 

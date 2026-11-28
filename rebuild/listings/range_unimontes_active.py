@@ -16,7 +16,7 @@ from rebuild.listings.faculty_specialties import closed_specialties
 from rebuild.listings.range_archive import read_archive_html
 from rebuild.listings.range_content import _pdf_text
 from rebuild.listings.range_court_dspace import _RetainedCourtFetch, _link, _nodes_for, _text
-from rebuild.listings.range_http import MIB, SourceFailure
+from rebuild.transport.http import MIB, SourceFailure
 
 
 _PROFILE = Path(__file__).with_name('range_sources.json')

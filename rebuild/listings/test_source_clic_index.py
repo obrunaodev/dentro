@@ -3,7 +3,7 @@ from tempfile import TemporaryDirectory
 from time import monotonic
 from unittest import TestCase
 
-from rebuild.listings.range_http import Response
+from rebuild.transport.http import Response
 from rebuild.listings.source_clic_index import scan
 
 

@@ -5,7 +5,7 @@ import re
 from rebuild.core.text import normalized
 from rebuild.core.encoding import digest
 from rebuild.listings.range_archive import _nodes, _selector, _url, read_archive_html
-from rebuild.listings.range_http import SourceFailure
+from rebuild.transport.http import SourceFailure
 
 
 HOME = 'https://portal.trf6.jus.br/'

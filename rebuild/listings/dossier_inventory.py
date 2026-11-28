@@ -8,11 +8,12 @@ from urllib.parse import urlsplit
 
 from psycopg.errors import LockNotAvailable
 
-from rebuild.evidence.spool import MAX_REVIEWED_PDF_BYTES, replay_spool
+from rebuild.transport.spool import MAX_REVIEWED_PDF_BYTES, replay_spool
 from rebuild.evidence.storage import MAX_PUBLIC_HTML_BYTES, StorageError
 from rebuild.core.encoding import digest
 from rebuild.listings import dossier_inventory_store as store, dossier_manifest
-from rebuild.listings.range_http import OfficialFetch, SourceFailure
+from rebuild.listings.range_http import OfficialFetch
+from rebuild.transport.http import SourceFailure
 
 
 BATCH = 5

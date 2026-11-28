@@ -11,7 +11,7 @@ from rebuild.institutions.source import decode
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings.range_content import _pdf_text
 from rebuild.listings.range_court_dspace import _RetainedCourtFetch
-from rebuild.listings.range_http import MIB, SourceFailure
+from rebuild.transport.http import MIB, SourceFailure
 
 BCB = 'https://www.bcb.gov.br'
 LAW = 'https://www2.camara.leg.br/legin/fed/lei/2025/lei-15141-2-junho-2025-797540-normaatualizada-pl.html'

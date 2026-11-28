@@ -13,7 +13,8 @@ from rebuild.listings.authorization_leads import authorization_clause, authoriza
 from rebuild.listings.daily_dou_article import MAX_ARTICLE, article_url, read_article_evidence
 from rebuild.listings.range_dou import HTML_ACCEPT, SECTION_BYTES, _Page, _read_section, _reader
 from rebuild.listings.range_handoff import _body
-from rebuild.listings.range_http import Response, retain
+from rebuild.transport.http import Response
+from rebuild.transport.bodies import retain
 
 
 _HEADING = re.compile(r'(portaria|resolucao|ato|decreto|deliberacao|decisao)(?:[ /][a-z0-9/-]+){0,5} '

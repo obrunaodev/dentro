@@ -11,7 +11,7 @@ import psycopg
 from rebuild.blind.test_handoff import EVENT, NOTICE, POLICY, ROOT, receipt
 from rebuild.catalog.act_delivery import publish_act
 from rebuild.events.test_act_snapshots import evidence
-from rebuild.evidence.spool import replay_spool
+from rebuild.transport.spool import replay_spool
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings.notice_event_recheck import advance, register
 

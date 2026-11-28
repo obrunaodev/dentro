@@ -6,8 +6,8 @@ from urllib.parse import urljoin, urlsplit
 from rebuild.blind.handoff_trust import edge_allowed, scope_for
 from rebuild.core.urls import canonical_url
 from rebuild.blind.handoff_pdf_limits import HTML_BYTES, REVIEWED_PDF_SCOPES
-from rebuild.evidence.spool import MAX_PUBLIC_PDF_BYTES, MAX_REVIEWED_PDF_BYTES, spool_pdf, transfer_deadline
-from rebuild.institutions.source import PublicHTTPS
+from rebuild.transport.spool import MAX_PUBLIC_PDF_BYTES, MAX_REVIEWED_PDF_BYTES, spool_pdf, transfer_deadline
+from rebuild.transport.http import PublicHTTPS
 from rebuild.core.encoding import digest
 from rebuild.core.urls import source_url
 

@@ -16,7 +16,8 @@ from rebuild.core.urls import canonical_url
 from rebuild.inventory.am_institution_referrals import mastheads
 from rebuild.inventory.municipal_portals import issuer_in_title
 from rebuild.listings.national_source_leads import INVENTORY
-from rebuild.listings.range_http import _one_request, retain
+from rebuild.listings.range_http import _one_request
+from rebuild.transport.bodies import retain
 from rebuild.core.html import node_text, parse_referral_html
 
 

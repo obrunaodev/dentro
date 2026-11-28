@@ -3,7 +3,7 @@ import re
 
 from rebuild.core.html import ListingHTML
 from rebuild.core.text import dates, normalized
-from rebuild.listings.range_http import SourceFailure
+from rebuild.transport.http import SourceFailure
 
 
 STAMP = r'(\d{1,2} de [a-z]+ de 20\d\d)'

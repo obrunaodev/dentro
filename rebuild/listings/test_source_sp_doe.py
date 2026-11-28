@@ -8,7 +8,8 @@ import time
 import unittest
 
 from rebuild.listings import date_range, source_sp_doe as source
-from rebuild.listings.range_http import OfficialFetch, Response
+from rebuild.listings.range_http import OfficialFetch
+from rebuild.transport.http import Response
 from tools.seed_sp_doe_publishers import collect
 
 

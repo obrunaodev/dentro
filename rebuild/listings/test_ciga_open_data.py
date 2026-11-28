@@ -145,7 +145,7 @@ class CigaBinaryTests(TestCase):
         from tempfile import TemporaryDirectory
         from time import monotonic
         from rebuild.listings.ciga_open_data_binary import acquire_original
-        from rebuild.listings.range_http import Response
+        from rebuild.transport.http import Response
 
         raw, resource, _ = fixture({'autopublicacoes': [ACT]})
         original = ACT['url']

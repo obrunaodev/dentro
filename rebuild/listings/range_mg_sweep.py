@@ -14,7 +14,8 @@ from rebuild.listings import date_range, range_store
 from rebuild.listings.range_active_index import PUBLIC_NOTICE, _mg_archive, _mg_candidate_list, _status
 from rebuild.listings.range_content import PUBLICATION
 from rebuild.listings.range_handoff import _body
-from rebuild.listings.range_http import MIB, OfficialFetch, Response, SourceFailure, issuer_contexts
+from rebuild.transport.http import MIB, Response, SourceFailure, issuer_contexts
+from rebuild.listings.range_http import OfficialFetch
 from rebuild.listings.range_mg_gallery import _form, read_gallery
 from rebuild.listings.range_members import TRANSIENT, transient_members
 from rebuild.listings.runner import connect

@@ -7,7 +7,7 @@ from urllib.parse import urlencode, urlsplit
 
 from rebuild.core.urls import canonical_url
 from rebuild.institutions.source import decode
-from rebuild.listings.range_http import MAX_RESPONSE, SourceFailure
+from rebuild.transport.http import MAX_RESPONSE, SourceFailure
 
 
 PAGE_SIZE = 20

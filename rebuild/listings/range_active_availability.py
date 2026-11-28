@@ -4,7 +4,7 @@ from urllib.parse import urlsplit
 
 from rebuild.events.act_snapshots_evidence import act_key
 from rebuild.core.encoding import canonical, digest
-from rebuild.listings.range_http import SourceFailure
+from rebuild.transport.http import SourceFailure
 from rebuild.listings.range_pbh_recruitment import DETAIL, DOM_ACT, HOME, PORTAL_PDF
 
 

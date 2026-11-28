@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from rebuild.core.encoding import digest
-from rebuild.listings.range_http import Response, SourceFailure
+from rebuild.transport.http import Response, SourceFailure
 from rebuild.listings.range_organizer_contract import _ORG, _index_url, replay, scan
 
 

@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from time import monotonic
 
 from rebuild.core.encoding import canonical, digest
-from rebuild.listings.range_http import retain
+from rebuild.transport.bodies import retain
 from rebuild.listings.store import boundary
 
 

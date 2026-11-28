@@ -13,7 +13,8 @@ from uuid import uuid4
 import psycopg
 
 from rebuild.listings.date_range import observe, run
-from rebuild.listings.range_http import OfficialFetch, Response
+from rebuild.listings.range_http import OfficialFetch
+from rebuild.transport.http import Response
 from rebuild.listings.range_sigpub import search_root
 from rebuild.listings.source_sigpub import _search
 from rebuild.listings.test_range_sigpub import ORIGINAL, ROUTE, listing, original_card

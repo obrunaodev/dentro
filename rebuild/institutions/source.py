@@ -3,15 +3,13 @@ import argparse
 import base64
 from datetime import datetime, timezone
 import http.client
-import ipaddress
 import json
 from pathlib import Path
-import socket
-import ssl
 import sys
 import time
 from rebuild.core.encoding import canonical, digest
 from rebuild.core.urls import source_url
+from rebuild.transport.http import PublicHTTPS
 
 ROOT = Path(__file__).resolve().parent
 MAX_RESPONSE = 3 * 1024 * 1024
@@ -34,31 +32,6 @@ def decode(raw):
         raise ValueError('Invalid JSON byte count')
     return json.loads(raw.decode('utf-8'), object_pairs_hook=unique_object,
                       parse_constant=lambda value: (_ for _ in ()).throw(ValueError('Nonfinite JSON')))
-
-
-class PublicHTTPS(http.client.HTTPSConnection):
-    """Pin TLS to a resolved public address while preserving hostname validation."""
-
-    def __init__(self, *args, address_penalties=None, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.address_penalties = address_penalties if address_penalties is not None else {}
-        self.endpoint = None
-        self.alternative = False
-
-    def connect(self):
-        addresses = socket.getaddrinfo(self.host, self.port, type=socket.SOCK_STREAM)
-        if not addresses or any(not ipaddress.ip_address(item[4][0]).is_global for item in addresses):
-            raise ValueError('Nonpublic source address rejected')
-        address = min(addresses, key=lambda item: (self.address_penalties.get((self.host, item[4][0]), 0),
-                                                    item[0] != socket.AF_INET))
-        self.endpoint = (self.host, address[4][0])
-        self.alternative = any(item[4][0] != self.endpoint[1] for item in addresses)
-        transport = socket.create_connection(address[4][:2], self.timeout)
-        try:
-            self.sock = self._context.wrap_socket(transport, server_hostname=self.host)
-        except (OSError, ssl.SSLError):
-            transport.close()
-            raise
 
 
 def fetch(specification, deadline):

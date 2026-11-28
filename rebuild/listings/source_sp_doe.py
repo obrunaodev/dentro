@@ -7,7 +7,7 @@ import re
 
 from rebuild.core.html import ListingHTML
 from rebuild.core.text import normalized
-from rebuild.listings.range_http import retain
+from rebuild.transport.bodies import retain
 
 
 ROOT = 'https://www.doe.sp.gov.br/sumario'

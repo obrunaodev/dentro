@@ -7,7 +7,7 @@ from urllib.parse import urlencode, urlsplit
 from rebuild.core.text import dates, normalized
 from rebuild.core.urls import canonical_url
 from rebuild.listings.range_content import _pdf_text
-from rebuild.listings.range_http import retain
+from rebuild.transport.bodies import retain
 from rebuild.core.html import ReferralHTML, node_text, parse_referral_html, resolved_links
 
 

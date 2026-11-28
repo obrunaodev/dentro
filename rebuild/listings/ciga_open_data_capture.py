@@ -10,7 +10,8 @@ from urllib.parse import urlencode
 from rebuild.institutions.source import decode
 from rebuild.core.encoding import digest
 from rebuild.listings.ciga_open_data import ORIGIN, archive_rows, resources
-from rebuild.listings.range_http import _one_request, retain
+from rebuild.listings.range_http import _one_request
+from rebuild.transport.bodies import retain
 
 _API = ORIGIN + '/api/3/action/'
 _METADATA_LIMIT = 3 * 1024 * 1024

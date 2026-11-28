@@ -71,7 +71,7 @@ class CampusDossierTests(TestCase):
         from pathlib import Path
         from tempfile import TemporaryDirectory
 
-        from rebuild.listings.range_http import issuer_contexts
+        from rebuild.transport.http import issuer_contexts
 
         with TemporaryDirectory() as directory:
             path = Path(directory) / 'issuers.json'

@@ -15,7 +15,8 @@ import psycopg
 from rebuild.core.encoding import digest
 from rebuild.listings import daily, daily_edition_store, daily_mg_editions, daily_store, date_range
 from rebuild.listings.pilot_schedule import PROFILES, ROOTS
-from rebuild.listings.range_http import OfficialFetch, Response
+from rebuild.listings.range_http import OfficialFetch
+from rebuild.transport.http import Response
 from rebuild.listings.range_mg_sweep import ROOT_ID
 from rebuild.listings.routes import register, revoke
 from rebuild.listings.runner import connect

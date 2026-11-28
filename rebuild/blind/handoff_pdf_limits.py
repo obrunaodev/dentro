@@ -4,7 +4,7 @@ from datetime import date
 import re
 
 from rebuild.blind.handoff_trust import edge_allowed
-from rebuild.evidence.spool import MAX_PUBLIC_PDF_BYTES, MAX_REVIEWED_PDF_BYTES
+from rebuild.transport.spool import MAX_PUBLIC_PDF_BYTES, MAX_REVIEWED_PDF_BYTES
 
 HTML_BYTES = 3 * 1024 * 1024
 INVOCATION_BYTES = 16 * 1024 * 1024

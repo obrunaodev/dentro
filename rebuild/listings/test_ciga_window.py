@@ -6,7 +6,8 @@ import time
 from unittest import TestCase
 
 from rebuild.listings import ciga_window,source_ciga
-from rebuild.listings.range_http import OfficialFetch, Response
+from rebuild.listings.range_http import OfficialFetch
+from rebuild.transport.http import Response
 
 
 def listing(label, start, end, total, rows, following=None):

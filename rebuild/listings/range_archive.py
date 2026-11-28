@@ -7,7 +7,7 @@ from rebuild.core.html import ListingHTML
 from rebuild.core.text import dates, normalized
 from rebuild.core.urls import canonical_url
 from rebuild.core.encoding import digest
-from rebuild.listings.range_http import SourceFailure
+from rebuild.transport.http import SourceFailure
 
 
 MAX_ARCHIVES = 6

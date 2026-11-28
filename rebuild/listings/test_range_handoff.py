@@ -9,7 +9,7 @@ import unittest
 from rebuild.blind.handoff_pdf_limits import HTML_BYTES, RANGE_PDF_BYTES
 from rebuild.blind.handoff_transport import scoped_fetcher
 from rebuild.blind.test_handoff import EVENT, POLICY, ROOT, receipt
-from rebuild.evidence.spool import MAX_REVIEWED_PDF_BYTES
+from rebuild.transport.spool import MAX_REVIEWED_PDF_BYTES
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings.daily_notice_handoff import advance, advance_federal_directories
 from rebuild.listings.range_handoff import run

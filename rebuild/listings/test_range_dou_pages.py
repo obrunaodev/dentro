@@ -10,7 +10,7 @@ from urllib.parse import parse_qs, urlsplit
 from rebuild.core.encoding import digest
 from rebuild.listings.range_dou import _Page, _reader, _read_section
 from rebuild.listings.range_dou_pages import _acquire, _observation, _plan, _verify_page
-from rebuild.listings.range_http import Response
+from rebuild.transport.http import Response
 from rebuild.listings.test_range_dou import DAY, READER, ROUTES, listing, publication
 
 

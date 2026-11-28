@@ -18,7 +18,7 @@ from rebuild.catalog import official_documents as documents
 from rebuild.catalog.opening_executor import opening_executor
 from rebuild.accounts import private_http, private_transport
 from rebuild.accounts.store import Denied
-from rebuild.evidence.spool import CHUNK_BYTES, MAX_REVIEWED_PDF_BYTES
+from rebuild.transport.spool import CHUNK_BYTES, MAX_REVIEWED_PDF_BYTES
 from rebuild.evidence.storage import PublicStorage, StorageError
 from rebuild.delivery.contract import ContractError, DIGEST, REV, UUID, canonical
 

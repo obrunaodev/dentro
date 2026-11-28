@@ -16,7 +16,8 @@ from rebuild.core.encoding import digest
 from rebuild.listings import daily_bh_gazette
 from rebuild.listings.range_gazettes import MG_ARCHIVE_LIMIT, pdf_from_edition
 from rebuild.listings.range_handoff import SHA256, _body
-from rebuild.listings.range_http import MAX_RESPONSE as MAX_EDITION, OfficialFetch, Response
+from rebuild.transport.http import MAX_RESPONSE as MAX_EDITION, Response
+from rebuild.listings.range_http import OfficialFetch
 from rebuild.listings.range_pbh_recruitment import (ARCHIVE, DOM_ACT, HOME, MAX_DATE, MIN_DATE, MODALITIES, MODE,
                                                   PORTAL_PDF, _detail, _index)
 

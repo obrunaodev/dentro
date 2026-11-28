@@ -15,7 +15,8 @@ from rebuild.listings.daily_dou_store import selected_checkpoint
 from rebuild.listings.pilot_schedule import PROFILES, ROOTS
 from rebuild.listings.range_content import _pdf_text
 from rebuild.listings.range_handoff import SHA256
-from rebuild.listings.range_http import MIB, OfficialFetch, SourceFailure, issuer_contexts
+from rebuild.transport.http import MIB, SourceFailure, issuer_contexts
+from rebuild.listings.range_http import OfficialFetch
 from rebuild.listings.range_mg_sweep import ROOT_ID, _gallery_tasks, verify_gallery_receipt
 from rebuild.listings.runner import connect
 from rebuild.listings.store import boundary

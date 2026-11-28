@@ -13,7 +13,9 @@ from uuid import uuid4
 
 from rebuild.listings.date_range import roots_and_profiles
 from rebuild.listings.range_store import previous
-from rebuild.listings.range_http import OfficialFetch, Response, SourceFailure, retain
+from rebuild.listings.range_http import OfficialFetch
+from rebuild.transport.http import Response, SourceFailure
+from rebuild.transport.bodies import retain
 from rebuild.listings.range_mg_gallery import CATEGORY, read_gallery
 from rebuild.listings.range_mg_sweep import ROOT_ID, _GalleryFetch, advance, verify_gallery_receipt
 from rebuild.listings.runner import connect

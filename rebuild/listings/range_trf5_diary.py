@@ -13,7 +13,8 @@ from rebuild.listings.member_channels import institution_id
 from rebuild.listings.range_archive import _nodes, _selector, read_archive_html
 from rebuild.listings.range_content import _pdf_text
 from rebuild.listings.range_handoff import _body
-from rebuild.listings.range_http import MAX_RESPONSE, MIB, Response, SourceFailure, retain
+from rebuild.transport.http import MAX_RESPONSE, MIB, Response, SourceFailure
+from rebuild.transport.bodies import retain
 from rebuild.listings.range_trf5_acts import ISSUER_NAME, PROOF_TYPE, evidence, find_acts
 from rebuild.listings.range_trf5_calendar import CALENDAR, RESOLUTION, calendar_link, legal_day, read_calendar
 from rebuild.listings.range_trf5_citations import CITATION_HOSTS, resolve_opening

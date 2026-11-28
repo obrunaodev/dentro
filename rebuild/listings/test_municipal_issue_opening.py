@@ -8,7 +8,7 @@ from pypdf import PdfReader, PdfWriter
 
 from rebuild.listings import reader_act_evidence, reader_issue_opening
 from rebuild.listings.range_content import _pdf_text
-from rebuild.listings.range_http import retain
+from rebuild.transport.bodies import retain
 from rebuild.listings.test_municipal_archive_referrals import pdf
 from rebuild.listings.test_municipal_journal import ARCHIVE, DAY, NAME, OWNER, PORTAL, SCOPE, listing
 

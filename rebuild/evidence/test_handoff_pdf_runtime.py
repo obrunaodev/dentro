@@ -22,7 +22,7 @@ from rebuild.listings.store import StalePage
 from rebuild.migrations.migrate import apply, load_migrations
 from rebuild.evidence.cli import eligible
 from rebuild.evidence.source import resolve_metadata
-from rebuild.evidence.spool import MAX_PUBLIC_PDF_BYTES, MAX_REVIEWED_PDF_BYTES
+from rebuild.transport.spool import MAX_PUBLIC_PDF_BYTES, MAX_REVIEWED_PDF_BYTES
 from rebuild.evidence.storage import PublicStorage, StorageError
 from rebuild.evidence.store import _promote_object_receipts, promote
 from rebuild.evidence.test_runtime import AUTHORITY, REPO

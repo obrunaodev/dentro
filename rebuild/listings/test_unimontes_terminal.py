@@ -16,7 +16,8 @@ from rebuild.catalog.act_delivery import publish_act
 from rebuild.catalog.act_intake import _item, _publish_item
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings import active_anchor_store
-from rebuild.listings.range_http import Response, SourceFailure, retain
+from rebuild.transport.http import Response, SourceFailure
+from rebuild.transport.bodies import retain
 from rebuild.listings.range_unimontes_active import (
     _terminal_register, replay_roster_item, replay_unimontes, roster_anchor, scan_unimontes,
 )

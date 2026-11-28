@@ -3,7 +3,7 @@ import unittest
 
 from rebuild.blind.handoff_pdf_limits import HTML_BYTES, INVOCATION_BYTES, REVIEWED_INVOCATION_BYTES, reserve_task
 from rebuild.blind.test_handoff import EVENT, POLICY
-from rebuild.evidence.spool import MAX_PUBLIC_PDF_BYTES, MAX_REVIEWED_PDF_BYTES
+from rebuild.transport.spool import MAX_PUBLIC_PDF_BYTES, MAX_REVIEWED_PDF_BYTES
 
 
 class HandoffPDFBudgetTests(unittest.TestCase):

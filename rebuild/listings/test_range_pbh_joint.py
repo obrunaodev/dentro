@@ -1,6 +1,6 @@
 import unittest
 
-from rebuild.listings.range_http import SourceFailure
+from rebuild.transport.http import SourceFailure
 from rebuild.listings.range_pbh_joint import corroborate_joint, joint_heading, joint_reference
 
 

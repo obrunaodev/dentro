@@ -8,7 +8,8 @@ from urllib.parse import urlsplit
 from rebuild.core.urls import canonical_url
 from rebuild.core.encoding import digest
 from rebuild.listings import ba_imap_protocol as imap, range_ba_imap as reader
-from rebuild.listings.range_http import MIB, OfficialFetch
+from rebuild.transport.http import MIB
+from rebuild.listings.range_http import OfficialFetch
 
 
 GOVERNMENT_DOMAINS = ('.ba.gov.br', '.ba.leg.br')

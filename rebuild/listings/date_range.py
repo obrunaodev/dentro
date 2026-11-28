@@ -16,7 +16,8 @@ from urllib.parse import urlsplit
 from rebuild.core.urls import canonical_url
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings.range_content import inspect_edition, inspect_portal
-from rebuild.listings.range_http import OfficialFetch, issuer_contexts
+from rebuild.listings.range_http import OfficialFetch
+from rebuild.transport.http import issuer_contexts
 from rebuild.listings.range_retry_pages import RetryPages
 from rebuild.listings.range_store import commit, previous
 from rebuild.listings.runner import connect

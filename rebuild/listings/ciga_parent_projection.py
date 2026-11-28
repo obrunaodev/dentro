@@ -8,7 +8,8 @@ from rebuild.listings import ciga_open_data as data, range_store
 from rebuild.listings.ciga_window_projection import match_resources, payload_for_day
 from rebuild.listings.range_ciga import _issuer_heading, _next_page
 from rebuild.listings.range_handoff import _body
-from rebuild.listings.range_http import MIB, Response, retain
+from rebuild.transport.http import MIB, Response
+from rebuild.transport.bodies import retain
 from rebuild.listings.reader_intake import verified_target
 from rebuild.core.html import node_text, resolved_links
 from rebuild.listings.source_ciga import _rows, ciga_html

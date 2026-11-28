@@ -11,7 +11,7 @@ from rebuild.listings.national_source_leads import municipal_identity
 from rebuild.listings.reader_capture import capture
 from rebuild.listings.range_content import _pdf_text
 from rebuild.listings.range_handoff import _body
-from rebuild.listings.range_http import MAX_RESPONSE, MIB
+from rebuild.transport.http import MAX_RESPONSE, MIB
 
 
 def authority(target):

@@ -17,7 +17,7 @@ from rebuild.core.encoding import canonical, digest
 from rebuild.listings.range_archive import read_archive_html
 from rebuild.listings.range_content import _pdf_text
 from rebuild.listings.range_court_dspace import _RetainedCourtFetch, _text
-from rebuild.listings.range_http import MIB, SourceFailure
+from rebuild.transport.http import MIB, SourceFailure
 from rebuild.listings.range_registry import verified_members
 
 

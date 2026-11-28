@@ -13,7 +13,8 @@ from urllib.parse import parse_qs, urlsplit
 from rebuild.core.encoding import digest
 from rebuild.listings.date_range import observe
 from rebuild.listings.range_dou_authorizations import _employer, replay_authorization, replay_unallocated_authorization
-from rebuild.listings.range_http import OfficialFetch, Response
+from rebuild.listings.range_http import OfficialFetch
+from rebuild.transport.http import Response
 
 
 DAY = date(2026, 7, 3)

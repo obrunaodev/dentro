@@ -9,7 +9,7 @@ from rebuild.core.encoding import canonical, digest
 from rebuild.listings.amm_mg_issuer_coverage import locations
 from rebuild.listings.range_content import _pdf_text
 from rebuild.listings.range_gazettes import pdf_from_edition
-from rebuild.listings.range_http import retain
+from rebuild.transport.bodies import retain
 
 
 ROOT = 'https://www.jornalminasgerais.mg.gov.br/'

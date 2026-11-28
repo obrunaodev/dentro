@@ -7,7 +7,7 @@ from rebuild.core.text import normalized
 from rebuild.core.urls import canonical_url
 from rebuild.core.encoding import digest
 from rebuild.listings.range_archive import read_archive_html
-from rebuild.listings.range_http import MIB, SourceFailure
+from rebuild.transport.http import MIB, SourceFailure
 
 
 ADMIN = '2inst|adm'

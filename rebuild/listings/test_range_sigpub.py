@@ -12,7 +12,8 @@ import psycopg
 from rebuild.core.encoding import digest
 from rebuild.listings.daily import run_one
 from rebuild.listings.date_range import observe
-from rebuild.listings.range_http import OfficialFetch, Response
+from rebuild.listings.range_http import OfficialFetch
+from rebuild.transport.http import Response
 from rebuild.listings.range_sigpub import enroll, search_root
 from rebuild.listings.source_url_registry import _record
 from rebuild.listings.source_sigpub import _search

@@ -10,7 +10,7 @@ from rebuild.core.encoding import digest
 from rebuild.listings.range_active_index import (_material_status, _mg_candidate_batch, _mg_candidate_list,
                                                   _pbh_opening_source, _pbh_pdf_scope,
                                                   _status, _status_date, scan_active_index, verify_active_availability)
-from rebuild.listings.range_http import Response, SourceFailure
+from rebuild.transport.http import Response, SourceFailure
 from rebuild.listings.range_ibgp_status import _matches, _status_route
 from rebuild.listings.range_mg_gallery import recover_gallery
 from rebuild.listings.range_pbh_roles import offered_roles

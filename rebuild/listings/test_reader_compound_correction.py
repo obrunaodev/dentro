@@ -63,7 +63,7 @@ class CompoundCorrectionTests(TestCase):
         from rebuild.catalog import reader_act_delivery, reader_numbered_parent as parents
         from rebuild.listings.reader_municipal_opening import qualify
         from rebuild.listings.test_municipal_archive_referrals import pdf
-        from rebuild.listings.range_http import retain
+        from rebuild.transport.bodies import retain
 
         lines = [part for line in TEXT.splitlines() for part in textwrap.wrap(normalized(line),72)]
         # Base PDF font encodes ASCII; escaped literal brackets preserve the printed signing locality.

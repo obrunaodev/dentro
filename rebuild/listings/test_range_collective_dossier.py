@@ -7,7 +7,8 @@ from unittest import TestCase
 
 from rebuild.listings.date_range import observe
 from rebuild.listings.range_collective_dossier import replay
-from rebuild.listings.range_http import OfficialFetch, Response
+from rebuild.listings.range_http import OfficialFetch
+from rebuild.transport.http import Response
 from rebuild.listings.test_collective_homologation import ALLOCATION, ANNEX, GENERAL, SCOPED
 from rebuild.listings.test_daily_dou_continuation import pdf
 

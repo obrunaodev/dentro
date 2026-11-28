@@ -6,7 +6,8 @@ from time import monotonic
 from unittest import TestCase
 from urllib.parse import urlencode
 
-from rebuild.listings.range_http import OfficialFetch, Response, SourceFailure
+from rebuild.listings.range_http import OfficialFetch
+from rebuild.transport.http import Response, SourceFailure
 from rebuild.listings.range_senado import BASF, BASF_PATH, SENADO, SENADO_HOME, SENADO_PORTAL, scan_senado
 from rebuild.listings.range_tcu import BTCU, FILTERS, TCU_LEGACY, TCU_PORTAL, scan_tcu
 

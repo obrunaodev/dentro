@@ -4,7 +4,7 @@ import re
 from rebuild.core.html import ListingHTML
 from rebuild.core.text import dates, normalized
 from rebuild.core.encoding import digest
-from rebuild.listings.range_http import SourceFailure
+from rebuild.transport.http import SourceFailure
 
 
 HEADING = re.compile(r'edital ([a-z]{2,20}(?:/[a-z]{2,20}){1,4}) n[º°o.]?\s*0*(\d{1,6})/(20\d\d)')

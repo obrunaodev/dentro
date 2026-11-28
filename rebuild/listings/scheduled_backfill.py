@@ -9,7 +9,8 @@ import re
 
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings import date_range
-from rebuild.listings.range_http import OfficialFetch, issuer_contexts
+from rebuild.listings.range_http import OfficialFetch
+from rebuild.transport.http import issuer_contexts
 
 
 def _observe_manifest_date(*args, observer, sha, expected_urls, **kwargs):

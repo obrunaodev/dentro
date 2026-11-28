@@ -6,9 +6,10 @@ COPY rebuild/catalog/api.py rebuild/catalog/auth.py rebuild/catalog/availability
 COPY rebuild/core/encoding.py rebuild/core/text.py rebuild/core/urls.py /opt/catalog/rebuild/core/
 COPY rebuild/delivery/contract.py rebuild/delivery/ordered_inbox.py /opt/catalog/rebuild/delivery/
 COPY rebuild/events/act_snapshots_evidence.py rebuild/events/gazette_correction.py rebuild/events/historical_it_evidence.py rebuild/events/homologation_scope.py rebuild/events/lifecycle_document_scope.py rebuild/events/reviewed_notice_proof.py /opt/catalog/rebuild/events/
-COPY rebuild/evidence/__init__.py rebuild/evidence/spool.py rebuild/evidence/storage.py /opt/catalog/rebuild/evidence/
+COPY rebuild/evidence/__init__.py rebuild/evidence/storage.py /opt/catalog/rebuild/evidence/
 COPY rebuild/institutions/source.py /opt/catalog/rebuild/institutions/
 COPY rebuild/listings/dossier_analysis.py /opt/catalog/rebuild/listings/
 COPY rebuild/storage/sigv4.py /opt/catalog/rebuild/storage/
+COPY rebuild/transport/http.py rebuild/transport/spool.py /opt/catalog/rebuild/transport/
 ENV PYTHONPATH=/opt/catalog PYTHONDONTWRITEBYTECODE=1
 CMD ["python", "-m", "uvicorn", "rebuild.catalog.api:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--limit-concurrency", "8", "--timeout-keep-alive", "2", "--no-access-log"]

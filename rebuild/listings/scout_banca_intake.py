@@ -9,7 +9,7 @@ from rebuild.events.act_snapshots import _lock
 from rebuild.core.encoding import digest
 from rebuild.listings.dossier_event_authority import opening_act
 from rebuild.listings.scout_opening_admission import admit
-from rebuild.listings.range_http import retain
+from rebuild.transport.bodies import retain
 from rebuild.listings.source_url_registry import _beneficiary_scope, record_banca_binding
 
 

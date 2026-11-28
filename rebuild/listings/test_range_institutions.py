@@ -9,7 +9,8 @@ from unittest import TestCase
 
 from rebuild.listings.date_range import observe
 from rebuild.listings.range_calendars import scan_calendar
-from rebuild.listings.range_http import OfficialFetch, Response
+from rebuild.listings.range_http import OfficialFetch
+from rebuild.transport.http import Response
 from rebuild.listings.range_registry import scan_registry
 
 

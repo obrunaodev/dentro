@@ -3,7 +3,8 @@ import re
 
 from rebuild.core.encoding import digest
 from rebuild.listings import source_sp_chapter as chapter, source_sp_doe as doe
-from rebuild.listings.range_http import MIB, retain
+from rebuild.transport.http import MIB
+from rebuild.transport.bodies import retain
 from rebuild.listings.range_sp_doe import _retain_media
 
 

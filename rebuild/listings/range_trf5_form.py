@@ -6,7 +6,9 @@ from urllib.parse import urlencode, urlsplit
 from rebuild.core.text import normalized
 from rebuild.core.encoding import digest
 from rebuild.listings.range_archive import _nodes, _selector, _url, read_archive_html
-from rebuild.listings.range_http import Response, SourceFailure, TRF5_DIARY, TRF5_DIARY_FORM, retain
+from rebuild.transport.http import Response, SourceFailure
+from rebuild.listings.range_http import TRF5_DIARY, TRF5_DIARY_FORM
+from rebuild.transport.bodies import retain
 
 
 HOME = 'https://www.trf5.jus.br/'

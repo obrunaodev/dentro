@@ -10,7 +10,7 @@ from unittest import TestCase
 from rebuild.core.encoding import digest
 from rebuild.listings.reader_act_evidence import replay
 from rebuild.listings.reader_municipal_opening import qualify
-from rebuild.listings.range_http import retain
+from rebuild.transport.bodies import retain
 from rebuild.listings.test_range_sigpub import ORIGINAL, ROUTE, SCOPE, listing, observer_for, original_card, search_root
 
 

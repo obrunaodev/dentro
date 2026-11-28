@@ -7,7 +7,7 @@ from rebuild.core.text import dates, normalized
 from rebuild.core.urls import canonical_url
 from rebuild.core.encoding import digest
 from rebuild.listings.range_content import _pdf_text
-from rebuild.listings.range_http import MAX_RESPONSE
+from rebuild.transport.http import MAX_RESPONSE
 
 
 def _download_target(response):

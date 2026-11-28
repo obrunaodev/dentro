@@ -9,7 +9,8 @@ from unittest import TestCase, skipUnless
 
 from rebuild.listings.national_source_leads import publisher_candidates
 from rebuild.listings.range_ciga import _next_page, enroll
-from rebuild.listings.range_http import CIGA_SIGNED_PDF_LIMIT, MAX_SCOPE_REQUESTS, OfficialFetch, Response, _read
+from rebuild.listings.range_http import CIGA_SIGNED_PDF_LIMIT, MAX_SCOPE_REQUESTS, OfficialFetch
+from rebuild.transport.http import Response, read_bounded
 from rebuild.listings.source_ciga import ROOT, _exact_response, _pdf_links, _rows, entity_root
 
 
@@ -153,7 +154,7 @@ class CigaTests(TestCase):
                 return {'Content-Encoding': 'gzip', 'Content-Length': str(len(encoded))}.get(key)
 
         with self.assertRaisesRegex(ValueError, 'unsupported_content_encoding'):
-            _read(Wire(encoded), 200, monotonic() + 5)
+            read_bounded(Wire(encoded), 200, monotonic() + 5)
         with self.assertRaisesRegex(ValueError, 'response_byte_limit'):
-            _read(Wire(encoded), 100, monotonic() + 5, gzip_allowed=True)
-        self.assertEqual(_read(Wire(encoded), 200, monotonic() + 5, gzip_allowed=True), payload)
+            read_bounded(Wire(encoded), 100, monotonic() + 5, gzip_allowed=True)
+        self.assertEqual(read_bounded(Wire(encoded), 200, monotonic() + 5, gzip_allowed=True), payload)

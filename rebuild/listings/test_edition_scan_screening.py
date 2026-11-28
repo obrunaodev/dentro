@@ -12,7 +12,7 @@ from pypdf import PdfReader, PdfWriter
 from rebuild.listings.edition_scan_screening import DEFERRED, HELD, screen
 from rebuild.listings.range_content import _pdf_text
 from rebuild.listings.range_directory_edition import _screen
-from rebuild.listings.range_http import retain
+from rebuild.transport.bodies import retain
 from rebuild.listings.test_municipal_archive_referrals import pdf
 from rebuild.native.adapter import NativeExtractionError
 from rebuild.native.pdf_images import _diagnostics

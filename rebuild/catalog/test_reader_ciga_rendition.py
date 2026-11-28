@@ -11,7 +11,7 @@ from uuid import uuid4
 from rebuild.catalog import act_intake, reader_ciga_rendition as companion
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings import daily_store, range_store, reader_act_evidence
-from rebuild.listings.range_http import retain
+from rebuild.transport.bodies import retain
 from rebuild.listings.source_url_registry import _record
 from rebuild.listings.test_reader_ciga import DAY, fixture
 from rebuild.listings.test_reader_compound_opening import TEXT, LABEL, SOURCE

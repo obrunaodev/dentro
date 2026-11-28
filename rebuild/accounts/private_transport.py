@@ -12,7 +12,7 @@ import time
 from urllib.parse import urlsplit
 from uuid import uuid4
 
-from rebuild.evidence.spool import CHUNK_BYTES, transfer_deadline
+from rebuild.transport.spool import CHUNK_BYTES, transfer_deadline
 from rebuild.catalog.wire import VERSION
 from rebuild.delivery.contract import DIGEST, UUID, ContractError, canonical, check
 

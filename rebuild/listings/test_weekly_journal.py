@@ -5,7 +5,8 @@ from time import monotonic
 from unittest import TestCase
 
 from rebuild.listings import municipal_archive_referrals, range_directory_edition, weekly_journal
-from rebuild.listings.range_http import Response, retain
+from rebuild.transport.http import Response
+from rebuild.transport.bodies import retain
 from rebuild.listings.test_municipal_archive_referrals import pdf
 
 

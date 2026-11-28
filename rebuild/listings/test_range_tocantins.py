@@ -1,7 +1,7 @@
 """Verify dated Tocantins issue rows and masthead matching."""
 from unittest import TestCase
 
-from rebuild.listings.range_http import Response
+from rebuild.transport.http import Response
 from rebuild.listings.range_tocantins import ROOT, listed, verify_cover
 
 

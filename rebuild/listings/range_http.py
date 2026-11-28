@@ -1,30 +1,22 @@
 """Retain bounded official HTTP evidence with a verifiable parent chain."""
-from dataclasses import dataclass
 from datetime import datetime, timezone
 from functools import partial
 from http.client import HTTPException
-import json
-import os
-from pathlib import Path
 import re
-import shutil
-import ssl
-import subprocess
-import tempfile
 import time
 from urllib.parse import parse_qs, urlsplit
-import zlib
 
 from rebuild.core.urls import canonical_url
-from rebuild.evidence.spool import PdfSpool, transfer_deadline
-from rebuild.institutions.source import PublicHTTPS
+from rebuild.transport.bodies import retain
+from rebuild.transport.http import (
+    MAX_RESPONSE, MIB, AlternateAddressTimeout, PublicHTTPS, Response, SourceFailure, read_bounded,
+)
+from rebuild.transport.spool import transfer_deadline
 from rebuild.core.encoding import digest
 from rebuild.listings import ba_imap_protocol as imap
 from rebuild.listings.range_retry_pages import RetryPages
 
 
-MIB = 1024 * 1024
-MAX_RESPONSE = 48 * MIB
 SENADO_JOURNAL_PDF_LIMIT = 112 * MIB
 CIGA_SIGNED_PDF_LIMIT = 64 * MIB
 CIGA_SCOPE_REQUESTS = 160
@@ -41,93 +33,6 @@ TRF5_DIARY = 'https://www4.trf5.jus.br/diarioeletinternet/'
 TRF5_DIARY_FORM = TRF5_DIARY + 'paginas/consultas/consultaDiario.faces'
 AMM_MG_HOME = 'https://www.diariomunicipal.com.br/amm-mg/'
 AMM_MG_CALENDAR = AMM_MG_HOME + 'materia/calendario'
-
-
-@dataclass(frozen=True)
-class Response:
-    """Bounded bodies returned to one official source adapter."""
-
-    url: str
-    raw: bytes
-    status: int
-    headers: dict
-
-
-class SourceFailure(ValueError):
-    """An observed source failure that must be shown as a coverage gap."""
-
-
-class AlternateAddressTimeout(SourceFailure):
-    """A timed-out public request with another address advertised for the same TLS hostname."""
-
-
-def _read(response, limit, deadline, *, gzip_allowed=False):
-    size = response.getheader('Content-Length')
-    if size is not None and (not size.isascii() or not size.isdecimal() or len(size) > 18):
-        raise SourceFailure('invalid_content_length')
-    if size is not None and int(size) > limit:
-        raise SourceFailure('response_byte_limit')
-    encoding = response.getheader('Content-Encoding')
-    decoder = zlib.decompressobj(16 + zlib.MAX_WBITS) if gzip_allowed and encoding == 'gzip' else None
-    if encoding not in (None, 'identity') and decoder is None:
-        raise SourceFailure('unsupported_content_encoding')
-    body = bytearray()
-    transferred = 0
-    while True:
-        if time.monotonic() >= deadline:
-            raise SourceFailure('response_deadline')
-        block = response.read1(min(65536, limit + 1 - transferred))
-        if not block:
-            break
-        transferred += len(block)
-        try:
-            body.extend(decoder.decompress(block, limit + 1 - len(body)) if decoder else block)
-        except zlib.error as error:
-            raise SourceFailure('invalid_gzip_response') from error
-        if len(body) > limit or transferred > limit:
-            raise SourceFailure('response_byte_limit')
-    if (response.length not in (None, 0) or size is not None and transferred != int(size)
-            or decoder is not None and (not decoder.eof or decoder.unused_data)):
-        raise SourceFailure('incomplete_response')
-    return bytes(body)
-
-
-def issuer_contexts(path, hosts, *, selected_only=False):
-    """Load reviewed missing intermediates for named hosts without adding trust anchors."""
-    if not 0 < path.stat().st_size <= 16384:
-        raise ValueError('Invalid issuer configuration size')
-    rules = json.loads(path.read_bytes())
-    if not isinstance(rules, dict) or (not selected_only and set(rules) - set(hosts)):
-        raise ValueError('TLS issuers must belong to configured source hosts')
-    contexts = {}
-    for host, rule in rules.items():
-        if host not in hosts:
-            continue
-        name = rule.get('file')
-        if not isinstance(name, str) or not re.fullmatch(r'[A-Za-z0-9_.-]+\.der', name):
-            raise ValueError('Named issuer certificate file required')
-        certificate = path.with_name(name)
-        if not 0 < certificate.stat().st_size <= 8192:
-            raise ValueError('Issuer certificate size outside bounds')
-        raw = certificate.read_bytes()
-        if digest(raw) != rule.get('sha256'):
-            raise ValueError('Issuer certificate fingerprint differs from reviewed identity')
-        pem = ssl.DER_cert_to_PEM_cert(raw)
-        binary = shutil.which('openssl')
-        if binary is None:
-            raise ValueError('Existing certificate verifier required for issuer supplements')
-        with tempfile.NamedTemporaryFile(suffix='.pem') as checked:
-            checked.write(pem.encode())
-            checked.flush()
-            outcome = subprocess.run([binary, 'verify', checked.name], capture_output=True, timeout=5)
-        if outcome.returncode:
-            raise ValueError('Issuer certificate does not chain to the existing trust store')
-        context = ssl.create_default_context()
-        # The supplied certificate may complete the chain, but the normal system root must still validate it.
-        context.verify_flags &= ~getattr(ssl, 'VERIFY_X509_PARTIAL_CHAIN', 0)
-        context.load_verify_locations(cadata=pem)
-        contexts[host] = context
-    return contexts
 
 
 def _one_request(url, method, body, headers, limit, deadline, *, contexts, idle_timeout=8, address_penalties=None, bounded_gzip=False):
@@ -161,7 +66,7 @@ def _one_request(url, method, body, headers, limit, deadline, *, contexts, idle_
                 (parsed.hostname in ('diariomunicipal.sc.gov.br', 'static.dom.sc.gov.br') and parsed.path == '/')
                 or (parsed.hostname == 'diariooficial.to.gov.br' and parsed.path in ('/', '/busca'))))
             # A successful HEAD advertises the GET size but carries no representation body.
-            raw = _read(response, limit, deadline, gzip_allowed=gzip_allowed) if response.status == 200 and method != 'HEAD' else b''
+            raw = read_bounded(response, limit, deadline, gzip_allowed=gzip_allowed) if response.status == 200 and method != 'HEAD' else b''
             return Response(url, raw, response.status, result)
     except SourceFailure:
         raise
@@ -175,42 +80,6 @@ def _one_request(url, method, body, headers, limit, deadline, *, contexts, idle_
         raise SourceFailure('transport_' + type(error).__name__) from error
     finally:
         connection.close()
-
-
-def retain(directory, raw):
-    """Store one immutable public body by digest using an atomic owner-only write."""
-    key = digest(raw)
-    _retain_chunks(directory, key, (raw,))
-    return key
-
-
-def retain_pdf(directory, spool, deadline):
-    """Retain an already verified PDF spool without loading it into memory."""
-    if not isinstance(spool, PdfSpool):
-        raise ValueError('Verified public PDF spool required')
-    _retain_chunks(directory, spool.content_digest, spool.chunks(deadline))
-
-
-def _retain_chunks(directory, key, chunks):
-    path = directory / key
-    if not path.exists():
-        temporary = tempfile.NamedTemporaryFile(dir=directory, prefix='.partial-', delete=False)
-        try:
-            with temporary:
-                for chunk in chunks:
-                    temporary.write(chunk)
-                temporary.flush()
-                os.fsync(temporary.fileno())
-            os.link(temporary.name, path)
-            descriptor = os.open(directory, os.O_RDONLY | os.O_DIRECTORY)
-            try:
-                os.fsync(descriptor)
-            finally:
-                os.close(descriptor)
-        except FileExistsError:
-            pass
-        finally:
-            Path(temporary.name).unlink()
 
 
 def _ciga_signed_storage(url):

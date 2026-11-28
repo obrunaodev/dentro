@@ -5,7 +5,7 @@ from unittest import TestCase
 
 from rebuild.inventory.municipal_portals import issuer_in_title, leads
 from rebuild.listings.municipal_archive_referrals import peer_links
-from rebuild.listings.range_http import Response
+from rebuild.transport.http import Response
 from rebuild.listings.source_discovery_worker import _verified_portal
 
 

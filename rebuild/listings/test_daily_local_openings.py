@@ -10,7 +10,8 @@ from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings import daily_bh_gazette, daily_local_openings as local
-from rebuild.listings.range_http import OfficialFetch, Response
+from rebuild.listings.range_http import OfficialFetch
+from rebuild.transport.http import Response
 from rebuild.listings.range_pbh_recruitment import ARCHIVE, HOME, MAX_DATE, MIN_DATE, MODE
 from rebuild.listings.test_range_gazettes import bh_edition, bh_list
 from rebuild.listings.test_range_pbh_recruitment import COMPANY, CONTEST_MODE, FILE, LINK, attachment, detail, index

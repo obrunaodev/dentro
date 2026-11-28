@@ -10,7 +10,7 @@ from rebuild.core.encoding import digest
 from rebuild.listings import daily_dou_article, daily_edition
 from rebuild.listings.contest_dossier import _article, _current_edition
 from rebuild.listings.dossier_event_identity import opening
-from rebuild.listings.range_http import MIB, SourceFailure
+from rebuild.transport.http import MIB, SourceFailure
 
 
 def current(connection, job):

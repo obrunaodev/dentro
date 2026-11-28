@@ -8,7 +8,7 @@ from rebuild.core.text import normalized
 from rebuild.core.encoding import digest
 from rebuild.listings.organizer_preopening import pncp_contract
 from rebuild.listings.range_archive import read_archive_html
-from rebuild.listings.range_http import Response, SourceFailure
+from rebuild.transport.http import Response, SourceFailure
 from rebuild.listings.range_organizer import _GAZETTE
 
 _INDEX = 'https://pncp.gov.br/api/consulta/v1/contratos'

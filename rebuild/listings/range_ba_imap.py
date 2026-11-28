@@ -9,7 +9,8 @@ from rebuild.core.encoding import canonical, digest
 from rebuild.inventory.municipal_portals import issuer_in_title
 from rebuild.listings import ba_imap_protocol as imap
 from rebuild.listings.range_content import PUBLICATION, _pdf_text
-from rebuild.listings.range_http import MAX_RESPONSE, retain
+from rebuild.transport.http import MAX_RESPONSE
+from rebuild.transport.bodies import retain
 
 
 QUALIFICATION = 'ba_imap_portal_and_dated_original'

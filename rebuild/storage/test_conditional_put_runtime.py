@@ -16,7 +16,7 @@ import unittest
 import uuid
 from xml.etree import ElementTree
 
-from rebuild.evidence.spool import transfer_deadline
+from rebuild.transport.spool import transfer_deadline
 from rebuild.storage import sigv4
 
 BUCKET, ABSENT_BUCKET = 'f44-private-existing', 'f44-private-absent'

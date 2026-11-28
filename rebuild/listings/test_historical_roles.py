@@ -5,7 +5,7 @@ from unittest.mock import patch
 from rebuild.events.historical_it_evidence import validate_history_it
 from rebuild.core.encoding import canonical
 from rebuild.listings.range_bcb_history import _archive, classify_bcb_history
-from rebuild.listings.range_http import SourceFailure
+from rebuild.transport.http import SourceFailure
 from rebuild.listings.range_rfb_history import _general_roles
 
 AUTHORIZATION = {'lifecycle': 'authorized', 'published_on': '2026-07-03',

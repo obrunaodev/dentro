@@ -12,7 +12,8 @@ from unittest.mock import patch
 
 from rebuild.listings import ba_imap_protocol as imap, range_ba_imap as reader
 from rebuild.listings.date_range import _daily_portal, observe
-from rebuild.listings.range_http import OfficialFetch, Response, SourceFailure
+from rebuild.listings.range_http import OfficialFetch
+from rebuild.transport.http import Response, SourceFailure
 from rebuild.listings.test_municipal_archive_referrals import pdf
 
 

@@ -13,7 +13,7 @@ from rebuild.catalog.act_delivery import publish_act
 from rebuild.events.test_act_snapshots import evidence
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings import dossier_events, dossier_inventory, dossier_inventory_store, dossier_manifest
-from rebuild.listings.range_http import Response, SourceFailure
+from rebuild.transport.http import Response, SourceFailure
 from rebuild.listings.range_ibgp_status import HOME
 from rebuild.listings.test_dossier_events import EVENT, GAZETTE, NOTICE, Network, event_rows, html
 from rebuild.listings.range_trt10_organizer import API, CDN

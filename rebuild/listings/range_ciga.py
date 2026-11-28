@@ -8,7 +8,9 @@ from rebuild.core.text import normalized
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings import daily_store
 from rebuild.listings.range_content import PUBLICATION
-from rebuild.listings.range_http import CIGA_SIGNED_PDF_LIMIT, MAX_RESPONSE, _ciga_signed_storage, retain
+from rebuild.listings.range_http import CIGA_SIGNED_PDF_LIMIT, _ciga_signed_storage
+from rebuild.transport.http import MAX_RESPONSE
+from rebuild.transport.bodies import retain
 from rebuild.core.html import node_text, resolved_links
 from rebuild.listings.scope_policy import applicable
 from rebuild.listings.source_ciga import _rows, acquire, ciga_html, entity_root, search_url

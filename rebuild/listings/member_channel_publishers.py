@@ -8,7 +8,7 @@ from rebuild.core.text import normalized
 from rebuild.listings import daily_local_openings
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings.member_channels import institution_id
-from rebuild.listings.range_http import MIB, Response, SourceFailure
+from rebuild.transport.http import MIB, Response, SourceFailure
 from rebuild.listings.range_member_archive import _listed_homepage
 from rebuild.listings.range_trf6_notices import HOME, KIND, NOTICES, scan_trf6_notices
 

@@ -5,7 +5,7 @@ from rebuild.core.html import ListingHTML
 from rebuild.core.text import normalized
 from rebuild.core.urls import canonical_url
 from rebuild.listings.source_sinj_archive import _body
-from rebuild.listings.range_http import retain
+from rebuild.transport.bodies import retain
 
 
 def _text(node):

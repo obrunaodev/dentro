@@ -10,7 +10,7 @@ from rebuild.core.text import normalized
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings import source_sp_doe as source
 from rebuild.listings.range_content import PUBLICATION
-from rebuild.listings.range_http import retain
+from rebuild.transport.bodies import retain
 
 
 def qualified_entity(scope, proof):

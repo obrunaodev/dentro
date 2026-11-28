@@ -5,7 +5,8 @@ from time import monotonic
 from unittest import TestCase
 
 from rebuild.listings.range_acre import _verify_cover, listed
-from rebuild.listings.range_http import ACRE_MONTH_FORM, OfficialFetch, Response
+from rebuild.listings.range_http import ACRE_MONTH_FORM, OfficialFetch
+from rebuild.transport.http import Response
 
 
 class AcreArchiveTests(TestCase):

@@ -7,7 +7,8 @@ import unittest
 
 from rebuild.core.encoding import canonical
 from rebuild.listings.range_cmbh import ISSUER, scan_cmbh
-from rebuild.listings.range_http import OfficialFetch, Response
+from rebuild.listings.range_http import OfficialFetch
+from rebuild.transport.http import Response
 
 
 ROOT = 'https://camara.example.gov.br/'

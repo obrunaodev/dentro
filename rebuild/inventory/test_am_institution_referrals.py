@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from rebuild.core.html import ListingHTML
 from rebuild.inventory.am_institution_referrals import leads, mastheads
-from rebuild.listings.range_http import Response
+from rebuild.transport.http import Response
 from tools.seed_am_institution_referrals import HOST, issuer, roster
 from tools.seed_am_audited_portals import proposals, verify, verify_render
 

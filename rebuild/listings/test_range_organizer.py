@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from rebuild.core.encoding import digest
-from rebuild.listings.range_http import Response
+from rebuild.transport.http import Response
 from rebuild.listings.range_organizer import replay, scan
 
 

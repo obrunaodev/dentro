@@ -8,7 +8,8 @@ from uuid import uuid4
 
 from rebuild.listings.date_range import observe, run
 from rebuild.listings.nightly_roster import advance
-from rebuild.listings.range_http import OfficialFetch, Response, SourceFailure
+from rebuild.listings.range_http import OfficialFetch
+from rebuild.transport.http import Response, SourceFailure
 from rebuild.listings.runner import connect
 
 

@@ -38,7 +38,8 @@ class AssomasulTests(TestCase):
     def test_archive_header_is_confined_to_its_reviewed_get(self):
         from pathlib import Path
 
-        from rebuild.listings.range_http import OfficialFetch, SourceFailure
+        from rebuild.listings.range_http import OfficialFetch
+        from rebuild.transport.http import SourceFailure
         from rebuild.listings.source_assomasul import ARCHIVE, ROOT
 
         fetch = OfficialFetch(ROOT, {'hosts': ['diariooficialms.com.br', 'example.org']},

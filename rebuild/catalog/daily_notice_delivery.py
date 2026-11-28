@@ -7,7 +7,7 @@ from rebuild.blind.handoff import _validated_size
 from rebuild.blind.handoff_pdf_limits import REVIEWED_PDF_SCOPES
 from rebuild.blind.handoff_transport import scoped_fetcher
 from rebuild.blind.handoff_trust import edge_allowed
-from rebuild.evidence.spool import MAX_PUBLIC_PDF_BYTES, MAX_REVIEWED_PDF_BYTES
+from rebuild.transport.spool import MAX_PUBLIC_PDF_BYTES, MAX_REVIEWED_PDF_BYTES
 from rebuild.core.encoding import digest
 from rebuild.catalog.notice_delivery import publish_reviewed_notices
 from rebuild.catalog.notice_handoff_links import _read_artifact, opening_download, verify_handoff_links

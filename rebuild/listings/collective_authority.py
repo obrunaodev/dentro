@@ -8,7 +8,7 @@ from rebuild.listings.daily_dou_article import MAX_ARTICLE, _Article
 from rebuild.listings.range_authority_index import _candidates, _child, _original
 from rebuild.listings.range_dou import HTML_ACCEPT
 from rebuild.listings.range_dou_authorizations import _employer, _signed_heading
-from rebuild.listings.range_http import SourceFailure
+from rebuild.transport.http import SourceFailure
 
 _UNITS = re.compile(r'^([IVXLCDM]+)\s*[-–]\s*([^:\n]{3,160}):\s*[^\n;]+\bcargos?\b', re.M | re.I)
 _RESPONSIBLE = re.compile(r'\bsob responsabilidade d[oa] ([^,.;]{3,160})[,.;]', re.I)

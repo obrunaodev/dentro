@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 
 from rebuild.core.text import dates, normalized
 from rebuild.listings.range_content import PUBLICATION
-from rebuild.listings.range_http import retain
+from rebuild.transport.bodies import retain
 from rebuild.listings.range_local_diary import _html
 from rebuild.core.html import node_text, resolved_links
 

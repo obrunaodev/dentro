@@ -8,7 +8,8 @@ import unittest
 from unittest.mock import patch
 
 from rebuild.listings.range_court_dspace import DIRECTORY_ROOT, scan_court_dspace
-from rebuild.listings.range_http import OfficialFetch, Response, SourceFailure
+from rebuild.listings.range_http import OfficialFetch
+from rebuild.transport.http import Response, SourceFailure
 from rebuild.listings.range_trt10_organizer import API, CDN, SCRIPT_MARKERS, _registration
 from rebuild.listings.range_trt10_recruitment import KIND, _allocation, _notice_identity
 

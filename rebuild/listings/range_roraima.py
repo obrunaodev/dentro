@@ -8,7 +8,9 @@ from rebuild.core.html import ListingHTML
 from rebuild.core.text import dates, normalized
 from rebuild.core.urls import canonical_url
 from rebuild.listings.range_content import PUBLICATION, _pdf_text
-from rebuild.listings.range_http import MAX_RESPONSE, RR_DIARY, RR_VIEW_FORM, _roraima_form, retain
+from rebuild.transport.http import MAX_RESPONSE
+from rebuild.listings.range_http import RR_DIARY, RR_VIEW_FORM, _roraima_form
+from rebuild.transport.bodies import retain
 
 
 def _forms(listing):

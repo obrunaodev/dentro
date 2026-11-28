@@ -7,7 +7,8 @@ import unittest
 from urllib.parse import parse_qs
 
 from rebuild.core.encoding import digest
-from rebuild.listings.range_http import OfficialFetch, Response, SourceFailure, TRF5_DIARY, TRF5_DIARY_FORM
+from rebuild.listings.range_http import OfficialFetch, TRF5_DIARY, TRF5_DIARY_FORM
+from rebuild.transport.http import Response, SourceFailure
 from rebuild.listings.range_trf5_acts import evidence, find_acts, identity
 from rebuild.listings.range_trf5_calendar import CALENDAR, legal_day, read_calendar
 from rebuild.listings.range_trf5_form import DiarySession, FORM_PATH, HOME, MONTHS, PROFILE, verify_navigation
@@ -213,7 +214,7 @@ class CoverageTest(unittest.TestCase):
 
 class ReplayTest(unittest.TestCase):
     def test_citation_replays_the_recorded_fallback_even_after_primary_succeeds(self):
-        from rebuild.listings.range_http import retain
+        from rebuild.transport.bodies import retain
         from rebuild.listings.range_trf5_diary import _Retained
 
         primary = 'https://www.in.gov.br/leiturajornal?data=20-05-2024&secao=do3'
@@ -238,7 +239,7 @@ class ReplayTest(unittest.TestCase):
                 replay(pdf, parent=primary)
 
     def test_multi_month_replay_pins_the_landing_body_digest(self):
-        from rebuild.listings.range_http import retain
+        from rebuild.transport.bodies import retain
         from rebuild.listings.range_trf5_diary import _Retained
 
         with TemporaryDirectory() as folder:

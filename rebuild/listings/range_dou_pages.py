@@ -13,7 +13,8 @@ from rebuild.core.encoding import canonical, digest
 from rebuild.listings.range_content import _pdf_text
 from rebuild.listings.range_dou import SECTION_BYTES, _Page, _reader, _read_section
 from rebuild.listings.range_handoff import _body
-from rebuild.listings.range_http import MIB, Response, retain
+from rebuild.transport.http import MIB, Response
+from rebuild.transport.bodies import retain
 from rebuild.listings.range_store import previous
 from rebuild.listings.runner import connect
 from rebuild.publishers.publisher import portuguese_date

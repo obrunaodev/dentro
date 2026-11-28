@@ -13,7 +13,8 @@ from unittest.mock import patch
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings import amm_mg_issuer_coverage as coverage, source_amm_mg as publisher
 from rebuild.listings.date_range import observe
-from rebuild.listings.range_http import OfficialFetch, Response, SourceFailure
+from rebuild.listings.range_http import OfficialFetch
+from rebuild.transport.http import Response, SourceFailure
 
 
 DAY = date(2026, 11, 24)

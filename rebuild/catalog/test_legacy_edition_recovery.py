@@ -181,7 +181,7 @@ class RecoverySpoolTests(unittest.TestCase):
         from rebuild.core.encoding import digest
         from rebuild.listings.daily_edition import _dou_candidates, _verified_dou_listing
         from rebuild.listings.range_dou import _Page, _reader, _read_section
-        from rebuild.listings.range_http import Response
+        from rebuild.transport.http import Response
         from rebuild.listings.test_range_dou import DAY, ROUTES, listing, publication
         from rebuild.listings.test_range_dou_pages import URL
 

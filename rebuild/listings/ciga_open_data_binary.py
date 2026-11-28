@@ -7,7 +7,9 @@ from urllib.parse import unquote, urljoin, urlsplit
 from zipfile import BadZipFile, ZipFile
 
 from rebuild.listings.ciga_open_data import DOM, verify_act
-from rebuild.listings.range_http import MAX_RESPONSE, _one_request, retain
+from rebuild.transport.http import MAX_RESPONSE
+from rebuild.listings.range_http import _one_request
+from rebuild.transport.bodies import retain
 
 
 def _original_body(url, deadline, fetch):

@@ -6,7 +6,8 @@ from time import monotonic
 import unittest
 
 from rebuild.core.encoding import digest
-from rebuild.listings.range_http import OfficialFetch, Response
+from rebuild.listings.range_http import OfficialFetch
+from rebuild.transport.http import Response
 from rebuild.listings.range_trf6_notices import HOME, LEGACY_NOTICES, LIBRARY_HOSTS, NOTICES, PUBLICATIONS, scan_trf6_notices
 from rebuild.listings.range_trf6_staff import DOCUMENTS, MENU, STAFF
 from rebuild.listings.test_daily_local_openings import document

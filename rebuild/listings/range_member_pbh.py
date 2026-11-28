@@ -5,7 +5,7 @@ from urllib.parse import urlsplit
 from rebuild.core.text import normalized
 from rebuild.core.encoding import digest
 from rebuild.listings.range_archive import _url, read_archive_html
-from rebuild.listings.range_http import SourceFailure
+from rebuild.transport.http import SourceFailure
 from rebuild.listings.range_pbh_recruitment import (
     ARCHIVE, HOME, MODALITIES, ORGAN, _children, _detail_date, _get, _index, _nav_target, _query, _text,
 )

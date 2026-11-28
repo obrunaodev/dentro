@@ -5,7 +5,7 @@ from contextlib import ExitStack
 import json
 import time
 
-from rebuild.evidence.spool import MAX_REVIEWED_PDF_BYTES
+from rebuild.transport.spool import MAX_REVIEWED_PDF_BYTES
 from rebuild.evidence.storage import MAX_PUBLIC_HTML_BYTES, StorageError
 from rebuild.core.encoding import digest
 from rebuild.listings import dossier_extraction_store as store, dossier_publisher_original as publisher

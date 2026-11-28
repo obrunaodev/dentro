@@ -10,7 +10,7 @@ import os
 from rebuild.core.urls import canonical_url
 from rebuild.listings.faculty_opening_areas import opening_areas, opening_status
 from rebuild.listings.range_department_roster import _amendment_preserves_areas, _member_notice, roster_members
-from rebuild.listings.range_http import Response, SourceFailure
+from rebuild.transport.http import Response, SourceFailure
 
 
 def html(path, text):

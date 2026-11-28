@@ -10,7 +10,7 @@ from unittest import TestCase, skipUnless
 import psycopg
 
 from rebuild.core.encoding import digest
-from rebuild.listings.range_http import Response
+from rebuild.transport.http import Response
 from rebuild.listings.source_discovery_worker import _read_root, _verified_portal, run_one
 from rebuild.listings.source_portal_html import decode
 from rebuild.listings.source_url_registry import _record, current, reuse_and_queue

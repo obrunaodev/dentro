@@ -13,7 +13,7 @@ from rebuild.listings.faculty_opening_areas import exam_date_change, opening_are
 from rebuild.listings.faculty_specialties import _POSITIVE, closed_specialties
 from rebuild.listings.range_archive import read_archive_html
 from rebuild.listings.range_court_dspace import _link, _nodes_for, _text
-from rebuild.listings.range_http import MIB, Response, SourceFailure
+from rebuild.transport.http import MIB, Response, SourceFailure
 
 _OPENING = re.compile(r'^edital\s+(?:n[º°o.]?\s*)?0*([1-9]\d{0,3})(?:/(20\d\d))?\s*[-–]\s*(.+?)\s*[-–]\s*publicad[oa] em (.+)$')
 _EDITION = re.compile(r'\bedital\s+(?:n[º°o.]?\s*)?0*([1-9]\d{0,3})(?:/(20\d\d))?\b')

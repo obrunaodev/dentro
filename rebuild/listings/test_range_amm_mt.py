@@ -2,7 +2,7 @@
 from unittest import TestCase
 
 from rebuild.listings.range_amm_mt import _listed_page, _next
-from rebuild.listings.range_http import Response
+from rebuild.transport.http import Response
 from rebuild.core.html import parse_referral_html
 from rebuild.listings.source_amm_mt import ORIGIN, ROOT, entity, read_original
 

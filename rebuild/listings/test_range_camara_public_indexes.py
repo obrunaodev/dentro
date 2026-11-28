@@ -7,7 +7,7 @@ from zipfile import ZipFile
 from rebuild.listings.range_camara_journal import ENTRY, ORIGIN, _primary
 from rebuild.listings.range_camara_recruitment import _original, _path_date, _require_signed_heading
 from rebuild.listings.range_camara_supplements import FORM_URL, _missing, controls, scan_camara_supplements
-from rebuild.listings.range_http import Response, SourceFailure
+from rebuild.transport.http import Response, SourceFailure
 from rebuild.listings.official_word_text import paragraphs
 
 

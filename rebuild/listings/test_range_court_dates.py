@@ -9,7 +9,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from rebuild.listings.range_court_dates import (_buckets, _corroborated_imprint, _items, _official_dates, _readable_ocr,
                                                _recover_missing_pages, _scan_scope)
-from rebuild.listings.range_http import Response, SourceFailure
+from rebuild.transport.http import Response, SourceFailure
 
 
 ROOT = 'https://repositorio.trt0.jus.br/arquivo/handle/123/7'

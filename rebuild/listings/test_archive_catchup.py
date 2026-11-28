@@ -13,7 +13,7 @@ from psycopg.types.json import Jsonb
 
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings import archive_catchup as archive, source_ciga
-from rebuild.listings.range_http import Response, SourceFailure
+from rebuild.transport.http import Response, SourceFailure
 
 
 class CatchupBoundaries(TestCase):
@@ -190,7 +190,7 @@ class CatchupPostgreSQL(TestCase):
 
     def test_completed_fetch_replays_manifest_without_fetching_and_resumes_partial_projection(self):
         from rebuild.listings import archive_window_worker as worker
-        from rebuild.listings.range_http import retain
+        from rebuild.transport.bodies import retain
         key,target=self.enroll(81);now=datetime.now(timezone.utc)
         row,=archive._routes(self.db,self.window,self.today)
         lease,_=worker._reserve(self.db,row,self.window,now)

@@ -1,6 +1,6 @@
 """Reconstruct bounded official responses from content-addressed HTTP receipts."""
 from rebuild.listings.range_handoff import _body
-from rebuild.listings.range_http import MIB, Response
+from rebuild.transport.http import MIB, Response
 
 
 def capture(receipts, url, directory, *, checksum=None, limit=3 * MIB):

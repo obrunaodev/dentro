@@ -15,7 +15,7 @@ from psycopg.types.json import Jsonb
 from rebuild.core.html import ListingHTML
 from rebuild.core.urls import canonical_url
 from rebuild.inventory.organizers import load as load_organizers, route_leads
-from rebuild.listings.range_http import retain
+from rebuild.transport.bodies import retain
 from rebuild.listings.runner import connect
 from rebuild.listings.source_discovery_worker import _fetch
 from rebuild.listings.source_scout import _official

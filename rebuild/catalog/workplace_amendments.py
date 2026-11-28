@@ -11,7 +11,8 @@ from rebuild.catalog.workplace_table_proofs import qualification_rows
 from rebuild.core.encoding import digest
 from rebuild.listings.range_department_roster import _member_notice, roster_members
 from rebuild.listings.pilot_schedule import PROFILES
-from rebuild.listings.range_http import OfficialFetch, SourceFailure
+from rebuild.listings.range_http import OfficialFetch
+from rebuild.transport.http import SourceFailure
 from rebuild.listings.range_unimontes_active import _archive, _department, _navigate, _pdf
 
 

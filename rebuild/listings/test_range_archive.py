@@ -6,7 +6,8 @@ import time
 from unittest import TestCase
 
 from rebuild.listings.range_archive import inspect_archive
-from rebuild.listings.range_http import OfficialFetch, Response
+from rebuild.listings.range_http import OfficialFetch
+from rebuild.transport.http import Response
 
 
 ROOT = 'https://portal.example.org/'

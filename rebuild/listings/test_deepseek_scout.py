@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 
 from rebuild.listings.deepseek_scout import credential_matches, go_options, go_provider, scout, search_results, verify
-from rebuild.listings.range_http import Response
+from rebuild.transport.http import Response
 
 ROOT='https://issuer.example.gov.br/concursos'
 CANDIDATE='https://issuer.example.gov.br/editais'

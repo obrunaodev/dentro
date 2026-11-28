@@ -33,7 +33,7 @@ class DemandTests(TestCase):
         from pathlib import Path
         from tempfile import TemporaryDirectory
         import psycopg
-        from rebuild.listings.range_http import retain
+        from rebuild.transport.bodies import retain
         from rebuild.listings.source_discovery_worker import _cached_portal
         from rebuild.listings.source_url_registry import _record
         scope, url = "municipal:executive:31:3106200", "https://example.mg.gov.br/"

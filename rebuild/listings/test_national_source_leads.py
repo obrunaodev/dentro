@@ -7,7 +7,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from rebuild.listings.national_source_leads import institution_candidates, publisher_candidates
-from rebuild.listings.range_http import Response
+from rebuild.transport.http import Response
 from rebuild.listings.source_sigpub import browse, original_text, qualify
 
 

@@ -9,7 +9,7 @@ from rebuild.core.encoding import digest
 from rebuild.listings.range_archive import _nodes, _selector, _url, read_archive_html
 from rebuild.listings.range_calendars import _one
 from rebuild.listings.range_content import _pdf_text
-from rebuild.listings.range_http import MAX_RESPONSE, SourceFailure
+from rebuild.transport.http import MAX_RESPONSE, SourceFailure
 
 
 DEJT_ROOT = 'https://dejt.jt.jus.br/dejt/'

@@ -7,7 +7,7 @@ import time
 from psycopg.pq import TransactionStatus
 
 from backend.runtime.gpu_lock import GPUBusy, gpu_lease
-from rebuild.evidence.spool import MAX_REVIEWED_PDF_BYTES
+from rebuild.transport.spool import MAX_REVIEWED_PDF_BYTES
 from rebuild.evidence.storage import StorageError
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings import dossier_extraction_store as store

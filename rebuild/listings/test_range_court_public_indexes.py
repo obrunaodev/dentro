@@ -4,7 +4,7 @@ import unittest
 
 from rebuild.listings.range_dejt_index import (DAILY_MIRROR, DEJT_ROOT, _admin_link, _mirror_pdf,
                                                _pdf_cover, _publisher_route, admin_edition, scan_dejt_body)
-from rebuild.listings.range_http import Response, SourceFailure
+from rebuild.transport.http import Response, SourceFailure
 from rebuild.listings.range_tjmg_recruitment import (_archive_pages, _dje_copy_dates, _documents,
                                                      _recruitment_documents, recruitment_panels)
 

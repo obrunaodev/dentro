@@ -12,9 +12,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 ALLOW = Path(__file__).with_name('layer_allow.json')
 # ops is last: it may import anything, and nothing below it may import ops.
-ORDER = ['core', 'delivery', 'registry', 'acquisition', 'extraction', 'interpretation', 'product', 'ops']
+ORDER = ['core', 'delivery', 'transport', 'registry', 'acquisition', 'extraction', 'interpretation', 'product', 'ops']
 PACKAGES = {
-    'core': 'core', 'delivery': 'delivery',
+    'core': 'core', 'delivery': 'delivery', 'transport': 'transport',
     'geography': 'registry', 'institutions': 'registry', 'publishers': 'registry', 'inventory': 'registry',
     'blind': 'acquisition', 'evidence': 'acquisition', 'listings': 'acquisition',
     'extraction': 'extraction', 'native': 'extraction', 'repair': 'extraction',

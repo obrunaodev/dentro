@@ -7,7 +7,8 @@ from unittest import TestCase
 from rebuild.core.encoding import digest
 from rebuild.inventory.municipal_portals import issuer_in_title
 from rebuild.listings.municipal_archive_referrals import qualify
-from rebuild.listings.range_http import Response, retain
+from rebuild.transport.http import Response
+from rebuild.transport.bodies import retain
 from rebuild.listings.range_municipal_referral import attest_listing, edition_gaps
 from rebuild.listings.test_municipal_archive_referrals import pdf
 

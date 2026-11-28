@@ -10,7 +10,8 @@ from rebuild.core.text import dates, normalized
 from rebuild.core.encoding import digest
 from rebuild.listings.range_archive import read_archive_html
 from rebuild.listings.range_content import _pdf_text
-from rebuild.listings.range_http import MAX_RESPONSE, MIB, retain
+from rebuild.transport.http import MAX_RESPONSE, MIB
+from rebuild.transport.bodies import retain
 
 
 TENANT = re.compile(r'https://(?:www\.)?imprensaoficialmunicipal\.com\.br/([a-z0-9]+(?:[_-][a-z0-9]+)*)/?')

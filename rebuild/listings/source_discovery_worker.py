@@ -15,7 +15,8 @@ from rebuild.core.text import normalized
 from rebuild.core.urls import canonical_url
 from rebuild.core.encoding import digest
 from rebuild.listings.national_source_leads import INVENTORY, institution_candidates, publisher_candidates
-from rebuild.listings.range_http import _one_request, retain
+from rebuild.listings.range_http import _one_request
+from rebuild.transport.bodies import retain
 from rebuild.listings.scope_policy import applicable
 from rebuild.listings.source_url_registry import _record
 

@@ -12,7 +12,7 @@ from rebuild.institutions.source import decode
 from rebuild.core.encoding import digest
 from rebuild.listings.range_archive import _nodes, _selector, _url, read_archive_html
 from rebuild.listings.range_content import _pdf_text
-from rebuild.listings.range_http import MAX_RESPONSE, MIB, SourceFailure
+from rebuild.transport.http import MAX_RESPONSE, MIB, SourceFailure
 
 
 DPMG_HOME = 'https://defensoria.mg.def.br/'

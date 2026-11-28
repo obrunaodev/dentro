@@ -4,7 +4,7 @@ from datetime import date
 from unittest import TestCase
 
 from rebuild.listings.range_dated_pdf_archive import _listed
-from rebuild.listings.range_http import Response
+from rebuild.transport.http import Response
 
 
 class DatedEditionTests(TestCase):

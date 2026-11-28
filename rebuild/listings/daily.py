@@ -13,7 +13,7 @@ from psycopg import OperationalError
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings import daily_store, date_range, routes, runner
 from rebuild.listings.protocol import fetch_page
-from rebuild.listings.range_http import issuer_contexts
+from rebuild.transport.http import issuer_contexts
 from rebuild.listings.store import StalePage, boundary
 
 

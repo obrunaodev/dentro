@@ -10,7 +10,7 @@ import psycopg
 from rebuild.inventory.pncp_contract_batch import advance, lead_handoff, position, scheduled_day
 from rebuild.inventory.pncp_contracts import PAGE_SIZE, eligibility, identity, verified_lead
 from rebuild.inventory.pncp_scout_handoff import current_hints, matched_hint
-from rebuild.listings.range_http import Response
+from rebuild.transport.http import Response
 from rebuild.listings.deepseek_scout import scout, verify
 
 DAY = date(2026, 10, 8)

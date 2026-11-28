@@ -10,7 +10,8 @@ from rebuild.core.text import normalized
 from rebuild.core.encoding import digest
 from rebuild.listings import sinj_authorizations, sinj_followups, source_sinj_archive
 from rebuild.listings.range_content import PUBLICATION, _pdf_text
-from rebuild.listings.range_http import MAX_RESPONSE, retain
+from rebuild.transport.http import MAX_RESPONSE
+from rebuild.transport.bodies import retain
 
 
 def territory(profile):

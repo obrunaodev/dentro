@@ -28,7 +28,7 @@ from rebuild.listings.daily_dou_store import selected_checkpoint
 from rebuild.listings.pilot_schedule import PROFILES, ROOTS
 from rebuild.listings.range_store import previous
 from rebuild.listings.range_dou_pages import PUBLICATION_ID, _locator, _plan, capture_page
-from rebuild.listings.range_http import retain
+from rebuild.transport.bodies import retain
 
 
 _MAX_ARTIFACT = 25 * 1024 * 1024

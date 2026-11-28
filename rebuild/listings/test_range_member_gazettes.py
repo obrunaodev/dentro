@@ -8,7 +8,8 @@ import time
 import unittest
 
 from rebuild.core.encoding import digest
-from rebuild.listings.range_http import OfficialFetch, Response
+from rebuild.listings.range_http import OfficialFetch
+from rebuild.transport.http import Response
 from rebuild.listings.range_member_archive import scan_member
 from rebuild.listings.range_member_gazettes import (
     DPMG_API, DPMG_APP, DPMG_HOME, DPMG_LANDING, DPMG_ORIGIN, DPMG_SCRIPT,

@@ -6,7 +6,7 @@ from rebuild.core.text import normalized
 from rebuild.core.urls import canonical_url
 from rebuild.listings.collective_homologation import reconcile
 from rebuild.listings.range_content import _pdf_text
-from rebuild.listings.range_http import MIB, SourceFailure
+from rebuild.transport.http import MIB, SourceFailure
 
 _OPEN_ANNEX = re.compile(r'^anexo [ivxlcdm]+ [–-] bloco tematico (\d+)\b')
 _RESULT_ANNEX = re.compile(r'^bloco tematico (\d+): resultado definitivo da classificacao final apos a .*confirmacao')

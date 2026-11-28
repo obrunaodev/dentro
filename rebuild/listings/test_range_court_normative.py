@@ -4,7 +4,7 @@ import unittest
 
 from rebuild.listings.range_court_dspace import _probe_normative_repository
 from rebuild.listings.range_court_normative import KIND, legacy_cutoff, observe_legacy_cutoff
-from rebuild.listings.range_http import Response, SourceFailure
+from rebuild.transport.http import Response, SourceFailure
 
 
 COURT_HOME = 'https://www.trt10.jus.br/'

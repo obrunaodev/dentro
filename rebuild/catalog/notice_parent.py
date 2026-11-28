@@ -7,7 +7,7 @@ import re
 
 from psycopg.types.json import Jsonb
 
-from rebuild.evidence.spool import MAX_REVIEWED_PDF_BYTES
+from rebuild.transport.spool import MAX_REVIEWED_PDF_BYTES
 from rebuild.core.encoding import digest
 from rebuild.core.urls import source_url
 from rebuild.listings.store import boundary

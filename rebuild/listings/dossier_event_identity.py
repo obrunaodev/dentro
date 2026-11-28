@@ -10,7 +10,7 @@ from rebuild.institutions.source import decode
 from rebuild.core.encoding import digest
 from rebuild.listings import range_ibgp_status as ibgp
 from rebuild.listings import range_trt10_organizer as cebraspe
-from rebuild.listings.range_http import SourceFailure
+from rebuild.transport.http import SourceFailure
 
 
 CEBRASPE_OPENING = re.compile(r'edital n[.º°o]*\s*0*([1-9][0-9]{0,5})(?:\s*/\s*(20[0-9]{2}))?'

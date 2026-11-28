@@ -3,7 +3,7 @@
 from datetime import date
 from unittest import TestCase
 
-from rebuild.listings.range_http import Response
+from rebuild.transport.http import Response
 from rebuild.listings.range_local_diary import _controller_editions, _references
 
 DAY = date(2026, 11, 24)

@@ -13,7 +13,7 @@ from rebuild.core.urls import canonical_url
 from rebuild.core.encoding import digest
 from rebuild.core.urls import source_url
 from rebuild.listings.range_content import _pdf_text
-from rebuild.listings.range_http import retain
+from rebuild.transport.bodies import retain
 
 
 SEEDS = Path(__file__).parents[1] / "inventory" / "municipal-archive-leads.json.gz"

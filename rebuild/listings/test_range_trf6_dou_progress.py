@@ -12,7 +12,8 @@ from urllib.parse import parse_qs, urlsplit
 from rebuild.catalog.act_intake import _evidence
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings.date_range import observe
-from rebuild.listings.range_http import OfficialFetch, Response
+from rebuild.listings.range_http import OfficialFetch
+from rebuild.transport.http import Response
 from rebuild.listings.range_trf6_dou_court import ISSUER, MAGISTRATES, identity
 from rebuild.listings.range_trf6_dou_progress import ROOT
 from rebuild.listings.range_trf6_staff import DOCUMENTS, HOME, MENU, STAFF

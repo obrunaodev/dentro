@@ -14,8 +14,9 @@ from rebuild.blind.handoff_pdf_limits import HTML_BYTES
 from rebuild.blind.handoff_transport import validate_hops
 from rebuild.blind.handoff_trust import edge_allowed, scope_for
 from rebuild.core.urls import canonical_url
-from rebuild.evidence.spool import transfer_deadline
-from rebuild.institutions.source import PublicHTTPS, decode
+from rebuild.transport.spool import transfer_deadline
+from rebuild.transport.http import PublicHTTPS
+from rebuild.institutions.source import decode
 from rebuild.core.encoding import canonical, digest
 from rebuild.core.urls import source_url
 

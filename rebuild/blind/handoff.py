@@ -15,7 +15,7 @@ from rebuild.blind.handoff_pdf_limits import HTML_BYTES, INVOCATION_BYTES, RANGE
 from rebuild.blind.handoff_transport import DIRECT_RECEIPT, validate_hops
 from rebuild.blind.handoff_trust import edge_allowed, scope_for, validate_policy
 from rebuild.core.urls import canonical_url
-from rebuild.evidence.spool import PdfSpool, ResponseLimit
+from rebuild.transport.spool import PdfSpool, ResponseLimit
 from rebuild.events.transport import fetch
 from rebuild.core.encoding import digest
 from rebuild.core.encoding import canonical

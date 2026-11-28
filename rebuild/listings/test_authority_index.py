@@ -5,7 +5,7 @@ from unittest import TestCase
 
 from rebuild.listings.authorization_allocations import authorized_roles
 from rebuild.listings.range_authority_index import scan_index
-from rebuild.listings.range_http import Response
+from rebuild.transport.http import Response
 from rebuild.listings.test_range_dou_authorizations import ARTICLE, TITLE, article
 
 

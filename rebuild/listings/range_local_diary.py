@@ -7,7 +7,7 @@ from rebuild.core.html import ListingHTML
 from rebuild.core.text import dates, normalized
 from rebuild.core.urls import canonical_url
 from rebuild.listings.range_content import MAX_RESPONSE, PUBLICATION, _pdf_text
-from rebuild.listings.range_http import retain
+from rebuild.transport.bodies import retain
 from rebuild.core.html import node_text, resolved_links
 
 

@@ -12,7 +12,8 @@ from urllib.parse import urlsplit
 from rebuild.core.text import normalized
 from rebuild.core.urls import canonical_url
 from rebuild.core.encoding import digest
-from rebuild.listings.range_http import MAX_RESPONSE, MIB, SourceFailure, retain
+from rebuild.transport.http import MAX_RESPONSE, MIB, SourceFailure
+from rebuild.transport.bodies import retain
 from rebuild.native.adapter import _run
 
 
