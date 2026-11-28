@@ -1,6 +1,6 @@
 # Refactor phase 4 — acquisition by platform, step by step
 
-**Status:** step 4.1 committed 2026-11-28 (not deployed). This note splits the phase-4 bullets of the [refactor plan](refactor-plan.md), plus two findings from [phase 3](phase3-layers.md), into steps that can each be checked on their own.
+**Status:** step 4.1 committed 2026-11-28 as `53fc487d` (not deployed). Step 4.2 committed 2026-11-28 (not deployed). This note splits the phase-4 bullets of the [refactor plan](refactor-plan.md), plus two findings from [phase 3](phase3-layers.md), into steps that can each be checked on their own.
 
 ## Steps
 
@@ -9,7 +9,7 @@ Steps 4.1–4.5 change structure only; their tests run locally. Steps 4.6–4.9 
 | Step | What changes | Checked by |
 |---|---|---|
 | **4.1 portal reader table** | `date_range._portal_inventory` was a chain of 33 `if protocol == ...` branches reaching 35 protocols. It is now `PORTAL_READERS`, a table from protocol to reader module, function and argument names. Each reader is still imported only when its protocol runs | a one-off proof that the old chain and the table make identical calls for all 35 protocols and 4 fallback profiles; new `test_portal_readers`; full suite |
-| 4.2 act verifier table | `catalog/act_intake._evidence` and `_item` pick a replay verifier by adapter, protocol and proof type through nested branches. Same treatment as 4.1 | as 4.1 |
+| **4.2 act verifier table** | `catalog/act_intake` chose a replay verifier by portal protocol in three places: acts (4 protocols), availability (2) and organizer updates (2). These are now `VERIFIERS`, one table that says per protocol which item kinds its replay can verify. The choice by adapter or proof type (SINJ, DOU with the TRF6 proof, portal with the TRF5 diary proof) stays as code | a one-off proof: identical results and error messages in 32 cases; new `test_act_verifiers`; the 13 test modules that use `act_intake` match their 4.1 results |
 | 4.3 shared HTML helpers | `_text`, `_links`, `_parse_referral_html`, `_ReferralHTML` and `_host` leave `listings/scout_organizer` for a module below registry, as public names. Removes 16 allow-list entries | layer test; full suite |
 | 4.4 transport below registry | New foundation package `rebuild/transport` between `delivery` and `registry` (decided 2026-11-28). It receives the domain-free parts of `range_http` (`Response`, `SourceFailure`, bounded read and request, `retain`, `OfficialFetch` without publisher branches), `store` and `range_store`. The layer order, `layers.py` and the plan's architecture table gain the new layer | layer test (registry → acquisition entries drop); full suite |
 | 4.5 publisher profiles | Per-publisher constants in `range_http` (TRF4 and TRF5 forms, Acre, Roraima, CIGA, AMM-MG, the Senado and CIGA size limits) move into the profiles of the readers that use them | full suite; `range_http` contains no publisher host |
@@ -36,6 +36,18 @@ The table keeps every call exactly as the branches made it: the same function, t
 The first full-suite attempt stopped at module 251 because the test runner could not recreate the MinIO bucket between modules, and the error text was discarded. `run_suite.py` now retries the recreate up to five times and reports MinIO's message if it still fails. The second attempt completed.
 
 **Not changed:** `_daily_portal` still lists the daily protocols separately, and `_scan_day` still branches on the adapter (`dou`, `sinj`, `sigpub`, `geography`, `portal`, gazettes). Neither was part of the plan's 138-line finding. Folding `_daily_portal` into the table would change no behavior and can follow if wanted.
+
+## Step 4.2 details
+
+`VERIFIERS` maps each portal protocol to small functions, one per item kind it supports: `act` and `availability` take `(payload, directory, index)`, `organizer` takes `(payload, item, directory, profile)`. Each function imports its reader module on first use, as the branches did. An unknown protocol raises the same error messages as before (`No qualified official act verifier for this source`, `No qualified availability verifier for this source`, `No reviewed organizer reader for this checkpoint`).
+
+**Why the adapter and proof-type choices stay as code.** They are three fixed branches checked before the protocol (SINJ by adapter; DOU by adapter, then the TRF6 proof type; portal plus the TRF5 diary proof type). Putting them in a table would mean importing the TRF5 and TRF6 modules when `act_intake` loads, to read their proof-type constants, and the three branches do not grow when a portal platform is added.
+
+**Proof of equivalence** (one-off, in the session scratchpad): the HEAD and new `act_intake` were loaded side by side in the runtime image, with every reader replay function replaced by a recorder. 32 cases covered acts for each protocol and for a protocol with no verifier, availability items, organizer updates for both organizer protocols and for a protocol without one, a SINJ follow-up and a joint opening. Results and error messages were identical in every case.
+
+**What `test_act_verifiers` checks from now on:** every protocol in `VERIFIERS` has a reader in `PORTAL_READERS` (otherwise no checkpoint could reach it), and each entry names only `act`, `availability` or `organizer`.
+
+**Tests run:** `catalog.test_act_verifiers` and `infra.test_layers` pass; the 13 test modules that import `act_intake` gave the same results as in the 4.1 full run (`catalog.test_reader_catalog_delivery` fails in both; it is one of the 39). The full suite was not re-run for 4.2. The allow-list is unchanged.
 
 ## Decision: where the shared transport goes
 

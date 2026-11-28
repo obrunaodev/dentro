@@ -44,28 +44,75 @@ def _evidence(payload, checksum, ordinal, directory):
                and row.get('method') == 'GET' and row.get('status') == 200 for row in payload['requests']):
         raise ValueError('Original official act has no matching successful capture')
     # Select a verifier from the installed registry. Each verifier replays the source chain itself.
-    from rebuild.listings.pilot_schedule import PROFILES
-    profiles = json.loads(PROFILES.read_bytes())['profiles']
-    protocol = profiles.get(payload['root']['id'], {}).get('protocol')
-    if protocol == 'collective-official-dossier':
-        from rebuild.listings.date_range import roots_and_profiles
-        from rebuild.listings.pilot_schedule import ROOTS
-        from rebuild.listings.range_collective_dossier import replay
+    verify = _verifier(payload['root']['id'], 'act')
+    if verify is None:
+        raise ValueError('No qualified official act verifier for this source')
+    return verify(payload, directory, ordinal)
 
-        (root, url, profile), = roots_and_profiles(ROOTS, PROFILES, [payload['root']['id']])
-        if payload['root'] != root:
-            raise ValueError('Collective dossier root identity differs')
-        return replay(payload, directory, url, profile)[ordinal]
-    if protocol == 'institution-active-index':
-        from rebuild.listings.range_active_index import verify_active_index_evidence
-        return verify_active_index_evidence(payload, directory)[ordinal]
-    if protocol == 'court-dspace':
-        from rebuild.listings.range_court_dspace import verify_court_act_evidence
-        return verify_court_act_evidence(payload, directory)[ordinal]
-    if protocol == 'dated-registration-roster':
-        from rebuild.listings.range_unimontes_active import replay_roster_item
-        return replay_roster_item(payload, directory, ordinal)
-    raise ValueError('No qualified official act verifier for this source')
+
+def _collective_act(payload, directory, ordinal):
+    from rebuild.listings.date_range import roots_and_profiles
+    from rebuild.listings.pilot_schedule import PROFILES, ROOTS
+    from rebuild.listings.range_collective_dossier import replay
+
+    (root, url, profile), = roots_and_profiles(ROOTS, PROFILES, [payload['root']['id']])
+    if payload['root'] != root:
+        raise ValueError('Collective dossier root identity differs')
+    return replay(payload, directory, url, profile)[ordinal]
+
+
+def _active_index_act(payload, directory, ordinal):
+    from rebuild.listings.range_active_index import verify_active_index_evidence
+    return verify_active_index_evidence(payload, directory)[ordinal]
+
+
+def _active_index_availability(payload, directory, position):
+    from rebuild.listings.range_active_index import verify_active_availability
+    return verify_active_availability(payload, directory)[position]
+
+
+def _court_act(payload, directory, ordinal):
+    from rebuild.listings.range_court_dspace import verify_court_act_evidence
+    return verify_court_act_evidence(payload, directory)[ordinal]
+
+
+def _roster_act(payload, directory, ordinal):
+    from rebuild.listings.range_unimontes_active import replay_roster_item
+    return replay_roster_item(payload, directory, ordinal)
+
+
+def _roster_availability(payload, directory, position):
+    from rebuild.listings.range_unimontes_active import replay_roster_item
+    return replay_roster_item(payload, directory, position, availability=True)
+
+
+def _organizer_news(payload, item, directory, profile):
+    from rebuild.listings.range_organizer import replay
+    return replay(payload, item, directory, profile['news_scope'])
+
+
+def _organizer_contract(payload, item, directory, profile):
+    from rebuild.listings.range_organizer_contract import replay
+    return replay(payload, item, directory, profile)
+
+
+# Portal protocol -> what its replay can verify. act and availability take (payload, directory, index);
+# organizer takes (payload, item, directory, profile). DOU, SINJ and the TRF5 diary proof are chosen by
+# adapter or proof type in _evidence before this table is consulted.
+VERIFIERS = {
+    'collective-official-dossier': {'act': _collective_act},
+    'institution-active-index': {'act': _active_index_act, 'availability': _active_index_availability},
+    'court-dspace': {'act': _court_act},
+    'dated-registration-roster': {'act': _roster_act, 'availability': _roster_availability},
+    'official-organizer-news': {'organizer': _organizer_news},
+    'official-organizer-contract-tail': {'organizer': _organizer_contract},
+}
+
+
+def _verifier(root_id, kind):
+    from rebuild.listings.pilot_schedule import PROFILES
+    protocol = json.loads(PROFILES.read_bytes())['profiles'].get(root_id, {}).get('protocol')
+    return VERIFIERS.get(protocol, {}).get(kind)
 
 
 def _item(payload, checksum, ordinal, directory):
@@ -89,7 +136,6 @@ def _item(payload, checksum, ordinal, directory):
         if index >= joint:
             from rebuild.listings.date_range import roots_and_profiles
             from rebuild.listings.pilot_schedule import PROFILES, ROOTS
-            from rebuild.listings.range_organizer import replay
             candidates = payload.get('official_organizer_updates', [])
             offset = index - joint - len(candidates)
             if offset >= 0:
@@ -103,25 +149,16 @@ def _item(payload, checksum, ordinal, directory):
             if payload['root_url'] != url or payload['root'] != root:
                 raise ValueError('No reviewed organizer reader for this checkpoint')
             item = candidates[index-joint]
-            if profile.get('protocol') == 'official-organizer-news':
-                return 'organizer', replay(payload, item, directory, profile['news_scope'])
-            if profile.get('protocol') == 'official-organizer-contract-tail':
-                from rebuild.listings.range_organizer_contract import replay as replay_contract
-                return 'organizer', replay_contract(payload, item, directory, profile)
-            raise ValueError('No reviewed organizer reader for this checkpoint')
+            verify = VERIFIERS.get(profile.get('protocol'), {}).get('organizer')
+            if verify is None:
+                raise ValueError('No reviewed organizer reader for this checkpoint')
+            return 'organizer', verify(payload, item, directory, profile)
         from rebuild.listings.range_active_index import verify_joint_openings
         return 'joint_reference', verify_joint_openings(payload, directory)[index]
-    from rebuild.listings.pilot_schedule import PROFILES
-    profile = json.loads(PROFILES.read_bytes())['profiles'].get(payload['root']['id'], {})
-    if profile.get('protocol') == 'institution-active-index':
-        from rebuild.listings.range_active_index import verify_active_availability
-        observed = verify_active_availability(payload,directory)
-    elif profile.get('protocol') == 'dated-registration-roster':
-        from rebuild.listings.range_unimontes_active import replay_roster_item
-        return 'availability', replay_roster_item(payload, directory, position, availability=True)
-    else:
+    verify = _verifier(payload['root']['id'], 'availability')
+    if verify is None:
         raise ValueError('No qualified availability verifier for this source')
-    return 'availability', observed[position]
+    return 'availability', verify(payload, directory, position)
 
 
 def _publish_item(connection, key, payload, kind, item):
