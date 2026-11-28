@@ -32,7 +32,8 @@ def build():
         raise SystemExit('Node 24 required')
     for script, args in [('typescript/bin/tsc', ['--noEmit']), ('vite/bin/vite.js', ['build'])]:
         subprocess.run([node, str(modules / script), *args], cwd=web, check=True)
-    subprocess.run(['docker', 'compose', '-f', str(ROOT / 'rebuild/catalog/compose.yaml'), 'build', '--pull=false'], cwd=ROOT, check=True)
+    subprocess.run(['docker', 'compose', '--profile', 'commands', '-f', str(ROOT / 'rebuild/catalog/compose.yaml'),
+                    'build', '--pull=false'], cwd=ROOT, check=True)
 
 
 if __name__ == '__main__':

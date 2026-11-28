@@ -28,7 +28,10 @@ services:
     restart: "no"
   publisher:
     platform: linux/amd64
-    image: dentro-rebuild-b21-api:local
+    build:
+      context: ../..
+      dockerfile: rebuild/catalog/iaia.Dockerfile
+    image: dentro-rebuild-b21-iaia:local
     pull_policy: never
     command: [python, -m, rebuild.catalog.publisher, send]
     environment:

@@ -1,6 +1,6 @@
 name: dentro-official-archive
 x-runtime: &runtime
-  image: ${ARCHIVE_IMAGE:?set the tested catalog image}
+  image: ${ARCHIVE_IMAGE:?set the tested iaia catalog image (rebuild/catalog/iaia.Dockerfile)}
   pull_policy: never
   user: "1000:1000"
   restart: unless-stopped

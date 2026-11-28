@@ -114,8 +114,8 @@ Withdrawal removes current cards without discarding revision fingerprints.
 
 ```sh
 python3 -B -m unittest rebuild.catalog.test_wire -v
-docker compose -f rebuild/catalog/compose.yaml exec -T api python -m rebuild.catalog.test_sql --side vps
-docker compose -f rebuild/catalog/compose.yaml run --rm --no-deps publisher python -m rebuild.catalog.test_sql --side iaia
+docker compose -f rebuild/catalog/compose.yaml run -T --rm --no-deps -v "$PWD/rebuild/catalog:/opt/catalog/rebuild/catalog:ro" api python -m rebuild.catalog.test_sql --side vps
+docker compose -f rebuild/catalog/compose.yaml run --rm --no-deps -v "$PWD/rebuild/catalog:/opt/catalog/rebuild/catalog:ro" publisher python -m rebuild.catalog.test_sql --side iaia
 ```
 
 `wire.py` adapts only frozen A2.2 wire/schema/authorization validators, excluding
