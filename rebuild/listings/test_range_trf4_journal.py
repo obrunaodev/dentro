@@ -5,7 +5,8 @@ import tempfile
 import time
 import unittest
 
-from rebuild.listings.range_http import OfficialFetch, TRF4_MONTH_FORM
+from rebuild.listings.range_http import OfficialFetch
+from rebuild.listings.publisher_rules import TRF4_MONTH_FORM
 from rebuild.transport.http import Response, SourceFailure
 from rebuild.listings.range_trf4_journal import HOME, JOURNAL, _month_rows
 

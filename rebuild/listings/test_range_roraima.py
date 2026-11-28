@@ -3,7 +3,7 @@
 from unittest import TestCase
 from urllib.parse import urlencode
 
-from rebuild.listings.range_http import RR_DIARY, _roraima_form
+from rebuild.listings.publisher_rules import RR_DIARY, roraima_form
 from rebuild.transport.http import Response
 from rebuild.listings.range_roraima import _cover, _forms
 
@@ -15,9 +15,9 @@ FIELDS = {'doe': '2026/11/doe-20261123.pdf', 'ipconexao': '10.0.0.1',
 
 class RoraimaReaderTests(TestCase):
     def test_form_is_bound_to_month_edition_and_public_fields(self):
-        self.assertTrue(_roraima_form(MONTH, urlencode(FIELDS).encode()))
-        self.assertFalse(_roraima_form(MONTH, urlencode(dict(FIELDS, doe='2026/12/doe-20261223.pdf')).encode()))
-        self.assertFalse(_roraima_form(MONTH, urlencode(dict(FIELDS, extra='1')).encode()))
+        self.assertTrue(roraima_form(MONTH, urlencode(FIELDS).encode()))
+        self.assertFalse(roraima_form(MONTH, urlencode(dict(FIELDS, doe='2026/12/doe-20261223.pdf')).encode()))
+        self.assertFalse(roraima_form(MONTH, urlencode(dict(FIELDS, extra='1')).encode()))
 
     def test_visible_listing_date_must_match_requested_pdf(self):
         fields = ''.join(f'<input type="hidden" name="{key}" value="{value}">' for key, value in FIELDS.items())

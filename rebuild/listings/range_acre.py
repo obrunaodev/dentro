@@ -8,7 +8,7 @@ from rebuild.core.html import ListingHTML
 from rebuild.core.text import dates, normalized
 from rebuild.core.urls import canonical_url
 from rebuild.listings.range_content import PUBLICATION, _pdf_text
-from rebuild.listings.range_http import ACRE_MONTH_FORM
+from rebuild.listings.publisher_rules import ACRE_MONTH_FORM
 from rebuild.transport.http import MAX_RESPONSE
 from rebuild.transport.bodies import retain
 

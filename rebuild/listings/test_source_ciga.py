@@ -9,7 +9,8 @@ from unittest import TestCase, skipUnless
 
 from rebuild.listings.national_source_leads import publisher_candidates
 from rebuild.listings.range_ciga import _next_page, enroll
-from rebuild.listings.range_http import CIGA_SIGNED_PDF_LIMIT, MAX_SCOPE_REQUESTS, OfficialFetch
+from rebuild.listings.publisher_rules import CIGA_SIGNED_PDF_LIMIT
+from rebuild.listings.range_http import MAX_SCOPE_REQUESTS, OfficialFetch
 from rebuild.transport.http import Response, read_bounded
 from rebuild.listings.source_ciga import ROOT, _exact_response, _pdf_links, _rows, entity_root
 

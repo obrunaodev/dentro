@@ -9,7 +9,7 @@ import re
 from rebuild.core.text import normalized
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings.archive_catchup import BudgetFetch, DAY_BYTES
-from rebuild.listings.range_http import CIGA_SIGNED_PDF_LIMIT, _ciga_signed_storage
+from rebuild.listings.publisher_rules import CIGA_SIGNED_PDF_LIMIT, ciga_signed_storage
 from rebuild.transport.http import Response, SourceFailure
 from rebuild.listings.range_retry_pages import RetryPages
 
@@ -79,7 +79,7 @@ class SignedEditionFetch(BudgetFetch):
         # advertised redirect. A direct S3 link does not qualify for this shortcut.
         if (self.signed_editions and method == 'GET' and not headers and body is None
                 and limit > DAY_BYTES and redirect.get('status') in (301, 302, 303, 307, 308)
-                and _ciga_signed_storage(advertised) == url):
+                and ciga_signed_storage(advertised) == url):
             proof = _registry_proof(self.db, advertised, url)
             if proof and (raw := _retained(self.discovery_bodies, proof[0])) is not None:
                 # The registry supplies the SHA-256. The S3-compatible publisher

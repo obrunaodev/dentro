@@ -9,7 +9,7 @@ from rebuild.core.text import dates, normalized
 from rebuild.core.urls import canonical_url
 from rebuild.listings.range_content import PUBLICATION, _pdf_text
 from rebuild.transport.http import MAX_RESPONSE
-from rebuild.listings.range_http import RR_DIARY, RR_VIEW_FORM, _roraima_form
+from rebuild.listings.publisher_rules import RR_DIARY, RR_VIEW_FORM, roraima_form
 from rebuild.transport.bodies import retain
 
 
@@ -25,7 +25,7 @@ def _forms(listing):
                   if node['tag'] == 'input' and node['attrs'].get('type') == 'hidden'
                   and any(parent is form for parent in node['parents'])]
         body = urlencode(fields).encode()
-        if not _roraima_form(listing.url, body):
+        if not roraima_form(listing.url, body):
             continue
         row = next((n for n in reversed(form['parents']) if n['tag'] == 'tr'), None)
         stamped = dates(re.sub(r'\s*/\s*', '/', ' '.join(row['text']))) if row else set()

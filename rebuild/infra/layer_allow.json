@@ -177,6 +177,7 @@
 ["rebuild.listings.source_directory_edition", "rebuild.listings.range_content"],
 ["rebuild.listings.source_directory_edition", "rebuild.listings.range_http"],
 ["rebuild.listings.source_directory_edition", "rebuild.listings.source_issue_calendar"],
+["rebuild.listings.source_discovery_worker", "rebuild.listings.publisher_rules"],
 ["rebuild.listings.source_discovery_worker", "rebuild.listings.range_http"],
 ["rebuild.listings.source_discovery_worker", "rebuild.listings.source_dom_es"],
 ["rebuild.listings.source_dom_es", "rebuild.native.adapter"],

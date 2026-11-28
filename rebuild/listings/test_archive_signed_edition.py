@@ -15,7 +15,7 @@ from rebuild.core.encoding import digest
 from rebuild.listings.archive_catchup import DAY_BYTES
 from rebuild.listings.archive_publisher_budget import PublisherBudget, TABLE
 from rebuild.listings.archive_signed_edition import verify_page
-from rebuild.listings.range_http import CIGA_SIGNED_PDF_LIMIT
+from rebuild.listings.publisher_rules import CIGA_SIGNED_PDF_LIMIT
 from rebuild.transport.http import Response, SourceFailure
 from rebuild.listings.range_retry_pages import RetryPages
 from rebuild.listings.source_ciga import entity_root

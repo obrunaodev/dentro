@@ -8,7 +8,7 @@ from rebuild.core.text import normalized
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings import daily_store
 from rebuild.listings.range_content import PUBLICATION
-from rebuild.listings.range_http import CIGA_SIGNED_PDF_LIMIT, _ciga_signed_storage
+from rebuild.listings.publisher_rules import CIGA_SIGNED_PDF_LIMIT, ciga_signed_storage
 from rebuild.transport.http import MAX_RESPONSE
 from rebuild.transport.bodies import retain
 from rebuild.core.html import node_text, resolved_links
@@ -165,7 +165,7 @@ def scan(root, day, fetch, profile, deadline):
     for act_url, parent in parents.items():
         try:
             def request(target, _deadline):
-                storage = _ciga_signed_storage(target)
+                storage = ciga_signed_storage(target)
                 if storage:
                     # Many acts point into the same signed edition already acquired in this scan.
                     retained = fetch.acquired(storage) or fetch.acquired(target)

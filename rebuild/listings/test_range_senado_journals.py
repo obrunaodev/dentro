@@ -8,7 +8,8 @@ import time
 from unittest import TestCase, skipUnless
 
 from rebuild.transport.http import MAX_RESPONSE, Response, SourceFailure
-from rebuild.listings.range_http import OfficialFetch, SENADO_JOURNAL_PDF_LIMIT
+from rebuild.listings.range_http import OfficialFetch
+from rebuild.listings.publisher_rules import SENADO_JOURNAL_PDF_LIMIT
 from rebuild.listings.range_senado_journals import read_senado_journal_index
 
 

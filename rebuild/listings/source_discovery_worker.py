@@ -291,7 +291,7 @@ def _inventory_routes(scope, bodies, deadline, fetch, inventory=INVENTORY):
 def _inventory_publishers(scope, today, bodies, deadline, fetch, inventory=INVENTORY):
     from rebuild.listings import source_amm_mt, source_ciga, source_dom_es, source_gazette_witness, source_sigpub
     from rebuild.listings import source_directory_edition
-    from rebuild.listings.range_http import CIGA_SIGNED_PDF_LIMIT
+    from rebuild.listings.publisher_rules import CIGA_SIGNED_PDF_LIMIT
 
     def ciga_fetch(url, deadline):
         if re.fullmatch(r'https://s3cache[.]dom[.]sc[.]gov[.]br/edicoes/20[0-9]{2}/'
