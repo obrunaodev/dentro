@@ -4,11 +4,13 @@ from collections import Counter
 from contextlib import contextmanager
 from datetime import date, timedelta
 from functools import partial
+from importlib import import_module
 import json
 from pathlib import Path
 import re
 import tempfile
 import time
+from typing import NamedTuple
 from urllib.parse import urlsplit
 
 from rebuild.core.urls import canonical_url
@@ -169,139 +171,72 @@ def _scan_portal(root, window, fetch, profile, deadline, anchors=()):
     return _extract_editions(result, fetch, deadline, lambda raw, _: raw)
 
 
+class PortalReader(NamedTuple):
+    module: str
+    function: str
+    # Argument names, in call order: root, day (the window's first date), window, fetch, profile, deadline.
+    positional: tuple
+    keywords: tuple = ()
+
+
+_ROW = PortalReader
+# protocol -> reader. Each reader module is imported on first use, so one portal never loads the others.
+PORTAL_READERS = {
+    'ba-imap-daily': _ROW('range_ba_imap', 'scan', ('root', 'day', 'fetch', 'profile', 'deadline')),
+    'scoped-edition-daily': _ROW('range_directory_edition', 'scan', ('root', 'day', 'fetch', 'profile', 'deadline')),
+    'dom-es-daily': _ROW('range_dom_es', 'scan', ('root', 'day', 'fetch', 'profile', 'deadline')),
+    'sp-doe-municipal-daily': _ROW('range_sp_doe', 'scan', ('root', 'day', 'fetch', 'profile')),
+    'sp-doe-executive-chapter': _ROW('range_sp_chapter', 'scan', ('root', 'day', 'fetch')),
+    'doempi-issuer': _ROW('range_doempi', 'scan', ('root', 'day', 'fetch', 'profile', 'deadline')),
+    'municipal-html-diary': _ROW('range_municipal_html', 'scan', ('root', 'day', 'fetch', 'profile')),
+    'municipal-dated-edition': _ROW('range_local_diary', 'scan', ('root', 'day', 'fetch', 'profile', 'deadline')),
+    'assomasul-gazette': _ROW('source_assomasul', 'scan', ('root', 'day', 'fetch', 'deadline')),
+    'amm-mg-gazette': _ROW('source_amm_mg', 'scan', ('root', 'day', 'fetch', 'deadline')),
+    'amm-mt-entity-daily': _ROW('range_amm_mt', 'scan', ('root', 'day', 'fetch', 'profile', 'deadline')),
+    'acre-diary-month': _ROW('range_acre', 'scan', ('root', 'window', 'fetch', 'deadline')),
+    'ciga-entity-daily': _ROW('range_ciga', 'scan', ('root', 'day', 'fetch', 'profile', 'deadline')),
+    'rr-diary-month': _ROW('range_roraima', 'scan', ('root', 'window', 'fetch', 'deadline')),
+    'tocantins-diary-search': _ROW('range_tocantins', 'scan', ('root', 'window', 'fetch', 'deadline')),
+    'dated-pdf-archive': _ROW('range_dated_pdf_archive', 'scan', ('root', 'window', 'fetch', 'profile', 'deadline')),
+    'clic-contest-index': _ROW('range_verified_routes', 'scan_clic', ('root', 'fetch', 'profile', 'deadline')),
+    'collective-official-dossier': _ROW('range_collective_dossier', 'scan',
+                                        ('root', 'window', 'fetch', 'profile', 'deadline')),
+    'official-organizer-news': _ROW('range_organizer', 'scan', ('root', 'window', 'fetch', 'profile')),
+    'official-organizer-contract-tail': _ROW('range_organizer_contract', 'scan',
+                                             ('root', 'window', 'fetch', 'profile')),
+    'annual-official-authorizations': _ROW('range_authority_index', 'scan_index',
+                                           ('root', 'window', 'fetch', 'profile')),
+    'institution-active-index': _ROW('range_active_index', 'scan_active_index',
+                                     ('root', 'window', 'fetch', 'profile', 'deadline'), ('anchors',)),
+    'dated-registration-roster': _ROW('range_unimontes_active', 'scan_unimontes',
+                                      ('root', 'window', 'fetch', 'profile', 'deadline'), ('anchors',)),
+    'court-dspace': _ROW('range_court_dspace', 'scan_court_dspace', ('root', 'window', 'fetch', 'profile', 'deadline')),
+    'senado-journal-index': _ROW('range_senado_journals', 'scan_senado_journal_archive',
+                                 ('root', 'window', 'fetch', 'profile', 'deadline')),
+    'camara-journal-calendar': _ROW('range_camara_journal', 'scan_camara_journal',
+                                    ('root', 'window', 'fetch', 'profile')),
+    'member-archive-discovery': _ROW('range_member_archive', 'scan_member', ('root', 'window', 'fetch', 'profile')),
+    'senado-basf': _ROW('range_senado', 'scan_senado', ('root', 'window', 'fetch', 'profile')),
+    'tcu-btcu': _ROW('range_tcu', 'scan_tcu', ('root', 'window', 'fetch', 'profile')),
+    'pbh-recruitment': _ROW('range_pbh_recruitment', 'scan_pbh_recruitment', ('root', 'window', 'fetch', 'profile')),
+    'openapi-gazette': _ROW('range_almg', 'scan_almg', ('root', 'window', 'fetch'), ('profile',)),
+    'daily-bulletin-calendar': _ROW('range_calendars', 'scan_calendar', ('root', 'window', 'fetch', 'profile')),
+    'edition-month-calendar': _ROW('range_calendars', 'scan_calendar', ('root', 'window', 'fetch', 'profile')),
+    'tjmg-month-calendar': _ROW('range_tjmg', 'scan_tjmg', ('root', 'window', 'fetch'), ('profile',)),
+    'cmbh-dom-archive': _ROW('range_cmbh', 'scan_cmbh', ('root', 'window', 'fetch'), ('profile',)),
+}
+
+
 def _portal_inventory(root, window, fetch, profile, deadline, anchors=()):
     from rebuild.listings.range_archive import inspect_archive
 
-    protocol = profile.get('protocol')
-    if protocol == 'ba-imap-daily':
-        from rebuild.listings.range_ba_imap import scan
-
-        return scan(root, window[0], fetch, profile, deadline)
-    if protocol == 'scoped-edition-daily':
-        from rebuild.listings.range_directory_edition import scan
-
-        return scan(root, window[0], fetch, profile, deadline)
-    if protocol == 'dom-es-daily':
-        from rebuild.listings.range_dom_es import scan
-
-        return scan(root, window[0], fetch, profile, deadline)
-    if protocol == 'sp-doe-municipal-daily':
-        from rebuild.listings.range_sp_doe import scan
-
-        return scan(root, window[0], fetch, profile)
-    if protocol == 'sp-doe-executive-chapter':
-        from rebuild.listings.range_sp_chapter import scan
-
-        return scan(root, window[0], fetch)
-    if protocol == 'doempi-issuer':
-        from rebuild.listings.range_doempi import scan
-
-        return scan(root, window[0], fetch, profile, deadline)
-    if protocol == 'municipal-html-diary':
-        from rebuild.listings.range_municipal_html import scan
-
-        return scan(root, window[0], fetch, profile)
-    if protocol == 'municipal-dated-edition':
-        from rebuild.listings.range_local_diary import scan
-
-        return scan(root, window[0], fetch, profile, deadline)
-    if protocol == 'assomasul-gazette':
-        from rebuild.listings.source_assomasul import scan
-
-        return scan(root, window[0], fetch, deadline)
-    if protocol == 'amm-mg-gazette':
-        from rebuild.listings.source_amm_mg import scan
-
-        return scan(root, window[0], fetch, deadline)
-    if protocol == 'amm-mt-entity-daily':
-        from rebuild.listings.range_amm_mt import scan
-
-        return scan(root, window[0], fetch, profile, deadline)
-    if protocol == 'acre-diary-month':
-        from rebuild.listings.range_acre import scan
-
-        return scan(root, window, fetch, deadline)
-    if protocol == 'ciga-entity-daily':
-        from rebuild.listings.range_ciga import scan
-
-        return scan(root, window[0], fetch, profile, deadline)
-    if protocol == 'rr-diary-month':
-        from rebuild.listings.range_roraima import scan
-
-        return scan(root, window, fetch, deadline)
-    if protocol == 'tocantins-diary-search':
-        from rebuild.listings.range_tocantins import scan
-
-        return scan(root, window, fetch, deadline)
-    if protocol == 'dated-pdf-archive':
-        from rebuild.listings.range_dated_pdf_archive import scan
-        return scan(root, window, fetch, profile, deadline)
-    if protocol == 'clic-contest-index':
-        from rebuild.listings.range_verified_routes import scan_clic
-
-        return scan_clic(root, fetch, profile, deadline)
-    if protocol == 'collective-official-dossier':
-        from rebuild.listings.range_collective_dossier import scan
-        return scan(root, window, fetch, profile, deadline)
-    if protocol == 'official-organizer-news':
-        from rebuild.listings.range_organizer import scan
-        return scan(root, window, fetch, profile)
-    if protocol == 'official-organizer-contract-tail':
-        from rebuild.listings.range_organizer_contract import scan
-        return scan(root, window, fetch, profile)
-    if protocol == 'annual-official-authorizations':
-        from rebuild.listings.range_authority_index import scan_index
-        return scan_index(root, window, fetch, profile)
-    if protocol == 'institution-active-index':
-        from rebuild.listings.range_active_index import scan_active_index
-
-        return scan_active_index(root, window, fetch, profile, deadline, anchors=anchors)
-    if protocol == 'dated-registration-roster':
-        from rebuild.listings.range_unimontes_active import scan_unimontes
-
-        return scan_unimontes(root, window, fetch, profile, deadline, anchors=anchors)
-    if protocol == 'court-dspace':
-        from rebuild.listings.range_court_dspace import scan_court_dspace
-
-        return scan_court_dspace(root, window, fetch, profile, deadline)
-    if protocol == 'senado-journal-index':
-        from rebuild.listings.range_senado_journals import scan_senado_journal_archive
-
-        return scan_senado_journal_archive(root, window, fetch, profile, deadline)
-    if protocol == 'camara-journal-calendar':
-        from rebuild.listings.range_camara_journal import scan_camara_journal
-
-        return scan_camara_journal(root, window, fetch, profile)
-    if protocol == 'member-archive-discovery':
-        from rebuild.listings.range_member_archive import scan_member
-
-        return scan_member(root, window, fetch, profile)
-    if protocol in ('senado-basf', 'tcu-btcu'):
-        from rebuild.listings.range_senado import scan_senado
-        from rebuild.listings.range_tcu import scan_tcu
-
-        reader = scan_senado if protocol == 'senado-basf' else scan_tcu
-        return reader(root, window, fetch, profile)
-    if protocol == 'pbh-recruitment':
-        from rebuild.listings.range_pbh_recruitment import scan_pbh_recruitment
-
-        return scan_pbh_recruitment(root, window, fetch, profile)
-    if protocol == 'openapi-gazette':
-        from rebuild.listings.range_almg import scan_almg
-
-        return scan_almg(root, window, fetch, profile=profile)
-    if protocol in ('daily-bulletin-calendar', 'edition-month-calendar'):
-        from rebuild.listings.range_calendars import scan_calendar
-
-        return scan_calendar(root, window, fetch, profile)
-    if protocol == 'tjmg-month-calendar':
-        from rebuild.listings.range_tjmg import scan_tjmg
-
-        return scan_tjmg(root, window, fetch, profile=profile)
-    if protocol == 'cmbh-dom-archive':
-        from rebuild.listings.range_cmbh import scan_cmbh
-
-        return scan_cmbh(root, window, fetch, profile=profile)
+    reader = PORTAL_READERS.get(profile.get('protocol'))
+    if reader:
+        values = {'root': root, 'day': window[0], 'window': window, 'fetch': fetch, 'profile': profile,
+                  'deadline': deadline, 'anchors': anchors}
+        function = getattr(import_module(f'rebuild.listings.{reader.module}'), reader.function)
+        return function(*(values[name] for name in reader.positional),
+                        **{name: values[name] for name in reader.keywords})
     if 'archives' in profile:
         return inspect_archive(root, window, fetch, profile)
     if 'directory' not in profile:
