@@ -6,7 +6,7 @@ import time
 import unittest
 from urllib.parse import parse_qs
 
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings.range_http import OfficialFetch, Response, SourceFailure, TRF5_DIARY, TRF5_DIARY_FORM
 from rebuild.listings.range_trf5_acts import evidence, find_acts, identity
 from rebuild.listings.range_trf5_calendar import CALENDAR, legal_day, read_calendar

@@ -7,8 +7,8 @@ from html.parser import HTMLParser
 import json
 import re
 
-from rebuild.blind.handoff_html import normalized
-from rebuild.institutions.source import digest
+from rebuild.core.text import normalized
+from rebuild.core.encoding import digest
 from rebuild.listings.range_http import retain
 
 

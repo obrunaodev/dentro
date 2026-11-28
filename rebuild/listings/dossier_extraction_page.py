@@ -8,7 +8,7 @@ import time
 from PIL import Image
 
 from rebuild.extraction.validation import decide
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.native.adapter import NativeExtractionError, SECONDS, _run
 from rebuild.native.pdf_images import carries_page_content as _mixed, image_inventory
 from rebuild.native.ocr import ocr_document_page, page_dimensions

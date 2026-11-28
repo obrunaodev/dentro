@@ -3,9 +3,9 @@
 from datetime import datetime
 from urllib.parse import urlsplit
 
-from rebuild.blind.handoff_html import normalized
-from rebuild.blind.handoff_trust import canonical_url
-from rebuild.institutions.source import digest
+from rebuild.core.text import normalized
+from rebuild.core.urls import canonical_url
+from rebuild.core.encoding import digest
 from rebuild.listings.authorization_leads import authorization_clause, authorization_kind
 from rebuild.listings.daily_dou_article import MAX_ARTICLE, _Article, _validate_link
 from rebuild.listings.range_archive import _in_scope, read_archive_html

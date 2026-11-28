@@ -7,8 +7,9 @@ from zoneinfo import ZoneInfo
 
 from pypdf import PdfReader
 
-from rebuild.blind.handoff_html import dates, normalized
-from rebuild.institutions.source import canonical, decode, digest
+from rebuild.core.text import dates, normalized
+from rebuild.institutions.source import decode
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.daily_dou_article import read_article_evidence
 from rebuild.listings.daily_dou_page_scope import printed_tokens, tokens, windows
 from rebuild.native.adapter import open_document

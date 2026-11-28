@@ -1,9 +1,9 @@
 """Verify a city-issued opening from its printed heading through its first signed conclusion."""
 import re
 
-from rebuild.blind.handoff_html import dates, normalized
+from rebuild.core.text import dates, normalized
 from rebuild.events.act_snapshots_evidence import validate_evidence
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.inventory.municipal_portals import issuer_in_title
 from rebuild.listings.national_source_leads import municipal_identity, municipal_uf
 from rebuild.listings import reader_running_masthead as running

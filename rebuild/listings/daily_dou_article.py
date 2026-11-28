@@ -4,8 +4,9 @@ from html.parser import HTMLParser
 import re
 from urllib.parse import parse_qs, urlsplit
 
-from rebuild.blind.handoff_html import normalized
-from rebuild.institutions.source import digest, source_url
+from rebuild.core.text import normalized
+from rebuild.core.encoding import digest
+from rebuild.core.urls import source_url
 from rebuild.listings.range_dou import SLUG
 from rebuild.listings.range_dou_pages import JOURNAL, POSITIVE_NUMBER, _locator
 

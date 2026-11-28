@@ -2,7 +2,7 @@
 
 import re
 
-from rebuild.blind.handoff_html import normalized
+from rebuild.core.text import normalized
 
 
 _NEXT_FIELD = re.compile(r'^(?:(?:localidade|cargo|especialidade|area|requisitos?|atribuicoes|vagas|remuneracao|'

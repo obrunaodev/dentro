@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 from psycopg import OperationalError
 from psycopg.types.json import Jsonb
 
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.range_http import MIB, OfficialFetch, SourceFailure
 from rebuild.listings.runner import connect
 from rebuild.listings.scheduled_backfill import backfill

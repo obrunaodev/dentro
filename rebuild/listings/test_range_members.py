@@ -7,7 +7,7 @@ import time
 from unittest import TestCase, skipUnless
 from uuid import uuid4
 
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings.date_range import run
 from rebuild.listings.range_http import OfficialFetch, Response
 from rebuild.listings.range_member_archive import scan_member

@@ -15,7 +15,7 @@ from rebuild.catalog.notice_delivery import publish_reviewed_notices
 from rebuild.catalog.notice_handoff_links import verify_handoff_links
 from rebuild.catalog.notice_parent import resolve_reviewed_parent
 from rebuild.events.test_act_snapshots import evidence
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 
 
 @unittest.skipUnless(os.environ.get('DENTRO_TEST_OFFICIAL_ACT_DSN'), 'Isolated migrated database required')

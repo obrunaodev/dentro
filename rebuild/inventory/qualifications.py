@@ -2,7 +2,7 @@
 from psycopg.types.json import Jsonb
 from rebuild.events.proof import validate as validate_event
 from rebuild.events.store import authority as event_authority
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.inventory.config import denominator
 from rebuild.publishers.publisher import current_anchor
 

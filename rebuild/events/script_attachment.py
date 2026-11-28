@@ -2,7 +2,9 @@
 import json
 import re
 from urllib.parse import urljoin, urlsplit
-from rebuild.institutions.source import decode, digest, source_url
+from rebuild.institutions.source import decode
+from rebuild.core.encoding import digest
+from rebuild.core.urls import source_url
 
 IDENTIFIER = r'[A-Za-z_$][A-Za-z0-9_$]*(?:\.[A-Za-z_$][A-Za-z0-9_$]*)*'
 STRING = r'"(?:[^"\\\x00-\x1f]|\\["\\/bfnrt]|\\u[0-9a-fA-F]{4})*"'

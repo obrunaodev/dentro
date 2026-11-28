@@ -4,8 +4,8 @@ from dataclasses import dataclass
 from datetime import date
 import re
 
-from rebuild.blind.handoff_html import normalized, dates
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.text import normalized, dates
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.reader_municipal_opening import _DATE, _TEMPORARY, _municipal_issuer
 
 

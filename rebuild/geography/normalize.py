@@ -2,7 +2,8 @@
 from datetime import date, datetime, timedelta, timezone
 import re
 
-from source import BASE, CAPTURE_SECONDS, CLOCK_TOLERANCE_SECONDS, MAX_RESPONSE, MAX_SNAPSHOT, REQUEST_TIMEOUT, canonical, decode, digest
+from source import BASE, CAPTURE_SECONDS, CLOCK_TOLERANCE_SECONDS, MAX_RESPONSE, MAX_SNAPSHOT, REQUEST_TIMEOUT, decode
+from rebuild.core.encoding import canonical, digest
 
 
 def code(value, width):

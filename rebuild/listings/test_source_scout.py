@@ -1,7 +1,7 @@
 import json
 from unittest import TestCase
 
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.source_scout import from_checkpoint, propose
 
 

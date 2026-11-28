@@ -20,7 +20,7 @@ from rebuild.catalog import handoff_opening_authority as authority
 from rebuild.catalog.contest_identity_store import read_contest_identity
 from rebuild.catalog.test_contest_identity_runtime import ProbeConnection
 from rebuild.extraction.queue import StaleWork
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings.range_handoff import _checkpoint
 from rebuild.listings.range_store import commit
 from rebuild.listings.routes import revoke

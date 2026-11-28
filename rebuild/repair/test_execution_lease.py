@@ -9,7 +9,7 @@ from uuid import uuid4
 import psycopg
 
 from rebuild.extraction.execution import acquire
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 
 
 class FirstInsertRace(unittest.TestCase):

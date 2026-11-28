@@ -5,7 +5,7 @@ import re
 from time import monotonic
 from urllib.parse import urlsplit
 
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings import source_ciga as source
 from rebuild.listings.national_source_leads import publisher_candidates
 from rebuild.listings.range_ciga import _issuer_heading, _next_page

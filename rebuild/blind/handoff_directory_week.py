@@ -6,10 +6,11 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from rebuild.blind.handoff import DEFAULT_LIMITS, _accepted_receipt, discover
 from rebuild.blind.handoff_capture import retained_fetcher
-from rebuild.blind.handoff_trust import canonical_url, scope_for, validate_policy
+from rebuild.blind.handoff_trust import scope_for, validate_policy
+from rebuild.core.urls import canonical_url
 from rebuild.blind.handoff_transport import scoped_fetcher
 from rebuild.blind.handoff_week import _merge_candidate
-from rebuild.institutions.source import canonical
+from rebuild.core.encoding import canonical
 import time
 import re
 

@@ -5,10 +5,10 @@ import json
 import re
 from urllib.parse import urlsplit
 
-from rebuild.blind.handoff_html import dates, normalized
+from rebuild.core.text import dates, normalized
 from rebuild.catalog.workplace_original import _row_location, campus_city, vacancy_rows
 from rebuild.catalog.workplace_table_proofs import qualification_rows
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings.range_department_roster import _member_notice, roster_members
 from rebuild.listings.pilot_schedule import PROFILES
 from rebuild.listings.range_http import OfficialFetch, SourceFailure

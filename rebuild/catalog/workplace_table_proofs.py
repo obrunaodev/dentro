@@ -2,7 +2,7 @@
 
 import re
 
-from rebuild.blind.handoff_html import normalized
+from rebuild.core.text import normalized
 from rebuild.catalog.workplace_original import _ANNEX, _ROW, _TOTAL, _row_location
 
 

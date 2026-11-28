@@ -2,7 +2,7 @@
 import math
 import re
 
-from rebuild.institutions.source import canonical
+from rebuild.core.encoding import canonical
 
 RULE_VERSION = 1
 

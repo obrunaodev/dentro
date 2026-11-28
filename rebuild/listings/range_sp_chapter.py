@@ -1,7 +1,7 @@
 """Traverse the dated Executive journal from the São Paulo official summary."""
 import re
 
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings import source_sp_chapter as chapter, source_sp_doe as doe
 from rebuild.listings.range_http import MIB, retain
 from rebuild.listings.range_sp_doe import _retain_media

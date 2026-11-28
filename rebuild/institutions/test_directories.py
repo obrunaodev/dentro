@@ -12,7 +12,7 @@ from directories import bounded_capture
 from directory_capture import policies, read_packet, unpack
 from directory_html import ListingError, enumerate_listing
 from directory_report import family_report
-from source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 
 
 def fixture_policy(key='synthetic-one'):

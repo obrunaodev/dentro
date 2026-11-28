@@ -6,7 +6,7 @@ from html.parser import HTMLParser
 import re
 from urllib.parse import urlencode, urlsplit
 
-from rebuild.blind.handoff_html import dates, normalized
+from rebuild.core.text import dates, normalized
 from rebuild.listings.range_http import retain
 from rebuild.listings.scout_organizer import _ReferralHTML, _links, _text
 

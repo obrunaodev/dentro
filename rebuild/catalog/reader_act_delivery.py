@@ -2,11 +2,11 @@
 
 import re
 
-from rebuild.blind.handoff_html import normalized
+from rebuild.core.text import normalized
 from rebuild.catalog.act_delivery import publish_act
 from rebuild.events.act_snapshots import _lock
 from rebuild.events.act_snapshots_evidence import act_key, validate_evidence
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 
 
 def _issuer_ids(beneficiary):

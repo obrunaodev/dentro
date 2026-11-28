@@ -7,7 +7,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 
-from rebuild.blind.handoff_trust import canonical_url
+from rebuild.core.urls import canonical_url
 from rebuild.listings.range_handoff import _checkpoint
 
 MODEL = 'opencode-go/deepseek-v4.1-flash'

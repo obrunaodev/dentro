@@ -14,7 +14,7 @@ from rebuild.extraction.queue import StaleWork,enroll
 from rebuild.extraction.worker import work_one
 from rebuild.evidence.cli import eligible
 from rebuild.evidence.store import promote
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings.routes import register,revoke
 from rebuild.listings.runner import connect,run
 from rebuild.publishers.publisher import qualify as qualify_publisher,extract_page

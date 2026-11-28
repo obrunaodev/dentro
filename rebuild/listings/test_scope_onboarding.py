@@ -12,7 +12,7 @@ from rebuild.accounts.scope_demand import demands
 from rebuild.listings import daily
 from rebuild.listings.pilot_schedule import PROFILES, ROOTS
 from rebuild.listings.scope_onboarding import activate, resolve
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.range_store import commit
 from rebuild.listings.source_url_registry import current, record_checkpoint, record_dossier_event
 

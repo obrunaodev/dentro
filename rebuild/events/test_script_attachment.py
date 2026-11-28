@@ -11,7 +11,7 @@ from rebuild.events.proof import acquire, assess, native
 from rebuild.events.runner import retained
 from rebuild.events.script_attachment import concatenate, qualify
 from rebuild.events.store import record, report
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'institutions'))
 from rebuild.institutions.sync import connect
 

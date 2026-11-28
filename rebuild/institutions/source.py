@@ -2,34 +2,21 @@
 import argparse
 import base64
 from datetime import datetime, timezone
-import hashlib
 import http.client
 import ipaddress
 import json
 from pathlib import Path
-import re
 import socket
 import ssl
 import sys
 import time
-from urllib.parse import urlsplit
+from rebuild.core.encoding import canonical, digest
+from rebuild.core.urls import source_url
 
 ROOT = Path(__file__).resolve().parent
 MAX_RESPONSE = 3 * 1024 * 1024
 MAX_CAPTURE = 24 * 1024 * 1024
 CAPTURE_SECONDS = 150
-
-
-def canonical(value):
-    """Serialize provenance deterministically without nonfinite JSON values."""
-    return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(',', ':'), allow_nan=False).encode()
-
-
-def digest(raw):
-    """Identify exact source bytes by SHA-256."""
-    if not isinstance(raw, bytes):
-        raise ValueError('Bytes required')
-    return hashlib.sha256(raw).hexdigest()
 
 
 def unique_object(pairs):
@@ -47,25 +34,6 @@ def decode(raw):
         raise ValueError('Invalid JSON byte count')
     return json.loads(raw.decode('utf-8'), object_pairs_hook=unique_object,
                       parse_constant=lambda value: (_ for _ in ()).throw(ValueError('Nonfinite JSON')))
-
-
-def source_url(value):
-    """Validate a reviewed HTTPS origin without credentials or alternate ports."""
-    if not isinstance(value, str) or len(value) > 2048 or any(ord(c) <= 32 for c in value):
-        raise ValueError('Invalid source URL')
-    parsed = urlsplit(value)
-    if (parsed.scheme != 'https' or not parsed.hostname or parsed.username or parsed.password
-            or parsed.fragment or parsed.port not in (None, 443)):
-        raise ValueError('HTTPS public source required')
-    try:
-        ipaddress.ip_address(parsed.hostname)
-    except ValueError:
-        if ('.' not in parsed.hostname or parsed.hostname.endswith(('.local', '.localhost', '.localdomain', '.internal', '.invalid', '.test'))
-                or not all(re.fullmatch(r'[A-Za-z0-9-]{1,63}', part) for part in parsed.hostname.split('.'))):
-            raise ValueError('Public DNS source name required')
-    else:
-        raise ValueError('IP literal source rejected')
-    return parsed
 
 
 class PublicHTTPS(http.client.HTTPSConnection):

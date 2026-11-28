@@ -2,7 +2,7 @@
 
 from datetime import date
 
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings import date_range
 from rebuild.listings.daily_dou_store import selected_checkpoint
 from rebuild.listings.range_store import previous

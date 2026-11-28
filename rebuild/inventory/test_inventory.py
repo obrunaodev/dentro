@@ -3,7 +3,7 @@ from copy import deepcopy
 import unittest
 import psycopg
 from psycopg.types.json import Jsonb
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.inventory.config import ROOT, denominator, policy_file
 from rebuild.inventory.qualifications import event_check, municipal_issues
 from rebuild.inventory.report import _authorization_gate, records, snapshot_records

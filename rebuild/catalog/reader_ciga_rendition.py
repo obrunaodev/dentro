@@ -4,7 +4,7 @@ from dataclasses import asdict, is_dataclass
 
 from psycopg.types.json import Jsonb
 
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings import reader_act_evidence, reader_intake, source_ciga
 from rebuild.listings.range_http import Response
 from rebuild.listings.range_handoff import _body

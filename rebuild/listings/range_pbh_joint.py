@@ -1,8 +1,9 @@
 """Retain corroborated joint openings when their publisher is distinct from the hiring bodies."""
 import re
 
-from rebuild.blind.handoff_html import ListingHTML, dates, normalized
-from rebuild.institutions.source import digest
+from rebuild.blind.handoff_html import ListingHTML
+from rebuild.core.text import dates, normalized
+from rebuild.core.encoding import digest
 from rebuild.listings.range_http import SourceFailure
 
 

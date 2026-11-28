@@ -6,7 +6,7 @@ from uuid import uuid4
 from psycopg.types.json import Jsonb
 
 from rebuild.extraction.queue import _identity, StaleWork
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.store import boundary
 from .act_evidence import _bounded_payloads, _native_window_locked, _project_pages
 from .act_identity_store import _prepare, _with_current

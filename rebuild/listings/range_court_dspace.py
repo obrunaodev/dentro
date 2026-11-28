@@ -7,9 +7,9 @@ import tempfile
 import time
 from urllib.parse import urlencode, urlsplit
 
-from rebuild.blind.handoff_html import normalized
+from rebuild.core.text import normalized
 from rebuild.events.act_snapshots_evidence import validate_evidence
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.authorization_leads import authorization_kind
 from rebuild.listings.range_archive import _nodes, _selector, _url, read_archive_html
 from rebuild.listings.range_content import _pdf_text

@@ -8,7 +8,7 @@ from uuid import UUID
 
 from rebuild.catalog import lifecycle_wire, wire
 from rebuild.events.act_snapshots_evidence import act_key
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings.dossier_original_archive import acquire
 from rebuild.events.lifecycle_document_scope import is_amendment, is_opening
 from rebuild.evidence.spool import MAX_PUBLIC_PDF_BYTES

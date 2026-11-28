@@ -5,7 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings.range_http import Response
 from rebuild.listings.range_organizer import replay, scan
 

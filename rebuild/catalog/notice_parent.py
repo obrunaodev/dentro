@@ -8,7 +8,8 @@ import re
 from psycopg.types.json import Jsonb
 
 from rebuild.evidence.spool import MAX_REVIEWED_PDF_BYTES
-from rebuild.institutions.source import digest, source_url
+from rebuild.core.encoding import digest
+from rebuild.core.urls import source_url
 from rebuild.listings.store import boundary
 from .lifecycle_wire import public_snapshot, validate_envelope
 from .opening_act_store import read_opening_act

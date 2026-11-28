@@ -2,7 +2,7 @@
 import re
 from urllib.parse import urlencode, urlsplit
 
-from rebuild.blind.handoff_trust import canonical_url
+from rebuild.core.urls import canonical_url
 from rebuild.listings.range_archive import _navigate, _nodes, _selector, read_archive_html
 from rebuild.listings.range_calendars import Scripts, _caption, _edition, _one, scan_exact_days
 from rebuild.listings.range_http import SourceFailure

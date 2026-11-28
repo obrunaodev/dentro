@@ -3,8 +3,8 @@ from datetime import date
 import re
 from urllib.parse import urlsplit
 
-from rebuild.blind.handoff_html import normalized
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.text import normalized
+from rebuild.core.encoding import canonical, digest
 from rebuild.inventory.authority_directories import directory_leads
 from rebuild.listings.dated_edition_links import listing as _listing
 from rebuild.listings.range_content import PUBLICATION, _pdf_text

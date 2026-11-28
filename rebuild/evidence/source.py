@@ -4,7 +4,8 @@ from datetime import datetime, timezone
 import re
 
 from rebuild.blind.handoff_transport import validate_hops
-from rebuild.institutions.source import canonical, digest, source_url
+from rebuild.core.encoding import canonical, digest
+from rebuild.core.urls import source_url
 from rebuild.listings.store import boundary, route_fence, StalePage
 from .storage import MAX_OBJECT, PublicStorage, StorageError
 

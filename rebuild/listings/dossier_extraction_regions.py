@@ -1,7 +1,7 @@
 """Identify and validate the bounded OCR word regions on an exact dossier page."""
 import unicodedata
 
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.dossier_extraction_page import _context, _overlap, extract_pdf_page
 from rebuild.listings.dossier_table_cells import TableCellRaster
 from rebuild.listings.dossier_table_rows import certify_table_rows

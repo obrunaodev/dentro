@@ -8,7 +8,8 @@ import re
 from urllib.parse import urlencode, urljoin, urlsplit
 
 from rebuild.blind.protocol import caderno_matches
-from rebuild.institutions.source import decode, source_url
+from rebuild.institutions.source import decode
+from rebuild.core.urls import source_url
 from rebuild.listings.municipal_notice_citation import opening_citation
 from rebuild.listings.protocol import parse as parse_listing
 

@@ -10,7 +10,7 @@ import psycopg
 
 from rebuild.blind.test_handoff import receipt as http_receipt
 from rebuild.blind.test_handoff_directory import POLICY, ROOT
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.daily import _acquire_handoffs
 from rebuild.listings.daily_notice_handoff import advance_federal_directories
 

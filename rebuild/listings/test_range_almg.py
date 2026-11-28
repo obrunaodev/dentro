@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
-from rebuild.institutions.source import canonical
+from rebuild.core.encoding import canonical
 from rebuild.listings.range_almg import scan_almg
 from rebuild.listings.range_http import OfficialFetch, Response, SourceFailure
 

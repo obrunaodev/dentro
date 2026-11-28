@@ -6,7 +6,7 @@ import json
 from rebuild.evidence.source import _resolve_metadata_locked, _verify_first_origin
 from rebuild.extraction.queue import _context, _identity, _policy, StaleWork
 from rebuild.extraction.validation import cache_key, decide
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.runner import connect
 from rebuild.listings.store import boundary, StalePage
 from .act_assembly import MAX_PAGES, MAX_TEXT_BYTES, MAX_WORDS, NativeSource

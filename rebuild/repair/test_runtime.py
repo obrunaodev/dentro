@@ -43,7 +43,7 @@ class RepairRuntimeTests(unittest.TestCase):
         run(cls.connection,cls.source,'files',inputs,route_generation=1,fetcher=fetched)
         publication,item = eligible(cls.connection,cls.source,'files',10)[0]
         promote(cls.connection,cls.storage,cls.source,'files',publication,item)
-        from rebuild.institutions.source import digest
+        from rebuild.core.encoding import digest
         enrolled = enroll(cls.connection,cls.storage,cls.source,'files',publication,item,digest(raw))
         cls.run_id = enrolled['run_id']
         native_work = work_one(cls.connection,cls.storage,cls.run_id,page=2)

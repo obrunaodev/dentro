@@ -3,7 +3,7 @@ from copy import deepcopy
 from datetime import date
 from unittest import TestCase
 
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings.reader_ciga_finality import finality_candidate, finality_facts
 from rebuild.listings.reader_ciga_notices import _party, inspect
 

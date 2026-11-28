@@ -4,7 +4,9 @@ from datetime import date
 from html.parser import HTMLParser
 import time
 from urllib.parse import urljoin
-from rebuild.institutions.source import source_url, fetch, digest
+from rebuild.institutions.source import fetch
+from rebuild.core.encoding import digest
+from rebuild.core.urls import source_url
 from rebuild.listings.protocol import DOM, publication_date, validate_inputs, parse
 
 

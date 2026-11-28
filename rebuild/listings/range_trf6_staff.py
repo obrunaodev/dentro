@@ -5,8 +5,8 @@ import re
 from pypdf import PdfReader
 from pypdf.errors import PdfReadError
 
-from rebuild.blind.handoff_html import dates, normalized
-from rebuild.institutions.source import digest
+from rebuild.core.text import dates, normalized
+from rebuild.core.encoding import digest
 from rebuild.listings.range_archive import _nodes, _selector, _url, read_archive_html
 from rebuild.listings.range_http import MIB, Response, SourceFailure
 from rebuild.listings.range_trf6_notices import HOME, LIBRARY, NOTICES, _day, _follow, _label

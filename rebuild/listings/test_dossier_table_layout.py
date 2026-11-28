@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 from PIL import Image, ImageDraw
 
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings.dossier_table_cells import TableCellRaster
 from rebuild.listings.dossier_table_rows import _SCALE
 

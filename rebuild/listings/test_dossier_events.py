@@ -12,7 +12,7 @@ import psycopg
 
 from rebuild.catalog.act_delivery import publish_act
 from rebuild.events.test_act_snapshots import evidence
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings import dossier_queue
 from rebuild.listings.dossier_event_authority import current, linked_appointment
 from rebuild.listings.dossier_event_discovery import EventFetch, resolve

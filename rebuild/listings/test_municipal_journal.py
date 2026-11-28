@@ -4,7 +4,7 @@ from tempfile import TemporaryDirectory
 from time import monotonic
 from unittest import TestCase
 
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.inventory.municipal_portals import issuer_in_title
 from rebuild.listings.municipal_archive_referrals import qualify
 from rebuild.listings.range_http import Response, retain

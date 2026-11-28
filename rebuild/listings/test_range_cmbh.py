@@ -5,7 +5,7 @@ import tempfile
 import time
 import unittest
 
-from rebuild.institutions.source import canonical
+from rebuild.core.encoding import canonical
 from rebuild.listings.range_cmbh import ISSUER, scan_cmbh
 from rebuild.listings.range_http import OfficialFetch, Response
 

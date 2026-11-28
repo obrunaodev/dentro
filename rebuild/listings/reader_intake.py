@@ -1,6 +1,6 @@
 """Bind ordinary reader leads to the same immutable intake queue as typed acts."""
 
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 
 
 # Persisted ordinals are foreign keys. New categories must follow this prefix.

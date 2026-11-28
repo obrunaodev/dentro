@@ -7,7 +7,7 @@ from uuid import uuid4
 import psycopg
 
 from rebuild.catalog.act_intake import _item
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings import daily_store, range_store, reader_intake
 from rebuild.listings.source_url_registry import _record
 

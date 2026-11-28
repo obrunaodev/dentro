@@ -2,8 +2,8 @@
 
 import re
 
-from rebuild.blind.handoff_html import dates, normalized
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.text import dates, normalized
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.sinj_authorizations import _BOUNDARY, _columns
 
 

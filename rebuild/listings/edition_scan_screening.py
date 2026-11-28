@@ -9,8 +9,8 @@ from tempfile import TemporaryDirectory
 from time import monotonic
 from types import SimpleNamespace
 
-from rebuild.blind.handoff_html import normalized
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.text import normalized
+from rebuild.core.encoding import canonical, digest
 from rebuild.native.pdf_images import carries_page_content, image_inventory
 from rebuild.listings.range_court_dates import _ocr_archive_page, _readable_ocr
 from rebuild.listings.range_http import MIB, SourceFailure, _retain_chunks, retain

@@ -2,7 +2,7 @@
 
 import re
 
-from rebuild.blind.handoff_html import normalized
+from rebuild.core.text import normalized
 
 
 _MARKER = r'(?:n[.]?[º°o]?[.]?\s*)?'

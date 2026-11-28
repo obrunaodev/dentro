@@ -4,7 +4,7 @@ import re
 
 from psycopg.types.json import Jsonb
 
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.range_http import MIB, Response, SourceFailure
 from rebuild.listings.range_member_pbh import department_options, match_department
 from rebuild.listings.range_pbh_recruitment import ARCHIVE, HOME, NAVIGATION

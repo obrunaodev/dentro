@@ -3,7 +3,7 @@ import time
 from psycopg.types.json import Jsonb
 
 from rebuild.events.transport import fetch
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.direct_authority import authority, validate_receipt
 from rebuild.listings.store import boundary, open_scan, route_fence, snapshot, StalePage
 

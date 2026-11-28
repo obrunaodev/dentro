@@ -2,7 +2,7 @@
 from psycopg.types.json import Jsonb
 import uuid
 
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.store import boundary
 from .queue import LeaseLost, _authorize, _context, _identity
 from .validation import cache_key, decide

@@ -9,7 +9,8 @@ from urllib.parse import urlsplit
 from rebuild.blind.handoff_directory_week import run_directories, validate_configuration
 from rebuild.blind.handoff_transport import scoped_fetcher
 from rebuild.blind.handoff_trust import validate_policy
-from rebuild.institutions.source import PublicHTTPS, canonical, decode, digest
+from rebuild.institutions.source import PublicHTTPS, decode
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings import range_handoff
 from rebuild.listings.range_http import issuer_contexts
 

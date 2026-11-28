@@ -11,7 +11,7 @@ from psycopg.types.json import Jsonb
 from directory_capture import policies, read_packet, unpack
 from directory_html import ListingError, enumerate_listing
 from directory_siorg import LAYOUT as SIORG_LAYOUT, enumerate_siorg
-from source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from sync import connect
 
 

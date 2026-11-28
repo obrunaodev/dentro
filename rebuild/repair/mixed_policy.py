@@ -2,7 +2,7 @@
 import math
 import re
 
-from rebuild.institutions.source import canonical,digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.native.uncovered import MASK_POLICY,MAX_MASKS,MAX_PIXELS,MAX_WORDS,MAX_TOKEN
 from .scan_policy import decide
 

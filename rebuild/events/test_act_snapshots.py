@@ -10,7 +10,7 @@ import psycopg
 
 from rebuild.events.act_snapshots import record_act
 from rebuild.events.act_snapshots_evidence import validate_evidence
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 
 DSN = os.environ.get('DENTRO_TEST_OFFICIAL_ACT_DSN')
 ISSUER, BENEFICIARY = ('institution:' + letter * 64 for letter in 'ab')

@@ -3,7 +3,7 @@ import re
 
 from PIL import Image
 
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings.dossier_cell_line_ocr import _covers_line
 from rebuild.listings.dossier_glyph_pixels import EmbeddedGlyphs, _components, glyph_receipt
 from rebuild.listings.dossier_table_rows import _SCALE

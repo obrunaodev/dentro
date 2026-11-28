@@ -11,9 +11,9 @@ from uuid import uuid4
 
 from psycopg.types.json import Jsonb
 
-from rebuild.blind.handoff_html import normalized
-from rebuild.blind.handoff_trust import canonical_url
-from rebuild.institutions.source import digest
+from rebuild.core.text import normalized
+from rebuild.core.urls import canonical_url
+from rebuild.core.encoding import digest
 from rebuild.listings.national_source_leads import INVENTORY, institution_candidates, publisher_candidates
 from rebuild.listings.range_http import _one_request, retain
 from rebuild.listings.scope_policy import applicable

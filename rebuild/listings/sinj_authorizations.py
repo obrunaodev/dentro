@@ -1,8 +1,8 @@
 """Read explicit concurso authorizations inside a verified gazette edition."""
 import re
 
-from rebuild.blind.handoff_html import dates, normalized
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.text import dates, normalized
+from rebuild.core.encoding import canonical, digest
 
 
 _HEADER = re.compile(r'(?im)^\s*PORTARIA\s+N[º°.]\s*(\d+),\s*(DE [^\n]+)\s*$')

@@ -7,7 +7,7 @@ import tempfile
 import time
 import unittest
 
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings.range_http import OfficialFetch, Response
 from rebuild.listings.range_member_archive import scan_member
 from rebuild.listings.range_member_gazettes import (

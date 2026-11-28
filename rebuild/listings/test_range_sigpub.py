@@ -9,7 +9,7 @@ from unittest import TestCase, skipUnless
 
 import psycopg
 
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings.daily import run_one
 from rebuild.listings.date_range import observe
 from rebuild.listings.range_http import OfficialFetch, Response

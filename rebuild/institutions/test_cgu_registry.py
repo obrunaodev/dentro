@@ -9,7 +9,8 @@ from unittest import TestCase
 from directory_capture import policies
 from directory_html import ListingError, enumerate_listing
 from normalize import normalize
-from source import canonical, decode, digest
+from source import decode
+from rebuild.core.encoding import canonical, digest
 
 
 _EVIDENCE = Path(__file__).resolve().parents[2]/'docs/verification/dentro-rebuild/evidence/cgu-registry-20261118'

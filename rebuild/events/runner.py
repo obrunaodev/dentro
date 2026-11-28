@@ -6,7 +6,8 @@ import json
 from pathlib import Path
 import sys
 from rebuild.events.transport import fetch
-from rebuild.institutions.source import canonical, decode
+from rebuild.institutions.source import decode
+from rebuild.core.encoding import canonical
 from rebuild.events.authorization_route import KIND, directory as authorization_directory
 
 

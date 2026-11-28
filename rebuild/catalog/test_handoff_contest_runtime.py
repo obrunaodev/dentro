@@ -10,7 +10,7 @@ from unittest import TestCase, skipUnless
 from urllib.parse import urlsplit
 
 from rebuild.extraction.queue import StaleWork
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings.runner import connect
 from .act_evidence import read_native_window
 from .act_scope import register_scope, withdraw_scope

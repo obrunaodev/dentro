@@ -4,8 +4,8 @@ import re
 from urllib.parse import urlsplit
 
 from rebuild.blind.handoff import notice_urls
-from rebuild.blind.handoff_html import normalized
-from rebuild.blind.handoff_trust import canonical_url
+from rebuild.core.text import normalized
+from rebuild.core.urls import canonical_url
 from rebuild.listings import dossier_event_identity as identity
 from rebuild.listings import range_ibgp_status as ibgp
 from rebuild.listings.dossier_event_directory import directory_referrals

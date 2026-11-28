@@ -15,7 +15,7 @@ from rebuild.blind.handoff_transport import scoped_fetcher
 from rebuild.blind.test_handoff import NOTICE, POLICY, ROOT, WINDOW, receipt
 from rebuild.extraction.queue import enroll
 from rebuild.extraction.worker import work_one
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings.routes import register, revoke
 from rebuild.listings.runner import connect, run
 from rebuild.listings.store import StalePage

@@ -5,7 +5,7 @@ import re
 from uuid import UUID
 
 from rebuild.extraction.queue import _authorize, _context, _identity
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from .header_store import _review_binding, _row as header_row
 from .mixed import _stored as mixed_region
 from .verification_binding import retained

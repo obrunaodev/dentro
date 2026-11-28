@@ -7,7 +7,7 @@ from uuid import uuid4
 import psycopg
 from psycopg.types.json import Jsonb
 
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings import daily_dou_store, daily_edition_store, daily_store, range_store
 from rebuild.listings.date_range import run_identity, scheduled_window
 from rebuild.listings.pilot_schedule import _refresh_reader

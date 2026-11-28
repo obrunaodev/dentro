@@ -4,8 +4,8 @@ from datetime import date
 from functools import lru_cache
 import re
 
-from rebuild.blind.handoff_html import dates, normalized
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.text import dates, normalized
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.amm_mg_issuer_coverage import locations
 from rebuild.listings.range_content import _pdf_text
 from rebuild.listings.range_gazettes import pdf_from_edition

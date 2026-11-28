@@ -3,7 +3,7 @@ from datetime import date
 import json
 from urllib.parse import parse_qs, urlsplit
 
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings import ciga_open_data as data, range_store
 from rebuild.listings.ciga_window_projection import match_resources, payload_for_day
 from rebuild.listings.range_ciga import _issuer_heading, _next_page

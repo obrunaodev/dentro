@@ -7,9 +7,9 @@ from pathlib import Path
 import re
 import time
 
-from rebuild.blind.handoff_html import dates, normalized
+from rebuild.core.text import dates, normalized
 from rebuild.catalog.legacy_edition_store import seed_recovery_candidate
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings import daily_edition_store, daily_local_openings, date_range, range_store
 from rebuild.listings.daily_dou_store import selected_checkpoint
 from rebuild.listings.pilot_schedule import PROFILES, ROOTS

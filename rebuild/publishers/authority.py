@@ -1,5 +1,5 @@
 """Serialize exact publisher authority with current C1 and scoped C2 writers."""
-from rebuild.institutions.source import canonical
+from rebuild.core.encoding import canonical
 import psycopg
 from psycopg.pq import TransactionStatus
 

@@ -1,7 +1,7 @@
 """Verify the continuity of an opening printed under a journal-wide running masthead."""
 import re
 
-from rebuild.blind.handoff_html import dates
+from rebuild.core.text import dates
 
 
 def edition_key(lines, city, day, page, total):

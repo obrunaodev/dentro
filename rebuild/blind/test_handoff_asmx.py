@@ -9,8 +9,8 @@ import unittest
 from unittest.mock import patch
 
 from rebuild.blind.handoff_asmx import _inventory, _profile, _root_binding, observe_first_page, verify_first_page
-from rebuild.blind.handoff_html import normalized
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.text import normalized
+from rebuild.core.encoding import canonical, digest
 
 
 NAME = 'gestao-andamento-v1'

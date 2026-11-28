@@ -2,7 +2,7 @@
 import io
 from itertools import groupby
 
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings.dossier_extraction_page import _overlap
 from rebuild.listings.dossier_table_cells import (
     _MAX_RULE_WIDTH, _RULE_DARK, _closed_frame, _contains, _horizontal_crosses_rule,

@@ -13,7 +13,7 @@ from psycopg import OperationalError
 from psycopg.types.json import Jsonb
 
 from rebuild.blind.handoff_html import ListingHTML
-from rebuild.blind.handoff_trust import canonical_url
+from rebuild.core.urls import canonical_url
 from rebuild.inventory.organizers import load as load_organizers, route_leads
 from rebuild.listings.range_http import retain
 from rebuild.listings.runner import connect

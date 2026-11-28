@@ -1,7 +1,7 @@
 """Distinguish an operative scoped homologação from a whole-concurso closure."""
 import re
 
-from rebuild.blind.handoff_html import normalized
+from rebuild.core.text import normalized
 
 _RESULT = r'(?:o )?resultado (?:definitivo da classificacao final|final(?: definitivo)?)'
 _OPERATIVE = re.compile(r'\b(?:homologa|homologar) ' + _RESULT + r'\b')

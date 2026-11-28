@@ -4,7 +4,7 @@ from datetime import date, datetime
 from html.parser import HTMLParser
 import re
 
-from rebuild.blind.handoff_html import normalized
+from rebuild.core.text import normalized
 from rebuild.listings import source_sp_doe as doe
 
 

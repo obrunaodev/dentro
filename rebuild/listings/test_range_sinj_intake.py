@@ -9,7 +9,7 @@ from unittest.mock import patch
 from urllib.parse import urlencode
 
 from rebuild.catalog.act_intake import _item
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.date_range import roots_and_profiles
 from rebuild.listings.pilot_schedule import ROOTS, PROFILES
 from rebuild.listings.range_sinj_intake import collect

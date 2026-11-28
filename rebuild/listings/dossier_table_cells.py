@@ -5,7 +5,7 @@ import time
 
 from PIL import Image
 
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings.dossier_cell_line_ocr import CellLineOCR
 from rebuild.listings.dossier_extraction_page import _overlap
 from rebuild.listings.dossier_table_rows import _SCALE, _ink_bands

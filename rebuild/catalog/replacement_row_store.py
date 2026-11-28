@@ -9,9 +9,10 @@ from uuid import uuid4
 
 from psycopg.types.json import Jsonb
 
-from rebuild.blind.handoff_html import normalized
+from rebuild.core.text import normalized
 from rebuild.extraction.queue import StaleWork, _identity
-from rebuild.institutions.source import canonical, decode, digest
+from rebuild.institutions.source import decode
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.runner import connect
 from rebuild.listings.store import boundary
 from .act_evidence import _native_window_locked

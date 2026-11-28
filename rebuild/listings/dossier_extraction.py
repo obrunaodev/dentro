@@ -7,7 +7,7 @@ import time
 
 from rebuild.evidence.spool import MAX_REVIEWED_PDF_BYTES
 from rebuild.evidence.storage import MAX_PUBLIC_HTML_BYTES, StorageError
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings import dossier_extraction_store as store, dossier_publisher_original as publisher
 from rebuild.listings.dossier_extraction_page import Evidence, extract_html, extract_pdf_page, image_inventory
 from rebuild.native.adapter import NativeExtractionError, SECONDS, open_document

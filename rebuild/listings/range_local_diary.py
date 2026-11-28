@@ -3,8 +3,9 @@
 import re
 from urllib.parse import parse_qsl, urlsplit
 
-from rebuild.blind.handoff_html import ListingHTML, dates, normalized
-from rebuild.blind.handoff_trust import canonical_url
+from rebuild.blind.handoff_html import ListingHTML
+from rebuild.core.text import dates, normalized
+from rebuild.core.urls import canonical_url
 from rebuild.listings.range_content import MAX_RESPONSE, PUBLICATION, _pdf_text
 from rebuild.listings.range_http import retain
 from rebuild.listings.scout_organizer import _links, _text

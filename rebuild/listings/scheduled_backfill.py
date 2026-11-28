@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 import re
 
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings import date_range
 from rebuild.listings.range_http import OfficialFetch, issuer_contexts
 

@@ -3,8 +3,8 @@
 from datetime import date
 from time import monotonic
 
-from rebuild.blind.handoff_html import normalized
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.text import normalized
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings import source_dom_es as dom
 from rebuild.listings.national_source_leads import INVENTORY, _index
 from rebuild.listings.range_content import _pdf_text

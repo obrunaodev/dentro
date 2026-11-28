@@ -1,27 +1,7 @@
 """Explicit source scopes constrain every discovered edge and redirect."""
 import re
-from urllib.parse import quote, unquote, urljoin, urlsplit, urlunsplit
-from rebuild.institutions.source import source_url
-
-
-def canonical_url(value, base=None):
-    """Normalize fragments and default ports while rejecting ambiguous paths."""
-    if not isinstance(value, str) or (base is not None and not isinstance(base, str)):
-        raise ValueError('URL strings required')
-    value = urljoin(base, value) if base else value
-    parsed = urlsplit(value)
-    if parsed.scheme == 'http':
-        parsed = parsed._replace(scheme='https')
-    parsed = parsed._replace(fragment='')
-    source_url(urlunsplit(parsed))
-    path = unquote(parsed.path)
-    if '\\' in path or path != unquote(path) or set(path.split('/')) & {'.', '..'}:
-        raise ValueError('Ambiguous source path')
-    # Encode Unicode once for the HTTP request line without reinterpreting an
-    # existing percent-encoded slash or changing the query parameter structure.
-    path = re.sub(r'[^\x00-\x7f]+', lambda m: quote(m[0], safe=''), parsed.path or '/')
-    query = re.sub(r'[^\x00-\x7f]+', lambda m: quote(m[0], safe=''), parsed.query)
-    return urlunsplit(('https', parsed.hostname.lower(), path, query, ''))
+from urllib.parse import urlsplit
+from rebuild.core.urls import canonical_url
 
 
 def validate_policy(policy):

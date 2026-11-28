@@ -10,7 +10,7 @@ from uuid import UUID, uuid4
 import psycopg
 from psycopg.types.json import Jsonb
 
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.catalog.act_delivery import publish_act
 from rebuild.events.act_snapshots import record_act
 from rebuild.events.test_act_snapshots import evidence

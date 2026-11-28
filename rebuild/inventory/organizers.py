@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 from urllib.parse import urlsplit
 
-from rebuild.institutions.source import source_url
+from rebuild.core.urls import source_url
 
 SEEDS = Path(__file__).with_name('national-organizer-seeds.json')
 

@@ -2,8 +2,9 @@
 import unittest
 from rebuild.blind.handoff import DEFAULT_LIMITS, discover, notice_urls
 from rebuild.blind.handoff_html import ListingHTML
-from rebuild.blind.handoff_trust import canonical_url, edge_allowed
-from rebuild.institutions.source import digest
+from rebuild.blind.handoff_trust import edge_allowed
+from rebuild.core.urls import canonical_url
+from rebuild.core.encoding import digest
 
 POLICY = {'version': 1, 'scopes': [
     {'id': 'diario', 'url': 'https://diario.gov.br/', 'kind': 'notice'},

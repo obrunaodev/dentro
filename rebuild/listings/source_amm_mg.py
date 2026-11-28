@@ -5,7 +5,7 @@ import json
 import re
 from urllib.parse import urlencode
 
-from rebuild.blind.handoff_html import dates, normalized
+from rebuild.core.text import dates, normalized
 from rebuild.listings.range_archive import ArchiveHTML
 from rebuild.listings.range_content import _pdf_text
 from rebuild.listings.range_http import AMM_MG_CALENDAR as CALENDAR, AMM_MG_HOME as ROOT, MAX_RESPONSE, retain

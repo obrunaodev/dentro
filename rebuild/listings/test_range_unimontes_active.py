@@ -4,7 +4,7 @@ from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
 
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings.range_http import Response, SourceFailure
 from rebuild.listings.range_unimontes_active import _availability, _closed_empty, _documents, _observed_on, _prove, _rows, scan_unimontes
 

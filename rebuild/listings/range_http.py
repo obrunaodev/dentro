@@ -15,9 +15,10 @@ import time
 from urllib.parse import parse_qs, urlsplit
 import zlib
 
-from rebuild.blind.handoff_trust import canonical_url
+from rebuild.core.urls import canonical_url
 from rebuild.evidence.spool import PdfSpool, transfer_deadline
-from rebuild.institutions.source import PublicHTTPS, digest
+from rebuild.institutions.source import PublicHTTPS
+from rebuild.core.encoding import digest
 from rebuild.listings import ba_imap_protocol as imap
 from rebuild.listings.range_retry_pages import RetryPages
 

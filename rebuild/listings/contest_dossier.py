@@ -8,8 +8,8 @@ from psycopg.errors import LockNotAvailable
 from psycopg.types.json import Jsonb
 
 from rebuild.blind.handoff import discover
-from rebuild.blind.handoff_html import normalized
-from rebuild.institutions.source import digest
+from rebuild.core.text import normalized
+from rebuild.core.encoding import digest
 from rebuild.listings import dossier_queue
 from rebuild.listings.range_content import _pdf_text
 

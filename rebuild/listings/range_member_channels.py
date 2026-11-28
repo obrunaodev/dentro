@@ -1,5 +1,5 @@
 """Record reviewed publisher routes against exact range and roster checkpoints."""
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.date_range import run_identity, scheduled_window
 from rebuild.listings.member_channel_publishers import (
     CNJ_DIRECTORY, CNJ_ROOT, MG_DIRECTORY, MG_PUBLISHER, MG_ROOT, TRF6_PROFILE,

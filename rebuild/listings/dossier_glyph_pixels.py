@@ -1,7 +1,7 @@
 """Match complete embedded glyphs at their original physical resolution."""
 from math import ceil, floor
 
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 
 _DARK = 160
 _GUARD_DARK = 210

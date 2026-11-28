@@ -2,7 +2,7 @@
 
 import re
 
-from rebuild.blind.handoff_html import normalized
+from rebuild.core.text import normalized
 from rebuild.listings.range_archive import ArchiveHTML
 
 

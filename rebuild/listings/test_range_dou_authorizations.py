@@ -10,7 +10,7 @@ import time
 from unittest import TestCase
 from urllib.parse import parse_qs, urlsplit
 
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings.date_range import observe
 from rebuild.listings.range_dou_authorizations import _employer, replay_authorization, replay_unallocated_authorization
 from rebuild.listings.range_http import OfficialFetch, Response

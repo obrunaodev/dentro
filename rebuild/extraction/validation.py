@@ -1,7 +1,7 @@
 """Validate native candidates independently from HTTP, leases or catalog facts."""
 import math
 
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 
 CONFIGURATION = {'format_version': 1, 'region': 'full-page', 'encoding': 'UTF-8'}
 CONFIGURATION_DIGEST = digest(canonical(CONFIGURATION))

@@ -23,7 +23,7 @@ from rebuild.blind.handoff_week import retained_notices
 from rebuild.listings.routes import register, revoke, recover
 from rebuild.listings.runner import connect, run
 from rebuild.listings.store import StalePage
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.migrations.migrate import apply, load_migrations
 from rebuild.storage.verify import signature
 from .cli import eligible

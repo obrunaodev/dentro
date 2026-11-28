@@ -12,7 +12,7 @@ import psycopg
 
 from rebuild.catalog.act_delivery import publish_act
 from rebuild.events.test_act_snapshots import evidence
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings import deepseek_scout, scout_signed_organizer
 from rebuild.listings.range_http import Response
 from rebuild.listings.scout_banca_intake import bind_referral

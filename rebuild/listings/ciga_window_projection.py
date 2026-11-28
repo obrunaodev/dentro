@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import re
 
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings import ciga_open_data as data, range_store
 from rebuild.listings.range_http import MIB, Response, retain
 from rebuild.listings.range_handoff import _body

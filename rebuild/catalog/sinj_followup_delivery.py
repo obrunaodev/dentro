@@ -4,7 +4,7 @@ import re
 
 from psycopg.types.json import Jsonb
 
-from rebuild.blind.handoff_html import normalized
+from rebuild.core.text import normalized
 from rebuild.catalog.act_delivery import publish_act
 from rebuild.events.act_snapshots import _lock
 from rebuild.events.act_snapshots_evidence import act_key

@@ -25,7 +25,7 @@ class ActDeliveryTests(unittest.TestCase):
         from rebuild.catalog.edition_authorization_link import publish_collective
         from rebuild.listings.collective_homologation import reconcile
         from rebuild.listings.test_collective_homologation import ALLOCATION, ANNEX, GENERAL, OPENING, SCOPED
-        from rebuild.institutions.source import canonical, digest
+        from rebuild.core.encoding import canonical, digest
 
         opening = evidence(uuid4().hex, stage='edital_published')
         opening['identity']['kind'] = 'edital'

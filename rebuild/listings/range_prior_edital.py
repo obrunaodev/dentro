@@ -6,13 +6,14 @@ import re
 import time
 from urllib.parse import urljoin, urlsplit
 
-from rebuild.blind.handoff_html import dates, normalized
-from rebuild.blind.handoff_trust import canonical_url
+from rebuild.core.text import dates, normalized
+from rebuild.core.urls import canonical_url
 from rebuild.catalog.edition_full_allocation import _UF_CODES, career_label
 from rebuild.catalog.edition_opening_policy import _agency_key
 from rebuild.catalog.role_matching import Preference, ReviewedFact, it_vocabulary, match_offering
 from rebuild.events.historical_it_evidence import validate_history_it
-from rebuild.institutions.source import canonical, decode, digest
+from rebuild.institutions.source import decode
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.range_archive import read_archive_html
 from rebuild.listings.range_content import _pdf_text
 from rebuild.listings.range_court_dspace import _RetainedCourtFetch, _text

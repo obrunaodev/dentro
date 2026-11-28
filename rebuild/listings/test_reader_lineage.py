@@ -6,7 +6,7 @@ from uuid import uuid4
 
 import psycopg
 
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings import daily_store, range_store, reader_intake
 from rebuild.listings.member_channels import institution_id
 

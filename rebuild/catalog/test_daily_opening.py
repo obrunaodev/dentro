@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 from unittest import TestCase, skipUnless
 
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.runner import connect
 from rebuild.native.adapter import extract_page
 from .act_evidence import read_native_window

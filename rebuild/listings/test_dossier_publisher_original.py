@@ -10,7 +10,7 @@ from psycopg.types.json import Jsonb
 
 from rebuild.catalog import consultation_evidence, official_documents
 from rebuild.catalog.act_delivery import publish_act
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings import dossier_publisher_original as publisher, reader_sp_chapter
 from rebuild.listings import source_sp_chapter as chapter, source_sp_doe as doe
 from rebuild.listings.dossier_extraction import Worker

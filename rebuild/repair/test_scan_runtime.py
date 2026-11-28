@@ -23,7 +23,7 @@ from rebuild.evidence.test_runtime import AUTHORITY
 from rebuild.extraction.cli import storage
 from rebuild.extraction.queue import enroll,LeaseLost,StaleWork
 from rebuild.extraction.worker import work_one
-from rebuild.institutions.source import canonical,digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.routes import register,revoke
 from rebuild.listings.runner import connect,run
 from rebuild.migrations.migrate import apply,load_migrations

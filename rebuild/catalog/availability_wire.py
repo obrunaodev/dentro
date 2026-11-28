@@ -3,7 +3,7 @@
 from datetime import date
 
 from rebuild.events.act_snapshots_evidence import act_key
-from rebuild.institutions.source import source_url
+from rebuild.core.urls import source_url
 
 if __package__:
     from .official_wire import _ENVELOPE

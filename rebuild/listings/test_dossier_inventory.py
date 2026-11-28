@@ -11,7 +11,7 @@ import psycopg
 
 from rebuild.catalog.act_delivery import publish_act
 from rebuild.events.test_act_snapshots import evidence
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings import dossier_events, dossier_inventory, dossier_inventory_store, dossier_manifest
 from rebuild.listings.range_http import Response, SourceFailure
 from rebuild.listings.range_ibgp_status import HOME

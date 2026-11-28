@@ -7,8 +7,8 @@ import json
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from rebuild.blind.handoff_html import normalized
-from rebuild.blind.handoff_trust import canonical_url
+from rebuild.core.text import normalized
+from rebuild.core.urls import canonical_url
 from rebuild.listings.scout_organizer import _text
 
 

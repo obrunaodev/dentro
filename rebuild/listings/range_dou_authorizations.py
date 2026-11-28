@@ -6,9 +6,9 @@ import time
 from functools import partial
 from urllib.parse import parse_qs, urlsplit
 
-from rebuild.blind.handoff_html import dates, normalized
+from rebuild.core.text import dates, normalized
 from rebuild.events.act_snapshots_evidence import validate_evidence
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.authorization_leads import authorization_clause, authorization_leads
 from rebuild.listings.daily_dou_article import MAX_ARTICLE, article_url, read_article_evidence
 from rebuild.listings.range_dou import HTML_ACCEPT, SECTION_BYTES, _Page, _read_section, _reader

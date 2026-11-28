@@ -5,9 +5,10 @@ import re
 from urllib.parse import quote, urlencode, urlsplit
 from uuid import UUID
 
-from rebuild.blind.handoff_html import dates, normalized
+from rebuild.core.text import dates, normalized
 from rebuild.events.historical_it_evidence import validate_history_it
-from rebuild.institutions.source import canonical, decode, digest
+from rebuild.institutions.source import decode
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.range_content import _pdf_text
 from rebuild.listings.range_court_dspace import _RetainedCourtFetch
 from rebuild.listings.range_http import MIB, SourceFailure

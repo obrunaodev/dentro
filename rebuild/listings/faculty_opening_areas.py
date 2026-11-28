@@ -1,7 +1,7 @@
 """Read the specialty column of an opening notice's numbered vacancy annex."""
 import re
 
-from rebuild.blind.handoff_html import normalized
+from rebuild.core.text import normalized
 from rebuild.listings.faculty_specialties import _POSITIVE
 
 

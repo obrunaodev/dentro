@@ -6,7 +6,7 @@ from psycopg.types.json import Jsonb
 from rebuild.evidence.source import _resolve_metadata_locked
 from rebuild.extraction.queue import _identity, StaleWork
 from rebuild.extraction.validation import decide
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.store import boundary
 from rebuild.native.cells import prove_cells
 from rebuild.repair.store import _context_page, RULE_VERSION as CELL_RULE

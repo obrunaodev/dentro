@@ -2,9 +2,9 @@
 from collections import Counter
 import re
 
-from rebuild.blind.handoff_html import dates, normalized
+from rebuild.core.text import dates, normalized
 from rebuild.events.act_snapshots_evidence import validate_evidence
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.range_http import SourceFailure
 
 

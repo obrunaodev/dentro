@@ -7,7 +7,7 @@ import unittest
 from PIL import Image, ImageDraw
 from pypdf import PdfReader
 
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings.dossier_header_artifacts import _certify_rasters
 from rebuild.listings.test_dossier_cell_glyph import _placed_pdf
 from rebuild.native.dossier_header_artifact import _suppress

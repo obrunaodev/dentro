@@ -12,7 +12,7 @@ from uuid import uuid4
 
 import psycopg
 
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings import daily, daily_edition_store, daily_mg_editions, daily_store, date_range
 from rebuild.listings.pilot_schedule import PROFILES, ROOTS
 from rebuild.listings.range_http import OfficialFetch, Response

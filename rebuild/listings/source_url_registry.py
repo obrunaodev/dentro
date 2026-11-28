@@ -2,7 +2,8 @@
 from psycopg.types.json import Jsonb
 
 from rebuild.blind.handoff_trust import scope_for
-from rebuild.institutions.source import canonical, digest, source_url
+from rebuild.core.encoding import canonical, digest
+from rebuild.core.urls import source_url
 from rebuild.listings.date_range import _bounded_json
 from rebuild.listings.range_store import previous
 from rebuild.listings.scope_policy import applicable

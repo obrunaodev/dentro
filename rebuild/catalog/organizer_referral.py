@@ -4,7 +4,7 @@ import argparse
 import json
 import re
 
-from rebuild.blind.handoff_trust import canonical_url
+from rebuild.core.urls import canonical_url
 from rebuild.extraction.queue import _identity
 from rebuild.listings.runner import connect
 from .act_evidence import read_native_window

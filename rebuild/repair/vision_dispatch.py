@@ -5,7 +5,7 @@ from uuid import uuid4
 from rebuild.evidence.storage import StorageError
 from rebuild.evidence.store import read_body
 from rebuild.extraction.queue import LeaseLost,StaleWork
-from rebuild.institutions.source import canonical,digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.native.adapter import NativeExtractionError
 from . import vision_execution as execution
 from .verification_binding import payload,profile,retained

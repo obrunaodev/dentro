@@ -6,7 +6,8 @@ import re
 from rebuild.events.lifecycle_document_scope import is_amendment, is_opening
 from rebuild.events.historical_it_evidence import validate_history_it
 from rebuild.events.homologation_scope import homologation_scope
-from rebuild.institutions.source import canonical, digest, source_url
+from rebuild.core.encoding import canonical, digest
+from rebuild.core.urls import source_url
 
 LIFECYCLES = (
     'preparatory', 'authorized', 'committee_formed', 'banca_selected', 'edital_published',

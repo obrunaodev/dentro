@@ -6,7 +6,7 @@ import json
 from unittest import TestCase
 from zipfile import ZipFile
 
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings.ciga_open_data import DOM, ORIGIN, archive_rows, resources, verify_act
 
 

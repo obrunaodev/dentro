@@ -8,9 +8,9 @@ import time
 from urllib.parse import quote, urlencode, urlsplit
 from zoneinfo import ZoneInfo
 
-from rebuild.blind.handoff_html import dates, normalized
+from rebuild.core.text import dates, normalized
 from rebuild.events.act_snapshots_evidence import validate_evidence
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings import daily_bh_gazette
 from rebuild.listings.range_active_availability import availability, index_anchors, pbh_anchors
 from rebuild.listings.range_archive import _in_scope, _nav_target, read_archive_html

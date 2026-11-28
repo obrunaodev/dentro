@@ -8,9 +8,10 @@ from rebuild.blind.handoff import _StaticHandoffHTML
 from rebuild.blind.handoff_html import ListingHTML
 from rebuild.blind.handoff_pdf_limits import HTML_BYTES
 from rebuild.blind.handoff_parent_lead import opening_referral
-from rebuild.blind.handoff_trust import canonical_url, edge_allowed, validate_policy
+from rebuild.blind.handoff_trust import edge_allowed, validate_policy
+from rebuild.core.urls import canonical_url
 from rebuild.evidence.spool import MAX_REVIEWED_PDF_BYTES
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings.range_handoff import _body
 from .notice_parent import resolve_reviewed_parent
 

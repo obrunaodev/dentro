@@ -7,7 +7,8 @@ from psycopg.types.json import Jsonb
 from rebuild.blind.handoff_transport import scoped_fetcher
 from rebuild.catalog.daily_notice_delivery import deliver_handoff
 from rebuild.catalog.notice_handoff_links import _read_artifact
-from rebuild.institutions.source import canonical, decode, digest
+from rebuild.institutions.source import decode
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings import range_handoff
 from rebuild.listings.daily_notice_handoff import _acquire
 

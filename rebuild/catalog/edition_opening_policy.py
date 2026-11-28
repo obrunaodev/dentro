@@ -3,8 +3,8 @@
 from datetime import date
 import re
 
-from rebuild.blind.handoff_html import normalized
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.text import normalized
+from rebuild.core.encoding import canonical, digest
 
 
 _NUMBER = re.compile(r'^edital(?: de concurso publico)?(?: [a-z][a-z0-9-]{1,15}(?:/[a-z][a-z0-9-]{1,15}){0,2})?'

@@ -2,7 +2,7 @@
 import re
 from datetime import date
 
-from rebuild.blind.handoff_html import dates, normalized
+from rebuild.core.text import dates, normalized
 from rebuild.catalog.edition_full_allocation import _UF_CODES
 from rebuild.listings.reader_municipal_opening import _DATE, _municipal_issuer
 

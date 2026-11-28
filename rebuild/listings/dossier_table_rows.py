@@ -6,7 +6,7 @@ import unicodedata
 
 from PIL import Image
 
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.dossier_extraction_page import _context, _overlap
 from rebuild.native.ocr import DPI, ocr_document_page, render_ocr_region
 from rebuild.repair.scan_policy import decide as observe_ocr

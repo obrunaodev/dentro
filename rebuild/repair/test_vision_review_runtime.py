@@ -14,7 +14,7 @@ from rebuild.evidence.store import promote
 from rebuild.extraction.cli import storage
 from rebuild.extraction.queue import enroll, StaleWork
 from rebuild.extraction.worker import work_one
-from rebuild.institutions.source import digest, canonical
+from rebuild.core.encoding import digest, canonical
 from rebuild.listings.routes import register, revoke
 from rebuild.listings.runner import connect, run
 from rebuild.migrations.migrate import apply, load_migrations

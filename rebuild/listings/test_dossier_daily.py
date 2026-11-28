@@ -11,7 +11,7 @@ from rebuild.catalog.act_delivery import publish_act
 from rebuild.catalog.lifecycle_preferences import lotation_match
 from rebuild.catalog.test_availability_wire import opening_snapshot
 from rebuild.events.act_snapshots import _head
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings.dossier_daily import tick
 from rebuild.listings.dossier_extraction import Worker
 from rebuild.listings.test_dossier_extraction import _pdf

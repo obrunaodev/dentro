@@ -8,8 +8,8 @@ from pathlib import Path
 import re
 from urllib.parse import urlencode, urlsplit
 
-from rebuild.blind.handoff_html import normalized
-from rebuild.blind.handoff_trust import canonical_url
+from rebuild.core.text import normalized
+from rebuild.core.urls import canonical_url
 
 PUBLIC_QUERY = "SELECT ?code ?site WHERE { ?town wdt:P1585 ?code ; wdt:P856 ?site . }"
 QUERY_URL = "https://query.wikidata.org/sparql?" + urlencode({"query": PUBLIC_QUERY, "format": "json"})

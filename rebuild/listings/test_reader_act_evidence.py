@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 from time import monotonic
 from unittest import TestCase
 
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings.reader_act_evidence import replay
 from rebuild.listings.reader_municipal_opening import qualify
 from rebuild.listings.range_http import retain

@@ -1,7 +1,7 @@
 """Separate event authority from a publisher's permission to serve a URL."""
 import re
 from urllib.parse import parse_qsl, urlsplit
-from rebuild.blind.handoff_html import normalized
+from rebuild.core.text import normalized
 
 
 def _document_evidence(row, url, target):

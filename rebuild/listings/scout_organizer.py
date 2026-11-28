@@ -4,8 +4,9 @@ from html.parser import HTMLParser
 import re
 from urllib.parse import urlsplit
 
-from rebuild.blind.handoff_html import ListingHTML, normalized
-from rebuild.blind.handoff_trust import canonical_url
+from rebuild.blind.handoff_html import ListingHTML
+from rebuild.core.text import normalized
+from rebuild.core.urls import canonical_url
 
 _EDICT = re.compile(r'\bedita(?:l|is)\b', re.I)
 _ORGANIZER = re.compile(r'\b(?:banca|organizador[ae]?)\b', re.I)

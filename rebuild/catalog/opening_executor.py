@@ -3,7 +3,8 @@
 import re
 
 from rebuild.events.lifecycle_document_scope import is_opening
-from rebuild.institutions.source import canonical, digest, source_url
+from rebuild.core.encoding import canonical, digest
+from rebuild.core.urls import source_url
 
 
 def opening_executor(connection, contest, act):

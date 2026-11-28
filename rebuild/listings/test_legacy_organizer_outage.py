@@ -10,7 +10,7 @@ from unittest.mock import Mock
 
 from rebuild.catalog.test_legacy_edition_recovery import _OPENING, _ROLE
 from rebuild.events.transport import EventUnavailable, fetch
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings.daily_edition import _recover_existing
 from rebuild.listings.test_daily_dou_continuation import DAY, PUBLICATION, TITLE, article, pdf, receipt
 

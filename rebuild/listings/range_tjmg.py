@@ -4,7 +4,7 @@ from html.parser import HTMLParser
 import re
 from urllib.parse import urlencode, urljoin, urlsplit
 
-from rebuild.blind.handoff_trust import canonical_url
+from rebuild.core.urls import canonical_url
 from rebuild.listings.range_http import SourceFailure
 from rebuild.listings.range_tjmg_consultation import _read_consultation
 from rebuild.listings.range_tjmg_recruitment import check_tjmg_gazette_documents, scan_tjmg_recruitment

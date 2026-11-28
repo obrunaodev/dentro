@@ -5,10 +5,10 @@ from html import unescape
 import re
 from urllib.parse import urlsplit
 
-from rebuild.blind.handoff_html import normalized
+from rebuild.core.text import normalized
 from rebuild.catalog.act_delivery import publish_act
 from rebuild.events.act_snapshots import _lock
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.scout_gazette_opening import qualify
 from rebuild.listings.scout_organizer import _host
 from rebuild.listings.source_url_registry import record_banca_binding

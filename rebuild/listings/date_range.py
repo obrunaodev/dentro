@@ -11,8 +11,8 @@ import tempfile
 import time
 from urllib.parse import urlsplit
 
-from rebuild.blind.handoff_trust import canonical_url
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.urls import canonical_url
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.range_content import inspect_edition, inspect_portal
 from rebuild.listings.range_http import OfficialFetch, issuer_contexts
 from rebuild.listings.range_retry_pages import RetryPages

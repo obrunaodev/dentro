@@ -4,7 +4,7 @@ from collections import Counter
 import re
 from unicodedata import normalize
 
-from rebuild.blind.handoff_html import normalized
+from rebuild.core.text import normalized
 
 
 _SCALAR = re.compile(r'\d+(?:[.,]\d+)*(?:h|%)?')

@@ -3,8 +3,8 @@ from datetime import timedelta, date
 import re
 from urllib.parse import urlsplit
 
-from rebuild.blind.handoff_html import dates, normalized
-from rebuild.blind.handoff_trust import canonical_url
+from rebuild.core.text import dates, normalized
+from rebuild.core.urls import canonical_url
 from rebuild.listings.range_content import _pdf_text
 from rebuild.listings.range_http import _one_request, retain
 from rebuild.listings import source_issue_calendar as calendar

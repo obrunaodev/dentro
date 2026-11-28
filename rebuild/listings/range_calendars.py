@@ -5,8 +5,9 @@ from html.parser import HTMLParser
 import re
 from urllib.parse import urlencode, urlsplit
 
-from rebuild.blind.handoff_trust import canonical_url
-from rebuild.institutions.source import decode, digest
+from rebuild.core.urls import canonical_url
+from rebuild.institutions.source import decode
+from rebuild.core.encoding import digest
 from rebuild.listings.range_archive import _navigate, _nodes, _selector, read_archive_html
 from rebuild.listings.range_http import SourceFailure
 

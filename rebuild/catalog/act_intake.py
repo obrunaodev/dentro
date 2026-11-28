@@ -6,7 +6,7 @@ from pathlib import Path
 import time
 from uuid import uuid4
 
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings import reader_intake
 from rebuild.listings.runner import connect
 from .act_delivery import publish_act

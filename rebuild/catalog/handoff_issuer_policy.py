@@ -4,7 +4,9 @@ from html import unescape
 import re
 
 from rebuild.institutions.normalize import EvidenceHTML, _canonical_profile_uri
-from rebuild.institutions.source import MAX_RESPONSE, digest, source_url
+from rebuild.institutions.source import MAX_RESPONSE
+from rebuild.core.encoding import digest
+from rebuild.core.urls import source_url
 from rebuild.listings.range_archive import ArchiveHTML
 
 

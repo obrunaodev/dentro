@@ -4,8 +4,8 @@ import json
 import re
 from time import monotonic
 from urllib.parse import urlencode
-from rebuild.blind.handoff_html import normalized
-from rebuild.institutions.source import digest
+from rebuild.core.text import normalized
+from rebuild.core.encoding import digest
 from rebuild.listings.range_http import _one_request
 
 INDEX = 'https://pncp.gov.br/api/consulta/v1/contratos'

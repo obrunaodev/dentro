@@ -2,7 +2,8 @@
 import re
 from urllib.parse import urljoin, urlsplit
 
-from rebuild.institutions.source import digest, source_url
+from rebuild.core.encoding import digest
+from rebuild.core.urls import source_url
 from rebuild.listings.range_archive import _navigate, _nodes, _selector, read_archive_html
 from rebuild.listings.range_http import SourceFailure
 

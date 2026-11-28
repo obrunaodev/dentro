@@ -5,8 +5,8 @@ import re
 from urllib.parse import urlencode, urlsplit
 from uuid import UUID
 
-from rebuild.blind.handoff_html import normalized
-from rebuild.blind.handoff_trust import canonical_url
+from rebuild.core.text import normalized
+from rebuild.core.urls import canonical_url
 from rebuild.listings.range_content import _pdf_text
 from rebuild.listings.range_http import retain
 from rebuild.publishers.publisher import portuguese_date

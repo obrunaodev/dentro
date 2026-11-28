@@ -7,7 +7,7 @@ import time
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings import date_range, source_sp_doe as doe, source_sp_chapter as chapter
 
 

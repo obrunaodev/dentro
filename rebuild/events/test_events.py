@@ -12,7 +12,8 @@ from rebuild.events.proof import acquire, assess
 from rebuild.events.runner import retained
 from rebuild.events.transport import fetch
 from rebuild.events.store import record, report
-from rebuild.institutions.source import canonical, digest, PublicHTTPS
+from rebuild.institutions.source import PublicHTTPS
+from rebuild.core.encoding import canonical, digest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'institutions'))
 from rebuild.institutions.sync import connect
 

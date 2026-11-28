@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from urllib.parse import parse_qs, urlencode, urlsplit
 
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings.range_active_index import (_material_status, _mg_candidate_batch, _mg_candidate_list,
                                                   _pbh_opening_source, _pbh_pdf_scope,
                                                   _status, _status_date, scan_active_index, verify_active_availability)

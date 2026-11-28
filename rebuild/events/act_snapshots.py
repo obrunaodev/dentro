@@ -11,7 +11,7 @@ from rebuild.events.act_snapshots_evidence import (
     homologations_match_openings, material, preserves_homologation, validate_evidence,
 )
 from rebuild.events.gazette_correction import supersedes
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 
 
 def _authority(connection):

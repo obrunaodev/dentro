@@ -2,39 +2,14 @@
 from datetime import date
 from html.parser import HTMLParser
 import re
-import unicodedata
 from urllib.parse import urljoin
+from rebuild.core.text import normalized, dates
 
 
 _PUBLICATION_STAMP = re.compile(
     r'\b(?:publicacao\s*:\s*|publicad[oa]\s+n[oa]\s+'
     r'(?:dou|dom|doe|diario oficial)\s+(?:de\s+)?)'
     r'(\d{2}/\d{2}/\d{4}|\d{4}-\d{2}-\d{2})\b')
-
-
-def normalized(value):
-    """Normalize accents and whitespace for source-caption comparisons."""
-    if not isinstance(value, str) or len(value) > 100000:
-        raise ValueError('Bounded source text required')
-    return ' '.join(''.join(c for c in unicodedata.normalize('NFD', value.casefold())
-                            if unicodedata.category(c) != 'Mn').split())
-
-
-def dates(value):
-    """Read numeric and Portuguese dates, rejecting invalid calendar dates."""
-    if not isinstance(value, str) or len(value) > 100000:
-        raise ValueError('Bounded date text required')
-    found = set()
-    for match in re.finditer(r'\b(\d{4}-\d{2}-\d{2}|\d{2}/\d{2}/\d{4})\b', value):
-        text = match.group()
-        if '/' in text:
-            text = '-'.join(reversed(text.split('/')))
-        found.add(date.fromisoformat(text).isoformat())
-    months = 'janeiro fevereiro marco abril maio junho julho agosto setembro outubro novembro dezembro'.split()
-    for match in re.finditer(r'\b(\d{1,2})\s+(?:de\s+)?(' + '|'.join(months) + r')\s+(?:de\s+)?(\d{4})\b', normalized(value)):
-        day, month, year = match.groups()
-        found.add(date(int(year), months.index(month) + 1, int(day)).isoformat())
-    return found
 
 
 class ListingHTML(HTMLParser):

@@ -9,7 +9,7 @@ from pathlib import Path
 import time
 from zoneinfo import ZoneInfo
 
-from rebuild.blind.handoff_html import normalized
+from rebuild.core.text import normalized
 from rebuild.listings.national_source_leads import INVENTORY
 from rebuild.listings.range_http import _one_request
 from rebuild.listings.source_dom_es import ROOT, original, witnesses

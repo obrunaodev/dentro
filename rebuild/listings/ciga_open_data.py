@@ -9,8 +9,9 @@ import re
 from urllib.parse import urlsplit
 from zipfile import BadZipFile, ZipFile
 
-from rebuild.blind.handoff_html import normalized
-from rebuild.institutions.source import canonical, digest, unique_object
+from rebuild.core.text import normalized
+from rebuild.institutions.source import unique_object
+from rebuild.core.encoding import canonical, digest
 
 ORIGIN = 'https://dados.ciga.sc.gov.br'
 DOM = 'https://diariomunicipal.sc.gov.br'

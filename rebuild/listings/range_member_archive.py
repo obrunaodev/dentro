@@ -5,9 +5,9 @@ import re
 import time
 from urllib.parse import unquote, urlsplit
 
-from rebuild.blind.handoff_html import normalized
-from rebuild.blind.handoff_trust import canonical_url
-from rebuild.institutions.source import digest
+from rebuild.core.text import normalized
+from rebuild.core.urls import canonical_url
+from rebuild.core.encoding import digest
 from rebuild.listings.range_archive import _in_scope, _nodes, _selector, _url, read_archive_html
 from rebuild.listings.range_http import SourceFailure
 from rebuild.listings.range_member_gazettes import TCESP_KIND, TCESP_LANDING, read_member_html, scan_member_gazette

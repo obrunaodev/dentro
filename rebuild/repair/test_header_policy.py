@@ -2,7 +2,7 @@
 import copy
 import unittest
 
-from rebuild.institutions.source import canonical,digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.native.cells import prove_cells
 from .header_policy import default_scope,prove_headers
 

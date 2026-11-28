@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 import sys
 
-from rebuild.blind.handoff_trust import canonical_url
+from rebuild.core.urls import canonical_url
 from rebuild.listings.national_source_leads import INVENTORY
 
 DIRECTORY = "https://api.queridodiario.org.br/cities"

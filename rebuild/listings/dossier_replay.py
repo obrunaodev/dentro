@@ -1,7 +1,7 @@
 """Resumable enrollment of committed official approvals into the dossier queue."""
 
 from rebuild.catalog import legacy_edition_store, lifecycle_wire, official_catalog_wire, wire
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings import dossier_queue
 
 

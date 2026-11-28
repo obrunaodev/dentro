@@ -1,7 +1,7 @@
 """Read source-specific institution families, omissions, evidence and historical status."""
 from collections import Counter
 from urllib.parse import urljoin
-from source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 
 CHECKS = '''SELECT check_id, outcome, issue, started_at, retrieved_at, revision, document_digest, policy_digest, metadata->>'url' AS source_url
  FROM public.dentro_iaia_directory_check WHERE scope_key=%s'''

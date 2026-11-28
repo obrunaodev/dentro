@@ -7,16 +7,18 @@ import time
 from urllib.parse import urlsplit
 from rebuild.blind.handoff_card import CTA, card_headings
 from rebuild.blind.handoff_charset import declared_charset, verify_meta
-from rebuild.blind.handoff_html import ListingHTML, normalized
+from rebuild.blind.handoff_html import ListingHTML
+from rebuild.core.text import normalized
 from rebuild.blind.handoff_identity import _document_evidence, _event_authority, _redirect_event_urls
 from rebuild.blind.handoff_parent_lead import opening_referral
 from rebuild.blind.handoff_pdf_limits import HTML_BYTES, INVOCATION_BYTES, RANGE_PDF_BYTES, reserve_task
 from rebuild.blind.handoff_transport import DIRECT_RECEIPT, validate_hops
-from rebuild.blind.handoff_trust import canonical_url, edge_allowed, scope_for, validate_policy
+from rebuild.blind.handoff_trust import edge_allowed, scope_for, validate_policy
+from rebuild.core.urls import canonical_url
 from rebuild.evidence.spool import PdfSpool, ResponseLimit
 from rebuild.events.transport import fetch
-from rebuild.institutions.source import digest
-from rebuild.institutions.source import canonical
+from rebuild.core.encoding import digest
+from rebuild.core.encoding import canonical
 
 DEFAULT_LIMITS = {'requests': 24, 'depth': 7, 'bytes': INVOCATION_BYTES,
                   'response_bytes': HTML_BYTES, 'seconds': 90, 'links': 1000}

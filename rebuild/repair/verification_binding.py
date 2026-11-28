@@ -2,7 +2,7 @@
 import math
 import re
 
-from rebuild.institutions.source import canonical,digest
+from rebuild.core.encoding import canonical, digest
 
 
 def _sha(value):

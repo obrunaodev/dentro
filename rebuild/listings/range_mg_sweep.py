@@ -8,8 +8,8 @@ import re
 import time
 from urllib.parse import urlsplit
 
-from rebuild.blind.handoff_html import normalized
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.text import normalized
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings import date_range, range_store
 from rebuild.listings.range_active_index import PUBLIC_NOTICE, _mg_archive, _mg_candidate_list, _status
 from rebuild.listings.range_content import PUBLICATION

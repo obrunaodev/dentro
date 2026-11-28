@@ -4,8 +4,9 @@ from datetime import date, timedelta
 import re
 from urllib.parse import urlencode
 
-from rebuild.blind.handoff_html import ListingHTML, dates, normalized
-from rebuild.blind.handoff_trust import canonical_url
+from rebuild.blind.handoff_html import ListingHTML
+from rebuild.core.text import dates, normalized
+from rebuild.core.urls import canonical_url
 from rebuild.listings.range_content import PUBLICATION, _pdf_text
 from rebuild.listings.range_http import MAX_RESPONSE, RR_DIARY, RR_VIEW_FORM, _roraima_form, retain
 

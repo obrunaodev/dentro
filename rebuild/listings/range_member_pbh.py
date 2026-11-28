@@ -2,8 +2,8 @@
 import re
 from urllib.parse import urlsplit
 
-from rebuild.blind.handoff_html import normalized
-from rebuild.institutions.source import digest
+from rebuild.core.text import normalized
+from rebuild.core.encoding import digest
 from rebuild.listings.range_archive import _url, read_archive_html
 from rebuild.listings.range_http import SourceFailure
 from rebuild.listings.range_pbh_recruitment import (

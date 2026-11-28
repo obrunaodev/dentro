@@ -3,7 +3,7 @@
 from itertools import groupby
 import re
 
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from .act_identity_policy import _printed_line
 
 

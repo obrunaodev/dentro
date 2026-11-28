@@ -4,9 +4,10 @@ import re
 from typing import NamedTuple
 from urllib.parse import urlsplit
 
-from rebuild.blind.handoff_html import normalized
+from rebuild.core.text import normalized
 from rebuild.catalog.edition_full_allocation import career_label
-from rebuild.institutions.source import decode, digest
+from rebuild.institutions.source import decode
+from rebuild.core.encoding import digest
 from rebuild.listings import range_ibgp_status as ibgp
 from rebuild.listings import range_trt10_organizer as cebraspe
 from rebuild.listings.range_http import SourceFailure

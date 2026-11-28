@@ -3,9 +3,9 @@ from datetime import date
 import re
 from urllib.parse import urlencode
 
-from rebuild.blind.handoff_html import normalized
-from rebuild.blind.handoff_trust import canonical_url
-from rebuild.institutions.source import digest
+from rebuild.core.text import normalized
+from rebuild.core.urls import canonical_url
+from rebuild.core.encoding import digest
 from rebuild.listings.range_archive import read_archive_html
 from rebuild.listings.range_http import MIB, SourceFailure
 

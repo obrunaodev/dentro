@@ -6,7 +6,7 @@ from psycopg.types.json import Jsonb
 
 from rebuild.catalog.notice_parent import resolve_reviewed_parent
 from rebuild.events.act_snapshots import _lock
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings.dossier_event_authority import opening_act
 from rebuild.listings.scout_opening_admission import admit
 from rebuild.listings.range_http import retain

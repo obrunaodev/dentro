@@ -7,7 +7,7 @@ import unittest
 from rebuild.blind.handoff_capture import retained_fetcher
 from rebuild.blind.handoff_week import retained_notices, run
 from rebuild.blind.test_handoff import NOTICE, POLICY, ROOT, WINDOW, receipt
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 
 REPO = Path(__file__).resolve().parents[2]
 ACQUISITION = REPO / 'docs/verification/dentro-rebuild/evidence/c-blind-week/acquisition'

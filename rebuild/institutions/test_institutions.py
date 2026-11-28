@@ -6,7 +6,9 @@ import unittest
 from unittest.mock import patch
 
 from normalize import ENUMS, EvidenceHTML, normalize
-from source import canonical, decode, digest, fetch, source_url
+from source import decode, fetch
+from rebuild.core.encoding import canonical, digest
+from rebuild.core.urls import source_url
 
 
 def selector(tag, attrs, value='text'):

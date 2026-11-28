@@ -10,7 +10,7 @@ import psycopg
 
 from rebuild.catalog.act_delivery import publish_act
 from rebuild.catalog.test_availability_wire import opening_snapshot
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings.dossier_extraction import Worker
 from rebuild.listings.test_dossier_extraction import _pdf
 from rebuild.listings.dossier_original_archive import acquire, advance

@@ -6,7 +6,8 @@ from urllib.parse import parse_qs, urljoin
 from pypdf.errors import PyPdfError
 from rebuild.events.authorization_route import KIND, SECONDS, replay
 from rebuild.events.proof import normalized
-from rebuild.institutions.source import digest, source_url
+from rebuild.core.encoding import digest
+from rebuild.core.urls import source_url
 from rebuild.publishers.publisher import extract_page, portuguese_date
 
 

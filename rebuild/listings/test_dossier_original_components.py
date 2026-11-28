@@ -11,7 +11,7 @@ import psycopg
 from rebuild.catalog.act_delivery import publish_act
 from rebuild.catalog.test_availability_wire import opening_snapshot
 from rebuild.events.lifecycle_document_scope import is_opening, is_original_document
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.dossier_original_archive import _seed, advance, replay
 from rebuild.listings.dossier_original_components import components, record
 from rebuild.listings.test_dossier_extraction import _pdf

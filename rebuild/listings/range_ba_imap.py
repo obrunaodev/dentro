@@ -4,8 +4,8 @@ from datetime import date
 import json
 import re
 
-from rebuild.blind.handoff_html import dates, normalized
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.text import dates, normalized
+from rebuild.core.encoding import canonical, digest
 from rebuild.inventory.municipal_portals import issuer_in_title
 from rebuild.listings import ba_imap_protocol as imap
 from rebuild.listings.range_content import PUBLICATION, _pdf_text

@@ -1,7 +1,7 @@
 """Replay only evidence bodies whose URLs the handoff reader actually derives."""
 import json
 from pathlib import Path
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 
 
 def retained_fetcher(directory):

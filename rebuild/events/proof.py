@@ -9,7 +9,9 @@ import unicodedata
 from urllib.parse import urljoin, urlsplit
 from pypdf import PdfReader
 from pypdf.errors import PyPdfError
-from rebuild.institutions.source import canonical, decode, digest, source_url, MAX_RESPONSE
+from rebuild.institutions.source import decode, MAX_RESPONSE
+from rebuild.core.encoding import canonical, digest
+from rebuild.core.urls import source_url
 from rebuild.events.transport import fetch
 
 

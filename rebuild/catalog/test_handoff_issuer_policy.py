@@ -2,7 +2,7 @@
 from dataclasses import replace
 from unittest import TestCase
 
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from .handoff_issuer_policy import IssuerPolicy, verify
 
 

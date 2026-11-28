@@ -8,7 +8,7 @@ import sys
 import tempfile
 
 from directory_capture import envelope, policies, read_packet, unpack
-from source import canonical
+from rebuild.core.encoding import canonical
 from run import ROOT, RUNTIME
 
 

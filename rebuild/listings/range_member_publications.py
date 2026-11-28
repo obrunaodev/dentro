@@ -3,7 +3,7 @@ from datetime import date
 import re
 from urllib.parse import urlencode, urlsplit
 
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings.range_archive import _by_row, _in_scope, _nodes, _selector, _url, read_archive_html
 from rebuild.listings.range_http import SourceFailure
 

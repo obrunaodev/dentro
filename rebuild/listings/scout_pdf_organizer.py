@@ -4,8 +4,8 @@ from datetime import date
 import re
 from urllib.parse import urlsplit
 
-from rebuild.blind.handoff_html import normalized
-from rebuild.blind.handoff_trust import canonical_url
+from rebuild.core.text import normalized
+from rebuild.core.urls import canonical_url
 from rebuild.catalog.edition_full_allocation import _UF_CODES
 from rebuild.listings import scout_consolidated_edital as versions
 from rebuild.listings.range_content import _pdf_text

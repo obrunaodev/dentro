@@ -4,7 +4,7 @@ import json
 from dataclasses import dataclass
 from time import monotonic
 
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.range_http import retain
 from rebuild.listings.store import boundary
 

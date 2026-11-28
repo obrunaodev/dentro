@@ -2,7 +2,7 @@
 
 from rebuild.catalog.act_delivery import publish_act
 from rebuild.events.gazette_correction import supersedes
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 
 
 def publish_organizer(connection, item):

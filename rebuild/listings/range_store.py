@@ -1,7 +1,7 @@
 """Commit one immutable root checkpoint and read it without starting HTTP work."""
 from psycopg.types.json import Jsonb
 
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings import reader_intake
 from rebuild.listings.store import boundary
 

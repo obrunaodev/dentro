@@ -8,7 +8,7 @@ from uuid import uuid4
 import psycopg
 from psycopg.types.json import Jsonb
 
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.ciga_window_projection import project_capture
 from rebuild.listings.range_http import retain
 from rebuild.listings.source_ciga import entity_root, search_url

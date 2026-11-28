@@ -5,9 +5,10 @@ import re
 from urllib.parse import quote, urlsplit
 from zoneinfo import ZoneInfo
 
-from rebuild.blind.handoff_html import normalized
-from rebuild.blind.handoff_trust import canonical_url
-from rebuild.institutions.source import decode, digest
+from rebuild.core.text import normalized
+from rebuild.core.urls import canonical_url
+from rebuild.institutions.source import decode
+from rebuild.core.encoding import digest
 from rebuild.listings.range_http import SourceFailure
 
 

@@ -3,7 +3,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from rebuild.events.historical_it_evidence import validate_history_it
-from rebuild.institutions.source import canonical
+from rebuild.core.encoding import canonical
 from rebuild.listings.range_bcb_history import _archive, classify_bcb_history
 from rebuild.listings.range_http import SourceFailure
 from rebuild.listings.range_rfb_history import _general_roles

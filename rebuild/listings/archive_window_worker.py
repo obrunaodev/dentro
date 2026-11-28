@@ -6,7 +6,7 @@ import time
 
 from psycopg.types.json import Jsonb
 
-from rebuild.institutions.source import canonical,digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings import archive_catchup as history, ciga_window, range_store
 from rebuild.listings.range_http import MIB,retain
 

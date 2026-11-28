@@ -2,8 +2,8 @@
 
 import re
 
-from rebuild.blind.handoff_html import normalized
-from rebuild.institutions.source import digest
+from rebuild.core.text import normalized
+from rebuild.core.encoding import digest
 
 
 _CARGOS = re.compile(r'\b[0-9]+ dos cargos (.*?)\b[0-9]+ dos requisitos para a investidura\b')

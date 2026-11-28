@@ -2,9 +2,10 @@
 import re
 from urllib.parse import urlsplit
 
-from rebuild.blind.handoff_html import ListingHTML, dates, normalized
-from rebuild.blind.handoff_trust import canonical_url
-from rebuild.institutions.source import digest
+from rebuild.blind.handoff_html import ListingHTML
+from rebuild.core.text import dates, normalized
+from rebuild.core.urls import canonical_url
+from rebuild.core.encoding import digest
 from rebuild.listings.range_content import _pdf_text
 from rebuild.listings.range_http import MAX_RESPONSE
 

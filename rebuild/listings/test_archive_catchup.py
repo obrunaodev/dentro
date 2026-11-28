@@ -11,7 +11,7 @@ from uuid import uuid4
 import psycopg
 from psycopg.types.json import Jsonb
 
-from rebuild.institutions.source import canonical,digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings import archive_catchup as archive, source_ciga
 from rebuild.listings.range_http import Response, SourceFailure
 

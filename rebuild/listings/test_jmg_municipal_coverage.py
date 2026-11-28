@@ -4,7 +4,7 @@ from copy import deepcopy
 from datetime import date
 from unittest import TestCase
 
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings import jmg_municipal_coverage as publisher
 
 

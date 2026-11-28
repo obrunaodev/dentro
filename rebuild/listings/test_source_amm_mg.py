@@ -10,7 +10,7 @@ from time import monotonic
 from unittest import TestCase
 from unittest.mock import patch
 
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings import amm_mg_issuer_coverage as coverage, source_amm_mg as publisher
 from rebuild.listings.date_range import observe
 from rebuild.listings.range_http import OfficialFetch, Response, SourceFailure

@@ -2,7 +2,7 @@
 from collections import Counter
 import sys
 from rebuild.inventory.config import REBUILD, denominator, read_config
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 
 # C1's existing command modules use sibling imports.
 sys.path.insert(0, str(REBUILD / 'institutions'))

@@ -11,14 +11,15 @@ import time
 from psycopg import OperationalError
 from pypdf.errors import PdfReadError
 
-from rebuild.blind.handoff_html import normalized
+from rebuild.core.text import normalized
 from rebuild.evidence.storage import PublicStorage, StorageError
 from rebuild.evidence.store import promote
 from rebuild.events.transport import fetch
 from rebuild.extraction.queue import enroll
 from rebuild.extraction.read import assemble
 from rebuild.extraction.worker import work_one
-from rebuild.institutions.source import canonical, decode, digest
+from rebuild.institutions.source import decode
+from rebuild.core.encoding import canonical, digest
 from rebuild.inventory.qualifications import exact_issue
 from rebuild.listings import daily_dou_store as intake, direct, routes, runner
 from rebuild.listings.direct_authority import ADAPTER, validate_configuration, validate_receipt

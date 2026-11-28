@@ -2,7 +2,7 @@
 from datetime import date, timedelta
 import re
 from time import monotonic
-from rebuild.blind.handoff_html import normalized
+from rebuild.core.text import normalized
 from rebuild.inventory.pncp_contract_batch import lead_handoff
 from rebuild.listings.scope_policy import applicable
 from rebuild.listings.source_discovery_worker import DirectoryLinks

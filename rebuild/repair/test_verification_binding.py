@@ -3,7 +3,7 @@ import copy
 import math
 import unittest
 
-from rebuild.institutions.source import canonical,digest
+from rebuild.core.encoding import canonical, digest
 from .verification_binding import profile,payload
 
 

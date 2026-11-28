@@ -1,7 +1,7 @@
 """Resolve collective opening citations against exact MGI indexes and DOU originals."""
 import re
 
-from rebuild.blind.handoff_html import normalized
+from rebuild.core.text import normalized
 from rebuild.events.act_snapshots_evidence import act_key
 from rebuild.listings.authorization_leads import authorization_clause
 from rebuild.listings.daily_dou_article import MAX_ARTICLE, _Article

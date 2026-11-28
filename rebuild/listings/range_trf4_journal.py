@@ -4,9 +4,9 @@ from itertools import groupby
 import re
 from zoneinfo import ZoneInfo
 
-from rebuild.blind.handoff_html import dates, normalized
-from rebuild.blind.handoff_trust import canonical_url
-from rebuild.institutions.source import digest
+from rebuild.core.text import dates, normalized
+from rebuild.core.urls import canonical_url
+from rebuild.core.encoding import digest
 from rebuild.listings.range_archive import _nodes, _selector, _url, read_archive_html
 from rebuild.listings.range_calendars import Scripts, _one
 from rebuild.listings.range_content import _pdf_text

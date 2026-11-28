@@ -9,7 +9,7 @@ from psycopg.pq import TransactionStatus
 from backend.runtime.gpu_lock import GPUBusy, gpu_lease
 from rebuild.evidence.spool import MAX_REVIEWED_PDF_BYTES
 from rebuild.evidence.storage import StorageError
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings import dossier_extraction_store as store
 from rebuild.listings.dossier_extraction_regions import (
     audit_table_cells, complete_text, focused_literal, inspect_region, page_regions, validate_region,

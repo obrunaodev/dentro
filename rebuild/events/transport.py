@@ -3,7 +3,9 @@ from datetime import datetime, timezone
 from http.client import IncompleteRead
 import time
 from urllib.parse import urljoin
-from rebuild.institutions.source import PublicHTTPS, source_url, digest, MAX_RESPONSE
+from rebuild.institutions.source import PublicHTTPS, MAX_RESPONSE
+from rebuild.core.encoding import digest
+from rebuild.core.urls import source_url
 
 
 class EventUnavailable(ValueError):

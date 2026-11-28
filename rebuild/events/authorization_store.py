@@ -1,7 +1,7 @@
 """Project the latest authorization review and its retained origins in the caller's snapshot."""
 from psycopg.types.json import Jsonb
 from rebuild.events.authorization_route import KIND, directory
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 
 
 def current_check(connection, policy):

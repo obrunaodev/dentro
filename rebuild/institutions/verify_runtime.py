@@ -10,7 +10,7 @@ import psycopg
 from psycopg import sql
 
 from normalize import normalize
-from source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from sync import connect, load, synchronize
 from test_institutions import fixture
 

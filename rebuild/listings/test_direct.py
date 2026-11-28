@@ -19,7 +19,7 @@ from rebuild.evidence.store import promote
 from rebuild.evidence.test_runtime import storage
 from rebuild.extraction.queue import enroll
 from rebuild.extraction.worker import work_one
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings.direct_authority import ADAPTER, authority
 from rebuild.listings.routes import register, recover, revoke
 from rebuild.listings.runner import connect, run

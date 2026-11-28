@@ -6,7 +6,7 @@ from pypdf import PdfReader
 from rebuild.catalog import legacy_edition_store, lifecycle_wire
 from rebuild.catalog.wire import digest as envelope_digest
 from rebuild.events.act_snapshots_evidence import act_key
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings import daily_dou_article, daily_edition
 from rebuild.listings.contest_dossier import _article, _current_edition
 from rebuild.listings.dossier_event_identity import opening

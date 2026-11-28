@@ -8,7 +8,7 @@ import time
 from rebuild.blind.handoff import DEFAULT_LIMITS
 from rebuild.blind.handoff import discover, notice_urls
 from rebuild.blind.handoff_trust import edge_allowed, scope_for, validate_policy
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 
 
 def verified_file(directory, relative, files):

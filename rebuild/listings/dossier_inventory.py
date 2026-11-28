@@ -10,7 +10,7 @@ from psycopg.errors import LockNotAvailable
 
 from rebuild.evidence.spool import MAX_REVIEWED_PDF_BYTES, replay_spool
 from rebuild.evidence.storage import MAX_PUBLIC_HTML_BYTES, StorageError
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings import dossier_inventory_store as store, dossier_manifest
 from rebuild.listings.range_http import OfficialFetch, SourceFailure
 

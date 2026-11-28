@@ -9,12 +9,15 @@ from urllib.parse import urljoin
 
 from rebuild.blind.handoff import _StaticHandoffHTML, _edition_identities
 from rebuild.blind.handoff_card import card_headings
-from rebuild.blind.handoff_html import normalized
+from rebuild.core.text import normalized
 from rebuild.blind.handoff_pdf_limits import HTML_BYTES
 from rebuild.blind.handoff_transport import validate_hops
-from rebuild.blind.handoff_trust import canonical_url, edge_allowed, scope_for
+from rebuild.blind.handoff_trust import edge_allowed, scope_for
+from rebuild.core.urls import canonical_url
 from rebuild.evidence.spool import transfer_deadline
-from rebuild.institutions.source import PublicHTTPS, canonical, decode, digest, source_url
+from rebuild.institutions.source import PublicHTTPS, decode
+from rebuild.core.encoding import canonical, digest
+from rebuild.core.urls import source_url
 
 
 _PROFILES = Path(__file__).with_name('handoff_asmx_profiles.json')

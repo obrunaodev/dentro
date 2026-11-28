@@ -11,6 +11,7 @@ COPY rebuild/blind/handoff_html.py /opt/catalog/rebuild/blind/handoff_html.py
 COPY rebuild/listings/dossier_analysis.py /opt/catalog/rebuild/listings/dossier_analysis.py
 COPY rebuild/events/historical_it_evidence.py /opt/catalog/rebuild/events/historical_it_evidence.py
 COPY rebuild/events/gazette_correction.py /opt/catalog/rebuild/events/gazette_correction.py
+COPY rebuild/core/*.py /opt/catalog/rebuild/core/
 COPY rebuild/institutions/source.py /opt/catalog/rebuild/institutions/source.py
 COPY rebuild/accounts /opt/catalog/rebuild/accounts
 COPY rebuild/evidence/spool.py rebuild/evidence/storage.py /opt/catalog/rebuild/evidence/

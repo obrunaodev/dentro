@@ -6,7 +6,7 @@ from uuid import uuid4
 from psycopg.types.json import Jsonb
 
 from rebuild.catalog.official_publisher import _lane
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings import dossier_event_authority as authority
 from rebuild.listings.dossier_manifest import initial_routes
 from rebuild.listings.dossier_queue import Job

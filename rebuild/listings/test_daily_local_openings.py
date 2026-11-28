@@ -8,7 +8,7 @@ from urllib.parse import urlencode
 from pypdf import PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings import daily_bh_gazette, daily_local_openings as local
 from rebuild.listings.range_http import OfficialFetch, Response
 from rebuild.listings.range_pbh_recruitment import ARCHIVE, HOME, MAX_DATE, MIN_DATE, MODE

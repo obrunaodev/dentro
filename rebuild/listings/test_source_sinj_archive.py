@@ -7,7 +7,7 @@ from time import monotonic
 from unittest import TestCase
 from urllib.parse import parse_qs, urlsplit
 
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings.range_http import Response
 from rebuild.listings.source_sinj_archive import qualify, scan
 

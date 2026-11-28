@@ -14,7 +14,7 @@ from rebuild.blind.handoff_transport import validate_hops
 from rebuild.blind.handoff_trust import edge_allowed, scope_for
 from rebuild.evidence.source import _resolve_metadata_locked
 from rebuild.extraction.queue import StaleWork, _identity
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.range_gazettes import pdf_from_edition
 from rebuild.listings.range_handoff import _body, MAX_RESPONSE
 from rebuild.listings.range_store import _current_locked

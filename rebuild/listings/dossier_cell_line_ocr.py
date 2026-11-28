@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 
 from PIL import Image, ImageOps
 
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings.dossier_cell_independent import independent_agreement
 from rebuild.listings.dossier_table_rows import _SCALE, _line_tokens
 from rebuild.native.ocr import CONFIGURATION, DPI, MAX_TSV_BYTES, _run, _tools, _words

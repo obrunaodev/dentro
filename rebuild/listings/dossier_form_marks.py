@@ -8,7 +8,7 @@ import unicodedata
 from PIL import Image, ImageChops
 
 from rebuild.extraction.validation import decide
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.native.ocr import DPI, MAX_PIXELS, MAX_PNG_BYTES, render_ocr_region
 
 _SCALE = 72 / DPI

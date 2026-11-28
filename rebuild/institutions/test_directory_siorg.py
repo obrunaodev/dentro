@@ -7,7 +7,7 @@ import unittest
 from directory_capture import policies
 from directory_siorg import ORIGIN
 from directory_store import interpret
-from source import digest
+from rebuild.core.encoding import digest
 from test_directories import fixture_packet
 
 

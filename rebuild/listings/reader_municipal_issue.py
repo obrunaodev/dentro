@@ -4,8 +4,8 @@ from functools import lru_cache
 from pathlib import Path
 from time import monotonic
 
-from rebuild.blind.handoff_html import normalized
-from rebuild.institutions.source import digest
+from rebuild.core.text import normalized
+from rebuild.core.encoding import digest
 from rebuild.listings import dated_edition_links, range_municipal_referral as referral, reader_issue_opening
 from rebuild.listings.national_source_leads import municipal_identity
 from rebuild.listings.reader_capture import capture

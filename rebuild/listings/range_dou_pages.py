@@ -7,9 +7,9 @@ import re
 import time
 from urllib.parse import urlencode
 
-from rebuild.blind.handoff_html import normalized
+from rebuild.core.text import normalized
 from rebuild.events.transport import fetch
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.range_content import _pdf_text
 from rebuild.listings.range_dou import SECTION_BYTES, _Page, _reader, _read_section
 from rebuild.listings.range_handoff import _body

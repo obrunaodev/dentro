@@ -5,8 +5,8 @@ import json
 import re
 from urllib.parse import urlsplit
 
-from rebuild.blind.handoff_html import normalized
-from rebuild.institutions.source import digest
+from rebuild.core.text import normalized
+from rebuild.core.encoding import digest
 from rebuild.listings.range_archive import read_archive_html
 
 _CONTRACT_URL = re.compile(r'https://pncp\.gov\.br/api/pncp/v1/orgaos/(\d{14})/contratos/(\d{4})/([1-9]\d{0,8})')

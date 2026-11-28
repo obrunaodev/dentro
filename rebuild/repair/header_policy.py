@@ -1,6 +1,6 @@
 """Prove scoped adjacent-page header literals without inferring groups, rows or semantic labels."""
 import math
-from rebuild.institutions.source import canonical,digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.native.cells import _identity,_native_words,_bands,_box
 
 RULE_VERSION=2

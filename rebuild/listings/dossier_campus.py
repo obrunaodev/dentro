@@ -2,7 +2,7 @@
 
 import re
 
-from rebuild.blind.handoff_html import normalized
+from rebuild.core.text import normalized
 from rebuild.catalog.workplace_amendments import _CAMPUS_CHANGE, preserves_location, revised_campus
 from rebuild.catalog.workplace_original import campus_city
 

@@ -1,7 +1,7 @@
 """Classify exact faculty vacancy areas only after closing the consolidated table."""
 import re
 
-from rebuild.blind.handoff_html import normalized
+from rebuild.core.text import normalized
 
 _ROW = re.compile(r'^(?P<indent> *)(?P<code>[0-9]{3}) +.*?(?P<level>[IVX]+ *[-–] *'
                   r'(?:Mestre|Doutor|Especialista)) .+? +(?P<total>[0-9]+)'

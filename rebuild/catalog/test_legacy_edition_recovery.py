@@ -178,7 +178,7 @@ class RecoverySpoolTests(unittest.TestCase):
     def test_legacy_spool_replays_exact_listing_and_keeps_prior_spool_compatibility(self):
         from pathlib import Path
         from tempfile import TemporaryDirectory
-        from rebuild.institutions.source import digest
+        from rebuild.core.encoding import digest
         from rebuild.listings.daily_edition import _dou_candidates, _verified_dou_listing
         from rebuild.listings.range_dou import _Page, _reader, _read_section
         from rebuild.listings.range_http import Response

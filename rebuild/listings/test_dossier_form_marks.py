@@ -4,7 +4,7 @@ from unittest.mock import Mock, patch
 
 from PIL import Image, ImageDraw
 
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings.dossier_form_marks import certify_page_marks, observe_form_marks
 from rebuild.native.ocr import DPI
 

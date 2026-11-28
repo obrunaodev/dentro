@@ -2,8 +2,8 @@
 import re
 from urllib.parse import urlsplit
 
-from rebuild.blind.handoff_html import dates, normalized
-from rebuild.blind.handoff_trust import canonical_url
+from rebuild.core.text import dates, normalized
+from rebuild.core.urls import canonical_url
 from rebuild.listings.range_archive import read_archive_html
 
 

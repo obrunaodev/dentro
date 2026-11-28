@@ -4,7 +4,8 @@ import re
 from urllib.parse import urljoin
 
 from normalize import VOID, label
-from source import digest, source_url
+from rebuild.core.encoding import digest
+from rebuild.core.urls import source_url
 
 
 class ListingError(ValueError):

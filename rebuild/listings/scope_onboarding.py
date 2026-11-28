@@ -3,7 +3,7 @@ from datetime import date
 
 from psycopg.types.json import Jsonb
 
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.date_range import _bounded_json, roots_and_profiles
 from rebuild.listings.store import boundary
 from rebuild.listings.scope_policy import applicable

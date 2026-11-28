@@ -2,7 +2,7 @@
 from collections import defaultdict
 import re
 
-from rebuild.blind.handoff_html import normalized
+from rebuild.core.text import normalized
 from rebuild.events.homologation_scope import homologation_scope
 
 _CODE = r'B[1-9][0-9]*-[0-9]{2,4}-[A-Z]{1,4}'

@@ -6,8 +6,8 @@ from tempfile import TemporaryDirectory
 from time import monotonic
 from urllib.parse import urlsplit
 
-from rebuild.blind.handoff_html import normalized
-from rebuild.institutions.source import digest
+from rebuild.core.text import normalized
+from rebuild.core.encoding import digest
 from rebuild.listings.range_content import _pdf_text
 from rebuild.listings.range_http import MIB, OfficialFetch
 from rebuild.listings.range_pbh_roles import PRINT_IDENTITY, _print_roles, _words

@@ -14,7 +14,8 @@ from rebuild.blind.handoff_transport import MAX_HTTP_HOPS, scoped_fetcher
 from rebuild.evidence.spool import MAX_PUBLIC_PDF_BYTES, PdfSpool, ResponseLimit, replay_spool
 from rebuild.evidence.storage import PublicStorage, StorageError
 from rebuild.evidence.store import record_body
-from rebuild.institutions.source import canonical, decode, digest
+from rebuild.institutions.source import decode
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.store import boundary, open_scan, route_fence, StalePage
 
 

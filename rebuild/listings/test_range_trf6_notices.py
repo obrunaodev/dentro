@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 from time import monotonic
 import unittest
 
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings.range_http import OfficialFetch, Response
 from rebuild.listings.range_trf6_notices import HOME, LEGACY_NOTICES, LIBRARY_HOSTS, NOTICES, PUBLICATIONS, scan_trf6_notices
 from rebuild.listings.range_trf6_staff import DOCUMENTS, MENU, STAFF

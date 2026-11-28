@@ -5,7 +5,7 @@ import gzip
 import json
 import re
 
-from rebuild.blind.handoff_html import dates, normalized
+from rebuild.core.text import dates, normalized
 from rebuild.catalog.edition_full_allocation import _UF_CODES
 from rebuild.listings.national_source_leads import INVENTORY
 from rebuild.listings.reader_statutory_opening import _FIXED_TERM

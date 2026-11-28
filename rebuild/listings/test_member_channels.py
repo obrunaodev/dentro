@@ -6,7 +6,7 @@ import tempfile
 from unittest import TestCase, skipUnless
 from uuid import uuid4
 
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings.member_channels import PBH_SOURCE, _match_members, institution_id, record_route_observation
 from rebuild.listings.range_members import member_tasks
 from rebuild.listings.range_pbh_recruitment import ARCHIVE, HOME, NAVIGATION

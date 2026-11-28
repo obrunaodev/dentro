@@ -2,7 +2,7 @@
 from pathlib import Path
 import unittest
 
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.catalog.act_intake import _evidence
 
 

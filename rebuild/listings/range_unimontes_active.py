@@ -8,9 +8,10 @@ import time
 from urllib.parse import parse_qs, urlsplit
 from zoneinfo import ZoneInfo
 
-from rebuild.blind.handoff_html import dates, normalized
+from rebuild.core.text import dates, normalized
 from rebuild.events.act_snapshots_evidence import act_key, validate_evidence
-from rebuild.institutions.source import canonical, digest, source_url
+from rebuild.core.encoding import canonical, digest
+from rebuild.core.urls import source_url
 from rebuild.listings.faculty_specialties import closed_specialties
 from rebuild.listings.range_archive import read_archive_html
 from rebuild.listings.range_content import _pdf_text

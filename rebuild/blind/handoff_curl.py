@@ -9,7 +9,7 @@ import socket
 import subprocess
 import tempfile
 import time
-from rebuild.institutions.source import source_url
+from rebuild.core.urls import source_url
 
 
 class _Response:

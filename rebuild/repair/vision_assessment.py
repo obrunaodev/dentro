@@ -1,6 +1,6 @@
 """Resolve bounded current deterministic evidence for a literal gap without invoking vision."""
 from rebuild.extraction.queue import _identity,StaleWork
-from rebuild.institutions.source import canonical,digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.store import boundary
 from .scan import _page
 from .verification_store import _selection,_observations,_policy

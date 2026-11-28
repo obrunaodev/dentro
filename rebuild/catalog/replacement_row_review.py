@@ -3,7 +3,7 @@
 import re
 
 from rebuild.extraction.queue import StaleWork, _identity
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.repair.scan import _page, _verified_payload
 from rebuild.repair.scan_policy import RULE_VERSION, decide
 from .act_evidence import _bounded_payloads, _native_window_locked, _project_pages

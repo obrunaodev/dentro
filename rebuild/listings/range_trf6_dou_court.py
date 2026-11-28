@@ -2,8 +2,8 @@
 from datetime import date
 import re
 
-from rebuild.blind.handoff_html import normalized
-from rebuild.institutions.source import digest
+from rebuild.core.text import normalized
+from rebuild.core.encoding import digest
 from rebuild.listings.range_archive import _nodes, _selector, _url
 from rebuild.listings.range_content import _pdf_text
 from rebuild.listings.range_trf6_notices import HOME, _day, _follow, _label

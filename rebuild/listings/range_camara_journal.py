@@ -4,9 +4,9 @@ from datetime import timedelta
 import re
 from urllib.parse import parse_qs, urlencode, urlsplit
 
-from rebuild.blind.handoff_html import normalized
-from rebuild.blind.handoff_trust import canonical_url
-from rebuild.institutions.source import digest
+from rebuild.core.text import normalized
+from rebuild.core.urls import canonical_url
+from rebuild.core.encoding import digest
 from rebuild.listings.range_archive import _navigate, _nodes, _selector, _url, read_archive_html
 from rebuild.listings.range_calendars import _caption, _one
 from rebuild.listings.range_http import SourceFailure

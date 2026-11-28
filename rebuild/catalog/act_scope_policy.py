@@ -2,7 +2,7 @@
 from dataclasses import asdict, dataclass, replace
 
 from rebuild.extraction.queue import StaleWork
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from .act_assembly import MAX_PAGES, MAX_WORDS, NativeSource, _digest, _words
 
 

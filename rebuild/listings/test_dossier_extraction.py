@@ -17,7 +17,7 @@ from pypdf import PdfReader, PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject, NumberObject
 
 from backend.runtime.gpu_lock import GPUBusy, gpu_lease
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings import dossier_extraction_store as store
 from rebuild.listings.dossier_counterparts import PageSpan, audit_counterpart
 from rebuild.listings.dossier_extraction import Worker

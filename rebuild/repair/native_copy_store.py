@@ -2,7 +2,7 @@
 from psycopg.types.json import Jsonb
 
 from rebuild.extraction.queue import _identity,_context,_authorize,_policy as native_policy,StaleWork
-from rebuild.institutions.source import canonical,digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.store import boundary
 from .scan import _page
 from .verification_store import _selection,_observations

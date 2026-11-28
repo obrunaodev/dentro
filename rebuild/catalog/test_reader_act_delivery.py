@@ -6,10 +6,10 @@ from uuid import uuid4
 
 import psycopg
 
-from rebuild.blind.handoff_html import normalized
+from rebuild.core.text import normalized
 from rebuild.catalog.act_delivery import publish_act
 from rebuild.catalog.reader_act_delivery import publish
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.reader_municipal_opening import qualify
 from rebuild.listings.test_reader_act_evidence import DAY, SCOPE, SOURCE, TEXT
 

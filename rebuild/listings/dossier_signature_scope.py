@@ -2,7 +2,7 @@
 
 import re
 
-from rebuild.blind.handoff_html import normalized
+from rebuild.core.text import normalized
 
 
 _PROCESS = r'\d{5}\.\d{6}/20\d{2}-\d{2}'

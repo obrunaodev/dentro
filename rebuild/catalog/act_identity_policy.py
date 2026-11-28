@@ -5,8 +5,8 @@ from itertools import groupby
 import re
 from urllib.parse import unquote, urlsplit
 
-from rebuild.blind.handoff_trust import canonical_url
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.urls import canonical_url
+from rebuild.core.encoding import canonical, digest
 from .identity import MONTHS
 
 

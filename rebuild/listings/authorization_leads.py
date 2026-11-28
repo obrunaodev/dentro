@@ -2,7 +2,7 @@
 
 import re
 
-from rebuild.blind.handoff_html import normalized
+from rebuild.core.text import normalized
 
 _CONCURSO = r'concurso publico'
 _DIRECT = re.compile(r'\b(?:autorizar?|ficam? autorizad[ao]s?) (?:a )?(?:realizacao|abertura) '

@@ -15,7 +15,7 @@ from psycopg.pq import TransactionStatus
 from psycopg.types.json import Jsonb
 
 from rebuild.extraction.queue import advance_policy, StaleWork
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.routes import revoke
 from rebuild.listings.runner import connect
 from . import test_act_identity_runtime as homologation

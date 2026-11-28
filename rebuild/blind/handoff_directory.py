@@ -1,7 +1,7 @@
 """Bounded institution-directory navigation independent of any known event identity."""
 import re
 from urllib.parse import urlsplit
-from rebuild.blind.handoff_html import normalized
+from rebuild.core.text import normalized
 
 NAVIGATION = r'^(?:folder\s+)?(?:concursos?\b|processos? seletivos?\b|trabalhe\b|unidades de ensino\b|departamentos?\b|instituto\b|faculdade\b|escola\b)'
 

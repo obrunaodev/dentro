@@ -5,12 +5,12 @@ import json
 import re
 from uuid import UUID
 
-from rebuild.blind.handoff_html import normalized
+from rebuild.core.text import normalized
 from rebuild.catalog.act_delivery import publish_act
 from rebuild.events.act_snapshots import _lock
 from rebuild.events.act_snapshots_evidence import MAX_ROLE_WORKPLACES, act_key
 from rebuild.events.lifecycle_document_scope import is_amendment, is_opening
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.dossier_municipal_workplace import municipal_roles, revision_pages
 from rebuild.listings.dossier_campus import resolve_department_places
 from rebuild.listings.dossier_signature_scope import signed_amendment_prefix

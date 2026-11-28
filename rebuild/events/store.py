@@ -2,7 +2,7 @@
 from psycopg.types.json import Jsonb
 from rebuild.events.proof import assess, validate
 from rebuild.events.authorization_route import KIND
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.store import boundary
 
 

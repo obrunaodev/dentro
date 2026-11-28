@@ -2,7 +2,7 @@
 from datetime import date
 import re
 
-from rebuild.blind.handoff_html import dates, normalized
+from rebuild.core.text import dates, normalized
 from rebuild.catalog.edition_full_allocation import _UF_CODES
 from rebuild.events.act_snapshots_evidence import validate_evidence
 from rebuild.listings.reader_ciga_notices import _party

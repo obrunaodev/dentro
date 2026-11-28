@@ -11,8 +11,8 @@ from time import monotonic
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
-from rebuild.blind.handoff_html import normalized
-from rebuild.blind.handoff_trust import canonical_url
+from rebuild.core.text import normalized
+from rebuild.core.urls import canonical_url
 from rebuild.inventory.am_institution_referrals import mastheads
 from rebuild.inventory.municipal_portals import issuer_in_title
 from rebuild.listings.national_source_leads import INVENTORY

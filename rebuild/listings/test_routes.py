@@ -9,7 +9,7 @@ from uuid import uuid4
 import psycopg
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'institutions'))
 from rebuild.institutions.sync import connect
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.protocol import parse
 from rebuild.listings.route_proof import verify
 from rebuild.listings.routes import register, current, recover, revoke

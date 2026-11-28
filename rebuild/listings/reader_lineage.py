@@ -1,7 +1,7 @@
 """Check a derived reader's membership against its enrolled parent's immutable roster."""
 
-from rebuild.blind.handoff_trust import canonical_url
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.urls import canonical_url
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.member_channels import institution_id
 from rebuild.listings.reader_intake import enrolled_target
 

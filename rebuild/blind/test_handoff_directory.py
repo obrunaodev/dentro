@@ -9,7 +9,8 @@ from unittest.mock import patch
 from rebuild.blind.handoff import _organizer_card, _StaticHandoffHTML, discover
 from rebuild.blind.handoff_capture import retained_fetcher
 from rebuild.blind.handoff_directory_week import run_directories
-from rebuild.blind.handoff_html import ListingHTML, dates
+from rebuild.blind.handoff_html import ListingHTML
+from rebuild.core.text import dates
 from rebuild.blind.handoff_transport import scoped_fetcher, validate_hops
 from rebuild.blind.handoff_trust import scope_for
 from rebuild.blind.test_handoff import receipt
@@ -546,7 +547,7 @@ class DirectoryTests(unittest.TestCase):
         self.assertEqual(calls, [initial])
 
     def test_retained_official_replay_finds_six_required_identities_without_account_io(self):
-        from rebuild.institutions.source import digest
+        from rebuild.core.encoding import digest
         directory = Path(__file__).parent
         capture = directory / 'fixtures/inb-ufmg-handoff'
         configuration = json.loads((directory / 'handoff_directory_sources.json').read_bytes())

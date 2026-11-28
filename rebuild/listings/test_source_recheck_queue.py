@@ -7,7 +7,7 @@ from uuid import UUID, uuid4
 
 import psycopg
 
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings.source_recheck_queue import TABLE, claim, enqueue, settle
 from rebuild.listings.source_url_registry import _record
 

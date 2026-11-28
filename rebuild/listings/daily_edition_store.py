@@ -4,7 +4,7 @@ from uuid import uuid4
 
 from psycopg.types.json import Jsonb
 
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.daily_dou_store import selected_checkpoint
 from rebuild.listings.date_range import run_identity, scheduled_window
 from rebuild.listings.range_store import _current_locked

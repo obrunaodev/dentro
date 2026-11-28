@@ -8,7 +8,7 @@ from rebuild.catalog import lifecycle_wire, wire
 from rebuild.events.lifecycle_document_scope import is_original_document
 from rebuild.evidence.spool import MAX_REVIEWED_PDF_BYTES, replay_spool
 from rebuild.evidence.storage import StorageError, bounded_html
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings import dossier_publisher_original as publisher
 from rebuild.listings.dossier_event_discovery import EventFetch
 from rebuild.listings.dossier_original_components import reconcile as reconcile_components

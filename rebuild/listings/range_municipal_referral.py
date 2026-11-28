@@ -4,8 +4,8 @@ from datetime import date
 import re
 from urllib.parse import urlsplit
 
-from rebuild.blind.handoff_html import dates, normalized
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.text import dates, normalized
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.scope_policy import applicable
 
 

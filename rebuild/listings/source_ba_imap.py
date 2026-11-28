@@ -5,8 +5,8 @@ import re
 from time import monotonic
 from urllib.parse import urlsplit
 
-from rebuild.blind.handoff_trust import canonical_url
-from rebuild.institutions.source import digest
+from rebuild.core.urls import canonical_url
+from rebuild.core.encoding import digest
 from rebuild.listings import ba_imap_protocol as imap, range_ba_imap as reader
 from rebuild.listings.range_http import MIB, OfficialFetch
 

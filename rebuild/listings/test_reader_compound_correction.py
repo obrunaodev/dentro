@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 import textwrap
 from unittest import TestCase, skipUnless
 
-from rebuild.blind.handoff_html import normalized
+from rebuild.core.text import normalized
 from rebuild.listings import reader_compound_correction as correction
 from rebuild.listings.test_reader_compound_opening import LABEL, TEXT
 

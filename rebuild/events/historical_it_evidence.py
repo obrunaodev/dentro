@@ -1,7 +1,7 @@
 """Validate independently cited historical IT roles for catalog transport."""
 import re
 
-from rebuild.institutions.source import source_url
+from rebuild.core.urls import source_url
 
 
 def validate_history_it(rows):

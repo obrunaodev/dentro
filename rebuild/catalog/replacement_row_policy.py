@@ -6,7 +6,7 @@ import math
 import re
 import unicodedata
 
-from rebuild.blind.handoff_html import normalized
+from rebuild.core.text import normalized
 from .identity import MONTHS
 
 

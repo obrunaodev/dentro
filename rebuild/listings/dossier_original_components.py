@@ -2,7 +2,8 @@
 
 import re
 
-from rebuild.institutions.source import canonical, digest, source_url
+from rebuild.core.encoding import canonical, digest
+from rebuild.core.urls import source_url
 
 
 _JOBS = 'public.dentro_iaia_original_acquisition'

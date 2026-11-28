@@ -5,7 +5,7 @@ from datetime import date, datetime, timezone
 import time
 
 from rebuild.events.transport import fetch
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings.daily_dou_article import MAX_ARTICLE, article_url, read_article
 from rebuild.listings.daily_dou_literal import literal_proof as literal_proof
 from rebuild.listings.daily_dou_page_scope import CLOSURE, MAX_TOKENS, check_join, printed_scope, printed_tokens, tokens, unique_anchors, windows

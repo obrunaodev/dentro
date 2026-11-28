@@ -11,7 +11,8 @@ from rebuild.events.authorization_route import acquire, replay
 from rebuild.events.authorization_store import current_check
 from rebuild.events.runner import retained
 from rebuild.events.store import _store_check
-from rebuild.institutions.source import decode, digest
+from rebuild.institutions.source import decode
+from rebuild.core.encoding import digest
 from rebuild.institutions.sync import connect
 
 ROOT = Path(__file__).resolve().parents[2]

@@ -7,7 +7,7 @@ from time import monotonic
 from unittest import TestCase
 
 from rebuild.catalog.reader_act_delivery import _issuer_ids
-from rebuild.institutions.source import canonical
+from rebuild.core.encoding import canonical
 from rebuild.listings import reader_act_evidence, reader_sp_chapter, source_sp_chapter as chapter
 from rebuild.listings import date_range, source_sp_doe as doe
 from rebuild.listings.range_http import OfficialFetch, Response

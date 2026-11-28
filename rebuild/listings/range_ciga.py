@@ -4,8 +4,8 @@ from collections import Counter
 import re
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
-from rebuild.blind.handoff_html import normalized
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.text import normalized
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings import daily_store
 from rebuild.listings.range_content import PUBLICATION
 from rebuild.listings.range_http import CIGA_SIGNED_PDF_LIMIT, MAX_RESPONSE, _ciga_signed_storage, retain

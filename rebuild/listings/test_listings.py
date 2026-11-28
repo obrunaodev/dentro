@@ -10,7 +10,7 @@ import psycopg
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'institutions'))
 from sync import connect
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.protocol import parse, DOM
 from rebuild.listings.store import open_scan, snapshot, commit_page, StalePage
 from rebuild.listings.runner import run

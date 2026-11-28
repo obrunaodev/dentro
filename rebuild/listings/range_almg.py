@@ -5,7 +5,7 @@ import re
 import time
 from urllib.parse import urlencode, urlsplit
 
-from rebuild.blind.handoff_trust import canonical_url
+from rebuild.core.urls import canonical_url
 from rebuild.institutions.source import decode
 from rebuild.listings.range_http import MAX_RESPONSE, SourceFailure
 

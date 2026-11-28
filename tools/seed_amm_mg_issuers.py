@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 from time import monotonic
 
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings import amm_mg_issuer_coverage as coverage, source_amm_mg as publisher
 from rebuild.listings.range_content import _pdf_text
 from rebuild.listings.range_http import MAX_RESPONSE, MIB

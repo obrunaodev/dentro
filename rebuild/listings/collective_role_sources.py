@@ -2,8 +2,8 @@
 import re
 from urllib.parse import urlsplit
 
-from rebuild.blind.handoff_html import normalized
-from rebuild.blind.handoff_trust import canonical_url
+from rebuild.core.text import normalized
+from rebuild.core.urls import canonical_url
 from rebuild.listings.collective_homologation import reconcile
 from rebuild.listings.range_content import _pdf_text
 from rebuild.listings.range_http import MIB, SourceFailure

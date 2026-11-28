@@ -2,7 +2,7 @@
 
 from datetime import date
 
-from rebuild.institutions.source import source_url
+from rebuild.core.urls import source_url
 
 if __package__:
     from .official_wire import JOINT_REFERENCE_VERSION, _DAILY_SOURCE, _DATE, _ENVELOPE, _OFFERING_SCOPE, _REFERENCE_VIEW, _ROLE_LABEL

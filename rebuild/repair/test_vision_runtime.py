@@ -15,7 +15,7 @@ import psycopg
 
 from rebuild.extraction.cli import storage
 from rebuild.extraction.queue import StaleWork
-from rebuild.institutions.source import canonical,digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.routes import revoke
 from rebuild.listings.runner import connect
 from rebuild.migrations.migrate import apply,load_migrations

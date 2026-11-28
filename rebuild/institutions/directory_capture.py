@@ -9,7 +9,9 @@ import time
 
 from directory_html import LAYOUTS
 from directory_siorg import LAYOUT as SIORG_LAYOUT, valid_policy as valid_siorg_policy
-from source import MAX_RESPONSE, ROOT, canonical, decode, digest, fetch, source_url
+from source import MAX_RESPONSE, ROOT, decode, fetch
+from rebuild.core.encoding import canonical, digest
+from rebuild.core.urls import source_url
 
 MAX_FILE = 2 * MAX_RESPONSE
 LIMIT = 30

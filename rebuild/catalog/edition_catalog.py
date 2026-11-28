@@ -5,7 +5,7 @@ from uuid import uuid4
 
 from psycopg.types.json import Jsonb
 
-from rebuild.institutions.source import canonical, digest as provenance_digest
+from rebuild.core.encoding import canonical, digest as provenance_digest
 from rebuild.listings import daily_edition_store as intake
 from rebuild.listings.dossier_queue import enroll_edition
 from .act_delivery import publish_act

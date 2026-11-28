@@ -5,7 +5,8 @@ import json
 import unittest
 
 from normalize import code, normalize
-from source import BASE, ROOT, canonical, decode, digest
+from source import BASE, ROOT, decode
+from rebuild.core.encoding import canonical, digest
 
 
 def document(path, rows):

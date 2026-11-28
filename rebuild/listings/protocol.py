@@ -1,7 +1,9 @@
 """Bounded listing adapters parse complete source bodies before checkpointing."""
 from datetime import date, timedelta
 import base64
-from rebuild.institutions.source import canonical, decode, digest, fetch, source_url
+from rebuild.institutions.source import decode, fetch
+from rebuild.core.encoding import canonical, digest
+from rebuild.core.urls import source_url
 
 DOM = 'https://api-dom.pbh.gov.br/api/v1/edicoes/buscarpublicacaopordata?data='
 

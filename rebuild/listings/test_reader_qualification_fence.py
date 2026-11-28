@@ -12,7 +12,7 @@ from uuid import uuid4
 
 import psycopg
 
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings import daily_store, reader_intake, scope_onboarding
 from rebuild.listings.reader_act_evidence import same_qualification
 from rebuild.listings.source_url_registry import _record

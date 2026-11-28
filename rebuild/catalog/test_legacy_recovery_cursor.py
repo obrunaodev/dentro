@@ -7,7 +7,7 @@ from uuid import uuid4
 import psycopg
 from psycopg.types.json import Jsonb
 
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from .legacy_edition_store import recovery_targets
 from .test_official_wire import _envelope, _reference
 from .wire import digest as envelope_digest

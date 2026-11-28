@@ -4,9 +4,10 @@ from datetime import datetime
 import re
 from urllib.parse import quote, urlsplit
 
-from rebuild.blind.handoff_html import normalized
-from rebuild.blind.handoff_trust import canonical_url
-from rebuild.institutions.source import decode, digest
+from rebuild.core.text import normalized
+from rebuild.core.urls import canonical_url
+from rebuild.institutions.source import decode
+from rebuild.core.encoding import digest
 from rebuild.listings import range_ibgp_status as ibgp, range_trt10_organizer as cebraspe
 from rebuild.listings.dossier_event_discovery import EventFetch
 from rebuild.listings.dossier_event_identity import Opening, _career, _issuer, CEBRASPE_OPENING

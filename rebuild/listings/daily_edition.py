@@ -13,14 +13,15 @@ from zoneinfo import ZoneInfo
 from psycopg import OperationalError
 from pypdf.errors import PdfReadError
 
-from rebuild.blind.handoff_html import normalized
+from rebuild.core.text import normalized
 from rebuild.catalog import edition_authorization_link, edition_catalog, edition_opening_policy
 from rebuild.catalog.legacy_edition_evidence import capture_legacy_evidence
 from rebuild.catalog.legacy_edition_store import (_reference, known_reference, recovery_targets,
                                                 retain_recovery, seed_recovery_candidate)
 from rebuild.evidence.storage import StorageError
 from rebuild.events.transport import EventUnavailable, fetch
-from rebuild.institutions.source import canonical, decode, digest
+from rebuild.institutions.source import decode
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings import daily_edition_store as store, runner
 from rebuild.listings import date_range, edition_role_lines
 from rebuild.listings.daily_dou_store import selected_checkpoint

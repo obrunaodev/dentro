@@ -4,7 +4,7 @@ from pathlib import Path
 from psycopg.types.json import Jsonb
 
 from rebuild.extraction.queue import _identity,_policy,StaleWork
-from rebuild.institutions.source import canonical,digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.store import boundary
 from rebuild.native.layout import layout_page
 from .store import qualify as qualify_cells,_context_page,RULE_VERSION as CELL_RULE

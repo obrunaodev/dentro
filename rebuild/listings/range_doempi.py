@@ -5,7 +5,7 @@ import json
 import re
 from urllib.parse import parse_qsl, urlsplit
 
-from rebuild.blind.handoff_html import dates, normalized
+from rebuild.core.text import dates, normalized
 from rebuild.listings.range_content import MAX_RESPONSE, _pdf_text
 from rebuild.listings.range_http import retain
 

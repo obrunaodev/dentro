@@ -7,11 +7,12 @@ from psycopg.errors import LockNotAvailable
 from psycopg.types.json import Jsonb
 from pypdf.errors import PdfReadError
 
-from rebuild.blind.handoff_trust import canonical_url
+from rebuild.core.urls import canonical_url
 from rebuild.catalog.official_publisher import _lane
 from rebuild.evidence.storage import StorageError
 from rebuild.events.act_snapshots_evidence import act_key
-from rebuild.institutions.source import canonical, decode, digest
+from rebuild.institutions.source import decode
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings import dossier_event_authority as authority, dossier_queue
 from rebuild.listings.dossier_event_discovery import EventFetch, resolve
 from rebuild.listings.range_http import SourceFailure

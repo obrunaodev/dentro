@@ -14,6 +14,8 @@
 !rebuild/listings/
 !rebuild/listings/dossier_analysis.py
 !rebuild/events/gazette_correction.py
+!rebuild/core/
+!rebuild/core/*.py
 !rebuild/institutions/
 !rebuild/institutions/source.py
 !rebuild/accounts/

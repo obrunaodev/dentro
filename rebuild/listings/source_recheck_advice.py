@@ -2,8 +2,8 @@
 from urllib.parse import urlsplit
 
 from rebuild.blind.handoff_html import ListingHTML
-from rebuild.blind.handoff_trust import canonical_url
-from rebuild.institutions.source import digest
+from rebuild.core.urls import canonical_url
+from rebuild.core.encoding import digest
 from rebuild.listings.dossier_analysis import model_quote
 
 

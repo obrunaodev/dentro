@@ -9,9 +9,10 @@ from urllib.parse import parse_qs, urlsplit
 
 from pypdf import PdfReader
 
-from rebuild.blind.handoff_html import dates, normalized
+from rebuild.core.text import dates, normalized
 from rebuild.events.transport import fetch
-from rebuild.institutions.source import MAX_RESPONSE, digest
+from rebuild.institutions.source import MAX_RESPONSE
+from rebuild.core.encoding import digest
 from rebuild.listings import daily_bh_gazette
 from rebuild.listings.range_gazettes import MG_ARCHIVE_LIMIT, pdf_from_edition
 from rebuild.listings.range_handoff import SHA256, _body

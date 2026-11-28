@@ -11,7 +11,9 @@ import time
 from urllib.parse import unquote, urljoin
 
 from rebuild.events.transport import fetch
-from rebuild.institutions.source import decode, digest, source_url, MAX_RESPONSE
+from rebuild.institutions.source import decode, MAX_RESPONSE
+from rebuild.core.encoding import digest
+from rebuild.core.urls import source_url
 
 # The C1 parser also runs as a standalone command and imports its sibling modules.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'institutions'))

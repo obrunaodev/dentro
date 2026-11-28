@@ -9,7 +9,7 @@ from psycopg.types.json import Jsonb
 
 from official_archive import _resolve
 from rebuild.events.act_snapshots_evidence import act_key
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from wire import digest as wire_digest
 
 

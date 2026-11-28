@@ -2,9 +2,9 @@
 from datetime import date, datetime
 import re
 
-from rebuild.blind.handoff_html import normalized
+from rebuild.core.text import normalized
 from rebuild.events.act_snapshots_evidence import validate_evidence
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.range_trf5_form import MONTHS, TRF5_DIARY_FORM
 
 

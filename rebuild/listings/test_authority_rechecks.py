@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase, skipUnless
 from uuid import uuid4
 
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.authority_rechecks import follow
 from rebuild.listings.range_store import commit
 from rebuild.listings.runner import connect

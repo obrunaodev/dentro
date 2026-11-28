@@ -10,7 +10,8 @@ import unittest
 from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 
-from rebuild.institutions.source import decode, digest
+from rebuild.institutions.source import decode
+from rebuild.core.encoding import digest
 from rebuild.listings import daily, daily_dou_store as intake, date_range
 from rebuild.listings.daily_qualification import _approved_source
 from rebuild.listings.range_http import OfficialFetch, Response

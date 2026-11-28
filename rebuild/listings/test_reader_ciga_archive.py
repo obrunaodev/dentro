@@ -5,7 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings import ciga_open_data, reader_ciga_archive, reader_ciga_notices, source_ciga
 from rebuild.listings.national_source_leads import publisher_candidates
 from rebuild.listings.range_http import retain

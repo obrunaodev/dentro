@@ -5,7 +5,7 @@ from uuid import uuid4
 from psycopg.types.json import Jsonb
 
 from rebuild.extraction.queue import StaleWork
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from .act_identity_store import _with_current
 from .contest_opening import derive_opening, opening_edition, opening_edition_key, opening_key
 from .handoff_contest_identity import with_current_handoff_opening

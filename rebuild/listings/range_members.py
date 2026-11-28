@@ -6,8 +6,8 @@ import json
 from pathlib import Path
 import re
 
-from rebuild.blind.handoff_trust import canonical_url
-from rebuild.institutions.source import digest
+from rebuild.core.urls import canonical_url
+from rebuild.core.encoding import digest
 from rebuild.listings.date_range import observe, roots_and_profiles, run, run_identity
 from rebuild.listings.member_channels import PBH_SOURCE, institution_id, refresh_pbh_routes
 from rebuild.listings.range_http import MIB, Response, issuer_contexts

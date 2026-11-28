@@ -12,7 +12,7 @@ from uuid import UUID
 
 from rebuild.catalog.act_delivery import publish_act
 from rebuild.catalog.workplace_amendments import _official_index
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.events.act_snapshots import _lock
 from rebuild.events.act_snapshots_evidence import act_key
 from rebuild.events.lifecycle_document_scope import is_amendment, is_opening

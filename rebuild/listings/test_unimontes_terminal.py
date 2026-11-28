@@ -14,7 +14,7 @@ from psycopg.types.json import Jsonb
 
 from rebuild.catalog.act_delivery import publish_act
 from rebuild.catalog.act_intake import _item, _publish_item
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings import active_anchor_store
 from rebuild.listings.range_http import Response, SourceFailure, retain
 from rebuild.listings.range_unimontes_active import (

@@ -9,7 +9,7 @@ import time
 
 from PIL import ImageChops
 
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings.dossier_form_marks import _geometry, _read_raster
 from rebuild.listings.dossier_extraction_page import _overlap
 from rebuild.native.adapter import NativeExtractionError, _run

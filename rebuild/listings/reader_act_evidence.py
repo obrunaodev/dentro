@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 from urllib.parse import parse_qs, urlsplit
 
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings import range_amm_mt, range_municipal_html, range_sigpub, source_amm_mt, source_sigpub
 from rebuild.listings.reader_capture import capture as _capture
 from rebuild.listings.reader_municipal_opening import qualify
@@ -123,7 +123,7 @@ def same_qualification(original, current):
 
 
 def _ciga_act(scope, issuer, text, day, source, *, publisher_title='', opening_only=False):
-    from rebuild.blind.handoff_html import normalized
+    from rebuild.core.text import normalized
     from rebuild.listings.reader_compound_correction import inspect
     from rebuild.listings.reader_compound_opening import TITLE
 
@@ -180,7 +180,7 @@ def replay(payload, item, directory, trusted_target):
             raise ValueError('CIGA page does not belong to a retained dated original')
         issuer, text, source, title = reader(payload, item, directory, trusted_target, with_title=True)
         # Preserve the established admission path for other PDF publications.
-        from rebuild.blind.handoff_html import normalized
+        from rebuild.core.text import normalized
         caption = title if len(title)<=200 and re.search(r'\b(?:homologacao|resultado final)\b',normalized(title)) else ''
         return _ciga_act(scope, issuer, text, date.fromisoformat(stamp), source, publisher_title=caption)
     formats = {reader_dom_es.reconstruct: ('html_article', 'pdf_article'),

@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings.range_court_dspace import DIRECTORY_ROOT, _RetainedCourtFetch, _directory_member, _item_identity, _operative_kind
 from rebuild.listings.range_http import Response, SourceFailure
 

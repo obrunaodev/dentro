@@ -1,7 +1,6 @@
 """Capture bounded official IBGE responses without database credentials."""
 import argparse
 from datetime import datetime, timezone
-import hashlib
 import json
 from pathlib import Path
 import re
@@ -9,6 +8,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from rebuild.core.encoding import canonical, digest
 
 BASE = 'https://servicodados.ibge.gov.br/api/v1/localidades/'
 MAX_RESPONSE = 8 * 1024 * 1024
@@ -42,18 +42,6 @@ def decode(raw):
         raise ValueError('Invalid source byte count')
     return json.loads(raw.decode('utf-8'), object_pairs_hook=unique_object,
                       parse_constant=lambda value: (_ for _ in ()).throw(ValueError('Nonfinite JSON')))
-
-
-def canonical(value):
-    """Encode a JSON value deterministically for snapshot identity."""
-    return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(',', ':'), allow_nan=False).encode()
-
-
-def digest(raw):
-    """Identify immutable source bytes with SHA-256."""
-    if not isinstance(raw, bytes):
-        raise ValueError('Digest input must be bytes')
-    return hashlib.sha256(raw).hexdigest()
 
 
 def fetch(path, deadline):

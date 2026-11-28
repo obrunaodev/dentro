@@ -2,9 +2,10 @@
 
 import re
 
-from rebuild.blind.handoff_html import normalized
+from rebuild.core.text import normalized
 from rebuild.blind.handoff_identity import _document_evidence
-from rebuild.blind.handoff_trust import canonical_url, edge_allowed
+from rebuild.blind.handoff_trust import edge_allowed
+from rebuild.core.urls import canonical_url
 
 
 _OPENING = re.compile(

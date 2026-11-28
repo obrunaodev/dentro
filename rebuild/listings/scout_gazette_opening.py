@@ -7,9 +7,9 @@ import shutil
 from tempfile import TemporaryDirectory
 from time import monotonic
 
-from rebuild.blind.handoff_html import normalized
+from rebuild.core.text import normalized
 from rebuild.catalog.edition_opening_policy import _signed
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings.scout_organizer import _host, _links, _parse_referral_html, _text
 from rebuild.native.adapter import _run
 

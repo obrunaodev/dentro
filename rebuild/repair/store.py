@@ -9,7 +9,7 @@ from psycopg.types.json import Jsonb
 from rebuild.evidence.store import read_body
 from rebuild.extraction import execution
 from rebuild.extraction.queue import _authorize,_context,_identity,LeaseLost,StaleWork
-from rebuild.institutions.source import canonical,digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.store import boundary
 from rebuild.native.layout import layout_page,CONFIGURATION
 

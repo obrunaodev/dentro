@@ -2,7 +2,7 @@
 import math
 from datetime import date
 
-from rebuild.institutions.source import canonical,digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.publishers.publisher import portuguese_date
 
 

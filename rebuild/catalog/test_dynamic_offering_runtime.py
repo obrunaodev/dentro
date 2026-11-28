@@ -5,7 +5,7 @@ import unittest
 from uuid import uuid4
 
 from rebuild.extraction.queue import StaleWork
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings.routes import revoke
 from rebuild.listings.runner import connect
 from rebuild.repair.test_vision_review_runtime import _pdf

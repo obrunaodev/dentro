@@ -1,8 +1,9 @@
 """Qualify the IT status of a closed PBH vacancy inventory."""
 import re
 
-from rebuild.blind.handoff_html import ListingHTML, normalized
-from rebuild.institutions.source import digest
+from rebuild.blind.handoff_html import ListingHTML
+from rebuild.core.text import normalized
+from rebuild.core.encoding import digest
 from rebuild.listings.faculty_specialties import _POSITIVE
 from rebuild.listings.range_content import _pdf_text
 from rebuild.listings.range_http import MIB

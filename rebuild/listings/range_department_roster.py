@@ -3,9 +3,9 @@ from dataclasses import dataclass
 import re
 from urllib.parse import urlsplit
 
-from rebuild.blind.handoff_html import dates, normalized
+from rebuild.core.text import dates, normalized
 from rebuild.events.act_snapshots_evidence import validate_evidence
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.faculty_amendment_scope import (
     added_procedure, ancillary_statement, closing_statement, procedure_paragraph_shapes,
 )

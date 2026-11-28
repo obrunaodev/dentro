@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from unittest import TestCase
 
 from rebuild.catalog.test_availability_wire import opening_snapshot
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings.dossier_role_workplaces import _amended_roles, _findings, _locations
 from rebuild.listings.dossier_signed_documents import documents
 

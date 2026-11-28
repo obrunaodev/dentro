@@ -1,9 +1,9 @@
 """Qualify state openings only when the publishing agency and operative act agree."""
 import re
 
-from rebuild.blind.handoff_html import dates, normalized
+from rebuild.core.text import dates, normalized
 from rebuild.events.act_snapshots_evidence import validate_evidence
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.reader_municipal_opening import _DATE, _HEADING, _PERMANENT, _TEMPORARY
 
 

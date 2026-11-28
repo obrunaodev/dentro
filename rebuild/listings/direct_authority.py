@@ -3,7 +3,8 @@ from datetime import date, datetime, timezone
 import re
 from urllib.parse import urlsplit
 
-from rebuild.institutions.source import canonical, digest, source_url
+from rebuild.core.encoding import canonical, digest
+from rebuild.core.urls import source_url
 from rebuild.inventory.qualifications import exact_issue
 from rebuild.publishers.publisher import current_anchor
 from rebuild.publishers.authority import lock as authority_lock

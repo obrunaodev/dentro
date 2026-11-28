@@ -4,8 +4,8 @@ from datetime import date, timedelta
 import re
 from urllib.parse import urlsplit
 
-from rebuild.blind.handoff_html import normalized
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.text import normalized
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings import amm_mg_issuer_coverage, jmg_municipal_coverage, source_amm_mg
 from rebuild.listings.source_assomasul import ARCHIVE, ROOT
 

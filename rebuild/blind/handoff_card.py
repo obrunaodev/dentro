@@ -2,7 +2,7 @@
 from collections import Counter, defaultdict
 import re
 
-from rebuild.blind.handoff_html import normalized
+from rebuild.core.text import normalized
 
 
 CTA = {'saiba mais', 'veja mais', 'ver detalhes'}

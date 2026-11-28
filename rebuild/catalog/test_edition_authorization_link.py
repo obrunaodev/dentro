@@ -10,11 +10,11 @@ from uuid import uuid4
 import psycopg
 from psycopg.types.json import Jsonb
 
-from rebuild.blind.handoff_html import normalized
+from rebuild.core.text import normalized
 from rebuild.catalog.act_delivery import publish_act
 from rebuild.catalog.edition_authorization_link import bind_citation, derive
 from rebuild.catalog.edition_catalog import enqueue
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.daily_dou_literal import literal_proof
 from rebuild.listings.dossier_queue import edition_digest
 from rebuild.listings.dossier_replay import replay

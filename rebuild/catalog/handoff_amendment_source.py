@@ -5,11 +5,11 @@ import re
 
 from rebuild.blind.handoff import _edition_identities, _matches_issuer, _StaticHandoffHTML
 from rebuild.blind.handoff_charset import declared_charset, verify_meta
-from rebuild.blind.handoff_html import normalized
+from rebuild.core.text import normalized
 from rebuild.blind.handoff_transport import validate_hops
 from rebuild.blind.handoff_trust import edge_allowed, scope_for
 from rebuild.extraction.queue import StaleWork
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 
 
 _FOLLOW_UP = re.compile(

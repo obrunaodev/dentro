@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 import psycopg
 
-from rebuild.institutions.source import digest
+from rebuild.core.encoding import digest
 from rebuild.listings.archive_catchup import DAY_BYTES
 from rebuild.listings.archive_publisher_budget import PublisherBudget, TABLE
 from rebuild.listings.archive_signed_edition import verify_page

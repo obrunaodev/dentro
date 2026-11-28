@@ -18,7 +18,7 @@ from rebuild.evidence.store import promote
 from rebuild.extraction.cli import storage
 from rebuild.extraction.queue import advance_policy, enroll, StaleWork
 from rebuild.extraction.worker import work_one
-from rebuild.institutions.source import canonical, digest
+from rebuild.core.encoding import canonical, digest
 from rebuild.listings.direct_authority import ADAPTER
 from rebuild.listings.routes import register, revoke
 from rebuild.listings.runner import connect, run
