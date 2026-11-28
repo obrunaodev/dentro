@@ -8,8 +8,8 @@ import uuid
 
 from psycopg.pq import TransactionStatus
 from psycopg.types.json import Jsonb
-from wire import (ID, MAX_WIRE_BYTES, REV, VERSION, ContractError, canonical, check, digest,
-                  load_wire, validate_ack, validate_envelope)
+from wire import VERSION, validate_ack, validate_envelope
+from rebuild.delivery.contract import ID, MAX_WIRE_BYTES, REV, ContractError, canonical, check, digest, load_wire
 from auth import OFFICIAL_PATH, PATH, headers, verify, verify_official_ack
 from database import connect
 from delivery_outbox import DeliveryHeld, adopt_legacy_ack_prefix, commit_verified_ack, read_delivery_head

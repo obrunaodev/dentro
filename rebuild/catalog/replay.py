@@ -10,7 +10,7 @@ import urllib.request
 from auth import PATH, headers
 from database import connect
 from publisher import NoRedirect, publish, send
-from wire import canonical, digest
+from rebuild.delivery.contract import canonical, digest
 
 
 def snapshot(side):

@@ -7,7 +7,7 @@ from threading import Event
 import time
 import uuid
 
-from wire import ContractError, canonical, load_wire
+from rebuild.delivery.contract import ContractError, canonical, load_wire
 
 from . import private_authority as authority, stage_attestation as attest, store, upload_capability as upload
 from . import test_upload_capability as f41, test_upload_quarantine as f42, test_upload_staging as f43

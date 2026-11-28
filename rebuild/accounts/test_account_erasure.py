@@ -9,7 +9,8 @@ import unittest
 from uuid import uuid4
 
 from rebuild.catalog.database import connect
-from wire import VERSION, digest
+from wire import VERSION
+from rebuild.delivery.contract import digest
 
 from .account_erasure import read_account_erasure, request_account_erasure
 from .private_authority import authorize_use, open_upload, queue_private_ingest, receive_ready, record_staged

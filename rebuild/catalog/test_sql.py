@@ -7,8 +7,10 @@ import uuid
 
 from database import connect
 from publisher import enqueue_revision, publish
-from receiver import SequenceGap, _apply_catalog, _commit_attempt
-from wire import ContractError, digest, validate_envelope
+from receiver import _apply_catalog
+from rebuild.delivery.ordered_inbox import SequenceGap, _commit_attempt
+from wire import validate_envelope
+from rebuild.delivery.contract import ContractError, digest
 
 
 

@@ -20,7 +20,7 @@ from rebuild.accounts import private_http, private_transport
 from rebuild.accounts.router import body, response
 from rebuild.accounts.store import Denied
 from rebuild.listings.dossier_analysis import model_quote, verbatim_quote
-from wire import DIGEST, REV, UUID, ContractError, canonical, check, load_wire
+from rebuild.delivery.contract import DIGEST, REV, UUID, ContractError, canonical, check, load_wire
 
 router, iaia_router = APIRouter(), APIRouter()
 _PATH = '/transfer/v1/official-question'

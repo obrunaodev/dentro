@@ -18,7 +18,7 @@ from .contest_identity_store import assign_contest_identity
 from .official_projection import with_official_reference
 from .official_wire import VERSION, decode_envelope
 from .opening_act_store import assign_opening_act
-from .wire import ContractError, canonical, digest
+from rebuild.delivery.contract import ContractError, canonical, digest
 
 
 class OfficialProjectionTests(unittest.TestCase):

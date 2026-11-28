@@ -2,7 +2,8 @@
 from dataclasses import dataclass
 import uuid
 
-from wire import DIGEST, OBJECT, UUID, check
+from wire import OBJECT
+from rebuild.delivery.contract import DIGEST, UUID, check
 
 from . import private_authority as authority, store, work_quota
 

@@ -13,7 +13,8 @@ import unittest
 from uuid import uuid4
 
 from database import connect
-from wire import canonical, digest, load_wire, validate_envelope
+from wire import validate_envelope
+from rebuild.delivery.contract import canonical, digest, load_wire
 
 from . import private_authority as authority, store
 from .account_erasure import request_account_erasure

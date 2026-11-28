@@ -13,7 +13,7 @@ import unittest
 import uuid
 
 from database import connect as connect_side
-from wire import ContractError, canonical, load_wire
+from rebuild.delivery.contract import ContractError, canonical, load_wire
 
 from . import private_authority as authority, store, upload_capability as upload
 from .security import token_digest

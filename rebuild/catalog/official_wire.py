@@ -6,9 +6,9 @@ from urllib.parse import unquote
 
 # Package tools and the flat catalog image each share their own v1 wire module.
 if __package__:
-    from .wire import ContractError, DIGEST, MAX_WIRE_BYTES, REV, UUID, canonical, check, digest, load_wire
+    from rebuild.delivery.contract import ContractError, DIGEST, MAX_WIRE_BYTES, REV, UUID, canonical, check, digest, load_wire
 else:
-    from wire import ContractError, DIGEST, MAX_WIRE_BYTES, REV, UUID, canonical, check, digest, load_wire
+    from rebuild.delivery.contract import ContractError, DIGEST, MAX_WIRE_BYTES, REV, UUID, canonical, check, digest, load_wire
 
 
 VERSION = '2.0.0'

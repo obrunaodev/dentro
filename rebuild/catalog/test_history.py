@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 from publisher import enqueue_revision
-from wire import ContractError
+from rebuild.delivery.contract import ContractError
 from withdrawal import main
 
 

@@ -2,7 +2,8 @@
 from hashlib import sha256
 import uuid
 
-from wire import DIGEST, ENVELOPE, REV, SCHEMAS, UUID, VERSION, digest, validate_envelope
+from wire import ENVELOPE, SCHEMAS, VERSION, validate_envelope
+from rebuild.delivery.contract import DIGEST, REV, UUID, digest
 
 from . import upload_capability as protocol
 from .private_authority import observe_queued_ingest

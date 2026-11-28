@@ -8,7 +8,7 @@ import re
 
 from auth import credential
 from lifecycle_wire import VERSION
-from wire import ContractError, DIGEST, canonical, check, digest, load_wire
+from rebuild.delivery.contract import ContractError, DIGEST, canonical, check, digest, load_wire
 
 
 HEADER = 'X-Transfer-Act-Correction'

@@ -3,7 +3,7 @@ import os
 import unittest
 
 import psycopg
-from wire import ContractError
+from rebuild.delivery.contract import ContractError
 
 from . import private_transport, scope_feed, scope_demand
 from .store import Denied

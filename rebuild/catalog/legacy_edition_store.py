@@ -12,7 +12,7 @@ from .edition_full_allocation import reviewed_workplace_facts
 from .edition_opening_policy import _NUMBER, _agency_key
 from .official_catalog_wire import validate_envelope
 from .reviewed_reference_scope import lock_reference_scope
-from .wire import digest as envelope_digest
+from rebuild.delivery.contract import digest as envelope_digest
 
 
 _REFERENCE = '''SELECT o.sequence,o.envelope,o.envelope_digest,i.name,i.government_level,i.power

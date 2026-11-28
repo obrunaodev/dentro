@@ -2,10 +2,10 @@
 
 if __package__:
     from . import official_wire
-    from .wire import ContractError, DIGEST, MAX_WIRE_BYTES, REV, canonical, check, digest, load_wire
+    from rebuild.delivery.contract import ContractError, DIGEST, MAX_WIRE_BYTES, REV, canonical, check, digest, load_wire
 else:
     import official_wire
-    from wire import ContractError, DIGEST, MAX_WIRE_BYTES, REV, canonical, check, digest, load_wire
+    from rebuild.delivery.contract import ContractError, DIGEST, MAX_WIRE_BYTES, REV, canonical, check, digest, load_wire
 
 
 VERSION = '2.1.0'

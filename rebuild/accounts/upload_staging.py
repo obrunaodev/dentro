@@ -7,7 +7,7 @@ import uuid
 
 import psycopg
 from psycopg.pq import TransactionStatus
-from wire import DIGEST, ID, REV, UUID, check
+from rebuild.delivery.contract import DIGEST, ID, REV, UUID, check
 
 from .work_quota import MAX_UPLOAD_BYTES
 

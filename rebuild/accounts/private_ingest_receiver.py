@@ -3,8 +3,9 @@ from functools import partial
 import hmac
 
 from psycopg.pq import TransactionStatus
-from receiver import commit_in_order
-from wire import VERSION, ContractError, validate_envelope
+from rebuild.delivery.ordered_inbox import commit_in_order
+from wire import VERSION, validate_envelope
+from rebuild.delivery.contract import ContractError
 
 from . import ingest_authority as authority, upload_capability as protocol
 from .stage_attestation import _credentials, _signed, _verify

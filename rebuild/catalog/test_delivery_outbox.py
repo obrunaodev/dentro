@@ -19,7 +19,7 @@ from .act_scope import withdraw_scope
 from .delivery_outbox import DeliveryHeld, adopt_legacy_ack_prefix, commit_verified_ack, read_delivery_head
 from .official_publisher import enqueue_official_reference
 from .official_reconciliation import reconcile_authority_hold
-from .wire import canonical, digest
+from rebuild.delivery.contract import canonical, digest
 
 
 def _ack(message):

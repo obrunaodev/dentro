@@ -17,9 +17,11 @@ import uuid
 from api import transfer
 from auth import headers
 from database import connect as connect_side
-from receiver import SequenceGap, receive
+from receiver import receive
+from rebuild.delivery.ordered_inbox import SequenceGap
 from starlette.requests import Request
-from wire import ContractError, SCHEMAS, canonical, check, digest, load_wire
+from wire import SCHEMAS
+from rebuild.delivery.contract import ContractError, canonical, check, digest, load_wire
 
 from . import private_authority as authority, store
 from .work_quota import Limits, Work, reserve, status

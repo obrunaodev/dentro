@@ -21,7 +21,7 @@ from .official_holds import read_official_holds
 from .official_publisher import enqueue_official_reference
 from .official_reconciliation import reconcile_authority_hold
 from .opening_act_store import assign_opening_act
-from .wire import ContractError, canonical, digest
+from rebuild.delivery.contract import ContractError, canonical, digest
 
 
 class AuthorityWithdrawalWireTests(unittest.TestCase):

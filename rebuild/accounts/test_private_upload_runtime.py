@@ -16,7 +16,8 @@ import uuid
 
 import psycopg
 from database import connect
-from wire import ACK, ContractError, load_wire
+from wire import ACK
+from rebuild.delivery.contract import ContractError, load_wire
 
 from rebuild.storage.verify import HOST, signature
 

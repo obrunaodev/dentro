@@ -10,7 +10,7 @@ from psycopg.types.json import Jsonb
 from rebuild.core.encoding import canonical, digest
 from .legacy_edition_store import recovery_targets
 from .test_official_wire import _envelope, _reference
-from .wire import digest as envelope_digest
+from rebuild.delivery.contract import digest as envelope_digest
 
 
 @unittest.skipUnless(os.environ.get('DENTRO_TEST_EMPTY_PG_DSN'), 'An empty isolated PostgreSQL database is required')

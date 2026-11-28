@@ -10,7 +10,7 @@ from .official_catalog_wire import validate_envelope
 from .official_projection import with_official_reference
 from .official_wire import reference_version
 from .reviewed_reference_scope import lock_reference_scope
-from .wire import digest
+from rebuild.delivery.contract import digest
 
 
 def _lane(connection):

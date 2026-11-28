@@ -16,7 +16,7 @@ from uuid import uuid4
 from official_archive import _original, _REQUEST, _RESULT, receive
 from rebuild.accounts import private_transport, upload_capability
 from rebuild.evidence.storage import StorageError
-from wire import ContractError, digest
+from rebuild.delivery.contract import ContractError, digest
 
 
 @contextmanager

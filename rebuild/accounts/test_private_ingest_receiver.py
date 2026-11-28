@@ -11,8 +11,9 @@ from uuid import uuid4
 
 import psycopg
 from database import connect
-from receiver import SequenceGap
-from wire import ContractError, canonical, digest, load_wire, validate_ack
+from rebuild.delivery.ordered_inbox import SequenceGap
+from wire import validate_ack
+from rebuild.delivery.contract import ContractError, canonical, digest, load_wire
 
 from . import ingest_authority, private_authority, private_ingest_receiver as receiver
 from . import test_private_ingest_outbox as fixture, upload_capability as protocol

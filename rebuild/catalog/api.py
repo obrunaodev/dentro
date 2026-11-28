@@ -22,7 +22,8 @@ from official_reader import router as official_reader_router
 from receiver import receive
 from reference_preview import router as reference_router
 from replacement_preview import router as replacement_router
-from wire import MAX_WIRE_BYTES, ContractError, canonical, load_wire, validate_envelope
+from wire import validate_envelope
+from rebuild.delivery.contract import MAX_WIRE_BYTES, ContractError, canonical, load_wire
 from rebuild.accounts.router import router as account_router, verify_startup
 from rebuild.accounts import private_browser, private_delivery, private_maintenance, scope_feed
 from rebuild.accounts.scope_demand import remember

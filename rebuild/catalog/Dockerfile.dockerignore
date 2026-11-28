@@ -16,6 +16,8 @@
 !rebuild/events/gazette_correction.py
 !rebuild/core/
 !rebuild/core/*.py
+!rebuild/delivery/
+!rebuild/delivery/*.py
 !rebuild/institutions/
 !rebuild/institutions/source.py
 !rebuild/accounts/

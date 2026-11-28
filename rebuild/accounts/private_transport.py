@@ -13,7 +13,8 @@ from urllib.parse import urlsplit
 from uuid import uuid4
 
 from rebuild.evidence.spool import CHUNK_BYTES, transfer_deadline
-from wire import DIGEST, UUID, VERSION, ContractError, canonical, check
+from wire import VERSION
+from rebuild.delivery.contract import DIGEST, UUID, ContractError, canonical, check
 
 from . import upload_capability as protocol
 from .stage_attestation import _signed, _verify

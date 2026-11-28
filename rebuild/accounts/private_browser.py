@@ -9,7 +9,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import Response
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import ClientDisconnect
-from wire import ContractError
+from rebuild.delivery.contract import ContractError
 
 from . import ingest_authority, private_authority, private_delivery, private_gateway, private_http
 from . import private_transport, private_uploads, router as accounts, stage_attestation

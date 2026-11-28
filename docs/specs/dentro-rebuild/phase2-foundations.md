@@ -1,6 +1,6 @@
 # Refactor phase 2 — foundations, step by step
 
-**Status:** step 2.1 implemented 2026-11-27 (not yet deployed). Steps 2.2–2.5 are proposed. This breaks the phase-2 bullets of the [refactor plan](refactor-plan.md) into commits that can each be verified on their own.
+**Status:** step 2.1 committed 2026-11-27 as `4b6975ed` (not deployed). Its full-suite run matched the phase-1 run module for module (269 passed, 39 failed, 308 modules), and the catalog compare reported 80 concursos with 0 missing, added or changed. Steps 2.2–2.5 are proposed. This breaks the phase-2 bullets of the [refactor plan](refactor-plan.md) into commits that can each be verified on their own.
 
 ## Correction to the plan
 
@@ -17,12 +17,26 @@ The plan said five modules "redefine `canonical`/`digest` and should use one cop
 
 Some functions share a name but have different limits, so they are not copies either. `decode` reads JSON up to 24 MiB in `institutions/source`; in `geography/source` the limit is the snapshot size. These stay where they are.
 
+The plan also listed six modules for `delivery`. Only parts of two of them are generic:
+
+- **`catalog/wire`** holds both the generic contract grammar (moved) and the private-data v1 protocol built on it: `SCHEMAS`, `ENVELOPE`, `ACK`, `validate_envelope` and `authorize`. Those schemas name contests and owners, so the protocol stays in `catalog` and imports the grammar.
+- **`catalog/receiver`** holds the generic ordered commit (moved) and `apply_revision`, which writes the catalog projection (stays).
+- **These stay where they are:**
+  - `catalog/auth`, because it validates official-catalog envelopes;
+  - `catalog/delivery_outbox`, a registry of six catalog wire formats;
+  - `accounts/private_transport` and `accounts/private_delivery`, which use `accounts` internals.
+
+  Moving any of them would make `delivery` import a higher layer.
+- **The accounts ↔ catalog import cycle remains.** `accounts` still imports the v1 protocol and the outbox from `catalog`. Both packages become `product` in phase 3, where imports within one layer are allowed, so the cycle is no longer a layer violation. Splitting the v1 protocol by owner would be a change to the protocol, not a move.
+
+Before this step, `wire.py` could be loaded twice in one process, as `wire` (flat) and as `rebuild.catalog.wire`. If that happened there were two different `ContractError` classes, and an `except` written for one would not catch the other. Whether any live process loaded it both ways was not checked. Both names now refer to the one class in `rebuild.delivery.contract`.
+
 ## Steps
 
 | Step | Change | Size | Verified by |
 |---|---|---|---|
 | **2.1 core** | `rebuild/core/{encoding,urls,text}.py` hold the single copies of `canonical`, `digest`, `source_url`, `canonical_url`, `normalized`, `dates`, moved unchanged. 456 importers point at `rebuild.core`; the old modules import the names from core | 4 new files, ~470 files edited (import lines only) | full suite, catalog image build plus `import api` in it, catalog compare |
-| 2.2 delivery | Move `catalog/{wire,auth,receiver,delivery_outbox}` and `accounts/{private_transport,private_delivery}` into `rebuild/delivery`. This removes the accounts → catalog imports (2 accounts files import catalog; 14 catalog files import accounts) | ~10 moved files, importers rewritten | as 2.1, plus the signed-lane tests unchanged |
+| **2.2 delivery** | `rebuild/delivery/contract.py` holds the contract grammar from `catalog/wire`: the type rules, `ContractError`, ASCII `canonical`/`digest`, `check` and `load_wire`. `rebuild/delivery/ordered_inbox.py` holds `commit_in_order` with its lane and inbox tables from `catalog/receiver`. 79 importers point at `rebuild.delivery`. The 80 attribute uses such as `wire.check(...)` in 12 files still work through `wire` and move in 2.3 | 2 new files, 79 importers | as 2.1, plus a check in the built image that `wire.ContractError is contract.ContractError` |
 | 2.3 one import style | Replace flat sibling imports: 187 in 53 `catalog` files, 42 in 15 `institutions` files, 9 in 4 `geography` files. Remove 24 `sys.path` edits in 9 packages. Set `PYTHONPATH` to the repository root only, in the test runner, `automation/compose.yaml` and the catalog image | about 100 files, plus 3 runtime configs | as 2.1; iaia only picks this up on redeploy, so the redeploy needs the new `PYTHONPATH` |
 | 2.4 one image per host | Replace the per-file `COPY` list with a VPS image built from `product` + `delivery` + `core` only, and an iaia image for the workers. Ship no tests or browser scripts in the VPS image (finishes the phase-1 image item) | 2 Dockerfiles | build both; import every entrypoint inside each; the VPS image contains no `test_*` or `verify_*` |
 | 2.5 renames | Rename `/fixture/v1/...` private-upload routes (7 references in 5 `accounts` files) and `storage/verify.py` (the production S3 client) | small | the new route and the old route both work for one deploy, then the old one is removed, because the VPS and iaia deploy separately |

@@ -7,11 +7,11 @@ from rebuild.core.urls import source_url
 if __package__:
     from .official_wire import JOINT_REFERENCE_VERSION, _DAILY_SOURCE, _DATE, _ENVELOPE, _OFFERING_SCOPE, _REFERENCE_VIEW, _ROLE_LABEL
     from .official_wire import _daily_source, _validate_envelope
-    from .wire import ContractError, DIGEST, REV, UUID, check
+    from rebuild.delivery.contract import ContractError, DIGEST, REV, UUID, check
 else:
     from official_wire import JOINT_REFERENCE_VERSION, _DAILY_SOURCE, _DATE, _ENVELOPE, _OFFERING_SCOPE, _REFERENCE_VIEW, _ROLE_LABEL
     from official_wire import _daily_source, _validate_envelope
-    from wire import ContractError, DIGEST, REV, UUID, check
+    from rebuild.delivery.contract import ContractError, DIGEST, REV, UUID, check
 
 from rebuild.events.act_snapshots_evidence import IT_STATUSES
 

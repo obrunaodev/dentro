@@ -17,7 +17,7 @@ from . import test_contest_identity_runtime as contest_fixture
 from . import test_official_projection as reference_fixture
 from .official_publisher import enqueue_official_reference
 from .official_wire import decode_envelope
-from .wire import canonical, digest
+from rebuild.delivery.contract import canonical, digest
 
 
 _CATALOG = Path(__file__).resolve().parent

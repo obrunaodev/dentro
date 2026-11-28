@@ -93,7 +93,7 @@ class OfficialReaderTests(unittest.TestCase):
 
     def test_signed_amendment_is_readable_without_a_banca_inventory(self):
         from official_archive import _resolve
-        from wire import digest
+        from rebuild.delivery.contract import digest
 
         self.connection.execute("UPDATE public.dentro_iaia_dossier_queue SET state='pending' WHERE contest_id=%s",
                                 (self.contest,))
@@ -115,7 +115,7 @@ class OfficialReaderTests(unittest.TestCase):
 
     def test_attachment_selection_is_bound_to_latest_inventory_url_version_and_contest(self):
         from official_archive import _resolve
-        from wire import digest
+        from rebuild.delivery.contract import digest
         query = self.query | {'attachment':'', 'revision':1, 'locator':digest({'url':self.url, 'document_digest':self.checksum})}
         annex_url = self.url.replace('edital.pdf','anexo')
         self.connection.execute("""INSERT INTO public.dentro_iaia_dossier_inventory_attachment
@@ -146,7 +146,7 @@ class OfficialReaderTests(unittest.TestCase):
     def test_legacy_bundle_requires_signed_proof_and_exact_archived_component(self):
         from official_archive import _resolve
         from official_documents import select_document
-        from wire import digest
+        from rebuild.delivery.contract import digest
 
         proof, bundle, pdf, article = (uuid4().hex + uuid4().hex for _ in range(4))
         source = {'url':self.url, 'proof_id':proof, 'document_digest':bundle}

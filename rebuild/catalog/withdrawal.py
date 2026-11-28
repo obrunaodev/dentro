@@ -11,7 +11,7 @@ from auth import PATH, headers
 from database import connect
 from publisher import NoRedirect, enqueue_revision, publish, send
 from replay import snapshot, unauthorized
-from wire import canonical, digest
+from rebuild.delivery.contract import canonical, digest
 
 
 def withdrawal_snapshot(side):

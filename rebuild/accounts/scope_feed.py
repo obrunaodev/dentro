@@ -6,7 +6,7 @@ import urllib.request
 from fastapi import APIRouter, Request
 from fastapi.responses import Response
 from starlette.concurrency import run_in_threadpool
-from wire import ContractError
+from rebuild.delivery.contract import ContractError
 
 from . import private_transport
 from .store import Denied

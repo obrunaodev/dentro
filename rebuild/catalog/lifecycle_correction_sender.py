@@ -4,7 +4,7 @@ from rebuild.events.act_snapshots_evidence import act_key
 from rebuild.events.gazette_correction import supersedes
 
 from lifecycle_wire import VERSION, public_snapshot, validate_envelope
-from wire import ContractError, digest
+from rebuild.delivery.contract import ContractError, digest
 
 
 def correction_witness(connection, message):

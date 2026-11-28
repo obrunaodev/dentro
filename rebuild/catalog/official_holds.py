@@ -1,7 +1,7 @@
 """Read captured authority changes that affect the latest immutable iaia reference."""
 
 from rebuild.listings.store import boundary
-from .wire import UUID, check
+from rebuild.delivery.contract import UUID, check
 
 
 _LATEST = '''WITH head AS MATERIALIZED (

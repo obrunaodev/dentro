@@ -3,9 +3,9 @@ from dataclasses import dataclass
 from hashlib import sha256
 import uuid
 
-from receiver import commit_in_order
-from wire import (DIGEST, ID, OBJECT, REV, UUID, VERSION, ContractError, authorize,
-                  canonical, check, digest, validate_envelope)
+from rebuild.delivery.ordered_inbox import commit_in_order
+from wire import OBJECT, VERSION, authorize, validate_envelope
+from rebuild.delivery.contract import DIGEST, ID, REV, UUID, ContractError, canonical, check, digest
 
 from .store import Conflict, Denied, identity
 from .work_quota import MAX_REVISION, mark_dispatched, reconcile_terminal

@@ -9,7 +9,7 @@ from official_reader import iaia_router as official_reader_router
 from fastapi import FastAPI, Request
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import ClientDisconnect
-from wire import ContractError
+from rebuild.delivery.contract import ContractError
 
 from rebuild.accounts import private_delivery, private_gateway, private_http, private_maintenance
 from rebuild.accounts import private_transport, private_worker, stage_attestation

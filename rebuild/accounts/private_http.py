@@ -7,7 +7,7 @@ import psycopg
 from fastapi.responses import Response, StreamingResponse
 from starlette.background import BackgroundTask
 from starlette.requests import ClientDisconnect
-from wire import ContractError
+from rebuild.delivery.contract import ContractError
 
 from rebuild.evidence.spool import CHUNK_BYTES
 

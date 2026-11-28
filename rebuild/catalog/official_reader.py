@@ -19,7 +19,7 @@ from rebuild.accounts import private_http, private_transport
 from rebuild.accounts.router import response
 from rebuild.accounts.store import Denied
 from rebuild.events.act_snapshots_evidence import act_key
-from wire import ContractError, DIGEST, UUID, digest
+from rebuild.delivery.contract import ContractError, DIGEST, UUID, digest
 
 PATH = '/transfer/v1/official-page'
 _REQUEST = {'contest': UUID, 'act': DIGEST, 'digest': DIGEST, 'page': ('int', 1, 2000)}

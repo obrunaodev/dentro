@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 from uuid import UUID, uuid4
 
 from rebuild.catalog import lifecycle_wire
-from rebuild.catalog.wire import digest
+from rebuild.delivery.contract import digest
 from rebuild.listings.dossier_event_authority import opening_act
 from rebuild.listings.scout_banca_intake import bind_referral
 from rebuild.listings.scope_policy import applicable

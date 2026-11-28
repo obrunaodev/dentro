@@ -12,7 +12,7 @@ from rebuild.listings.store import StalePage, boundary
 from .official_publisher import _lane
 from .replacement_wire import AMENDMENT_PAGES, VERSION, validate_envelope, validate_payload, validate_restoration
 from .reviewed_reference_scope import lock_reference_scope
-from .wire import DIGEST, check, digest
+from rebuild.delivery.contract import DIGEST, check, digest
 
 
 def _scope(proof):

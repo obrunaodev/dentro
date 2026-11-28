@@ -172,7 +172,7 @@ class ActDeliveryTests(unittest.TestCase):
 
     def test_correction_lookup_leaves_non_autocommit_connection_idle(self):
         from psycopg.pq import TransactionStatus
-        from wire import ContractError
+        from rebuild.delivery.contract import ContractError
 
         with psycopg.connect(os.environ['DENTRO_TEST_OFFICIAL_ACT_DSN']) as connection:
             wanted = {'schema_version': '2.5.0', 'payload': {'contest_id': str(uuid4()), 'revision': 2}}

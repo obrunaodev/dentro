@@ -7,7 +7,7 @@ from uuid import uuid4
 
 from .official_catalog_wire import validate_envelope
 from .replacement_wire import VERSION,validate_payload,validate_restoration
-from .wire import ContractError,digest
+from rebuild.delivery.contract import ContractError, digest
 
 
 def reviewed_payload(*, expired=False):

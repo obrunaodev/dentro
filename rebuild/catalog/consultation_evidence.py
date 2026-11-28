@@ -11,12 +11,12 @@ if __package__:
     from .consultation_fields import specific_question
     from .consultation_field_search import field_hits, field_pages
     from .official_documents import CURRENT_DOCUMENTS, event_opening, publisher_attachments, readable, select_document
-    from .wire import digest
+    from rebuild.delivery.contract import digest
 else:
     from consultation_fields import specific_question
     from consultation_field_search import field_hits, field_pages
     from official_documents import CURRENT_DOCUMENTS, event_opening, publisher_attachments, readable, select_document
-    from wire import digest
+    from rebuild.delivery.contract import digest
 
 _DOCS = CURRENT_DOCUMENTS + """, docs AS (
     SELECT DISTINCT ON (content_digest) id,content_digest,source_url FROM (

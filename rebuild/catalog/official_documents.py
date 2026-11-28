@@ -1,6 +1,6 @@
 """Resolve public retained documents through current contest evidence on iaia."""
 
-from wire import digest
+from rebuild.delivery.contract import digest
 from rebuild.events.act_snapshots_evidence import act_key
 from rebuild.events.lifecycle_document_scope import is_opening, is_original_document
 

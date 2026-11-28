@@ -2,7 +2,8 @@
 from tempfile import TemporaryFile
 import time
 
-from wire import VERSION, digest, validate_envelope
+from wire import VERSION, validate_envelope
+from rebuild.delivery.contract import digest
 
 from . import ingest_authority, private_delivery, private_pdf_index, upload_capability as protocol
 from .private_gateway import reference_tuple, require_command_lane

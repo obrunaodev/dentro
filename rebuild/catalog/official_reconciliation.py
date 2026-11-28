@@ -11,7 +11,7 @@ from .official_holds import _read
 from .official_catalog_wire import validate_envelope
 from .official_projection import _locator
 from .official_publisher import _lane
-from .wire import UUID, check, digest
+from rebuild.delivery.contract import UUID, check, digest
 
 
 def _reference(connection, contest, sequence, revision):

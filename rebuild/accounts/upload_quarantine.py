@@ -15,7 +15,7 @@ from xml.etree import ElementTree
 
 from rebuild.evidence.spool import CHUNK_BYTES, transfer_deadline
 from rebuild.storage.verify import HOST, signature_for_digest
-from wire import UUID, canonical, check, load_wire
+from rebuild.delivery.contract import UUID, canonical, check, load_wire
 
 from . import upload_capability as upload
 from .quarantine_pdf import validate_spooled_pdf

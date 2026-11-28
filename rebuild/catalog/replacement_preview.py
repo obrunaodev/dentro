@@ -9,7 +9,7 @@ from rebuild.accounts.router import response
 from rebuild.accounts.security import COOKIE
 from rebuild.accounts.store import identity
 from replacement_wire import validate_payload
-from wire import ContractError, digest
+from rebuild.delivery.contract import ContractError, digest
 
 
 router = APIRouter()

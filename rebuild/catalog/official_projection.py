@@ -8,7 +8,7 @@ from .act_evidence import _native_window_locked
 from .act_scope import _load
 from .official_wire import reference_version, validate_reference_payload
 from .opening_act_store import with_current_opening_act
-from .wire import ContractError
+from rebuild.delivery.contract import ContractError
 
 
 def _locator(proof_id, fragments):

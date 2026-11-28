@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 import logging
 
 from starlette.concurrency import run_in_threadpool
-from wire import ContractError
+from rebuild.delivery.contract import ContractError
 
 from . import private_http
 from .store import Denied

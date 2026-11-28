@@ -7,10 +7,10 @@ from rebuild.core.urls import source_url
 
 if __package__:
     from .official_wire import _ENVELOPE
-    from .wire import ContractError, DIGEST, MAX_WIRE_BYTES, UUID, canonical, check, digest
+    from rebuild.delivery.contract import ContractError, DIGEST, MAX_WIRE_BYTES, UUID, canonical, check, digest
 else:
     from official_wire import _ENVELOPE
-    from wire import ContractError, DIGEST, MAX_WIRE_BYTES, UUID, canonical, check, digest
+    from rebuild.delivery.contract import ContractError, DIGEST, MAX_WIRE_BYTES, UUID, canonical, check, digest
 
 
 VERSION = '2.6.0'

@@ -2,7 +2,7 @@
 
 from psycopg.pq import TransactionStatus
 
-from .wire import UUID, check
+from rebuild.delivery.contract import UUID, check
 
 
 def lock_reference_scope(connection, contest_id):

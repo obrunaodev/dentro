@@ -7,7 +7,7 @@ from database import connect
 from joint_reference_wire import VERSION as JOINT_REFERENCE_VERSION
 from official_wire import MULTIPAGE_VERSION, validate_reference_payload
 from rebuild.accounts.router import response
-from wire import ContractError, UUID, check, digest
+from rebuild.delivery.contract import ContractError, UUID, check, digest
 
 
 router = APIRouter()

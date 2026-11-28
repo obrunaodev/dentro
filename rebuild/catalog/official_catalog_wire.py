@@ -2,7 +2,7 @@
 
 if __package__:
     from . import availability_wire, joint_reference_wire, lifecycle_wire, official_hold_wire, official_wire, replacement_wire
-    from .wire import ContractError
+    from rebuild.delivery.contract import ContractError
 else:
     import availability_wire
     import joint_reference_wire
@@ -10,7 +10,7 @@ else:
     import official_hold_wire
     import official_wire
     import replacement_wire
-    from wire import ContractError
+    from rebuild.delivery.contract import ContractError
 
 
 _VALIDATORS = {

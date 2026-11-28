@@ -16,7 +16,7 @@ from .legacy_edition_store import opening_from_recovery, pending_legacy_referenc
 from .official_catalog_wire import validate_envelope
 from .official_publisher import _lane
 from .reviewed_reference_scope import lock_reference_scope
-from .wire import digest
+from rebuild.delivery.contract import digest
 
 
 VERSION = '2.4.0'

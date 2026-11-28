@@ -12,7 +12,7 @@ from psycopg.pq import TransactionStatus
 
 from delivery_outbox import DeliveryHeld
 from publisher import send
-from wire import ContractError, digest
+from rebuild.delivery.contract import ContractError, digest
 
 
 def _selection_connection(layout, row=None):

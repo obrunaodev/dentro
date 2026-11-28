@@ -5,10 +5,10 @@ from urllib.parse import urlsplit
 
 if __package__:
     from .official_wire import _DATE, _ENVELOPE, _OFFERING_SCOPE
-    from .wire import ContractError, DIGEST, MAX_WIRE_BYTES, REV, UUID, canonical, check, digest
+    from rebuild.delivery.contract import ContractError, DIGEST, MAX_WIRE_BYTES, REV, UUID, canonical, check, digest
 else:
     from official_wire import _DATE, _ENVELOPE, _OFFERING_SCOPE
-    from wire import ContractError, DIGEST, MAX_WIRE_BYTES, REV, UUID, canonical, check, digest
+    from rebuild.delivery.contract import ContractError, DIGEST, MAX_WIRE_BYTES, REV, UUID, canonical, check, digest
 
 
 VERSION = '2.2.0'

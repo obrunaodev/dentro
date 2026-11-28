@@ -15,7 +15,7 @@ from official_reader import reader_enabled
 from rebuild.accounts.router import response
 from rebuild.events.act_snapshots_evidence import IT_STATUSES, LIFECYCLES, act_key, effective_lifecycle
 from reference_preview import _page_parameters
-from wire import ContractError, digest
+from rebuild.delivery.contract import ContractError, digest
 
 
 router = APIRouter()

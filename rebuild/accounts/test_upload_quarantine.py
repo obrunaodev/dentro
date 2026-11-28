@@ -19,7 +19,7 @@ import uuid
 from xml.etree import ElementTree
 
 from pypdf import PdfWriter
-from wire import canonical
+from rebuild.delivery.contract import canonical
 
 from rebuild.storage import verify as s3
 from . import private_authority as authority, store, upload_capability as upload

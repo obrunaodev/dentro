@@ -4,7 +4,7 @@ from io import BytesIO
 from pypdf import PdfReader
 
 from rebuild.catalog import legacy_edition_store, lifecycle_wire
-from rebuild.catalog.wire import digest as envelope_digest
+from rebuild.delivery.contract import digest as envelope_digest
 from rebuild.events.act_snapshots_evidence import act_key
 from rebuild.core.encoding import digest
 from rebuild.listings import daily_dou_article, daily_edition

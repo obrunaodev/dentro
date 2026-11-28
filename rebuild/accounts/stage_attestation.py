@@ -6,7 +6,8 @@ import uuid
 
 import psycopg
 from psycopg.pq import TransactionStatus
-from wire import DIGEST, ID, OBJECT, REV, UUID, VERSION, canonical, check
+from wire import OBJECT, VERSION
+from rebuild.delivery.contract import DIGEST, ID, REV, UUID, canonical, check
 
 from . import upload_capability as protocol
 from .private_authority import pending_upload, record_staged

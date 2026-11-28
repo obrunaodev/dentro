@@ -30,7 +30,8 @@ from official_wire import AREA_FREE_VERSION, MULTIPAGE_VERSION, validate_envelop
 from rebuild.accounts.security import COOKIE
 from rebuild.accounts.store import create_account
 from rebuild.events.act_snapshots_evidence import act_key
-from wire import ContractError, canonical, digest, validate_ack
+from wire import validate_ack
+from rebuild.delivery.contract import ContractError, canonical, digest
 
 from .test_availability_wire import availability_observation, opening_snapshot
 from .test_lifecycle_wire import historical_it_fixture, snapshot as lifecycle_snapshot

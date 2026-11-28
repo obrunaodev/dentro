@@ -5,7 +5,7 @@ import unittest
 
 from .availability_wire import matches_opening, validate_evidence
 from .test_lifecycle_wire import snapshot
-from .wire import ContractError
+from rebuild.delivery.contract import ContractError
 
 
 def availability_observation(opening, *, day='2026-11-06', state='ongoing'):

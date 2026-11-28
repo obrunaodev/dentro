@@ -5,8 +5,8 @@ from urllib.parse import urlsplit
 from psycopg.types.json import Jsonb
 
 from rebuild.events.act_snapshots_evidence import act_key, preserves_homologation
-from receiver import SequenceGap
-from wire import ContractError
+from rebuild.delivery.ordered_inbox import SequenceGap
+from rebuild.delivery.contract import ContractError
 
 
 def apply_lifecycle(connection, message, *, correction=None):

@@ -13,7 +13,7 @@ from rebuild.core.urls import source_url
 from rebuild.listings.store import boundary
 from .lifecycle_wire import public_snapshot, validate_envelope
 from .opening_act_store import read_opening_act
-from .wire import digest as envelope_digest
+from rebuild.delivery.contract import digest as envelope_digest
 
 
 _LEGACY = """SELECT c.contest_id,c.review_proof_id,c.observation->>'issuer_binding_id'

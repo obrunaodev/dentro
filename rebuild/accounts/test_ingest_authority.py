@@ -4,7 +4,7 @@ import unittest
 from uuid import uuid4
 
 from database import connect
-from wire import digest, load_wire
+from rebuild.delivery.contract import digest, load_wire
 
 from . import ingest_authority as gate, private_authority as authority
 from . import test_private_ingest_outbox as fixture

@@ -10,8 +10,8 @@ from lifecycle_wire import VERSION as LIFECYCLE_VERSION
 from official_catalog_wire import validate_envelope
 from official_hold_wire import VERSION as AUTHORITY_HOLD_VERSION, validate_reference_binding
 from replacement_wire import VERSION as REPLACEMENT_VERSION, validate_restoration
-from receiver import SequenceGap, commit_in_order
-from wire import UUID, ContractError, check, digest
+from rebuild.delivery.ordered_inbox import SequenceGap, commit_in_order
+from rebuild.delivery.contract import UUID, ContractError, check, digest
 
 
 def receive_official(connection, message, *, fail_before_commit=False, correction=None):

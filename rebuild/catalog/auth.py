@@ -8,7 +8,8 @@ import re
 import time
 
 from official_catalog_wire import VERSIONS as OFFICIAL_VERSIONS, validate_envelope as validate_official_envelope
-from wire import ACK, VERSION, ContractError, authorize, check, digest, load_wire
+from wire import ACK, VERSION, authorize
+from rebuild.delivery.contract import ContractError, check, digest, load_wire
 
 PATH = '/transfer/v1/catalog'
 OFFICIAL_PATH = '/transfer/v2/catalog'

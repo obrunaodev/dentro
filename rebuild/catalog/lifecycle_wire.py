@@ -7,10 +7,10 @@ from rebuild.events.act_snapshots_evidence import (
 
 if __package__:
     from .official_wire import _ENVELOPE
-    from .wire import ContractError, ID, MAX_WIRE_BYTES, REV, UUID, canonical, check, digest
+    from rebuild.delivery.contract import ContractError, ID, MAX_WIRE_BYTES, REV, UUID, canonical, check, digest
 else:
     from official_wire import _ENVELOPE
-    from wire import ContractError, ID, MAX_WIRE_BYTES, REV, UUID, canonical, check, digest
+    from rebuild.delivery.contract import ContractError, ID, MAX_WIRE_BYTES, REV, UUID, canonical, check, digest
 
 
 VERSION = '2.5.0'

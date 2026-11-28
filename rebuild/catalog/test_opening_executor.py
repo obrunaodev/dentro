@@ -10,7 +10,7 @@ from psycopg.types.json import Jsonb
 from official_archive import _resolve
 from rebuild.events.act_snapshots_evidence import act_key
 from rebuild.core.encoding import canonical, digest
-from wire import digest as wire_digest
+from rebuild.delivery.contract import digest as wire_digest
 
 
 @unittest.skipUnless(os.environ.get('DENTRO_TEST_OFFICIAL_ACT_DSN'), 'Isolated migrated PostgreSQL required')

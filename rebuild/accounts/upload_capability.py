@@ -9,8 +9,8 @@ import time
 import uuid
 
 import psycopg
-from wire import (DIGEST, ID, REV, UUID, VERSION, ContractError, canonical,
-                  check, digest, load_wire)
+from wire import VERSION
+from rebuild.delivery.contract import DIGEST, ID, REV, UUID, ContractError, canonical, check, digest, load_wire
 
 from .private_authority import ObjectRef, authorize_use, open_upload
 from .store import Denied

@@ -9,7 +9,8 @@ import re
 from tempfile import TemporaryFile
 import time
 
-from wire import OBJECT, UUID, check
+from wire import OBJECT
+from rebuild.delivery.contract import UUID, check
 
 from . import private_authority as authority, private_transport, upload_capability as protocol
 from .private_delivery import reference
