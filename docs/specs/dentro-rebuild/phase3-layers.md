@@ -1,13 +1,13 @@
 # Refactor phase 3 — layer boundary, step by step
 
-**Status:** step 3.1 implemented 2026-11-28, not committed, not deployed. This note splits the phase-3 bullets of the [refactor plan](refactor-plan.md) into steps that can each be checked on their own.
+**Status:** step 3.1 committed 2026-11-28 as `60c1fecb` (not deployed). Step 3.2 implemented 2026-11-28, not committed, not deployed. This note splits the phase-3 bullets of the [refactor plan](refactor-plan.md) into steps that can each be checked on their own.
 
 ## Steps
 
 | Step | What changes | Files | Checked by |
 |---|---|---|---|
 | **3.1 layer map and test** | `rebuild/infra/layers.py` gives every module under `rebuild/` and `tools/` one of eight layers. `test_layers` fails when a module imports from a higher layer and the import is not on `layer_allow.json`, and also when an allow-list entry no longer occurs. Nothing moves and no runtime code changes | 1 module, 1 test, 1 generated allow-list | `infra.test_layers` passes locally and in the suite container |
-| 3.2 assign `listings` modules | Each of the 253 non-test `listings` modules gets its real layer in `MODULES`, from what it does (for example, a module that matches concurso wording becomes `interpretation`). Map only | `layers.py`, allow-list | the allow-list shrinks or changes only by the reassigned modules; each reassignment names its reason |
+| **3.2 assign `listings` modules** | 114 of the 252 non-test `listings` modules leave the `acquisition` default: 37 to `registry`, 18 to `extraction`, 58 to `interpretation`, 1 to `ops`. Each group's rule is in `LISTINGS` in `layers.py` and below. Map only | `layers.py`, allow-list | `infra.test_layers` passes locally and in the suite container; every listed name exists and appears once |
 | 3.3 assign `catalog` modules | The same for the 111 non-test `catalog` modules | `layers.py`, allow-list | as 3.2 |
 | 3.4 physical moves | **Needs a decision**; see below | | |
 
@@ -21,11 +21,11 @@ The layers, lowest first: `core`, `delivery`, `registry`, `acquisition`, `extrac
 
 One override from the plan was left out. The plan put `catalog/wire`, `auth`, `delivery_outbox` and `accounts/private_{transport,delivery}` in `delivery`, but step 2.2 found they hold catalog and account logic, so they stay `product`.
 
-Today 900 modules get a layer: 390 `ops`, 268 `acquisition`, 120 `product`, 61 `extraction`, 31 `registry`, 20 `interpretation`, 7 `delivery`, 3 `core`.
+At commit `60c1fecb` the 900 modules were: 390 `ops`, 268 `acquisition`, 125 `product`, 61 `extraction`, 31 `registry`, 20 `interpretation`, 3 `core`, 2 `delivery`. (The first version of this note gave 120 `product` and 7 `delivery`; those counts were taken before the five `delivery` overrides were dropped.)
 
-## What the allow-list holds today
+## What the allow-list held after 3.1
 
-The allow-list holds 165 imports that point upward, counted as distinct (importer, imported module) pairs.
+The allow-list held 165 imports that point upward, counted as distinct (importer, imported module) pairs.
 
 | From → to | Pairs | What it means |
 |---|---|---|
@@ -40,6 +40,38 @@ The allow-list holds 165 imports that point upward, counted as distinct (importe
 155 of the 165 come from `listings`, because 3.1 still treats all of `listings` as `acquisition`. That number is expected to change most in 3.2.
 
 **What the test does not check:** imports written as bare names (`from sigv4 import ...` inside `storage`, some `tools` tests). Those packages are `ops`, so a missed import there cannot hide a violation by production code. The test also does not check for concurso terms in lower layers; that seam belongs to phases 4 and 5.
+
+## Step 3.2: how `listings` modules were placed
+
+A module is placed by what it produces, as its docstring states, not by whether it uses the network. Most `range_*` readers never fetch: they parse a `Response` and import only `SourceFailure` or size limits from `range_http`.
+
+- **registry (37):** decides which publisher, route or issuer serves an institution or territory. Examples: `source_sigpub` (checks that an entity's dated search works on a shared SIGPub publisher), `member_channels`, `route_proof`, `deepseek_scout` (proposes source routes), `range_organizer_contract` (links an institution to its banca through PNCP).
+- **extraction (18):** turns document bytes or pixels into text, regions, cells or glyphs. The `dossier_cell_*`, `dossier_glyph_*`, `dossier_table_*` and `dossier_extraction*` modules, `dossier_form_marks`, `dossier_header_artifacts`, `dossier_analysis_gpu` and `edition_scan_screening`.
+- **interpretation (58):** decides what an already acquired act means for a concurso: opening, correction, homologação, roles, workplaces or events. Examples: the `reader_*_opening` and `reader_*_correction` recognizers, `faculty_*`, `collective_homologation`, `range_trf5_acts`, the dossier role and event modules, and the `scout_*` modules.
+- **ops (1):** `recheck_ciga_openings`, an operator command that nothing imports and no host runs.
+- **acquisition (138, unchanged):** reads a listing, calendar, archive or edition and returns editions, acts or documents, or keeps their checkpoints and schedules. This includes platform and per-publisher readers that still filter concurso wording, such as `daily_local_openings`, `range_unimontes_active` and `daily_edition`. Phase 4 removes those filters and merges the readers; until then the readers stay where phase 4 will work on them.
+
+## What the allow-list holds after 3.2
+
+The allow-list grew from 165 to 231 pairs: 72 old entries disappeared and 138 new ones appeared. That is expected. A module that moves from `acquisition` to `registry` is now below the readers and the transport it calls.
+
+| From → to | Pairs | Main targets |
+|---|---|---|
+| registry → acquisition | 83 | `range_http` (19), `range_content` (8), `runner` (6), `dioe_archive` and `range_archive` (5 each), `store`, `range_store`, `date_range`, `blind/handoff_html` |
+| acquisition → interpretation | 67 | `scout_organizer` (11), `events/act_snapshots_evidence` (7), `authorization_leads` (4) |
+| interpretation → product | 33 | `catalog/edition_full_allocation` (11), `act_delivery` and `lifecycle_wire` (3 each) |
+| registry → interpretation | 17 | `scout_organizer` (6), `events` stores (3) |
+| acquisition → product | 16 | `catalog/legacy_edition_store` (3) and other `catalog` modules |
+| acquisition → extraction | 12 | `native/adapter` (6), `extraction` engine (3) |
+| registry → ops | 2 | unchanged from 3.1 |
+| extraction → interpretation | 1 | |
+
+Three findings:
+1. **The plan's layer order puts registry below the transport it uses.** Source discovery fetches pages through `range_http`, checkpoints with `store` and `range_store`, and reuses archive readers to qualify a route. The plan puts registry (layer 1) below acquisition (layer 2), so every discovery module that fetches is a violation. Phase 4 has to choose: move the generic bounded transport and checkpoints (`range_http`'s core, `store`, `range_store`, `runner`) into a foundation package, or let route qualification call readers through an interface registry owns. Moving the transport is the smaller change; it would remove most of the 83 entries.
+2. **`scout_organizer` is used as an HTML helper library.** 20 production modules import it, and 17 of them sit in a lower layer (mostly platform readers such as `range_ciga` and `range_local_diary`). 16 of those 17 take only private helpers (`_text`, `_links`, `_parse_referral_html`, `_ReferralHTML`, `_host`). Only `deepseek_scout` uses its concurso logic (`referrals`, `edital_corroborates`). Moving the helpers to a lower layer (such as `blind/handoff_html` or `core`) would remove 16 entries.
+3. **`catalog/edition_full_allocation` is imported 11 times by interpretation modules.** 3.3 will decide whether it is itself interpretation, which would remove those entries.
+
+**Modules with no importer and no host reference** (not changed; recorded for a later retirement check): `ciga_open_data_binary`, `ciga_open_data_capture`, `ciga_parent_projection`, `dossier_counterparts`, `sinj_parent_opening`. Each has a test module.
 
 ## Decision needed before 3.4: move files now, or when each module is rewritten
 

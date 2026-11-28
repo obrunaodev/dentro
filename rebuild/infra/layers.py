@@ -26,18 +26,55 @@ PACKAGES = {
 # catalog/wire, auth, delivery_outbox and accounts/private_{transport,delivery} stay product:
 # step 2.2 found they hold catalog and account logic (phase2-foundations.md).
 MODULES = {
-    'rebuild.listings.scope_policy': 'registry', 'rebuild.listings.source_discovery_worker': 'registry',
-    'rebuild.listings.source_url_registry': 'registry', 'rebuild.listings.national_source_leads': 'registry',
     'rebuild.events.transport': 'acquisition',
     # The production S3 client: the evidence archive and private uploads call it.
     'rebuild.storage.sigv4': 'acquisition',
-    **{f'rebuild.listings.dossier_{name}': 'extraction' for name in (
-        'extraction_page', 'extraction_regions', 'extraction_store', 'extraction_vision',
-        'table_cells', 'table_layout', 'table_rows')},
     **{f'rebuild.catalog.{name}': 'interpretation' for name in (
         'act_assembly', 'act_scope_policy', 'identity', 'role_matching', 'edition_opening_policy')},
-    'rebuild.listings.dossier_queue': 'interpretation',
 }
+# listings is acquisition unless named here (step 3.2, phase3-layers.md). Each module is placed by what
+# it produces, as its docstring states; a platform reader that also filters concurso wording stays
+# acquisition until phase 4 removes the filter.
+LISTINGS = {
+    # Which publisher, route or issuer serves an institution or territory.
+    'registry': (
+        'amm_mg_issuer_coverage', 'archive_imprint', 'daily_registry_enrollment', 'dated_edition_links',
+        'deepseek_scout', 'dioe_sibling', 'jmg_municipal_coverage', 'member_channel_publishers',
+        'member_channels', 'municipal_archive_referrals', 'national_demand', 'national_registry_batch',
+        'national_source_leads', 'range_department_roster', 'range_member_channels', 'range_municipal_referral',
+        'range_organizer_contract', 'range_registry', 'route_proof', 'scope_onboarding', 'scope_policy',
+        'shared_issuer_coverage', 'source_amm_mt', 'source_assomasul', 'source_ba_imap', 'source_ciga',
+        'source_directory_edition', 'source_discovery_worker', 'source_gazette_witness', 'source_portal_html',
+        'source_recheck_advice', 'source_recheck_queue', 'source_scout', 'source_sigpub', 'source_sinj_archive',
+        'source_url_registry', 'supplemental_archive'),
+    # Document bytes or pixels into text, regions, cells or glyphs.
+    'extraction': (
+        'dossier_analysis_gpu', 'dossier_cell_glyph', 'dossier_cell_independent', 'dossier_cell_line_ocr',
+        'dossier_counterparts', 'dossier_embedded_number', 'dossier_extraction', 'dossier_extraction_page',
+        'dossier_extraction_regions', 'dossier_extraction_store', 'dossier_extraction_vision',
+        'dossier_form_marks', 'dossier_glyph_pixels', 'dossier_header_artifacts', 'dossier_table_cells',
+        'dossier_table_layout', 'dossier_table_rows', 'edition_scan_screening'),
+    # What an acquired act means for a concurso: opening, correction, homologação, roles, places, events.
+    'interpretation': (
+        'authorization_allocations', 'authorization_leads', 'collective_authority', 'collective_homologation',
+        'dossier_analysis', 'dossier_campus', 'dossier_department_chain', 'dossier_event_authority',
+        'dossier_event_identity', 'dossier_events', 'dossier_municipal_workplace', 'dossier_queue',
+        'dossier_replay', 'dossier_role_workplaces', 'dossier_signature_scope', 'dossier_vacancy_acts',
+        'edition_role_lines', 'faculty_amendment_scope', 'faculty_opening_areas', 'faculty_specialties',
+        'municipal_notice_citation', 'notice_event_recheck', 'organizer_preopening', 'range_active_availability',
+        'range_bcb_history', 'range_department_amendments', 'range_dou_authorizations', 'range_pbh_joint',
+        'range_pbh_roles', 'range_pbh_self_run', 'range_rfb_history', 'range_trf5_acts', 'range_trf5_citations',
+        'range_trf6_dou_court', 'range_trf6_staff', 'reader_ciga_final_roles', 'reader_ciga_finality',
+        'reader_ciga_lifecycle', 'reader_ciga_notices', 'reader_compound_correction', 'reader_compound_opening',
+        'reader_historic_opening', 'reader_issue_opening', 'reader_municipal_opening',
+        'reader_numbered_correction', 'reader_running_masthead', 'reader_sp_state_opening',
+        'reader_statutory_opening', 'scout_banca_intake', 'scout_consolidated_edital', 'scout_gazette_opening',
+        'scout_opening_admission', 'scout_organizer', 'scout_pdf_organizer', 'scout_signed_organizer',
+        'sinj_authorizations', 'sinj_followups', 'sinj_parent_opening'),
+    # An operator command; nothing imports it and no host runs it.
+    'ops': ('recheck_ciga_openings',),
+}
+MODULES.update({f'rebuild.listings.{name}': layer for layer, names in LISTINGS.items() for name in names})
 
 
 def modules():
