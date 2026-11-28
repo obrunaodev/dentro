@@ -136,7 +136,7 @@ class AmmMgTests(TestCase):
         with TemporaryDirectory() as directory:
             fetch = OfficialFetch(publisher.ROOT, publisher.PROFILE, Path(directory), monotonic() + 60)
             with self.assertRaisesRegex(SourceFailure, 'unverified_amm_mg_calendar_form'):
-                fetch.amm_mg_calendar(extra=False, body=b'malformed', cookie=COOKIE)
+                publisher.calendar(fetch, extra=False, body=b'malformed', cookie=COOKIE)
 
     def test_postgres_registers_and_attributes_printed_scope(self):
         from psycopg import connect

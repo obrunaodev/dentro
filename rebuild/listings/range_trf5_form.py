@@ -6,7 +6,7 @@ from urllib.parse import urlencode, urlsplit
 from rebuild.core.text import normalized
 from rebuild.core.encoding import digest
 from rebuild.listings.range_archive import _nodes, _selector, _url, read_archive_html
-from rebuild.transport.http import Response, SourceFailure
+from rebuild.transport.http import MAX_RESPONSE, MIB, Response, SourceFailure
 from rebuild.listings.publisher_rules import TRF5_DIARY, TRF5_DIARY_FORM
 from rebuild.transport.bodies import retain
 
@@ -23,6 +23,33 @@ FORM_PATH = urlsplit(TRF5_DIARY_FORM).path
 SESSION_PATH = re.compile(r';jsessionid=' + TOKEN)
 VIEW_VALUE = re.compile(r'(<input\b[^>]*\bname="' + re.escape(VIEW) + r'"[^>]*\bvalue=")[^"]*(")')
 COOKIE = re.compile(r'^(JSESSIONID=' + TOKEN + r');\s*Path=/diarioeletinternet/?(?:;|$)', re.I)
+
+
+def diary_exchange(fetch, *, phase, parent, body=None, cookie=None):
+    # Keep publisher form state outside the generic request, cache and receipt paths.
+    parents = {'landing': 'https://www.trf5.jus.br/', 'months': TRF5_DIARY,
+               'list': TRF5_DIARY_FORM, 'expand': TRF5_DIARY_FORM, 'edition': TRF5_DIARY_FORM}
+    url = TRF5_DIARY if phase == 'landing' else TRF5_DIARY_FORM
+    if (fetch.root != 'https://www.cnj.jus.br/poder-judiciario/tribunais/'
+                      'tribunal-regional-federal-da-5a-regiao-trf5/'
+            or parent != parents.get(phase) or parent not in fetch.seen
+            or urlsplit(url).hostname not in fetch.hosts):
+        raise SourceFailure('unverified_trf5_diary_edge')
+    if phase == 'landing':
+        if body is not None or cookie is not None:
+            raise SourceFailure('unverified_trf5_diary_landing')
+        method, headers = 'GET', {}
+    else:
+        if (type(body) is not bytes or not 0 < len(body) <= 8192
+                or not re.fullmatch(r'JSESSIONID=[A-Za-z0-9._-]{8,128}', cookie or '')):
+            raise SourceFailure('unverified_trf5_diary_session')
+        method = 'POST'
+        headers = {'content-type': 'application/x-www-form-urlencoded', 'cookie': cookie}
+    response = fetch.form_exchange(url, method, body, headers, MAX_RESPONSE if phase == 'edition' else MIB, 12)
+    if response.status != 200 or response.url != url:
+        raise SourceFailure(f'trf5_diary_http_{response.status}')
+    fetch.seen.add(url)
+    return response
 PREVIOUS = {'landing': {None}, 'months': {'landing'}, 'list': {'months'}, 'expand': {'list'},
             'edition': {'list', 'expand', 'edition'}}
 
@@ -223,7 +250,7 @@ class DiarySession:
         if self.phase not in PREVIOUS[phase]:
             raise SourceFailure('trf5_diary_form_sequence_unverified')
         body = urlencode(params).encode() if params is not None else None
-        response = self.fetch._trf5_diary_exchange(phase=phase, parent=self.parent, body=body, cookie=self.cookie)
+        response = diary_exchange(self.fetch, phase=phase, parent=self.parent, body=body, cookie=self.cookie)
         if 'set-cookie' in response.headers:
             cookie = COOKIE.match(response.headers['set-cookie'])
             if cookie is None:

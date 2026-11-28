@@ -1,7 +1,6 @@
 """Retain bounded official HTTP evidence with a verifiable parent chain."""
 from datetime import datetime, timezone
 from functools import partial
-import re
 import time
 from urllib.parse import urlsplit
 
@@ -124,64 +123,20 @@ class OfficialFetch:
                 raise SourceFailure('large_journal_pdf_redirected')
         raise SourceFailure('redirect_hop_limit')
 
-    def _trf5_diary_exchange(self, *, phase, parent, body=None, cookie=None):
-        # Keep publisher form state outside the generic request, cache and receipt paths.
-        parents = {'landing': 'https://www.trf5.jus.br/', 'months': rules.TRF5_DIARY,
-                   'list': rules.TRF5_DIARY_FORM, 'expand': rules.TRF5_DIARY_FORM, 'edition': rules.TRF5_DIARY_FORM}
-        url = rules.TRF5_DIARY if phase == 'landing' else rules.TRF5_DIARY_FORM
-        if (self.root != 'https://www.cnj.jus.br/poder-judiciario/tribunais/'
-                         'tribunal-regional-federal-da-5a-regiao-trf5/'
-                or parent != parents.get(phase) or parent not in self.seen
-                or urlsplit(url).hostname not in self.hosts):
-            raise SourceFailure('unverified_trf5_diary_edge')
-        if phase == 'landing':
-            if body is not None or cookie is not None:
-                raise SourceFailure('unverified_trf5_diary_landing')
-            method, headers = 'GET', {}
-        else:
-            if (type(body) is not bytes or not 0 < len(body) <= 8192
-                    or not re.fullmatch(r'JSESSIONID=[A-Za-z0-9._-]{8,128}', cookie or '')):
-                raise SourceFailure('unverified_trf5_diary_session')
-            method = 'POST'
-            headers = {'content-type': 'application/x-www-form-urlencoded', 'cookie': cookie}
-        maximum = MAX_RESPONSE if phase == 'edition' else MIB
+    def form_exchange(self, url, method, body, headers, maximum, seconds):
+        """Send one stateful publisher form request outside the cache and receipts, within the scope budget."""
         now = time.monotonic()
         allowance = min(maximum, MAX_SCOPE_BYTES - self.transferred)
         if self.requests >= MAX_SCOPE_REQUESTS or allowance <= 0 or now >= self.deadline:
             raise SourceFailure('scope_budget_exhausted')
         self.requests += 1
-        response = self.network(url, method, body, headers, allowance, min(self.deadline, now + 12))
+        response = self.network(url, method, body, headers, allowance, min(self.deadline, now + seconds))
         self.transferred += len(response.raw)
-        if response.status != 200 or response.url != url:
-            raise SourceFailure(f'trf5_diary_http_{response.status}')
-        self.seen.add(url)
         return response
 
-    def amm_mg_calendar(self, *, extra=None, body=None, cookie=None):
-        """Submit the publisher calendar within its fresh anonymous session."""
-        from rebuild.listings.source_amm_mg import CALENDAR_TOKEN, SESSION_COOKIE
-
-        if self.root != rules.AMM_MG_HOME or urlsplit(rules.AMM_MG_HOME).hostname not in self.hosts:
-            raise SourceFailure('unverified_amm_mg_calendar_root')
-        url, parent, method, headers = rules.AMM_MG_HOME, None, 'GET', {}
-        if extra is not None:
-            form = (rb'calendar%5Bday%5D=(?:[1-9]|[12][0-9]|3[01])&calendar%5Bmonth%5D=(?:[1-9]|1[0-2])'
-                    rb'&calendar%5Byear%5D=20[0-9]{2}&calendar%5B_token%5D=([A-Za-z0-9._-]{24,512})')
-            token = re.fullmatch(form, body) if type(body) is bytes else None
-            if (type(extra) is not bool or rules.AMM_MG_HOME not in self.seen
-                    or not token or not CALENDAR_TOKEN.fullmatch(token[1].decode('ascii'))
-                    or not SESSION_COOKIE.fullmatch(cookie or '')):
-                raise SourceFailure('unverified_amm_mg_calendar_form')
-            url, parent, method = rules.AMM_MG_CALENDAR + ('/extra' if extra else ''), rules.AMM_MG_HOME, 'POST'
-            headers = {'content-type': 'application/x-www-form-urlencoded', 'cookie': cookie,
-                       'x-requested-with': 'XMLHttpRequest', 'referer': rules.AMM_MG_HOME, 'accept': 'application/json'}
-        elif body is not None or cookie is not None:
-            raise SourceFailure('unverified_amm_mg_calendar_landing')
-        response = self._fetch(url, parent, method, body, headers, MIB, 12, session=True)
-        if response.status != 200 or response.url != url:
-            raise SourceFailure(f'amm_mg_calendar_http_{response.status}')
-        self.seen.add(url)
-        return response
+    def session_request(self, url, parent, method, body, headers, limit, timeout):
+        """Request within a publisher session: recorded as a receipt, never served from or kept in the cache."""
+        return self._fetch(url, parent, method, body, headers, limit, timeout, session=True)
 
     def _fetch(self, url, parent, method, body, headers, limit, timeout, *, can_retry=True, session=False):
         resumable = isinstance(self.cache, RetryPages) and not session

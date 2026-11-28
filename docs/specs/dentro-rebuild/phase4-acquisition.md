@@ -1,6 +1,6 @@
 # Refactor phase 4 — acquisition by platform, step by step
 
-**Status:** step 4.1 committed 2026-11-28 as `53fc487d` (not deployed). Step 4.2 committed 2026-11-28 as `7bfc770c` (not deployed). Step 4.3 committed 2026-11-28 as `73a5dba1` (not deployed). Step 4.4a committed 2026-11-28 as `df9da931` (not deployed). Step 4.4b committed 2026-11-28 as `80a8c03e` (not deployed). Step 4.5a committed 2026-11-28 as `2914545f` (not deployed). Step 4.5b committed 2026-11-28 (not deployed). This note splits the phase-4 bullets of the [refactor plan](refactor-plan.md), plus two findings from [phase 3](phase3-layers.md), into steps that can each be checked on their own.
+**Status:** step 4.1 committed 2026-11-28 as `53fc487d` (not deployed). Step 4.2 committed 2026-11-28 as `7bfc770c` (not deployed). Step 4.3 committed 2026-11-28 as `73a5dba1` (not deployed). Step 4.4a committed 2026-11-28 as `df9da931` (not deployed). Step 4.4b committed 2026-11-28 as `80a8c03e` (not deployed). Step 4.5a committed 2026-11-28 as `2914545f` (not deployed). Step 4.5b committed 2026-11-28 as `52d2b7e8` (not deployed). Step 4.5b2 committed 2026-11-28 (not deployed). This note splits the phase-4 bullets of the [refactor plan](refactor-plan.md), plus two findings from [phase 3](phase3-layers.md), into steps that can each be checked on their own.
 
 ## Steps
 
@@ -15,7 +15,7 @@ Steps 4.1–4.5 change structure only; their tests run locally. Steps 4.6–4.9 
 | **4.4b iaia connection authority** | `store.boundary` (the check that a connection is an idle iaia application connection) moves next to `connect` in `institutions/sync.py`. Every importer of `boundary` and of `connect` through its re-export in `listings/runner` now imports both from `institutions.sync` (140 files). `store` and `range_store` stay in acquisition; see below | allow-list 201 → 190 pairs, none added; both images unchanged; full suite |
 | **4.5a generic request** | `range_http._one_request` is split. The request itself (pinned public address, bounded read, failure mapping, address penalties) is now `transport.http.request`, with two parameters in place of publisher branches: `gzip_allowed`, and `session_cookie`, a prefix that keeps a single `Set-Cookie` value. `_one_request` keeps only the publisher decisions (TRF5 and AMM-MG session cookies; the CIGA/DOM-SC and Tocantins gzip hosts) and calls it | a one-off proof: identical results, exceptions, penalties, sent headers and connection closing in 1536 cases; full suite |
 | **4.5b publisher rules** | New `listings/publisher_rules.py` holds every publisher constant and one rule object per platform: BA-IMAP, Assomasul, Roraima, Acre, TRF4, AMM-MG, CIGA and Senado. `OfficialFetch` asks all rules, in a fixed order, at each point where it used to branch on a publisher. `_one_request` takes its session-cookie and gzip decisions from `request_options`. 16 importers of the constants repointed; `_ciga_signed_storage` and `_roraima_form` become public. The TRF5 diary and AMM-MG calendar exchanges stay as `OfficialFetch` methods (4.5b2) | a one-off proof: 13 scenarios, 338 calls, identical results and final fetch state; full suite |
-| 4.5b2 publisher exchanges | The TRF5 diary and AMM-MG calendar methods move to their reader modules over a small generic session API on the fetch | proof; full suite |
+| **4.5b2 publisher exchanges** | The TRF5 diary and AMM-MG calendar methods leave `OfficialFetch`. Their publisher checks move verbatim to `range_trf5_form.diary_exchange` and `source_amm_mg.calendar`. `OfficialFetch` gains two generic methods in their place: `form_exchange` (one budget-checked request outside the cache and receipts, as the TRF5 form needs) and `session_request` (a recorded request that is never cached, as the AMM-MG calendar needs). `range_http` now names no publisher host | a one-off proof: 18 scenarios, 461 calls, identical results and final state; full suite |
 | 4.5c fetch in transport | The generic `OfficialFetch` moves to `transport` and takes its rules from acquisition. `range_http` keeps only the rule table; it contains no publisher host | layer test; full suite |
 | 4.6 one DOU intake | Merge `daily_dou_*` and `daily_edition_*`. `daily_dou_page_scope.py` has uncommitted GPT edits; this step waits until they are committed or dropped | gates (c) and (d) after deploy |
 | 4.7 platform readers | Collapse per-publisher readers into platform readers with profiles, starting with Belo Horizonte, TRF4/5/6 and the Acre/Roraima/Tocantins month indexes | gates (c) and (d); blind run |
@@ -102,6 +102,14 @@ Getting this run took four attempts. Three stopped in the test runner's own setu
 **Full suite after the fix** (2026-11-28): 312 modules, 275 passed, 37 failed; every module matches the 4.5a run.
 
 **Allow-list:** 190 → 191. The added pair, `source_discovery_worker` → `publisher_rules`, is the CIGA size limit it already imported from `range_http`; its pair with `range_http` remains because it also calls `_one_request`.
+
+## Step 4.5b2 details
+
+**Proof of equivalence** (one-off, in the session scratchpad): the 4.5b proof was rerun against the committed 4.5b `range_http`, with five more scenarios that call the old fetch methods on the old fetch and the new reader functions on the new fetch. TRF5: the landing, months, list and edition phases with a valid session; a landing with a body, a malformed session cookie, a non-bytes body, an unknown phase, a wrong root, an HTTP redirect, and 95 further requests until the scope budget runs out. AMM-MG: the landing twice, the regular and extra calendar forms (the extra one answered with HTTP 500), a non-boolean `extra`, a short session cookie, a stray cookie on the landing, and a wrong root. All 461 calls across 18 scenarios gave the same result or exception and the same final fetch state. As before, the TRF5 exchanges leave no receipts.
+
+**Full suite** (2026-11-28): 312 modules, 275 passed, 37 failed; every module matches the 4.5b run. The allow-list and both images are unchanged.
+
+**Not changed:** `range_trf5_form` already imported `digest` without using it before this step; that is left as it was.
 
 ## Decision: where the shared transport goes
 

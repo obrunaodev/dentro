@@ -3,13 +3,13 @@
 from datetime import date
 import json
 import re
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 from rebuild.core.text import dates, normalized
 from rebuild.listings.range_archive import ArchiveHTML
 from rebuild.listings.range_content import _pdf_text
 from rebuild.listings.publisher_rules import AMM_MG_CALENDAR as CALENDAR, AMM_MG_HOME as ROOT
-from rebuild.transport.http import MAX_RESPONSE
+from rebuild.transport.http import MAX_RESPONSE, MIB, SourceFailure
 from rebuild.transport.bodies import retain
 
 
@@ -27,6 +27,31 @@ _FOOTER = re.compile(r'https?://www[.]diariomunicipal[.]com[.]br/amm-mg [1-9][0-
 _ARTICLE = re.compile(r'codigo identificador:\s*([a-z0-9]{8,32})')
 SESSION_COOKIE = re.compile(r'PHPSESSID=[a-zA-Z0-9,-]{16,128}')
 CALENDAR_TOKEN = re.compile(r'[A-Za-z0-9._-]{24,512}')
+
+
+def calendar(fetch, *, extra=None, body=None, cookie=None):
+    """Submit the publisher calendar within its fresh anonymous session."""
+    if fetch.root != ROOT or urlsplit(ROOT).hostname not in fetch.hosts:
+        raise SourceFailure('unverified_amm_mg_calendar_root')
+    url, parent, method, headers = ROOT, None, 'GET', {}
+    if extra is not None:
+        form = (rb'calendar%5Bday%5D=(?:[1-9]|[12][0-9]|3[01])&calendar%5Bmonth%5D=(?:[1-9]|1[0-2])'
+                rb'&calendar%5Byear%5D=20[0-9]{2}&calendar%5B_token%5D=([A-Za-z0-9._-]{24,512})')
+        token = re.fullmatch(form, body) if type(body) is bytes else None
+        if (type(extra) is not bool or ROOT not in fetch.seen
+                or not token or not CALENDAR_TOKEN.fullmatch(token[1].decode('ascii'))
+                or not SESSION_COOKIE.fullmatch(cookie or '')):
+            raise SourceFailure('unverified_amm_mg_calendar_form')
+        url, parent, method = CALENDAR + ('/extra' if extra else ''), ROOT, 'POST'
+        headers = {'content-type': 'application/x-www-form-urlencoded', 'cookie': cookie,
+                   'x-requested-with': 'XMLHttpRequest', 'referer': ROOT, 'accept': 'application/json'}
+    elif body is not None or cookie is not None:
+        raise SourceFailure('unverified_amm_mg_calendar_landing')
+    response = fetch.session_request(url, parent, method, body, headers, MIB, 12)
+    if response.status != 200 or response.url != url:
+        raise SourceFailure(f'amm_mg_calendar_http_{response.status}')
+    fetch.seen.add(url)
+    return response
 
 
 def _session(landing):
@@ -137,14 +162,14 @@ def scan(root, day, fetch, deadline):
     """Acquire regular and extra AMM-MG issues and retain exact printed issuer evidence."""
     if root != ROOT:
         raise ValueError('Unexpected AMM-MG source root')
-    token, cookie = _session(fetch.amm_mg_calendar())
+    token, cookie = _session(calendar(fetch))
     form = urlencode({'calendar[day]': day.day, 'calendar[month]': day.month,
                       'calendar[year]': day.year, 'calendar[_token]': token}).encode()
     result = {'editions': [], 'publications': [], 'gaps': [], 'original_documents': [], 'archive_coverage': []}
     for extra in (False, True):
         listing_url = CALENDAR + ('/extra' if extra else '')
         try:
-            listing = fetch.amm_mg_calendar(extra=extra, body=form, cookie=cookie)
+            listing = calendar(fetch, extra=extra, body=form, cookie=cookie)
             rows = originals(listing.raw, day, extra)
             result['archive_coverage'].append({'url': listing.url, 'date': day.isoformat(),
                                                'sha256': retain(fetch.directory, listing.raw)})
