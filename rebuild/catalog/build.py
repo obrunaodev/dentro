@@ -1,19 +1,17 @@
 """Build the isolated B2.1 candidate using already approved offline dependencies."""
-import importlib.util
 import os
 from pathlib import Path
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
-spec = importlib.util.spec_from_file_location('shell_build', ROOT / 'rebuild/app/build.py')
-shell = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(shell)
+# The reviewed dentro-runtime:local image; rebuild/requirements-runtime.txt lists its packages.
+BASE = 'sha256:510eb6033655057ba8de8b498d2ea7d7b33bdc8faa82c353aae954c469a98e26'
 
 
 def build():
-    """Reuse B1.2 artifact checks while targeting this separate candidate only."""
+    """Check the runtime image and frontend dependencies, then build this candidate."""
     image = subprocess.check_output(['docker', 'image', 'inspect', 'dentro-runtime:local', '--format', '{{.Id}}'], text=True).strip()
-    if image != shell.BASE:
+    if image != BASE:
         raise SystemExit('Unreviewed local runtime')
     import json
     web = ROOT / 'rebuild/catalog/web'
