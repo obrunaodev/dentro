@@ -29,8 +29,29 @@ MODULES = {
     'rebuild.events.transport': 'acquisition',
     # The production S3 client: the evidence archive and private uploads call it.
     'rebuild.storage.sigv4': 'acquisition',
-    **{f'rebuild.catalog.{name}': 'interpretation' for name in (
-        'act_assembly', 'act_scope_policy', 'identity', 'role_matching', 'edition_opening_policy')},
+}
+# catalog is product unless named here (step 3.3, phase3-layers.md). The boundary: rules that derive
+# concurso facts from evidence, and the iaia tables that record them, are interpretation; publishing those
+# facts (outbox, *_delivery, wire codecs, receivers, previews, consultation, the API) is product.
+CATALOG = {
+    # Only the configured PostgreSQL connection; no domain terms.
+    'core': ('database',),
+    # Which institution, gazette name or issuer identity a handoff proof belongs to.
+    'registry': ('handoff_canonical_issuer', 'handoff_issuer_policy', 'handoff_opening_authority'),
+    'interpretation': (
+        'act_assembly', 'act_evidence', 'act_identity_policy', 'act_identity_store', 'act_scope',
+        'act_scope_policy', 'contest_identity_store', 'contest_opening', 'edition_authorization_link',
+        'edition_full_allocation', 'edition_opening_policy', 'handoff_amendment_source',
+        'handoff_contest_identity', 'handoff_contest_policy', 'identity', 'legacy_edition_evidence',
+        'legacy_edition_store', 'notice_handoff_links', 'notice_parent', 'offering_policy', 'offering_store',
+        'opening_act_store', 'opening_executor', 'organizer_referral', 'organizer_update',
+        'reader_ciga_rendition', 'reader_numbered_parent', 'replacement_row_policy', 'replacement_row_review',
+        'replacement_row_store', 'replacement_successor_source', 'reviewed_allocation',
+        'reviewed_allocation_store', 'role_matching', 'sinj_followup_delivery', 'workplace_amendments',
+        'workplace_original', 'workplace_table_proofs'),
+    # Operator commands, image generation and candidate drills; no host service runs them.
+    'ops': ('act_identity_cli', 'act_scope_cli', 'build', 'contest_identity_cli', 'images', 'offering_cli',
+            'opening_act_cli', 'replay', 'withdrawal'),
 }
 # listings is acquisition unless named here (step 3.2, phase3-layers.md). Each module is placed by what
 # it produces, as its docstring states; a platform reader that also filters concurso wording stays
@@ -74,7 +95,8 @@ LISTINGS = {
     # An operator command; nothing imports it and no host runs it.
     'ops': ('recheck_ciga_openings',),
 }
-MODULES.update({f'rebuild.listings.{name}': layer for layer, names in LISTINGS.items() for name in names})
+for package, groups in (('catalog', CATALOG), ('listings', LISTINGS)):
+    MODULES.update({f'rebuild.{package}.{name}': layer for layer, names in groups.items() for name in names})
 
 
 def modules():

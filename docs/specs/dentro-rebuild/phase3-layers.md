@@ -1,6 +1,6 @@
 # Refactor phase 3 — layer boundary, step by step
 
-**Status:** step 3.1 committed 2026-11-28 as `60c1fecb` (not deployed). Step 3.2 implemented 2026-11-28, not committed, not deployed. This note splits the phase-3 bullets of the [refactor plan](refactor-plan.md) into steps that can each be checked on their own.
+**Status:** step 3.1 committed 2026-11-28 as `60c1fecb` (not deployed). Step 3.2 committed 2026-11-28 as `8f641429` (not deployed). Step 3.3 committed 2026-11-28 (not deployed). Files are not moved in phase 3 (decided 2026-11-28), so phase 3 is complete. This note splits the phase-3 bullets of the [refactor plan](refactor-plan.md) into steps that can each be checked on their own.
 
 ## Steps
 
@@ -8,8 +8,8 @@
 |---|---|---|---|
 | **3.1 layer map and test** | `rebuild/infra/layers.py` gives every module under `rebuild/` and `tools/` one of eight layers. `test_layers` fails when a module imports from a higher layer and the import is not on `layer_allow.json`, and also when an allow-list entry no longer occurs. Nothing moves and no runtime code changes | 1 module, 1 test, 1 generated allow-list | `infra.test_layers` passes locally and in the suite container |
 | **3.2 assign `listings` modules** | 114 of the 252 non-test `listings` modules leave the `acquisition` default: 37 to `registry`, 18 to `extraction`, 58 to `interpretation`, 1 to `ops`. Each group's rule is in `LISTINGS` in `layers.py` and below. Map only | `layers.py`, allow-list | `infra.test_layers` passes locally and in the suite container; every listed name exists and appears once |
-| 3.3 assign `catalog` modules | The same for the 111 non-test `catalog` modules | `layers.py`, allow-list | as 3.2 |
-| 3.4 physical moves | **Needs a decision**; see below | | |
+| **3.3 assign `catalog` modules** | 51 of the 102 non-test `catalog` modules leave the `product` default: 1 to `core`, 3 to `registry`, 38 to `interpretation` (5 of them already placed in 3.1), 9 to `ops`. Map only | `layers.py`, allow-list | as 3.2 |
+| 3.4 physical moves | **Not done in phase 3** (decided 2026-11-28). Each module moves into its layer folder when phases 4–6 rewrite it; see below | | |
 
 ## How 3.1 assigns layers
 
@@ -51,7 +51,7 @@ A module is placed by what it produces, as its docstring states, not by whether 
 - **ops (1):** `recheck_ciga_openings`, an operator command that nothing imports and no host runs.
 - **acquisition (138, unchanged):** reads a listing, calendar, archive or edition and returns editions, acts or documents, or keeps their checkpoints and schedules. This includes platform and per-publisher readers that still filter concurso wording, such as `daily_local_openings`, `range_unimontes_active` and `daily_edition`. Phase 4 removes those filters and merges the readers; until then the readers stay where phase 4 will work on them.
 
-## What the allow-list holds after 3.2
+## What the allow-list held after 3.2
 
 The allow-list grew from 165 to 231 pairs: 72 old entries disappeared and 138 new ones appeared. That is expected. A module that moves from `acquisition` to `registry` is now below the readers and the transport it calls.
 
@@ -73,7 +73,39 @@ Three findings:
 
 **Modules with no importer and no host reference** (not changed; recorded for a later retirement check): `ciga_open_data_binary`, `ciga_open_data_capture`, `ciga_parent_projection`, `dossier_counterparts`, `sinj_parent_opening`. Each has a test module.
 
-## Decision needed before 3.4: move files now, or when each module is rewritten
+## Step 3.3: how `catalog` modules were placed
+
+The boundary is between deriving concurso facts and publishing them. The rules that derive a fact from evidence, and the iaia tables that record it, are `interpretation`. Publishing a fact is `product`: the outbox, the `*_delivery` modules, the wire codecs, the receivers, the previews, consultation and the API.
+
+- **interpretation (38):** recognizers and policies (`contest_opening`, `offering_policy`, `edition_authorization_link`, `edition_full_allocation`, `organizer_referral`, `workplace_*`, `replacement_row_policy`) and the iaia tables of their results (`contest_identity_store`, `act_identity_store`, `offering_store`, `opening_act_store`, `legacy_edition_store`, `replacement_row_store`, `reviewed_allocation_store`). `sinj_followup_delivery` is here despite its name: it resolves follow-up notices against signed openings. The plan's five 3.1 placements stay, including `role_matching`, which also defines the `ReviewedFact` type that `offering_store` and `listings/range_prior_edital` use.
+- **registry (3):** `handoff_issuer_policy`, `handoff_canonical_issuer` and `handoff_opening_authority`, which bind a handoff proof to a verified institution or issuer.
+- **core (1):** `database`, which only opens the configured PostgreSQL connection.
+- **ops (9):** the five operator `*_cli` commands, `images`, `build`, and the `replay` and `withdrawal` drills (run from `replay_drill.sh` and `withdrawal_drill.sh`).
+- **product (51, unchanged):** among them the live workers `act_intake`, `daily_opening` and `daily_updates`. They publish, so they sit at the top of the layers they call.
+
+## What the allow-list holds after 3.3
+
+234 pairs (3.2 had 231): 20 disappeared and 23 appeared.
+
+| From → to | Pairs |
+|---|---|
+| registry → acquisition | 93 |
+| acquisition → interpretation | 74 |
+| interpretation → product | 22 |
+| registry → interpretation | 19 |
+| acquisition → extraction | 12 |
+| acquisition → product | 9 |
+| registry → extraction | 2 |
+| registry → ops | 2 |
+| extraction → interpretation | 1 |
+
+Finding: **recognition and publishing are coupled.** 6 interpretation modules call `catalog/act_delivery.publish_act` directly: `edition_authorization_link`, `organizer_update`, `sinj_followup_delivery` and three `listings` modules. Others import wire codecs or `reviewed_reference_scope`. A recognizer that publishes cannot be replayed without publishing. Phase 6 should make interpretation return records and let a product module publish them.
+
+`catalog/edition_full_allocation`, flagged in 3.2, is now interpretation, so its 11 entries are gone. The handoff registry modules add 10 registry → acquisition entries, for the same reason as finding 1 of 3.2.
+
+With 3.3, every module has a layer chosen for it and the allow-list is the only exception list. That is the phase-3 "done when" condition.
+
+## Decision: move files when each module is rewritten, not in phase 3
 
 The plan says to move kept modules into `registry/`, `acquisition/` and the other layer folders, with no behavior change. After 3.1 the layer is already recorded and enforced without moving files, so a move would add only a folder that matches the map. It would cost:
 - **Host commands.** Every move of a live entrypoint changes its module name in compose files and host commands (for example `rebuild.listings.daily`, `rebuild.inventory.pncp_contract_batch`). The phase-2 deploy table is not deployed yet, so moves would stack more changes on the same redeploy.
@@ -81,3 +113,5 @@ The plan says to move kept modules into `registry/`, `acquisition/` and the othe
 - **Repeated work.** Phases 4–6 rewrite most of `listings`, `catalog/act_intake` and the competing rule copies. A module moved now would often be moved or split again then.
 
 Recommendation: keep the map as the source of truth in phase 3, and move each module into its layer folder when phases 4–6 rewrite it. Strongest alternative: move whole clean packages now (for example `geography` and `institutions` into `registry/`). Not recommended, because their live launchers would change before the phase-2 redeploy, for a folder name only.
+
+**Decision (2026-11-28):** files stay where they are in phase 3. `layers.py` is the record of each module's layer. A module moves into its layer folder in the phase that rewrites it, and that move updates `layers.py`, the allow-list and any host command naming the module.
