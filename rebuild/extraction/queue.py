@@ -8,8 +8,8 @@ from rebuild.evidence.store import read_body
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings.store import boundary, StalePage
 from rebuild.native.adapter import inspect_document
-from .validation import CONFIGURATION, CONFIGURATION_DIGEST,cache_key
-from . import execution
+from rebuild.extraction.validation import CONFIGURATION, CONFIGURATION_DIGEST,cache_key
+from rebuild.extraction import execution
 
 FIELDS = ('source_key','listing_key','publication_id','item_digest','scan_id','route_generation','content_digest',
           'method_name','method_version','configuration_digest','configuration','policy_revision','page_count')

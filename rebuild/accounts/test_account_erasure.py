@@ -9,13 +9,13 @@ import unittest
 from uuid import uuid4
 
 from rebuild.catalog.database import connect
-from wire import VERSION
+from rebuild.catalog.wire import VERSION
 from rebuild.delivery.contract import digest
 
-from .account_erasure import read_account_erasure, request_account_erasure
-from .private_authority import authorize_use, open_upload, queue_private_ingest, receive_ready, record_staged
-from .store import Denied, create_account, identity, login_password
-from .work_quota import Limits, Work, reserve
+from rebuild.accounts.account_erasure import read_account_erasure, request_account_erasure
+from rebuild.accounts.private_authority import authorize_use, open_upload, queue_private_ingest, receive_ready, record_staged
+from rebuild.accounts.store import Denied, create_account, identity, login_password
+from rebuild.accounts.work_quota import Limits, Work, reserve
 
 
 class AccountErasureTests(unittest.TestCase):

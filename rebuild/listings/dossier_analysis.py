@@ -94,7 +94,7 @@ def main():
     if not re.fullmatch(r'[0-9a-f]{64}', args.document_digest) or not (1 <= args.page <= 2000
             and 1 <= args.start <= 1048576 and 1 <= len(args.question) <= 300):
         parser.error('Expected a digest, valid page and bounded question')
-    from database import connect
+    from rebuild.catalog.database import connect
     with connect('iaia') as connection:
         row = approved_passage(connection, args.contest, args.document_digest, args.page, args.start)
     # No inference request is produced for stale, empty, or unapproved text.

@@ -1,6 +1,6 @@
 import unittest
-from acquire_week import validate_plan
-from protocol import needs_portal_token, section_matches, caderno_matches
+from rebuild.blind.acquire_week import validate_plan
+from rebuild.blind.protocol import needs_portal_token, section_matches, caderno_matches
 
 
 class PlanBoundaryTests(unittest.TestCase):

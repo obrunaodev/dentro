@@ -5,9 +5,9 @@ from uuid import uuid4
 
 from psycopg.types.json import Jsonb
 
-from consultation_evidence import _scope, amendment_chain_complete, read_passage
+from rebuild.catalog.consultation_evidence import _scope, amendment_chain_complete, read_passage
 from rebuild.catalog.notice_delivery import _notice
-import test_official_reader
+from rebuild.catalog import test_official_reader
 
 
 class ReviewedAmendmentTests(TestCase):

@@ -4,7 +4,7 @@ import math
 import unittest
 
 from rebuild.core.encoding import canonical, digest
-from .verification_binding import profile,payload
+from rebuild.repair.verification_binding import profile,payload
 
 
 def worker_profile(label='fixture'):

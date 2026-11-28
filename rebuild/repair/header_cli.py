@@ -6,8 +6,8 @@ from pathlib import Path
 
 from rebuild.extraction.cli import storage
 from rebuild.listings.runner import connect
-from .header_store import qualify_headers,read_header,review_boundary,revoke_boundary
-from .native_copy_cli import _review
+from rebuild.repair.header_store import qualify_headers,read_header,review_boundary,revoke_boundary
+from rebuild.repair.native_copy_cli import _review
 
 
 def main():

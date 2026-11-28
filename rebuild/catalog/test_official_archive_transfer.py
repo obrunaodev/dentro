@@ -13,7 +13,7 @@ import unittest
 from unittest.mock import patch
 from uuid import uuid4
 
-from official_archive import _original, _REQUEST, _RESULT, receive
+from rebuild.catalog.official_archive import _original, _REQUEST, _RESULT, receive
 from rebuild.accounts import private_transport, upload_capability
 from rebuild.evidence.storage import StorageError
 from rebuild.delivery.contract import ContractError, digest

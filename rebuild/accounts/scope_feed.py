@@ -8,8 +8,8 @@ from fastapi.responses import Response
 from starlette.concurrency import run_in_threadpool
 from rebuild.delivery.contract import ContractError
 
-from . import private_transport
-from .store import Denied
+from rebuild.accounts import private_transport
+from rebuild.accounts.store import Denied
 
 PATH = '/transfer/v1/scope-demand'
 _LIMIT = 16
@@ -35,8 +35,8 @@ async def feed(request: Request):
             or request.scope.get('raw_path') != PATH.encode() or request.scope.get('query_string')
             or request.headers.get('content-encoding', 'identity') != 'identity'):
         return Response(status_code=404)
-    from auth import credential
-    from .router import connect
+    from rebuild.catalog.auth import credential
+    from rebuild.accounts.router import connect
 
     raw = bytearray()
     try:
@@ -55,7 +55,7 @@ async def feed(request: Request):
 
 def poll(endpoint, after, key):
     """Pull one request-bound batch from the existing private catalog peer."""
-    from publisher import NoRedirect
+    from rebuild.catalog.publisher import NoRedirect
 
     if endpoint not in ('http://api:8000', 'https://api:8000'):
         raise ValueError('Unapproved scope feed endpoint')

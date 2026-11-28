@@ -3,8 +3,8 @@ import secrets
 import unittest
 from unittest.mock import patch
 
-from . import private_transport as transport
-from .store import Denied
+from rebuild.accounts import private_transport as transport
+from rebuild.accounts.store import Denied
 
 
 class UploadTransportTest(unittest.TestCase):

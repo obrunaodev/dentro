@@ -5,16 +5,16 @@ import unicodedata
 
 from fastapi import APIRouter, Request
 
-from availability_wire import matches_opening, validate_evidence as validate_availability
-from catalog_browse import official_catalog_scope, preview_enabled, require_reference_reader
-from database import connect
-from lifecycle_preferences import lotation_match, preference_match
-from lifecycle_wire import VERSION, validate_payload
-from official_documents import readable
-from official_reader import reader_enabled
+from rebuild.catalog.availability_wire import matches_opening, validate_evidence as validate_availability
+from rebuild.catalog.catalog_browse import official_catalog_scope, preview_enabled, require_reference_reader
+from rebuild.catalog.database import connect
+from rebuild.catalog.lifecycle_preferences import lotation_match, preference_match
+from rebuild.catalog.lifecycle_wire import VERSION, validate_payload
+from rebuild.catalog.official_documents import readable
+from rebuild.catalog.official_reader import reader_enabled
 from rebuild.accounts.router import response
 from rebuild.events.act_snapshots_evidence import IT_STATUSES, LIFECYCLES, act_key, effective_lifecycle
-from reference_preview import _page_parameters
+from rebuild.catalog.reference_preview import _page_parameters
 from rebuild.delivery.contract import ContractError, digest
 
 

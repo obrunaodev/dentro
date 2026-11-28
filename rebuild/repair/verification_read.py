@@ -1,9 +1,9 @@
 """Read bounded current independent-character evidence without extraction or verification."""
 from rebuild.extraction.queue import _identity,StaleWork
 from rebuild.listings.store import boundary
-from .verification_store import _selection
-from .verification_policy import RULE_VERSION
-from .verification_union import combine,MAX_PROOFS
+from rebuild.repair.verification_store import _selection
+from rebuild.repair.verification_policy import RULE_VERSION
+from rebuild.repair.verification_union import combine,MAX_PROOFS
 
 
 def _current(connection,run_id,page,ocr_id,region_decision_id=None):
@@ -82,7 +82,7 @@ def _scope(connection,current,ocr_id,start,end):
 
 
 def _eligible_native(connection,qualification_id,current):
-    from .native_copy_store import _active
+    from rebuild.repair.native_copy_store import _active
     try:
         value,selection = _active(connection,qualification_id)
     except StaleWork:
@@ -91,7 +91,7 @@ def _eligible_native(connection,qualification_id,current):
 
 
 def _native_evidence(connection,current,decision_id):
-    from .native_copy_store import _active
+    from rebuild.repair.native_copy_store import _active
     row = connection.execute('''SELECT d.decision,d.qualification_id,d.start_word,d.end_word
         FROM public.dentro_iaia_native_copy_span_decision d
         WHERE d.decision_id=%s AND d.native_candidate_id=%s AND d.ocr_candidate_id=%s

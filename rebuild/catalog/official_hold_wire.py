@@ -1,11 +1,7 @@
 """Validate catalog 2.1 authority withdrawals without changing the 2.0 codec."""
 
-if __package__:
-    from . import official_wire
-    from rebuild.delivery.contract import ContractError, DIGEST, MAX_WIRE_BYTES, REV, canonical, check, digest, load_wire
-else:
-    import official_wire
-    from rebuild.delivery.contract import ContractError, DIGEST, MAX_WIRE_BYTES, REV, canonical, check, digest, load_wire
+from rebuild.catalog import official_wire
+from rebuild.delivery.contract import ContractError, DIGEST, MAX_WIRE_BYTES, REV, canonical, check, digest, load_wire
 
 
 VERSION = '2.1.0'

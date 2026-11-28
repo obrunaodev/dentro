@@ -7,7 +7,7 @@ import re
 import unicodedata
 
 from rebuild.core.text import normalized
-from .identity import MONTHS
+from rebuild.catalog.identity import MONTHS
 
 
 SECTIONS = ('heading','previous_marker','previous_header','previous_row','replacement_marker',

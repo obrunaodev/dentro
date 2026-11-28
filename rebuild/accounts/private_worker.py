@@ -2,14 +2,14 @@
 from tempfile import TemporaryFile
 import time
 
-from wire import VERSION, validate_envelope
+from rebuild.catalog.wire import VERSION, validate_envelope
 from rebuild.delivery.contract import digest
 
-from . import ingest_authority, private_delivery, private_pdf_index, upload_capability as protocol
-from .private_gateway import reference_tuple, require_command_lane
-from .store import Denied
-from .upload_quarantine import QuarantineAbsent
-from .upload_staging import MAX_ATTEMPT_SECONDS
+from rebuild.accounts import ingest_authority, private_delivery, private_pdf_index, upload_capability as protocol
+from rebuild.accounts.private_gateway import reference_tuple, require_command_lane
+from rebuild.accounts.store import Denied
+from rebuild.accounts.upload_quarantine import QuarantineAbsent
+from rebuild.accounts.upload_staging import MAX_ATTEMPT_SECONDS
 
 _PENDING = '''SELECT inbox.sequence,i.command_id,i.request_id,i.owner_id,i.object_id,i.generation,
     i.authorization_revision,i.content_digest,i.byte_count FROM public.dentro_iaia_private_ingest_intent i

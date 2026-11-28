@@ -4,7 +4,7 @@ import argparse
 import json
 
 from rebuild.listings.runner import connect
-from .act_identity_store import assign_act_identity, read_act_identity
+from rebuild.catalog.act_identity_store import assign_act_identity, read_act_identity
 
 
 def main():

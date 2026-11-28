@@ -6,8 +6,8 @@ from psycopg.types.json import Jsonb
 
 from rebuild.events.act_snapshots import _authority
 from rebuild.events.act_snapshots_evidence import act_key
-from . import availability_wire as contract, wire
-from .official_publisher import _lane
+from rebuild.catalog import availability_wire as contract, wire
+from rebuild.catalog.official_publisher import _lane
 
 
 def _bound_contest(connection, evidence):

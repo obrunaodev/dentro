@@ -18,14 +18,14 @@ from rebuild.extraction.queue import advance_policy, StaleWork
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings.routes import revoke
 from rebuild.listings.runner import connect
-from . import test_act_identity_runtime as homologation
-from . import test_contest_identity_runtime as opening_fixture
-from . import test_offering_runtime as offering_fixture
-from .act_identity_policy import authority_key
-from .act_identity_store import assign_act_identity, read_act_identity
-from .act_scope import withdraw_scope
-from .contest_identity_store import assign_contest_identity, read_contest_identity
-from .opening_act_store import assign_opening_act, read_opening_act, with_current_opening_act
+from rebuild.catalog import test_act_identity_runtime as homologation
+from rebuild.catalog import test_contest_identity_runtime as opening_fixture
+from rebuild.catalog import test_offering_runtime as offering_fixture
+from rebuild.catalog.act_identity_policy import authority_key
+from rebuild.catalog.act_identity_store import assign_act_identity, read_act_identity
+from rebuild.catalog.act_scope import withdraw_scope
+from rebuild.catalog.contest_identity_store import assign_contest_identity, read_contest_identity
+from rebuild.catalog.opening_act_store import assign_opening_act, read_opening_act, with_current_opening_act
 
 
 class OpeningActRuntimeTests(unittest.TestCase):

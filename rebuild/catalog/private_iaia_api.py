@@ -3,9 +3,9 @@ import asyncio
 from contextlib import asynccontextmanager
 from functools import partial
 
-from database import connect
-from official_consultation import iaia_router as official_consultation_router
-from official_reader import iaia_router as official_reader_router
+from rebuild.catalog.database import connect
+from rebuild.catalog.official_consultation import iaia_router as official_consultation_router
+from rebuild.catalog.official_reader import iaia_router as official_reader_router
 from fastapi import FastAPI, Request
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import ClientDisconnect

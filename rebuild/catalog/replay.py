@@ -7,9 +7,9 @@ import time
 import urllib.error
 import urllib.request
 
-from auth import PATH, headers
-from database import connect
-from publisher import NoRedirect, publish, send
+from rebuild.catalog.auth import PATH, headers
+from rebuild.catalog.database import connect
+from rebuild.catalog.publisher import NoRedirect, publish, send
 from rebuild.delivery.contract import canonical, digest
 
 
@@ -67,7 +67,7 @@ def unauthorized():
             # Sign authentic but expired bytes through the same credential/assertion primitives.
             import hashlib
             import hmac
-            from auth import assertion, credential
+            from rebuild.catalog.auth import assertion, credential
             epoch, key = credential()
             now = int(time.time())
             supplied = {'X-Transfer-Issued': str(now - 120), 'X-Transfer-Expires': str(now - 60),

@@ -15,14 +15,14 @@ import unittest
 import uuid
 
 import psycopg
-from database import connect
-from wire import ACK
+from rebuild.catalog.database import connect
+from rebuild.catalog.wire import ACK
 from rebuild.delivery.contract import ContractError, load_wire
 
 from rebuild.storage.verify import HOST, signature
 
-from . import private_authority, private_delivery, private_ingest_receiver, private_transport, store
-from .account_erasure import request_account_erasure
+from rebuild.accounts import private_authority, private_delivery, private_ingest_receiver, private_transport, store
+from rebuild.accounts.account_erasure import request_account_erasure
 
 API = '/api/private/uploads'
 ORIGIN = 'https://localhost:18364'

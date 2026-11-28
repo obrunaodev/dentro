@@ -4,7 +4,7 @@ from psycopg.errors import DeadlockDetected, LockNotAvailable, QueryCanceled
 
 from rebuild.extraction.queue import StaleWork
 from rebuild.listings.store import StalePage, boundary
-from .official_publisher import enqueue_initial_official_reference
+from rebuild.catalog.official_publisher import enqueue_initial_official_reference
 
 
 _LOCK = 1313017

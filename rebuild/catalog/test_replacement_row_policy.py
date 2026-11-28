@@ -4,8 +4,8 @@ from copy import deepcopy
 from unittest import TestCase
 
 from rebuild.extraction.queue import StaleWork
-from .handoff_amendment_source import _edge
-from .replacement_row_policy import _identity, _structure, _values, native_row
+from rebuild.catalog.handoff_amendment_source import _edge
+from rebuild.catalog.replacement_row_policy import _identity, _structure, _values, native_row
 
 
 _OPENING = {'number':'63/2025','act_date':'2025-05-02'}

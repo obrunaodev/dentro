@@ -2,9 +2,9 @@
 import copy
 import unittest
 
-from .verification_plan import regions
-from .verification_policy import align
-from .verification_union import combine
+from rebuild.repair.verification_plan import regions
+from rebuild.repair.verification_policy import align
+from rebuild.repair.verification_union import combine
 
 
 def words(*texts):

@@ -8,9 +8,9 @@ import uuid
 
 from psycopg.types.json import Jsonb
 
-from .security import hash_password, token_digest, verify_password
-from .scope_demand import remember
-from .validation import command, login_name, text
+from rebuild.accounts.security import hash_password, token_digest, verify_password
+from rebuild.accounts.scope_demand import remember
+from rebuild.accounts.validation import command, login_name, text
 
 
 class Denied(Exception):

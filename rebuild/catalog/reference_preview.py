@@ -2,10 +2,10 @@
 
 from fastapi import APIRouter, Request
 
-from catalog_browse import preview_enabled, require_reference_reader
-from database import connect
-from joint_reference_wire import VERSION as JOINT_REFERENCE_VERSION
-from official_wire import MULTIPAGE_VERSION, validate_reference_payload
+from rebuild.catalog.catalog_browse import preview_enabled, require_reference_reader
+from rebuild.catalog.database import connect
+from rebuild.catalog.joint_reference_wire import VERSION as JOINT_REFERENCE_VERSION
+from rebuild.catalog.official_wire import MULTIPAGE_VERSION, validate_reference_payload
 from rebuild.accounts.router import response
 from rebuild.delivery.contract import ContractError, UUID, check, digest
 

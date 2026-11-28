@@ -10,7 +10,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import Error, expect, sync_playwright
 
-from verify_offline_consultation_browser import open_brief
+from rebuild.catalog.verify_offline_consultation_browser import open_brief
 
 
 def original_pages(context, base, oracle, extractor):

@@ -7,13 +7,13 @@ from unittest import TestCase
 from unittest.mock import patch
 from uuid import uuid4
 
-from consultation_evidence import scope_digest, search
-from official_consultation import consult
-from official_reader import _page
+from rebuild.catalog.consultation_evidence import scope_digest, search
+from rebuild.catalog.official_consultation import consult
+from rebuild.catalog.official_reader import _page
 from rebuild.accounts.router import body
 from starlette.requests import Request
 from psycopg.types.json import Jsonb
-import test_official_reader
+from rebuild.catalog import test_official_reader
 
 
 class ArchivedQuestionTests(TestCase):

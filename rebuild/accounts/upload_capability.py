@@ -9,12 +9,12 @@ import time
 import uuid
 
 import psycopg
-from wire import VERSION
+from rebuild.catalog.wire import VERSION
 from rebuild.delivery.contract import DIGEST, ID, REV, UUID, ContractError, canonical, check, digest, load_wire
 
-from .private_authority import ObjectRef, authorize_use, open_upload
-from .store import Denied
-from .work_quota import MAX_UPLOAD_BYTES
+from rebuild.accounts.private_authority import ObjectRef, authorize_use, open_upload
+from rebuild.accounts.store import Denied
+from rebuild.accounts.work_quota import MAX_UPLOAD_BYTES
 
 IAIA = ('/fixture/v1/private-upload/preflight', 'iaia-upload-fixture')
 VPS = ('/fixture/v1/private-upload/introspect', 'vps-upload-authority')

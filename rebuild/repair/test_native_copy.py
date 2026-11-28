@@ -20,13 +20,13 @@ from rebuild.listings.runner import connect,run
 from rebuild.publishers.publisher import qualify as qualify_publisher,extract_page
 from rebuild.native.ocr import ocr_page
 from rebuild.migrations.migrate import apply,load_migrations
-from .scan import recover
-from .test_scan_runtime import native_run,REPO
-from .native_copy_scope import derive,_members
-from .native_copy_store import qualify,apply_copy,preferred,revoke_qualification,_scoped_identity,_windows
-from .verification_read import evidence,decisions
-from .verification_store import advance_policy,verify_page
-from .test_verification_runtime import FixtureProvider
+from rebuild.repair.scan import recover
+from rebuild.repair.test_scan_runtime import native_run,REPO
+from rebuild.repair.native_copy_scope import derive,_members
+from rebuild.repair.native_copy_store import qualify,apply_copy,preferred,revoke_qualification,_scoped_identity,_windows
+from rebuild.repair.verification_read import evidence,decisions
+from rebuild.repair.verification_store import advance_policy,verify_page
+from rebuild.repair.test_verification_runtime import FixtureProvider
 
 
 def reviewed(scan,native):

@@ -6,12 +6,12 @@ import uuid
 
 import psycopg
 from psycopg.pq import TransactionStatus
-from wire import OBJECT, VERSION
+from rebuild.catalog.wire import OBJECT, VERSION
 from rebuild.delivery.contract import DIGEST, ID, REV, UUID, canonical, check
 
-from . import upload_capability as protocol
-from .private_authority import pending_upload, record_staged
-from .store import Denied
+from rebuild.accounts import upload_capability as protocol
+from rebuild.accounts.private_authority import pending_upload, record_staged
+from rebuild.accounts.store import Denied
 
 PATH = '/fixture/v1/private-upload/attest'
 PURPOSE = 'quarantine-stage-attestation'

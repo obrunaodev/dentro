@@ -1,15 +1,12 @@
 """PostgreSQL regressions for retained C2.2 exact-page proofs."""
 from copy import deepcopy
 from pathlib import Path
-import sys
 import unittest
 import psycopg
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / 'rebuild/institutions'))
-sys.path.insert(0, str(ROOT / 'rebuild/publishers'))
-from sync import connect
-from publisher import (load_municipal_page_proofs,
+from rebuild.institutions.sync import connect
+from rebuild.publishers.publisher import (load_municipal_page_proofs,
                        municipal_page_proof_report, qualify_municipal_page_proofs,
                        qualification_report)
 

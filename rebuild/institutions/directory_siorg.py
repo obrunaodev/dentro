@@ -2,9 +2,9 @@
 from datetime import date
 import re
 
-from directory_html import ListingError, identity, require
-from normalize import label
-from source import decode
+from rebuild.institutions.directory_html import ListingError, identity, require
+from rebuild.institutions.normalize import label
+from rebuild.institutions.source import decode
 
 
 LAYOUT = 'siorg_federal_executive'

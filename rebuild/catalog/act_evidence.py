@@ -9,7 +9,7 @@ from rebuild.extraction.validation import cache_key, decide
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings.runner import connect
 from rebuild.listings.store import boundary, StalePage
-from .act_assembly import MAX_PAGES, MAX_TEXT_BYTES, MAX_WORDS, NativeSource
+from rebuild.catalog.act_assembly import MAX_PAGES, MAX_TEXT_BYTES, MAX_WORDS, NativeSource
 
 
 _MAX_NATIVE_JSON = 2 * 1024 * 1024

@@ -9,8 +9,8 @@ import uuid
 
 from rebuild.catalog.database import connect as connect_side
 
-from . import store
-from .work_quota import (Limits, MAX_UPLOAD_BYTES, QuotaExceeded, Work, mark_dispatched,
+from rebuild.accounts import store
+from rebuild.accounts.work_quota import (Limits, MAX_UPLOAD_BYTES, QuotaExceeded, Work, mark_dispatched,
                          reconcile_terminal, reserve, status)
 
 

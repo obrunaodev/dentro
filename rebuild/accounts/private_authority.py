@@ -4,11 +4,11 @@ from hashlib import sha256
 import uuid
 
 from rebuild.delivery.ordered_inbox import commit_in_order
-from wire import OBJECT, VERSION, authorize, validate_envelope
+from rebuild.catalog.wire import OBJECT, VERSION, authorize, validate_envelope
 from rebuild.delivery.contract import DIGEST, ID, REV, UUID, ContractError, canonical, check, digest
 
-from .store import Conflict, Denied, identity
-from .work_quota import MAX_REVISION, mark_dispatched, reconcile_terminal
+from rebuild.accounts.store import Conflict, Denied, identity
+from rebuild.accounts.work_quota import MAX_REVISION, mark_dispatched, reconcile_terminal
 
 
 def _uuid4(value):

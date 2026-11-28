@@ -8,8 +8,8 @@ from rebuild.evidence.source import _metadata_observation
 from rebuild.extraction.queue import StaleWork, _identity
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings.store import StalePage, route_fence
-from .act_evidence import _origin
-from .handoff_amendment_source import employer_attachment
+from rebuild.catalog.act_evidence import _origin
+from rebuild.catalog.handoff_amendment_source import employer_attachment
 
 
 def _schedule(route):

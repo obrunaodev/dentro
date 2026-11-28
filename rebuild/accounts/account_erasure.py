@@ -5,8 +5,8 @@ from datetime import datetime
 import re
 from uuid import UUID, uuid4
 
-from .store import Conflict, Denied, identity
-from .work_quota import MAX_REVISION
+from rebuild.accounts.store import Conflict, Denied, identity
+from rebuild.accounts.work_quota import MAX_REVISION
 
 
 @dataclass(frozen=True)

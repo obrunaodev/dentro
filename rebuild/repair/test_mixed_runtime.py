@@ -28,16 +28,16 @@ from rebuild.native.ocr import ocr_page,FIELDS
 from rebuild.native.uncovered import ocr_uncovered
 from rebuild.native.test_images import synthetic_mixed
 from rebuild.native.test_uncovered import mixed_vector_fixture
-from .test_header_runtime import retained_run,REPO
-from .test_verification_runtime import FixtureProvider
-from .mixed import recover_region,pending_regions,resume_region
-from .mixed_read import read_region
-from .mixed_policy import observations
-from .verification_plan import regions
-from .verification_store import verify_page
-from .verification_read import evidence
-from .verification_union import combine
-from .scan import recover as recover_scan
+from rebuild.repair.test_header_runtime import retained_run,REPO
+from rebuild.repair.test_verification_runtime import FixtureProvider
+from rebuild.repair.mixed import recover_region,pending_regions,resume_region
+from rebuild.repair.mixed_read import read_region
+from rebuild.repair.mixed_policy import observations
+from rebuild.repair.verification_plan import regions
+from rebuild.repair.verification_store import verify_page
+from rebuild.repair.verification_read import evidence
+from rebuild.repair.verification_union import combine
+from rebuild.repair.scan import recover as recover_scan
 
 
 def isolated_bytes(raw):

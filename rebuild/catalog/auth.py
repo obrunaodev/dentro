@@ -7,8 +7,8 @@ from pathlib import Path
 import re
 import time
 
-from official_catalog_wire import VERSIONS as OFFICIAL_VERSIONS, validate_envelope as validate_official_envelope
-from wire import ACK, VERSION, authorize
+from rebuild.catalog.official_catalog_wire import VERSIONS as OFFICIAL_VERSIONS, validate_envelope as validate_official_envelope
+from rebuild.catalog.wire import ACK, VERSION, authorize
 from rebuild.delivery.contract import ContractError, check, digest, load_wire
 
 PATH = '/transfer/v1/catalog'

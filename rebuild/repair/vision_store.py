@@ -5,10 +5,10 @@ from rebuild.extraction.queue import _identity,_context,_authorize,StaleWork
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings.store import boundary
 from rebuild.native.pixel_vision import CONFIGURATION
-from .verification_store import _policy
-from .verification_binding import profile
-from .vision_assessment import prepare,resolve
-from .vision_policy import RULE_VERSION
+from rebuild.repair.verification_store import _policy
+from rebuild.repair.verification_binding import profile
+from rebuild.repair.vision_assessment import prepare,resolve
+from rebuild.repair.vision_policy import RULE_VERSION
 
 
 def assess_gap(connection,run_id,page,gap):

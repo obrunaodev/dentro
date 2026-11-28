@@ -3,9 +3,9 @@
 from datetime import datetime
 import unittest
 
-from .edition_authorization_link import authorization_issue, derive
-from .edition_full_allocation import derive_allocation
-from .legacy_edition_evidence import _event_url, _stage
+from rebuild.catalog.edition_authorization_link import authorization_issue, derive
+from rebuild.catalog.edition_full_allocation import derive_allocation
+from rebuild.catalog.legacy_edition_evidence import _event_url, _stage
 
 
 _TITLES = ('Cargo 1: Auditor de Serviços (ADS) - Especialidade: Auditoria',
@@ -86,7 +86,7 @@ class SettlementOrderTests(unittest.TestCase):
         from unittest.mock import patch
         from uuid import uuid4
         from rebuild.events.test_act_snapshots import evidence
-        from .edition_catalog import reconcile_authorization
+        from rebuild.catalog.edition_catalog import reconcile_authorization
 
         opening_id = str(uuid4())
         authorization = evidence(uuid4().hex, facts={'authorized_roles': [{'title': 'Auditor de Serviços', 'vacancies': 5}]})
@@ -113,8 +113,8 @@ class SettlementOrderTests(unittest.TestCase):
         from copy import deepcopy
         from uuid import uuid4
         from rebuild.events.test_act_snapshots import evidence
-        from .act_delivery import publish_act
-        from .edition_authorization_link import authorization_locked
+        from rebuild.catalog.act_delivery import publish_act
+        from rebuild.catalog.edition_authorization_link import authorization_locked
 
         first = evidence(uuid4().hex, facts={'authorized_roles': [{'title': 'Auditor de Serviços', 'vacancies': 5}]})
         later = deepcopy(first)
@@ -130,9 +130,9 @@ class SettlementOrderTests(unittest.TestCase):
         from unittest.mock import patch
         from uuid import uuid4
         from rebuild.events.test_act_snapshots import evidence
-        from .act_delivery import publish_act
-        from .edition_authorization_link import authorization_locked
-        from .edition_catalog import reconcile_authorization
+        from rebuild.catalog.act_delivery import publish_act
+        from rebuild.catalog.edition_authorization_link import authorization_locked
+        from rebuild.catalog.edition_catalog import reconcile_authorization
 
         initial = evidence(uuid4().hex)
         original = publish_act(self.connection, initial)

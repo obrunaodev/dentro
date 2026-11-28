@@ -7,8 +7,8 @@ from unittest import TestCase
 
 from rebuild.native.adapter import extract_page as native_page
 from rebuild.publishers.publisher import extract_page, validate
-from .contest_opening import derive_opening, opening_edition
-from .offering_policy import derive_role, same_opening_block
+from rebuild.catalog.contest_opening import derive_opening, opening_edition
+from rebuild.catalog.offering_policy import derive_role, same_opening_block
 
 
 _PDF = Path(__file__).resolve().parents[2]/'docs/verification/dentro-rebuild/evidence/cgu-opening-20261009/dou-sec3-p155.pdf'

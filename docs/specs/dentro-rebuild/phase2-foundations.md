@@ -1,6 +1,6 @@
 # Refactor phase 2 — foundations, step by step
 
-**Status:** step 2.1 committed 2026-11-27 as `4b6975ed` (not deployed). Its full-suite run matched the phase-1 run module for module (269 passed, 39 failed, 308 modules), and the catalog compare reported 80 concursos with 0 missing, added or changed. Steps 2.2–2.5 are proposed. This breaks the phase-2 bullets of the [refactor plan](refactor-plan.md) into commits that can each be verified on their own.
+**Status:** step 2.1 committed 2026-11-27 as `4b6975ed` (not deployed). Its full-suite run matched the phase-1 run module for module (269 passed, 39 failed, 308 modules), and the catalog compare reported 80 concursos with 0 missing, added or changed. Step 2.2 committed as `d6c174bc` (not deployed). Its full-suite run matched 2.1 except `catalog.test_sql`, which hit an import of the moved `_commit_attempt`. After that import was fixed, the module was re-run alone and its result matched 2.1 again. The catalog compare reported 80/0/0/0. Step 2.3 committed 2026-11-28 (not deployed). Its full-suite run matched 2.2 module for module, with three explained differences. `catalog.test_sql` is back to its 2.1 result. `listings.test_scout_banca_intake` passed because the run was outside 21:00–24:00 São Paulo time. `tools.test_build_national_coverage` failed until the runner put `tools/` first on its path again, and passed when re-run alone. The catalog compare reported 80/0/0/0. Steps 2.4–2.5 are proposed. This breaks the phase-2 bullets of the [refactor plan](refactor-plan.md) into commits that can each be verified on their own.
 
 ## Correction to the plan
 
@@ -37,9 +37,14 @@ Before this step, `wire.py` could be loaded twice in one process, as `wire` (fla
 |---|---|---|---|
 | **2.1 core** | `rebuild/core/{encoding,urls,text}.py` hold the single copies of `canonical`, `digest`, `source_url`, `canonical_url`, `normalized`, `dates`, moved unchanged. 456 importers point at `rebuild.core`; the old modules import the names from core | 4 new files, ~470 files edited (import lines only) | full suite, catalog image build plus `import api` in it, catalog compare |
 | **2.2 delivery** | `rebuild/delivery/contract.py` holds the contract grammar from `catalog/wire`: the type rules, `ContractError`, ASCII `canonical`/`digest`, `check` and `load_wire`. `rebuild/delivery/ordered_inbox.py` holds `commit_in_order` with its lane and inbox tables from `catalog/receiver`. 79 importers point at `rebuild.delivery`. The 80 attribute uses such as `wire.check(...)` in 12 files still work through `wire` and move in 2.3 | 2 new files, 79 importers | as 2.1, plus a check in the built image that `wire.ContractError is contract.ContractError` |
-| 2.3 one import style | Replace flat sibling imports: 187 in 53 `catalog` files, 42 in 15 `institutions` files, 9 in 4 `geography` files. Remove 24 `sys.path` edits in 9 packages. Set `PYTHONPATH` to the repository root only, in the test runner, `automation/compose.yaml` and the catalog image | about 100 files, plus 3 runtime configs | as 2.1; iaia only picks this up on redeploy, so the redeploy needs the new `PYTHONPATH` |
+| **2.3 one import style** | Every local import under `rebuild/` is an absolute package import (`from rebuild.catalog.wire import ...`). That replaces 849 flat or relative imports in 252 files, collapses the 14 `if __package__:` fallbacks in `catalog` and `institutions`, and removes 22 `sys.path` edits in 21 files. `PYTHONPATH` is the repository root only in the test runner and `automation/compose.yaml`. The catalog image keeps its code at `/opt/catalog/rebuild/catalog/`, and its entrypoints become package names. Attribute uses such as `wire.check(...)` are unchanged: `wire` is now bound by `from rebuild.catalog import wire` | 265 Python files (most change only import lines), 6 runtime files (3 compose files, the Dockerfile, 2 drill scripts), 8 docs, plus the uncommitted test runner | as 2.2, plus: the image has no top-level `.py` and loads no flat module names; the host launchers' container commands import their modules |
 | 2.4 one image per host | Replace the per-file `COPY` list with a VPS image built from `product` + `delivery` + `core` only, and an iaia image for the workers. Ship no tests or browser scripts in the VPS image (finishes the phase-1 image item) | 2 Dockerfiles | build both; import every entrypoint inside each; the VPS image contains no `test_*` or `verify_*` |
 | 2.5 renames | Rename `/fixture/v1/...` private-upload routes (7 references in 5 `accounts` files) and `storage/verify.py` (the production S3 client) | small | the new route and the old route both work for one deploy, then the old one is removed, because the VPS and iaia deploy separately |
+
+**Not converted in 2.3:**
+- `rebuild/storage`, because its scripts run flat inside their own containers with the folder mounted at `/work`. The test runner still puts the test's own folder first on the path for `storage` and `tools` tests only.
+- `tools/`, which moves to `ops/` in phase 3. Its GPU scripts are run by path on the shared GPU host.
+- Two `sys.path` edits that are inside strings. They build the bootstrap code for isolated helper subprocesses in `native/images.py` and `native/layout.py`.
 
 Each step is one commit. GPT's uncommitted drafts (`listings/daily_dou_page_scope`, `listings/supplemental_archive` and their tests) are never edited. They keep working because the original modules still import the moved names.
 
@@ -47,6 +52,24 @@ Each step is one commit. GPT's uncommitted drafts (`listings/daily_dou_page_scop
 
 - Nothing about how a function behaves. The function bodies are byte-for-byte the originals. The only difference is the error message for non-bytes input to `digest` in `geography/source`: it is now `Bytes required` instead of `Digest input must be bytes`, and no test or caller checks that message.
 - iaia and the VPS: they run their own copies until a redeploy. That redeploy also needs `rebuild/core/` (the catalog image `COPY` list now includes it).
+
+## What 2.3 changes for a deploy
+
+Nothing changes on iaia or the VPS until a redeploy. When the redeploy happens, the commands that each host defines outside this repository change along with the image:
+
+| Old command | New command |
+|---|---|
+| `uvicorn api:app` (image default) | `uvicorn rebuild.catalog.api:app` (new image default) |
+| `python publisher.py send` | `python -m rebuild.catalog.publisher send` |
+| `uvicorn official_archive_services:iaia` / `:browser` | `uvicorn rebuild.catalog.official_archive_services:iaia` / `:browser` |
+| `uvicorn private_iaia_api:app` | `uvicorn rebuild.catalog.private_iaia_api:app` |
+| worker `PYTHONPATH=/opt/dentro/rebuild/catalog:/opt/dentro/rebuild/institutions:/opt/dentro` | `PYTHONPATH=/opt/dentro` |
+
+The in-repo compose files and drill scripts already use the new forms. A file run by its path (`python3 rebuild/x/y.py`) now needs the repository root on `PYTHONPATH`. The documented commands for the affected files therefore use `python3 -m rebuild.x.y` from the repository root.
+
+## Defect introduced in 2.1, fixed in 2.3
+
+`institutions/run.py`, `institutions/directories.py` and `geography/run.py` start a container that mounts only their own folder and runs a file there by name. After 2.1 those folders import `rebuild.core`, so those commands failed with `No module named 'rebuild'`. The breakage was reproduced in the launcher image: `sync.py --help` works on the files before 2.1 and fails on `d6c174bc`. No test covers these launchers, and none of them is a running service. 2.3 mounts the repository root at `/workspace` and runs the module with `-m`. In the same image, every module these launchers start now imports. The host-side capture call in the same launchers also uses `-m` now.
 
 ## Defects found on the way (not fixed here)
 

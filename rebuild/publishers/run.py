@@ -3,11 +3,9 @@ import argparse
 from pathlib import Path
 import re
 import subprocess
-import sys
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / 'rebuild'))
-from institutions.run import RUNTIME
+from rebuild.institutions.run import RUNTIME
 
 DEFAULT_POLICY = ROOT / 'rebuild/publishers/tribunal_policy.json'
 DEFAULT_PDF = ROOT / 'docs/verification/dentro-rebuild/evidence/c21-tribunal-diary-trace/dou-2025-07-31-section-3-page-212.pdf'
@@ -44,16 +42,16 @@ def main():
         parser.error('Reviewed policy and retained source evidence are required')
     project = f'dentro-rebuild-b11-{args.instance}-iaia'
     if args.verify:
-        script = 'verify_runtime.py'
+        script = 'rebuild.publishers.verify_runtime'
     else:
-        script = 'publisher.py'
+        script = 'rebuild.publishers.publisher'
     command = ['docker','run','--rm','--pull','never','--platform','linux/amd64','--network',project+'_database',
         '--read-only','--cap-drop','ALL','--security-opt','no-new-privileges:true','--memory','384m','--cpus','1',
         '--pids-limit','64','--tmpfs','/tmp:size=16m','--mount',f'type=bind,src={ROOT},dst=/workspace,readonly',
         '--mount',f'type=bind,src={secret},dst=/run/secrets/app_password,readonly',
         '-e',f'DATABASE_DSN=host={project}-db-1 port=5432 dbname=dentro_iaia user=dentro_iaia_app',
-        '-e','DATABASE_PASSWORD_FILE=/run/secrets/app_password','--workdir','/workspace/rebuild/publishers',
-        '--entrypoint','python',RUNTIME,'-B',script]
+        '-e','DATABASE_PASSWORD_FILE=/run/secrets/app_password','--workdir','/workspace',
+        '--entrypoint','python',RUNTIME,'-B','-m',script]
     if not args.verify:
         command.extend(['--policy','/workspace/'+str(policy_arg)])
         if args.report:

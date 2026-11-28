@@ -3,15 +3,15 @@ import secrets
 import unittest
 from uuid import uuid4
 
-from database import connect
+from rebuild.catalog.database import connect
 from rebuild.delivery.contract import digest, load_wire
 
-from . import ingest_authority as gate, private_authority as authority
-from . import test_private_ingest_outbox as fixture
-from .account_erasure import request_account_erasure
-from .store import Denied
-from .test_upload_capability import serve
-from .upload_capability import AuthorityUnavailable
+from rebuild.accounts import ingest_authority as gate, private_authority as authority
+from rebuild.accounts import test_private_ingest_outbox as fixture
+from rebuild.accounts.account_erasure import request_account_erasure
+from rebuild.accounts.store import Denied
+from rebuild.accounts.test_upload_capability import serve
+from rebuild.accounts.upload_capability import AuthorityUnavailable
 
 
 class IngestAuthorityTests(unittest.TestCase):

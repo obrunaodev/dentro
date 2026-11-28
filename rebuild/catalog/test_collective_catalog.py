@@ -3,13 +3,13 @@ from copy import deepcopy
 import os
 from unittest import TestCase, skipUnless
 
-from database import connect
-from lifecycle_preview import _PAGE
-from official_receiver import receive_official
+from rebuild.catalog.database import connect
+from rebuild.catalog.lifecycle_preview import _PAGE
+from rebuild.catalog.official_receiver import receive_official
 
-from .test_lifecycle_wire import snapshot
-from .test_official_receiver import _envelope, _id, _lane
-from .lifecycle_wire import VERSION
+from rebuild.catalog.test_lifecycle_wire import snapshot
+from rebuild.catalog.test_official_receiver import _envelope, _id, _lane
+from rebuild.catalog.lifecycle_wire import VERSION
 
 
 @skipUnless(os.environ.get('DENTRO_TEST_COLLECTIVE_VPS') == '1', 'Dedicated collective VPS candidate required')

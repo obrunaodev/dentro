@@ -7,7 +7,7 @@ from urllib.parse import unquote, urlsplit
 
 from rebuild.core.urls import canonical_url
 from rebuild.core.encoding import canonical, digest
-from .identity import MONTHS
+from rebuild.catalog.identity import MONTHS
 
 
 _NUMBER = re.compile(r'^edital n[º°.] ([0-9]{1,9}(?:/[0-9]{4})?)(?:\s|$)', re.I)

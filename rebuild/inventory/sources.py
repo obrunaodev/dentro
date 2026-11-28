@@ -1,14 +1,11 @@
 """Read current C1 evidence by source identity and retain failed-check distinctions."""
 from collections import Counter
-import sys
 from rebuild.inventory.config import REBUILD, denominator, read_config
 from rebuild.core.encoding import canonical, digest
 
-# C1's existing command modules use sibling imports.
-sys.path.insert(0, str(REBUILD / 'institutions'))
-from directory_capture import policies
-from directory_html import identity
-from directory_report import checks, comparison_seeds, family_report, link_profiles, member_rows
+from rebuild.institutions.directory_capture import policies
+from rebuild.institutions.directory_html import identity
+from rebuild.institutions.directory_report import checks, comparison_seeds, family_report, link_profiles, member_rows
 
 SEED_FIELDS = ('institution_id', 'provider', 'native_id', 'name', 'government_level', 'power', 'institution_type',
                'jurisdiction_id', 'jurisdiction_basis', 'administration', 'autonomy', 'provenance_kind',

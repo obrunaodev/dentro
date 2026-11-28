@@ -3,8 +3,8 @@
 from copy import deepcopy
 import unittest
 
-from . import lifecycle_wire, official_catalog_wire, wire
-from .lifecycle_preferences import lotation_match, preference_match
+from rebuild.catalog import lifecycle_wire, official_catalog_wire, wire
+from rebuild.catalog.lifecycle_preferences import lotation_match, preference_match
 
 
 def snapshot(*, contest_id='de27e7ac-be3c-41b3-8e85-a2c8b23f55bb'):

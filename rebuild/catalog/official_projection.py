@@ -4,10 +4,10 @@ from dataclasses import asdict
 from datetime import datetime, timezone
 
 from rebuild.extraction.queue import StaleWork
-from .act_evidence import _native_window_locked
-from .act_scope import _load
-from .official_wire import reference_version, validate_reference_payload
-from .opening_act_store import with_current_opening_act
+from rebuild.catalog.act_evidence import _native_window_locked
+from rebuild.catalog.act_scope import _load
+from rebuild.catalog.official_wire import reference_version, validate_reference_payload
+from rebuild.catalog.opening_act_store import with_current_opening_act
 from rebuild.delivery.contract import ContractError
 
 

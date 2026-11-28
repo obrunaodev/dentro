@@ -3,7 +3,7 @@ from html.parser import HTMLParser
 import re
 from urllib.parse import urljoin
 
-from normalize import VOID, label
+from rebuild.institutions.normalize import VOID, label
 from rebuild.core.encoding import digest
 from rebuild.core.urls import source_url
 
@@ -185,7 +185,7 @@ def member(policy, group, anchor, name):
             'source_group': group, 'families': sorted(families or {'unclassified'})}
 
 
-from directory_roster import regional_courts
+from rebuild.institutions.directory_roster import regional_courts
 
 
 LAYOUTS = {'regional_courts': regional_courts, 'grouped_rows': grouped_rows, 'linked_panels': linked_panels,

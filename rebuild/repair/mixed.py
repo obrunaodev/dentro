@@ -12,8 +12,8 @@ from rebuild.listings.store import boundary
 from rebuild.native.images import inspect_images,plan_image_regions
 from rebuild.native.ocr import ocr_page,inspect_ocr
 from rebuild.native.uncovered import ocr_uncovered,MASK_POLICY
-from .scan import _page,_runtime,_reference,_cached,_verified_payload,_matching_payload,_alias,_crop
-from .mixed_policy import request,mask_refs,observations,RULE_VERSION as OBSERVATION_RULE
+from rebuild.repair.scan import _page,_runtime,_reference,_cached,_verified_payload,_matching_payload,_alias,_crop
+from rebuild.repair.mixed_policy import request,mask_refs,observations,RULE_VERSION as OBSERVATION_RULE
 
 RULE_VERSION=1
 FIELDS=('run_id','native_candidate_id','native_policy_revision','page','request_key','rule_version','status','request','plan','observation_decision_id','failure')

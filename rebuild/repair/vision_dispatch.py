@@ -7,11 +7,11 @@ from rebuild.evidence.store import read_body
 from rebuild.extraction.queue import LeaseLost,StaleWork
 from rebuild.core.encoding import canonical, digest
 from rebuild.native.adapter import NativeExtractionError
-from . import vision_execution as execution
-from .verification_binding import payload,profile,retained
-from .verification_store import _retain
-from .vision_gateway import AdmissionWait,GuardedPixelVisionProvider,unavailable
-from .vision_store import _fresh,_prepared_pixel
+from rebuild.repair import vision_execution as execution
+from rebuild.repair.verification_binding import payload,profile,retained
+from rebuild.repair.verification_store import _retain
+from rebuild.repair.vision_gateway import AdmissionWait,GuardedPixelVisionProvider,unavailable
+from rebuild.repair.vision_store import _fresh,_prepared_pixel
 
 
 def _result(intent,state):

@@ -2,7 +2,7 @@
 
 import unittest
 
-from .dossier_analysis import review
+from rebuild.listings.dossier_analysis import review
 
 
 class DossierAnalysisTests(unittest.TestCase):
@@ -27,7 +27,7 @@ class DossierAnalysisTests(unittest.TestCase):
 
         from rebuild.catalog.act_delivery import publish_act
         from rebuild.catalog.test_availability_wire import opening_snapshot
-        from .dossier_analysis import approved_passage
+        from rebuild.listings.dossier_analysis import approved_passage
 
         with psycopg.connect(dsn, autocommit=True) as db, db.transaction(force_rollback=True):
             contest = publish_act(db, opening_snapshot()['acts'][0])['contest_id']

@@ -5,7 +5,7 @@ from pathlib import Path
 import shutil
 import tempfile
 
-from verify_withdrawal import verify
+from rebuild.catalog.verify_withdrawal import verify
 
 
 def check_tampering(directory):

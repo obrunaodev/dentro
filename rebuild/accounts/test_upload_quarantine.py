@@ -22,10 +22,10 @@ from pypdf import PdfWriter
 from rebuild.delivery.contract import canonical
 
 from rebuild.storage import verify as s3
-from . import private_authority as authority, store, upload_capability as upload
-from . import upload_quarantine as quarantine
-from .test_upload_capability import connect, serve
-from .work_quota import Limits, Work, reserve
+from rebuild.accounts import private_authority as authority, store, upload_capability as upload
+from rebuild.accounts import upload_quarantine as quarantine
+from rebuild.accounts.test_upload_capability import connect, serve
+from rebuild.accounts.work_quota import Limits, Work, reserve
 
 DSN = ('host=dentro-rebuild-b11-f4220261117-vps-db-1 port=5432 '
        'dbname=dentro_vps user=dentro_vps_app')

@@ -17,10 +17,10 @@ from rebuild.evidence.spool import CHUNK_BYTES, transfer_deadline
 from rebuild.storage.verify import HOST, signature_for_digest
 from rebuild.delivery.contract import UUID, canonical, check, load_wire
 
-from . import upload_capability as upload
-from .quarantine_pdf import validate_spooled_pdf
-from .store import Denied
-from .upload_staging import MAX_ATTEMPT_SECONDS, DurableStageStore, Stage, StageConflict
+from rebuild.accounts import upload_capability as upload
+from rebuild.accounts.quarantine_pdf import validate_spooled_pdf
+from rebuild.accounts.store import Denied
+from rebuild.accounts.upload_staging import MAX_ATTEMPT_SECONDS, DurableStageStore, Stage, StageConflict
 
 BUCKETS = frozenset({'f42-private-owner-a', 'f42-private-owner-b'})
 MAX_STAGES = 32

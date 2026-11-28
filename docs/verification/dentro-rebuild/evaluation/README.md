@@ -18,7 +18,7 @@ Run from the repo root; this performs no network requests:
 
 ```sh
 receipt=docs/verification/dentro-rebuild/evidence/c-blind-week
-python3 -B rebuild/blind/acquire_week.py --verify "$receipt/acquisition"
+python3 -B -m rebuild.blind.acquire_week --verify "$receipt/acquisition"
 python3 -B docs/verification/dentro-rebuild/evaluation/blind_week.py \
   "$receipt/acquisition" "$receipt/evaluation"
 python3 -B -m unittest discover -s docs/verification/dentro-rebuild/evaluation

@@ -73,7 +73,7 @@ With the existing pinned runtime, an explicitly provisioned isolated PG16 and
 an operator-trusted saved C1 capture:
 
 ```sh
-python3 rebuild/accounts/run.py --instance autonomous20261117 \
+python3 -m rebuild.accounts.run --instance autonomous20261117 \
   --password-file /tmp/dentro-autonomous-20261117-1050/vps/app_password \
   --snapshot /tmp/dentro-c11-ibge-second-20261116.json
 ```
@@ -82,7 +82,7 @@ This applies migrations twice, validates and imports/replays sourced labels,
 then runs unit boundaries and actual HTTP/PostgreSQL integration checks. It
 creates two uniquely named synthetic test accounts with random passwords held
 only in process memory; it does not delete existing data or contact production.
-Use `PYTHONPATH=.:rebuild/catalog python -m rebuild.accounts.manage --login NAME
+Use `PYTHONPATH=. python -m rebuild.accounts.manage --login NAME
 --name DISPLAY_NAME` inside the configured runtime to provision a browser
 account through an interactive password prompt. Never put its password in a
 command argument or versioned receipt.

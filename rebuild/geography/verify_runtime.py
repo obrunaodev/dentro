@@ -9,11 +9,11 @@ from pathlib import Path
 import psycopg
 from psycopg import sql
 
-from normalize import normalize
-from source import ROOT, decode
+from rebuild.geography.normalize import normalize
+from rebuild.geography.source import ROOT, decode
 from rebuild.core.encoding import canonical
-from sync import connect, load, synchronize
-from test_geography import changed_capture, renamed
+from rebuild.geography.sync import connect, load, synchronize
+from rebuild.geography.test_geography import changed_capture, renamed
 
 
 def database_snapshot(connection):

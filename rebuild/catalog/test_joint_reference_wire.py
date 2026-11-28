@@ -5,9 +5,9 @@ from datetime import datetime, timezone
 import unittest
 from uuid import uuid4
 
-from reference_preview import _present
-from . import joint_reference_wire, official_catalog_wire, official_wire, wire
-from .joint_reference_delivery import _reference_payload
+from rebuild.catalog.reference_preview import _present
+from rebuild.catalog import joint_reference_wire, official_catalog_wire, official_wire, wire
+from rebuild.catalog.joint_reference_delivery import _reference_payload
 
 
 def proof():

@@ -1,8 +1,8 @@
 """Check CNJ roster boundaries with synthetic court listings."""
 import unittest
 
-from directory_html import ListingError, Tree, one
-from directory_roster import regional_courts
+from rebuild.institutions.directory_html import ListingError, Tree, one
+from rebuild.institutions.directory_roster import regional_courts
 
 
 URL = 'https://www.cnj.jus.br/poder-judiciario/tribunais/'

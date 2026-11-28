@@ -7,11 +7,11 @@ from rebuild.events.act_snapshots_evidence import act_key
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings import daily_edition_store as intake
 from rebuild.listings.dossier_queue import enroll_edition
-from .edition_authorization_link import authorization_issue, authorization_scope_digest, cited_authorization
-from .edition_full_allocation import reviewed_workplace_facts
-from .edition_opening_policy import _NUMBER, _agency_key
-from .official_catalog_wire import validate_envelope
-from .reviewed_reference_scope import lock_reference_scope
+from rebuild.catalog.edition_authorization_link import authorization_issue, authorization_scope_digest, cited_authorization
+from rebuild.catalog.edition_full_allocation import reviewed_workplace_facts
+from rebuild.catalog.edition_opening_policy import _NUMBER, _agency_key
+from rebuild.catalog.official_catalog_wire import validate_envelope
+from rebuild.catalog.reviewed_reference_scope import lock_reference_scope
 from rebuild.delivery.contract import digest as envelope_digest
 
 

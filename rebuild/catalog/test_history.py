@@ -4,9 +4,9 @@ import io
 import unittest
 from unittest.mock import MagicMock, patch
 
-from publisher import enqueue_revision
+from rebuild.catalog.publisher import enqueue_revision
 from rebuild.delivery.contract import ContractError
-from withdrawal import main
+from rebuild.catalog.withdrawal import main
 
 
 class HistoricalInputTests(unittest.TestCase):
@@ -24,7 +24,7 @@ class HistoricalInputTests(unittest.TestCase):
 
     def test_drill_send_performs_io_before_reporting_commit(self):
         connection = MagicMock()
-        with patch('sys.argv',['withdrawal.py','send']), patch('withdrawal.connect',return_value=connection), patch('withdrawal.send',return_value=True) as send:
+        with patch('sys.argv',['withdrawal.py','send']), patch('rebuild.catalog.withdrawal.connect',return_value=connection), patch('rebuild.catalog.withdrawal.send',return_value=True) as send:
             with contextlib.redirect_stdout(io.StringIO()):
                 main()
         send.assert_called_once_with(connection.__enter__.return_value,'http://api:8000')

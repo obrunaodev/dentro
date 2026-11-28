@@ -8,8 +8,8 @@ from rebuild.extraction.queue import _identity, StaleWork
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings.direct_authority import ADAPTER
 from rebuild.listings.store import boundary
-from .act_identity_policy import authority_key, derive_observation, exact_identity, independent_publication, publication_endpoint
-from .act_scope import _current_review_locked, read_scope
+from rebuild.catalog.act_identity_policy import authority_key, derive_observation, exact_identity, independent_publication, publication_endpoint
+from rebuild.catalog.act_scope import _current_review_locked, read_scope
 
 
 _MAX_MIRROR_PROOFS = 32

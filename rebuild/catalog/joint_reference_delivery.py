@@ -4,9 +4,9 @@ from uuid import uuid4
 
 from psycopg.types.json import Jsonb
 
-from . import joint_reference_wire, wire
-from .official_publisher import _lane
-from .official_wire import _REFERENCE_VIEW
+from rebuild.catalog import joint_reference_wire, wire
+from rebuild.catalog.official_publisher import _lane
+from rebuild.catalog.official_wire import _REFERENCE_VIEW
 
 
 _OTHER_REFERENCES = '''SELECT 1 FROM public.dentro_iaia_joint_reference_outbox

@@ -6,8 +6,8 @@ from pathlib import Path
 
 from rebuild.listings.runner import connect
 from rebuild.listings.store import boundary
-from .storage import PublicStorage
-from .store import promote
+from rebuild.evidence.storage import PublicStorage
+from rebuild.evidence.store import promote
 
 
 def eligible(connection, source, listing, limit):

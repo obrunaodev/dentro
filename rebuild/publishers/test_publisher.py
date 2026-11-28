@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock
 
-from publisher import current_anchor, digest, extract_page, load_artifacts, load_municipal_page_proofs, validate
+from rebuild.publishers.publisher import current_anchor, digest, extract_page, load_artifacts, load_municipal_page_proofs, validate
 from rebuild.institutions.normalize import normalize
 from rebuild.institutions.source import decode
 from rebuild.core.encoding import canonical

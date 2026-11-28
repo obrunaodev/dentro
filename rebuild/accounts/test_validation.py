@@ -4,8 +4,8 @@ from pathlib import Path
 import unittest
 import uuid
 
-from .security import hash_password, settings, token_digest, verify_password
-from .validation import CAREERS, command, preferences
+from rebuild.accounts.security import hash_password, settings, token_digest, verify_password
+from rebuild.accounts.validation import CAREERS, command, preferences
 
 
 def valid_preferences():

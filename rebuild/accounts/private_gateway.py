@@ -9,16 +9,16 @@ import re
 from tempfile import TemporaryFile
 import time
 
-from wire import OBJECT
+from rebuild.catalog.wire import OBJECT
 from rebuild.delivery.contract import UUID, check
 
-from . import private_authority as authority, private_transport, upload_capability as protocol
-from .private_delivery import reference
-from .private_uploads import _find
-from .quarantine_pdf import validate_spooled_pdf
-from .store import Denied
-from .upload_quarantine import QuarantineAbsent, QuarantineError, put_and_verify, s3_request
-from .upload_staging import DurableStageStore, MAX_ATTEMPT_SECONDS, Stage
+from rebuild.accounts import private_authority as authority, private_transport, upload_capability as protocol
+from rebuild.accounts.private_delivery import reference
+from rebuild.accounts.private_uploads import _find
+from rebuild.accounts.quarantine_pdf import validate_spooled_pdf
+from rebuild.accounts.store import Denied
+from rebuild.accounts.upload_quarantine import QuarantineAbsent, QuarantineError, put_and_verify, s3_request
+from rebuild.accounts.upload_staging import DurableStageStore, MAX_ATTEMPT_SECONDS, Stage
 
 UPLOAD_PATH = private_transport.PDF_UPLOAD_PATH
 DOWNLOAD_PATH = '/transfer/v1/private-pdf/download'

@@ -5,11 +5,11 @@ from uuid import uuid4
 
 from psycopg.types.json import Jsonb
 
-from .act_scope import DAILY_REFERENCE_ACTOR
-from .official_catalog_wire import validate_envelope
-from .official_projection import with_official_reference
-from .official_wire import reference_version
-from .reviewed_reference_scope import lock_reference_scope
+from rebuild.catalog.act_scope import DAILY_REFERENCE_ACTOR
+from rebuild.catalog.official_catalog_wire import validate_envelope
+from rebuild.catalog.official_projection import with_official_reference
+from rebuild.catalog.official_wire import reference_version
+from rebuild.catalog.reviewed_reference_scope import lock_reference_scope
 from rebuild.delivery.contract import digest
 
 

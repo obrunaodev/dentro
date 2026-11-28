@@ -13,12 +13,12 @@ from psycopg.errors import CheckViolation
 from psycopg.types.json import Jsonb
 
 from rebuild.listings.runner import connect
-from . import test_contest_identity_runtime as contest_fixture
-from . import test_official_projection as projection_fixture
-from .act_scope import withdraw_scope
-from .delivery_outbox import DeliveryHeld, adopt_legacy_ack_prefix, commit_verified_ack, read_delivery_head
-from .official_publisher import enqueue_official_reference
-from .official_reconciliation import reconcile_authority_hold
+from rebuild.catalog import test_contest_identity_runtime as contest_fixture
+from rebuild.catalog import test_official_projection as projection_fixture
+from rebuild.catalog.act_scope import withdraw_scope
+from rebuild.catalog.delivery_outbox import DeliveryHeld, adopt_legacy_ack_prefix, commit_verified_ack, read_delivery_head
+from rebuild.catalog.official_publisher import enqueue_official_reference
+from rebuild.catalog.official_reconciliation import reconcile_authority_hold
 from rebuild.delivery.contract import canonical, digest
 
 

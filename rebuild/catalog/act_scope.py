@@ -7,9 +7,9 @@ from psycopg.types.json import Jsonb
 from rebuild.extraction.queue import _identity, StaleWork
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings.store import boundary
-from .act_assembly import MAX_PAGES, MAX_WORDS
-from .act_evidence import _native_window_locked, read_native_window
-from .act_scope_policy import MAX_FRAGMENTS, bind_scope, conflicts, reviewed_locators, scope_identity
+from rebuild.catalog.act_assembly import MAX_PAGES, MAX_WORDS
+from rebuild.catalog.act_evidence import _native_window_locked, read_native_window
+from rebuild.catalog.act_scope_policy import MAX_FRAGMENTS, bind_scope, conflicts, reviewed_locators, scope_identity
 
 
 _MAX_COMPETING_SCOPES = 32

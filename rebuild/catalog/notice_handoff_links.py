@@ -13,7 +13,7 @@ from rebuild.core.urls import canonical_url
 from rebuild.evidence.spool import MAX_REVIEWED_PDF_BYTES
 from rebuild.core.encoding import digest
 from rebuild.listings.range_handoff import _body
-from .notice_parent import resolve_reviewed_parent
+from rebuild.catalog.notice_parent import resolve_reviewed_parent
 
 
 def _listing_rows(raw, listing_url, policy):

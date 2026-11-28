@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-import migrate
+from rebuild.migrations import migrate
 
 
 class ManifestTests(unittest.TestCase):

@@ -9,9 +9,9 @@ from psycopg.types.json import Jsonb
 from rebuild.extraction.queue import StaleWork
 from rebuild.listings.runner import connect
 from rebuild.listings.store import StalePage, boundary
-from .official_publisher import _lane
-from .replacement_wire import AMENDMENT_PAGES, VERSION, validate_envelope, validate_payload, validate_restoration
-from .reviewed_reference_scope import lock_reference_scope
+from rebuild.catalog.official_publisher import _lane
+from rebuild.catalog.replacement_wire import AMENDMENT_PAGES, VERSION, validate_envelope, validate_payload, validate_restoration
+from rebuild.catalog.reviewed_reference_scope import lock_reference_scope
 from rebuild.delivery.contract import DIGEST, check, digest
 
 
@@ -104,7 +104,7 @@ def _enqueue(connection, proof):
 
 def enqueue_replacement(connection, proof_id):
     """Recheck and enqueue the exact current reviewed replacement atomically."""
-    from .replacement_row_store import with_replacement_row
+    from rebuild.catalog.replacement_row_store import with_replacement_row
 
     return with_replacement_row(connection,proof_id,_enqueue)
 
@@ -127,7 +127,7 @@ def _enqueue_successor(connection, successor, prior_id):
 
 def reconcile_replacement(connection, proof_id):
     """Refresh the exact current head from a verified successor, or hold its stale authority."""
-    from .replacement_row_store import renew_replacement_row, with_replacement_row
+    from rebuild.catalog.replacement_row_store import renew_replacement_row, with_replacement_row
 
     boundary(connection)
     check(proof_id,DIGEST)

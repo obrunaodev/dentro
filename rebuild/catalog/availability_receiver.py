@@ -2,7 +2,7 @@
 
 from psycopg.types.json import Jsonb
 
-from availability_wire import matches_opening
+from rebuild.catalog.availability_wire import matches_opening
 
 
 def apply_availability(connection, message):

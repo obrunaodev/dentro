@@ -3,7 +3,7 @@ from dataclasses import asdict, dataclass, replace
 
 from rebuild.extraction.queue import StaleWork
 from rebuild.core.encoding import canonical, digest
-from .act_assembly import MAX_PAGES, MAX_WORDS, NativeSource, _digest, _words
+from rebuild.catalog.act_assembly import MAX_PAGES, MAX_WORDS, NativeSource, _digest, _words
 
 
 MAX_FRAGMENTS = 64

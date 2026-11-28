@@ -4,10 +4,10 @@ from psycopg.types.json import Jsonb
 from rebuild.extraction.queue import _identity,_context,_authorize,_policy as native_policy,StaleWork
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings.store import boundary
-from .scan import _page
-from .verification_store import _selection,_observations
-from .verification_policy import align
-from .native_copy_scope import derive
+from rebuild.repair.scan import _page
+from rebuild.repair.verification_store import _selection,_observations
+from rebuild.repair.verification_policy import align
+from rebuild.repair.native_copy_scope import derive
 
 
 def _pair(connection,scan_run,scan_page,ocr_id,copy_run,copy_page):

@@ -2,15 +2,15 @@
 from rebuild.extraction.queue import _identity,StaleWork
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings.store import boundary
-from .scan import _page
-from .verification_store import _selection,_observations,_policy
-from .verification_read import _scope
-from .verification_union import combine
-from .native_copy_store import _active
-from .mixed import selection as mixed_selection
-from .store import _context_page,RULE_VERSION as CELL_RULE
-from .header_store import _row as header_row
-from .vision_policy import validate_gap,crop_pair,ownership,RULE_VERSION
+from rebuild.repair.scan import _page
+from rebuild.repair.verification_store import _selection,_observations,_policy
+from rebuild.repair.verification_read import _scope
+from rebuild.repair.verification_union import combine
+from rebuild.repair.native_copy_store import _active
+from rebuild.repair.mixed import selection as mixed_selection
+from rebuild.repair.store import _context_page,RULE_VERSION as CELL_RULE
+from rebuild.repair.header_store import _row as header_row
+from rebuild.repair.vision_policy import validate_gap,crop_pair,ownership,RULE_VERSION
 
 
 def _base(connection,run_id,page,gap):

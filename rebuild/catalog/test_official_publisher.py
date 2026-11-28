@@ -13,10 +13,10 @@ from uuid import uuid4
 from rebuild.extraction.queue import StaleWork
 from rebuild.listings.routes import revoke
 from rebuild.listings.runner import connect
-from . import test_contest_identity_runtime as contest_fixture
-from . import test_official_projection as reference_fixture
-from .official_publisher import enqueue_official_reference
-from .official_wire import decode_envelope
+from rebuild.catalog import test_contest_identity_runtime as contest_fixture
+from rebuild.catalog import test_official_projection as reference_fixture
+from rebuild.catalog.official_publisher import enqueue_official_reference
+from rebuild.catalog.official_wire import decode_envelope
 from rebuild.delivery.contract import canonical, digest
 
 

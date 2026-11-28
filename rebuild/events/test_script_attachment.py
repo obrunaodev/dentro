@@ -3,7 +3,6 @@ from copy import deepcopy
 import json
 import logging
 from pathlib import Path
-import sys
 import unittest
 from uuid import uuid4
 import psycopg
@@ -12,7 +11,6 @@ from rebuild.events.runner import retained
 from rebuild.events.script_attachment import concatenate, qualify
 from rebuild.events.store import record, report
 from rebuild.core.encoding import canonical, digest
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'institutions'))
 from rebuild.institutions.sync import connect
 
 ROOT = Path(__file__).resolve().parents[2]

@@ -3,7 +3,7 @@ from unittest import TestCase
 
 from rebuild.native.cells import prove_cells
 from rebuild.native.test_cells import candidates, cell
-from .reviewed_allocation import _select_cells, validate_locators
+from rebuild.catalog.reviewed_allocation import _select_cells, validate_locators
 
 
 LOCATORS = {'title_header': {'table': 1, 'cell': 0}, 'workplace_header': {'table': 1, 'cell': 1},

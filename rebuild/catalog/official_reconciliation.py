@@ -5,12 +5,12 @@ from uuid import uuid4
 from psycopg.types.json import Jsonb
 
 from rebuild.listings.store import boundary
-from . import official_hold_wire
-from .act_scope import _load
-from .official_holds import _read
-from .official_catalog_wire import validate_envelope
-from .official_projection import _locator
-from .official_publisher import _lane
+from rebuild.catalog import official_hold_wire
+from rebuild.catalog.act_scope import _load
+from rebuild.catalog.official_holds import _read
+from rebuild.catalog.official_catalog_wire import validate_envelope
+from rebuild.catalog.official_projection import _locator
+from rebuild.catalog.official_publisher import _lane
 from rebuild.delivery.contract import UUID, check, digest
 
 

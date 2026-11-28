@@ -3,11 +3,9 @@ from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
 import threading
-import sys
 import unittest
 from uuid import uuid4
 import psycopg
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'institutions'))
 from rebuild.institutions.sync import connect
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings.protocol import parse

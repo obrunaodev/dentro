@@ -5,8 +5,8 @@ from psycopg.types.json import Jsonb
 
 from rebuild.events.act_snapshots import record_act
 from rebuild.listings.dossier_queue import enroll_act
-from . import lifecycle_wire, wire
-from .official_publisher import _lane
+from rebuild.catalog import lifecycle_wire, wire
+from rebuild.catalog.official_publisher import _lane
 
 
 def publish_act(connection, evidence, *, contest_id=None):

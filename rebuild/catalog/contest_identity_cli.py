@@ -4,7 +4,7 @@ import argparse
 import json
 
 from rebuild.listings.runner import connect
-from .contest_identity_store import assign_contest_identity, read_contest_identity
+from rebuild.catalog.contest_identity_store import assign_contest_identity, read_contest_identity
 
 
 def main():

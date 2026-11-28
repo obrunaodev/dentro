@@ -14,9 +14,9 @@ from rebuild.core.encoding import canonical, digest
 from rebuild.listings.daily_store import claim, enroll, finish
 from rebuild.listings.runner import connect
 from rebuild.listings.store import open_scan
-from .daily_updates import reconcile_once
-from .replacement_publisher import enqueue_replacement, reconcile_replacement
-from .replacement_row_store import renew_replacement_row, with_replacement_row
+from rebuild.catalog.daily_updates import reconcile_once
+from rebuild.catalog.replacement_publisher import enqueue_replacement, reconcile_replacement
+from rebuild.catalog.replacement_row_store import renew_replacement_row, with_replacement_row
 
 
 

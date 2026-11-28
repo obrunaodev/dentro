@@ -5,7 +5,7 @@ import tempfile
 import subprocess
 import unittest
 
-import manage
+from rebuild.infra import manage
 
 
 class ConfigurationTests(unittest.TestCase):

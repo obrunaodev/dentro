@@ -8,16 +8,16 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
-from . import store
-from .security import COOKIE, settings
-from .validation import CAREERS
+from rebuild.accounts import store
+from rebuild.accounts.security import COOKIE, settings
+from rebuild.accounts.validation import CAREERS
 
 router = APIRouter()
 
 
 def connect():
     """Use the catalog's already role-pinned VPS connection without iaia credentials."""
-    from database import connect as database_connect
+    from rebuild.catalog.database import connect as database_connect
     return database_connect('vps')
 
 

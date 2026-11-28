@@ -6,9 +6,9 @@ from rebuild.events.act_snapshots import _lock
 from rebuild.events.act_snapshots_evidence import act_key
 from rebuild.events.reviewed_notice_proof import notice_proof_id
 from rebuild.core.urls import source_url
-from .act_delivery import publish_act
-from .contest_identity_store import _existing, with_current_contest_opening
-from .opening_act_store import _observation, _read
+from rebuild.catalog.act_delivery import publish_act
+from rebuild.catalog.contest_identity_store import _existing, with_current_contest_opening
+from rebuild.catalog.opening_act_store import _observation, _read
 
 
 class _Held(ValueError):

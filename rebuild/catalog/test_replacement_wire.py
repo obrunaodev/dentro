@@ -5,8 +5,8 @@ from datetime import datetime, timedelta, timezone
 from unittest import TestCase
 from uuid import uuid4
 
-from .official_catalog_wire import validate_envelope
-from .replacement_wire import VERSION,validate_payload,validate_restoration
+from rebuild.catalog.official_catalog_wire import validate_envelope
+from rebuild.catalog.replacement_wire import VERSION,validate_payload,validate_restoration
 from rebuild.delivery.contract import ContractError, digest
 
 

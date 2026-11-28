@@ -27,10 +27,10 @@ from rebuild.listings.runner import connect, run
 from rebuild.migrations.migrate import apply, load_migrations
 from rebuild.publishers.publisher import extract_page, portuguese_date, qualify
 from rebuild.repair.test_vision_review_runtime import _pdf
-from . import test_act_identity_runtime as homologation
-from .act_identity_store import read_act_identity
-from .contest_identity_store import assign_contest_identity, read_contest_identity
-from .act_scope import read_scope, register_scope, withdraw_scope
+from rebuild.catalog import test_act_identity_runtime as homologation
+from rebuild.catalog.act_identity_store import read_act_identity
+from rebuild.catalog.contest_identity_store import assign_contest_identity, read_contest_identity
+from rebuild.catalog.act_scope import read_scope, register_scope, withdraw_scope
 
 
 ROOT = homologation.ROOT

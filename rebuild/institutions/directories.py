@@ -7,9 +7,9 @@ import subprocess
 import sys
 import tempfile
 
-from directory_capture import envelope, policies, read_packet, unpack
+from rebuild.institutions.directory_capture import envelope, policies, read_packet, unpack
 from rebuild.core.encoding import canonical
-from run import ROOT, RUNTIME
+from rebuild.institutions.run import REPO, RUNTIME
 
 
 def bounded_capture(policy, work, destination):
@@ -19,8 +19,8 @@ def bounded_capture(policy, work, destination):
     started = datetime.now(timezone.utc)
     scratch = work/'network-capture.json'
     try:
-        subprocess.run([sys.executable,'-B',str(ROOT/'directory_capture.py'),'--scope',policy['key'],str(scratch)],
-                       check=True,timeout=45)
+        subprocess.run([sys.executable,'-B','-m','rebuild.institutions.directory_capture','--scope',policy['key'],str(scratch)],
+                       cwd=REPO,check=True,timeout=45)
     except subprocess.TimeoutExpired:
         packet = {**envelope(policy,started),'outcome':'capture_timeout','retrieved_at':datetime.now(timezone.utc).isoformat()}
     else:
@@ -53,7 +53,7 @@ def main():
         parser.error('Refresh needs a scope; members/history belong to a report')
     project = f'dentro-rebuild-b11-{args.instance}-iaia'
     with tempfile.TemporaryDirectory(prefix='dentro-c13-') as temp:
-        mounts = [f'type=bind,src={ROOT},dst=/institutions,readonly',
+        mounts = [f'type=bind,src={REPO},dst=/workspace,readonly',
                   f'type=bind,src={secret},dst=/run/secrets/app_password,readonly']
         flags = ['--scope',args.scope] if args.scope else []
         if args.report:
@@ -77,7 +77,7 @@ def main():
             command += ['--mount',mount]
         command += ['-e',f'DATABASE_DSN=host={project}-db-1 port=5432 dbname=dentro_iaia user=dentro_iaia_app',
                     '-e','DATABASE_PASSWORD_FILE=/run/secrets/app_password','-e','PYTHONDONTWRITEBYTECODE=1',
-                    '--workdir','/institutions','--entrypoint','python',RUNTIME,'directory_store.py',*flags]
+                    '--workdir','/workspace','--entrypoint','python',RUNTIME,'-m','rebuild.institutions.directory_store',*flags]
         return subprocess.run(command,timeout=120).returncode
 
 

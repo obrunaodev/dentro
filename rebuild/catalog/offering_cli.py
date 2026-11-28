@@ -4,7 +4,7 @@ import argparse
 import json
 
 from rebuild.listings.runner import connect
-from .offering_store import assign_offering, read_offering
+from rebuild.catalog.offering_store import assign_offering, read_offering
 
 
 def main():

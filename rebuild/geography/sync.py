@@ -10,8 +10,8 @@ import psycopg
 from psycopg.conninfo import conninfo_to_dict
 from psycopg.types.json import Jsonb
 
-from normalize import normalize
-from source import MAX_SNAPSHOT, ROOT, decode
+from rebuild.geography.normalize import normalize
+from rebuild.geography.source import MAX_SNAPSHOT, ROOT, decode
 
 
 def connect():

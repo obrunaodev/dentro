@@ -1,16 +1,7 @@
 """Dispatch supported official catalog envelopes to their exact codecs."""
 
-if __package__:
-    from . import availability_wire, joint_reference_wire, lifecycle_wire, official_hold_wire, official_wire, replacement_wire
-    from rebuild.delivery.contract import ContractError
-else:
-    import availability_wire
-    import joint_reference_wire
-    import lifecycle_wire
-    import official_hold_wire
-    import official_wire
-    import replacement_wire
-    from rebuild.delivery.contract import ContractError
+from rebuild.catalog import availability_wire, joint_reference_wire, lifecycle_wire, official_hold_wire, official_wire, replacement_wire
+from rebuild.delivery.contract import ContractError
 
 
 _VALIDATORS = {

@@ -13,13 +13,13 @@ from urllib.parse import urlsplit
 from uuid import uuid4
 
 from rebuild.evidence.spool import CHUNK_BYTES, transfer_deadline
-from wire import VERSION
+from rebuild.catalog.wire import VERSION
 from rebuild.delivery.contract import DIGEST, UUID, ContractError, canonical, check
 
-from . import upload_capability as protocol
-from .stage_attestation import _signed, _verify
-from .store import Denied
-from .upload_staging import MAX_ATTEMPT_SECONDS
+from rebuild.accounts import upload_capability as protocol
+from rebuild.accounts.stage_attestation import _signed, _verify
+from rebuild.accounts.store import Denied
+from rebuild.accounts.upload_staging import MAX_ATTEMPT_SECONDS
 
 RPC_TIMEOUT = 5
 PDF_TIMEOUT = 24

@@ -4,7 +4,7 @@ import re
 
 from rebuild.core.encoding import canonical, digest
 from rebuild.native.uncovered import MASK_POLICY,MAX_MASKS,MAX_PIXELS,MAX_WORDS,MAX_TOKEN
-from .scan_policy import decide
+from rebuild.repair.scan_policy import decide
 
 RULE_VERSION=2
 

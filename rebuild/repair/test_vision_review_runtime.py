@@ -21,18 +21,18 @@ from rebuild.migrations.migrate import apply, load_migrations
 from rebuild.native.test_images import synthetic_mixed
 from rebuild.native.test_pixel_vision import PINS
 from rebuild.publishers.publisher import qualify, extract_page
-from .header_store import qualify_headers, review_boundary, revoke_boundary
-from .mixed import recover_region
-from .mixed_read import read_region
-from .test_scan_runtime import native_run, REPO
-from .test_header_runtime import retained_run, split_pdf, synthetic_layout
-from .test_vision_dispatch import gateway
-from .test_vision_runtime import literal
-from .vision_dispatch import work
-from .vision_gateway import GuardedPixelVisionProvider
-from .vision_review import open_case, review_case, read_case, case_history
-from .vision_review_evidence import _correction_targets
-from .vision_store import assess_gap, request_pixel
+from rebuild.repair.header_store import qualify_headers, review_boundary, revoke_boundary
+from rebuild.repair.mixed import recover_region
+from rebuild.repair.mixed_read import read_region
+from rebuild.repair.test_scan_runtime import native_run, REPO
+from rebuild.repair.test_header_runtime import retained_run, split_pdf, synthetic_layout
+from rebuild.repair.test_vision_dispatch import gateway
+from rebuild.repair.test_vision_runtime import literal
+from rebuild.repair.vision_dispatch import work
+from rebuild.repair.vision_gateway import GuardedPixelVisionProvider
+from rebuild.repair.vision_review import open_case, review_case, read_case, case_history
+from rebuild.repair.vision_review_evidence import _correction_targets
+from rebuild.repair.vision_store import assess_gap, request_pixel
 
 
 CLAIMS = [{'claim_id': 'registration.deadline', 'label': ['PRAZO', 'DE', 'INSCRIÇÃO']}]

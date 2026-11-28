@@ -1,8 +1,8 @@
 """Read bounded unverified OCR observations after current source/native-policy checks."""
 from rebuild.extraction.queue import _identity
 from rebuild.listings.store import boundary
-from .scan import _page
-from .scan_policy import RULE_VERSION
+from rebuild.repair.scan import _page
+from rebuild.repair.scan_policy import RULE_VERSION
 
 
 def words(connection,run_id,page,candidate_id,*,after_word=0,limit=200):

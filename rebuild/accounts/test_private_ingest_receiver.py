@@ -10,17 +10,17 @@ import unittest
 from uuid import uuid4
 
 import psycopg
-from database import connect
+from rebuild.catalog.database import connect
 from rebuild.delivery.ordered_inbox import SequenceGap
-from wire import validate_ack
+from rebuild.catalog.wire import validate_ack
 from rebuild.delivery.contract import ContractError, canonical, digest, load_wire
 
-from . import ingest_authority, private_authority, private_ingest_receiver as receiver
-from . import test_private_ingest_outbox as fixture, upload_capability as protocol
-from . import test_private_authority as lock_fixture
-from .account_erasure import request_account_erasure
-from .store import Denied
-from .test_upload_capability import serve
+from rebuild.accounts import ingest_authority, private_authority, private_ingest_receiver as receiver
+from rebuild.accounts import test_private_ingest_outbox as fixture, upload_capability as protocol
+from rebuild.accounts import test_private_authority as lock_fixture
+from rebuild.accounts.account_erasure import request_account_erasure
+from rebuild.accounts.store import Denied
+from rebuild.accounts.test_upload_capability import serve
 
 
 class IngestReceiverTests(unittest.TestCase):

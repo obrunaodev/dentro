@@ -8,14 +8,14 @@ from psycopg.types.json import Jsonb
 from rebuild.extraction.queue import _identity, StaleWork
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings.store import boundary
-from .act_evidence import _bounded_payloads, _native_window_locked, _project_pages
-from .act_identity_store import _prepare, _with_current
-from .act_scope import _current_review_locked
-from .contest_identity_store import _existing as _existing_opening
-from .contest_opening import derive_opening
-from .offering_policy import derive_regime, derive_role, regime_applies_to_role, same_opening_block
-from .reviewed_reference_scope import lock_reference_scope
-from .role_matching import ReviewedFact, match_offering
+from rebuild.catalog.act_evidence import _bounded_payloads, _native_window_locked, _project_pages
+from rebuild.catalog.act_identity_store import _prepare, _with_current
+from rebuild.catalog.act_scope import _current_review_locked
+from rebuild.catalog.contest_identity_store import _existing as _existing_opening
+from rebuild.catalog.contest_opening import derive_opening
+from rebuild.catalog.offering_policy import derive_regime, derive_role, regime_applies_to_role, same_opening_block
+from rebuild.catalog.reviewed_reference_scope import lock_reference_scope
+from rebuild.catalog.role_matching import ReviewedFact, match_offering
 
 
 def _pending(role_id, reason):

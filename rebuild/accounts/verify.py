@@ -5,10 +5,9 @@ import sys
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / 'rebuild/catalog'))
 
-from .import_geography import import_labels, load_snapshot
-from .router import connect
+from rebuild.accounts.import_geography import import_labels, load_snapshot
+from rebuild.accounts.router import connect
 from rebuild.migrations.migrate import apply, load_migrations
 
 

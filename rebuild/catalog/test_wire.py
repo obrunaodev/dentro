@@ -8,8 +8,8 @@ import tempfile
 import unittest
 import uuid
 
-import auth
-import wire
+from rebuild.catalog import auth
+from rebuild.catalog import wire
 
 ROOT = Path(__file__).resolve().parents[2]
 

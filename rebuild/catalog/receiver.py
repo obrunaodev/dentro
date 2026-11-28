@@ -1,6 +1,6 @@
 """Commit an ordered receipt, domain effect and cursor in one transaction."""
 from psycopg.types.json import Jsonb
-from wire import validate_envelope
+from rebuild.catalog.wire import validate_envelope
 from rebuild.delivery.contract import ContractError, digest
 from rebuild.delivery.ordered_inbox import SequenceGap, commit_in_order
 

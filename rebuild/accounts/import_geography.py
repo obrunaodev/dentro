@@ -2,9 +2,8 @@
 import argparse
 import json
 from pathlib import Path
-import sys
 
-from .router import connect
+from rebuild.accounts.router import connect
 
 
 def load_snapshot(path):
@@ -12,8 +11,7 @@ def load_snapshot(path):
     if not isinstance(path, Path) or path.stat().st_size > 24 * 1024 * 1024:
         raise ValueError('Invalid bounded C1 snapshot file')
     geography = Path(__file__).resolve().parents[1] / 'geography'
-    sys.path.insert(0, str(geography))
-    from normalize import normalize
+    from rebuild.geography.normalize import normalize
     value = normalize(json.loads(path.read_text()), (geography / 'classifications.json').read_bytes())
     return value
 

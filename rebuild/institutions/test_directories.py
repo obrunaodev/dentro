@@ -8,10 +8,10 @@ import subprocess
 import tempfile
 from unittest.mock import patch
 
-from directories import bounded_capture
-from directory_capture import policies, read_packet, unpack
-from directory_html import ListingError, enumerate_listing
-from directory_report import family_report
+from rebuild.institutions.directories import bounded_capture
+from rebuild.institutions.directory_capture import policies, read_packet, unpack
+from rebuild.institutions.directory_html import ListingError, enumerate_listing
+from rebuild.institutions.directory_report import family_report
 from rebuild.core.encoding import canonical, digest
 
 

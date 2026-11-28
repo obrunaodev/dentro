@@ -2,10 +2,7 @@
 
 import re
 
-if __package__:
-    from .consultation_fields import Fragment, folded, role_spans, role_value_line
-else:
-    from consultation_fields import Fragment, folded, role_spans, role_value_line
+from rebuild.catalog.consultation_fields import Fragment, folded, role_spans, role_value_line
 
 
 _MARKER = re.compile(r'(?im)^[ \t]*(onde se l[eê]|leia[- ]se)[ \t]*:?[ \t]*(?:$|(?=\S))')

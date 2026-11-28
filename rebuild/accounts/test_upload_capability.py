@@ -12,12 +12,12 @@ import time
 import unittest
 import uuid
 
-from database import connect as connect_side
+from rebuild.catalog.database import connect as connect_side
 from rebuild.delivery.contract import ContractError, canonical, load_wire
 
-from . import private_authority as authority, store, upload_capability as upload
-from .security import token_digest
-from .work_quota import Limits, Work, reserve
+from rebuild.accounts import private_authority as authority, store, upload_capability as upload
+from rebuild.accounts.security import token_digest
+from rebuild.accounts.work_quota import Limits, Work, reserve
 
 DSN = ('host=dentro-rebuild-b11-f4120261117-vps-db-1 port=5432 '
        'dbname=dentro_vps user=dentro_vps_app')

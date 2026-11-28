@@ -18,10 +18,10 @@ Use PostgreSQL 16 on the existing isolated iaia network, its owner-only applicat
 
 ```sh
 python3 rebuild/migrations/run.py --namespace iaia --password-file "$IAIA_APP_PASSWORD_FILE"
-python3 rebuild/institutions/directories.py --scope bh-structure --password-file "$IAIA_APP_PASSWORD_FILE" --capture-to /tmp/bh-directory-first.json
-python3 rebuild/institutions/directories.py --scope bh-structure --password-file "$IAIA_APP_PASSWORD_FILE" --snapshot /tmp/bh-directory-first.json
-python3 rebuild/institutions/directories.py --password-file "$IAIA_APP_PASSWORD_FILE" --report
-python3 rebuild/institutions/directories.py --password-file "$IAIA_APP_PASSWORD_FILE" --scope bh-structure --report --members --history 10
+python3 -m rebuild.institutions.directories --scope bh-structure --password-file "$IAIA_APP_PASSWORD_FILE" --capture-to /tmp/bh-directory-first.json
+python3 -m rebuild.institutions.directories --scope bh-structure --password-file "$IAIA_APP_PASSWORD_FILE" --snapshot /tmp/bh-directory-first.json
+python3 -m rebuild.institutions.directories --password-file "$IAIA_APP_PASSWORD_FILE" --report
+python3 -m rebuild.institutions.directories --password-file "$IAIA_APP_PASSWORD_FILE" --scope bh-structure --report --members --history 10
 ```
 
 Use a different new destination for another fresh capture. Omitting both capture options fetches the live source and retains its bytes in PostgreSQL. A snapshot is an operator-controlled replay input; its digest proves byte integrity, not authenticity. Replay requires the same checked-in scope policy. Prior revisions and exact evidence are retained after policy changes. Reports read one consistent database snapshot; `--history` accepts at most 100 receipts per scope. `--members` returns each row’s name, native URI, identity, source group, observed families, and available bootstrap evidence.
@@ -75,7 +75,7 @@ The main alternative was updating one global institution table with each provide
 
 ```sh
 python3 -B -m unittest discover -s rebuild/institutions -p 'test_*.py' -v
-python3 rebuild/institutions/directories.py --password-file "$IAIA_APP_PASSWORD_FILE" --verify
+python3 -m rebuild.institutions.directories --password-file "$IAIA_APP_PASSWORD_FILE" --verify
 ```
 
 The real PostgreSQL suite uses artificial scopes and a rollback-only transaction. It checks interleaved source dates, stale/overlapping changes, rename identity, removal/reappearance, same-content row versions, failure and replay ordering, changed-policy boundaries and a late check failure after evidence writes. It compares all public-table row versions before and after. No other authority, service configuration or GPU is involved.

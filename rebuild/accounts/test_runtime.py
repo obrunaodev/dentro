@@ -16,12 +16,11 @@ from urllib.request import HTTPCookieProcessor, Request, build_opener
 import uuid
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / 'rebuild/catalog'))
 
-from . import store
-from .router import connect
-from .security import COOKIE, token_digest
-from .test_validation import valid_preferences
+from rebuild.accounts import store
+from rebuild.accounts.router import connect
+from rebuild.accounts.security import COOKIE, token_digest
+from rebuild.accounts.test_validation import valid_preferences
 from rebuild.migrations.migrate import apply, load_migrations
 
 
@@ -72,10 +71,10 @@ class RuntimeTests(unittest.TestCase):
             port = probe.getsockname()[1]
         cls.origin = f'http://127.0.0.1:{port}'
         environment = {**os.environ, 'APP_MODE': 'local', 'APP_ORIGIN': cls.origin,
-                       'TRANSFER_TOKEN_FILE': str(token), 'PYTHONPATH': f'{ROOT}:{ROOT}/rebuild/catalog'}
+                       'TRANSFER_TOKEN_FILE': str(token), 'PYTHONPATH': str(ROOT)}
         cls.environment = environment
         cls.log = (temporary / 'api.log').open('w+')
-        cls.process = subprocess.Popen([sys.executable, '-m', 'uvicorn', 'api:app', '--host', '127.0.0.1',
+        cls.process = subprocess.Popen([sys.executable, '-m', 'uvicorn', 'rebuild.catalog.api:app', '--host', '127.0.0.1',
                                        '--port', str(port), '--no-access-log'], cwd=ROOT, env=environment,
                                       stdout=cls.log, stderr=subprocess.STDOUT)
         deadline = time.monotonic() + 20
@@ -234,7 +233,7 @@ class RuntimeTests(unittest.TestCase):
     def test_i_actual_public_startup_rejects_automatic_login(self):
         for value in ('true', '1', 'yes'):
             environment = {**self.environment, 'APP_MODE': 'public', 'APP_ORIGIN': 'https://dentro.example', 'DEV_AUTO_LOGIN': value}
-            result = subprocess.run([sys.executable, '-m', 'uvicorn', 'api:app', '--host', '127.0.0.1', '--port', '0', '--no-access-log'],
+            result = subprocess.run([sys.executable, '-m', 'uvicorn', 'rebuild.catalog.api:app', '--host', '127.0.0.1', '--port', '0', '--no-access-log'],
                                     cwd=ROOT, env=environment, capture_output=True, text=True, timeout=10)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn('Invalid account deployment configuration', result.stderr)
@@ -272,7 +271,7 @@ class RuntimeTests(unittest.TestCase):
             port = probe.getsockname()[1]
         origin = f'http://127.0.0.1:{port}'
         environment = {**self.environment, 'APP_MODE': 'public', 'APP_ORIGIN': 'https://dentro.example', 'DEV_AUTO_LOGIN': 'false'}
-        process = subprocess.Popen([sys.executable, '-m', 'uvicorn', 'api:app', '--host', '127.0.0.1', '--port', str(port), '--no-access-log'],
+        process = subprocess.Popen([sys.executable, '-m', 'uvicorn', 'rebuild.catalog.api:app', '--host', '127.0.0.1', '--port', str(port), '--no-access-log'],
                                    cwd=ROOT, env=environment, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
             deadline = time.monotonic() + 10

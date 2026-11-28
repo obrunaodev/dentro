@@ -11,16 +11,16 @@ from rebuild.evidence.cli import eligible
 from rebuild.evidence.store import promote
 from rebuild.listings.routes import current, recover, revoke
 from rebuild.listings.runner import connect, run
-from . import official_hold_wire, official_wire
-from . import test_contest_identity_runtime as contest_fixture
-from . import test_offering_runtime as offering_fixture
-from . import test_official_holds as hold_fixture
-from . import test_official_wire as wire_fixture
-from .contest_identity_store import assign_contest_identity
-from .official_holds import read_official_holds
-from .official_publisher import enqueue_official_reference
-from .official_reconciliation import reconcile_authority_hold
-from .opening_act_store import assign_opening_act
+from rebuild.catalog import official_hold_wire, official_wire
+from rebuild.catalog import test_contest_identity_runtime as contest_fixture
+from rebuild.catalog import test_offering_runtime as offering_fixture
+from rebuild.catalog import test_official_holds as hold_fixture
+from rebuild.catalog import test_official_wire as wire_fixture
+from rebuild.catalog.contest_identity_store import assign_contest_identity
+from rebuild.catalog.official_holds import read_official_holds
+from rebuild.catalog.official_publisher import enqueue_official_reference
+from rebuild.catalog.official_reconciliation import reconcile_authority_hold
+from rebuild.catalog.opening_act_store import assign_opening_act
 from rebuild.delivery.contract import ContractError, canonical, digest
 
 

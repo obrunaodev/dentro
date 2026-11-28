@@ -7,8 +7,8 @@ from rebuild.extraction.queue import _identity,_policy,StaleWork
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings.store import boundary
 from rebuild.native.layout import layout_page
-from .store import qualify as qualify_cells,_context_page,RULE_VERSION as CELL_RULE
-from .header_policy import bundle,default_scope,prove_headers,RULE_VERSION
+from rebuild.repair.store import qualify as qualify_cells,_context_page,RULE_VERSION as CELL_RULE
+from rebuild.repair.header_policy import bundle,default_scope,prove_headers,RULE_VERSION
 
 
 def _current(connection,run_id,left_page,left_id,right_id):

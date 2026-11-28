@@ -8,9 +8,9 @@ from psycopg.types.json import Jsonb
 from rebuild.core.text import dates, normalized
 from rebuild.events.act_snapshots_evidence import act_key
 from rebuild.core.encoding import canonical, digest
-from .act_delivery import publish_act
-from .edition_full_allocation import career_label, derive_allocation, reviewed_workplace_facts
-from .edition_opening_policy import _agency_key
+from rebuild.catalog.act_delivery import publish_act
+from rebuild.catalog.edition_full_allocation import career_label, derive_allocation, reviewed_workplace_facts
+from rebuild.catalog.edition_opening_policy import _agency_key
 
 
 # The DOU identifier is scoped to the authority in its exact publication hierarchy.

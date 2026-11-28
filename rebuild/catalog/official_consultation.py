@@ -12,10 +12,10 @@ from fastapi.responses import Response
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import ClientDisconnect
 
-from consultation_evidence import scope_digest, search
-from consultation_model import MODEL_SECONDS, cited_span, model_span
-from database import connect
-from official_reader import authorized_snapshot, reader_enabled
+from rebuild.catalog.consultation_evidence import scope_digest, search
+from rebuild.catalog.consultation_model import MODEL_SECONDS, cited_span, model_span
+from rebuild.catalog.database import connect
+from rebuild.catalog.official_reader import authorized_snapshot, reader_enabled
 from rebuild.accounts import private_http, private_transport
 from rebuild.accounts.router import body, response
 from rebuild.accounts.store import Denied

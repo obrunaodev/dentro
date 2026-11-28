@@ -11,8 +11,8 @@ from rebuild.evidence.spool import MAX_REVIEWED_PDF_BYTES
 from rebuild.core.encoding import digest
 from rebuild.core.urls import source_url
 from rebuild.listings.store import boundary
-from .lifecycle_wire import public_snapshot, validate_envelope
-from .opening_act_store import read_opening_act
+from rebuild.catalog.lifecycle_wire import public_snapshot, validate_envelope
+from rebuild.catalog.opening_act_store import read_opening_act
 from rebuild.delivery.contract import digest as envelope_digest
 
 
@@ -104,11 +104,11 @@ def main():
         if args.handoff is None:
             result = resolve_reviewed_parent(connection, args.url, digest(raw))
         else:
-            from .notice_handoff_links import verify_retained_handoff
+            from rebuild.catalog.notice_handoff_links import verify_retained_handoff
 
             result = verify_retained_handoff(connection, args.handoff, args.policy, args.url, raw)
         if args.publish:
-            from .notice_delivery import publish_reviewed_notices
+            from rebuild.catalog.notice_delivery import publish_reviewed_notices
 
             result = publish_reviewed_notices(connection, result, args.url, digest(raw),
                                               allow_initial=args.reviewed_ongoing_source, dry_run=args.dry_run)

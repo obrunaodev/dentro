@@ -9,12 +9,12 @@ from fastapi.responses import Response
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import ClientDisconnect
 
-from catalog_browse import official_catalog_scope, preview_enabled
-from database import connect
-import official_documents as documents
-import official_archive
-from lifecycle_preferences import preference_match
-from lifecycle_wire import validate_payload
+from rebuild.catalog.catalog_browse import official_catalog_scope, preview_enabled
+from rebuild.catalog.database import connect
+from rebuild.catalog import official_documents as documents
+from rebuild.catalog import official_archive
+from rebuild.catalog.lifecycle_preferences import preference_match
+from rebuild.catalog.lifecycle_wire import validate_payload
 from rebuild.accounts import private_http, private_transport
 from rebuild.accounts.router import response
 from rebuild.accounts.store import Denied

@@ -3,7 +3,7 @@ import math
 
 from rebuild.extraction.queue import _identity
 from rebuild.native.pixel_vision import MAX_CROP_PIXELS,MAX_CROP_BYTES,CONFIGURATION
-from .verification_plan import _box,_padded,MAX_WORDS,MAX_CHARACTERS
+from rebuild.repair.verification_plan import _box,_padded,MAX_WORDS,MAX_CHARACTERS
 
 RULE_VERSION=1
 GAPS={

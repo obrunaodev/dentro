@@ -4,7 +4,6 @@ from datetime import datetime, timezone
 import http.client
 import json
 from pathlib import Path
-import sys
 from rebuild.events.transport import fetch
 from rebuild.institutions.source import decode
 from rebuild.core.encoding import canonical
@@ -89,7 +88,6 @@ def main():
             from rebuild.events.proof import assess
         print(json.dumps(assess(policy, *retained(args.evidence, policy)), ensure_ascii=False))
         return
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'institutions'))
     from rebuild.institutions.sync import connect
     from rebuild.events.store import record, report
     with connect() as connection:

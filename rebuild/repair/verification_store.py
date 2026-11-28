@@ -10,10 +10,10 @@ from rebuild.extraction.queue import _identity,LeaseLost,StaleWork
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings.store import boundary
 from rebuild.native.pixel_vision import PixelVisionProvider
-from .scan import _page,_verified_payload
-from .verification_binding import profile,payload,retained
-from .verification_plan import regions
-from .verification_policy import align,RULE_VERSION
+from rebuild.repair.scan import _page,_verified_payload
+from rebuild.repair.verification_binding import profile,payload,retained
+from rebuild.repair.verification_plan import regions
+from rebuild.repair.verification_policy import align,RULE_VERSION
 
 
 def _policy(connection):
@@ -40,7 +40,7 @@ def advance_policy(connection,expected,reason):
 def _selection(connection,run_id,page,ocr_id,region_decision_id=None):
     context,native_id,mode,dimensions = _page(connection,run_id,page)
     if region_decision_id is not None:
-        from .mixed import selection
+        from rebuild.repair.mixed import selection
         selected=selection(connection,run_id,page,region_decision_id,ocr_id)
         return {'context':context,'native_id':native_id,'mode':'mixed_eligible','dimensions':dimensions,
                 'policy':_policy(connection),'ocr_id':ocr_id,'mixed_region_id':region_decision_id,
@@ -196,7 +196,7 @@ def _verify_region(connection,storage,provider,run_id,page,selection,observation
         encoded = canonical(artifact).decode('utf-8')
         prepared = _prepared_decision(selection,region,identity,decision)
         result = _commit(connection,run_id,page,selection,region,key,worker_profile,artifact,identity,encoded,prepared,token)
-        from .verification_read import evidence
+        from rebuild.repair.verification_read import evidence
         current = evidence(connection,run_id,page,selection['ocr_id'],result['decision_id'],region_decision_id=selection.get('mixed_region_id'))['current']
         result.update(status=current['state'],current=current,read_time_evidence=True,write_capability=False)
         return result

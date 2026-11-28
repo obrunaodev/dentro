@@ -70,7 +70,7 @@ Python runtime. It uses 256 MiB, one CPU, 80 processes and bounded temporary
 storage; it stops/removes only that disposable client afterwards.
 
 ```sh
-python3 rebuild/evidence/run.py --instance autonomous20261117 \
+python3 -m rebuild.evidence.run --instance autonomous20261117 \
   --password-file /tmp/dentro-autonomous-20261117-1050/iaia/app_password \
   --storage-network dentro-autonomous-20261117-d1_clients \
   --storage-credential-file /tmp/dentro-autonomous-20261117-1050/storage/clients/public.json \

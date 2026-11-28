@@ -6,8 +6,8 @@ from rebuild.extraction.queue import StaleWork, _identity
 from rebuild.core.encoding import canonical, digest
 from rebuild.repair.scan import _page, _verified_payload
 from rebuild.repair.scan_policy import RULE_VERSION, decide
-from .act_evidence import _bounded_payloads, _native_window_locked, _project_pages
-from .replacement_row_policy import rectangle, region
+from rebuild.catalog.act_evidence import _bounded_payloads, _native_window_locked, _project_pages
+from rebuild.catalog.replacement_row_policy import rectangle, region
 
 
 def validate_part(part, *, scanned):

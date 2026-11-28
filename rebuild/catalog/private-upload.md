@@ -14,7 +14,7 @@ Each summary gives `id`, `filename`, `byte_count` and a `status` of `pending`, `
 
 ## Isolated services
 
-Apply the checked-in migrations independently against app and iaia PostgreSQL. Start the VPS catalog API with `ENABLE_PRIVATE_UPLOADS=1` and start `private_iaia_api:app` in a separate service with the iaia database and storage identity. Leave the VPS with only its app database login. Keep the iaia gateway off the browser network. Route the machine endpoints over the private service network. Allow up to 25 MiB on the browser upload path and reserve temporary filesystem space for concurrent uploads and downloads. [Catalog image](Dockerfile) · [VPS API](api.py) · [Iaia API](private_iaia_api.py)
+Apply the checked-in migrations independently against app and iaia PostgreSQL. Start the VPS catalog API with `ENABLE_PRIVATE_UPLOADS=1` and start `rebuild.catalog.private_iaia_api:app` in a separate service with the iaia database and storage identity. Leave the VPS with only its app database login. Keep the iaia gateway off the browser network. Route the machine endpoints over the private service network. Allow up to 25 MiB on the browser upload path and reserve temporary filesystem space for concurrent uploads and downloads. [Catalog image](Dockerfile) · [VPS API](api.py) · [Iaia API](private_iaia_api.py)
 
 | Configuration | Scope |
 | --- | --- |

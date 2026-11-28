@@ -2,7 +2,7 @@
 import unittest
 
 from rebuild.extraction.queue import StaleWork
-from .act_scope_policy import bind_scope, conflicts, reviewed_locators, scope_identity
+from rebuild.catalog.act_scope_policy import bind_scope, conflicts, reviewed_locators, scope_identity
 
 
 def fragment(start, stop, *, page=1, part=0, candidate='1' * 64):

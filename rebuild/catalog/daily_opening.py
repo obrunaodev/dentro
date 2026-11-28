@@ -12,17 +12,17 @@ from rebuild.extraction.queue import StaleWork, _identity
 from rebuild.listings.range_dou_pages import PUBLICATION_ID
 from rebuild.listings.runner import connect
 from rebuild.listings.store import StalePage, boundary
-from .act_evidence import read_native_window
-from .act_identity_policy import _exact_heading
-from .act_identity_store import _source_configuration
-from .act_scope import DAILY_REFERENCE_ACTOR, _retain_scope_locked
-from .act_scope_policy import bind_scope, reviewed_locators, scope_identity
-from .contest_identity_store import assign_contest_identity
-from .contest_opening import derive_opening
-from .offering_policy import _ROLE, _SPECIALTY_ROLE, _numbered_heading, derive_role, same_opening_block
-from .offering_store import assign_offering
-from .official_publisher import _current_intake_locked, enqueue_initial_official_reference
-from .opening_act_store import assign_opening_act
+from rebuild.catalog.act_evidence import read_native_window
+from rebuild.catalog.act_identity_policy import _exact_heading
+from rebuild.catalog.act_identity_store import _source_configuration
+from rebuild.catalog.act_scope import DAILY_REFERENCE_ACTOR, _retain_scope_locked
+from rebuild.catalog.act_scope_policy import bind_scope, reviewed_locators, scope_identity
+from rebuild.catalog.contest_identity_store import assign_contest_identity
+from rebuild.catalog.contest_opening import derive_opening
+from rebuild.catalog.offering_policy import _ROLE, _SPECIALTY_ROLE, _numbered_heading, derive_role, same_opening_block
+from rebuild.catalog.offering_store import assign_offering
+from rebuild.catalog.official_publisher import _current_intake_locked, enqueue_initial_official_reference
+from rebuild.catalog.opening_act_store import assign_opening_act
 
 
 _MAX_DECLARATION_ROWS = 32

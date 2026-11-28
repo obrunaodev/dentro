@@ -11,7 +11,7 @@ import time
 
 import psycopg
 from psycopg import sql
-import migrate
+from rebuild.migrations import migrate
 
 
 def snapshot(connection):

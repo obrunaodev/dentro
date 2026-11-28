@@ -4,8 +4,8 @@ from pathlib import Path
 import unittest
 from urllib.request import Request
 
-from publisher import fetch_dom_issue, load_municipal_artifacts
-from run import default_policy_for
+from rebuild.publishers.publisher import fetch_dom_issue, load_municipal_artifacts
+from rebuild.publishers.run import default_policy_for
 
 
 ROOT = Path(__file__).resolve().parents[2]

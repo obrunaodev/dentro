@@ -11,7 +11,7 @@ root=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$root"
 sender() {
   docker compose -f rebuild/catalog/compose.yaml run -T --rm --no-deps \
-    -v "$root/rebuild/catalog:/opt/catalog:ro" publisher python -B replay.py "$@"
+    -v "$root/rebuild/catalog:/opt/catalog/rebuild/catalog:ro" publisher python -B -m rebuild.catalog.replay "$@"
 }
 receiver_snapshot() {
   docker exec -i dentro-rebuild-b21-local-api-1 python - snapshot --side vps < rebuild/catalog/replay.py

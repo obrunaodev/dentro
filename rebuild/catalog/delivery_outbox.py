@@ -6,17 +6,7 @@ from psycopg import Connection, sql
 from psycopg.pq import TransactionStatus
 from psycopg.types.json import Jsonb
 
-# The existing publisher image loads these same codecs as flat modules.
-if __package__:
-    from . import availability_wire, joint_reference_wire, lifecycle_wire, official_hold_wire, official_wire, replacement_wire, wire
-else:
-    import availability_wire
-    import joint_reference_wire
-    import lifecycle_wire
-    import official_hold_wire
-    import official_wire
-    import replacement_wire
-    import wire
+from rebuild.catalog import availability_wire, joint_reference_wire, lifecycle_wire, official_hold_wire, official_wire, replacement_wire, wire
 
 
 _TABLES = {

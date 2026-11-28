@@ -6,7 +6,7 @@ from urllib.parse import urljoin
 def regional_courts(root, policy):
     """Enumerate every profile in the selected heading's line-separated list."""
     # The dispatcher registers this adapter while loading directory_html.
-    from directory_html import ListingError, Node, elements, one, require
+    from rebuild.institutions.directory_html import ListingError, Node, elements, one, require
 
     require(isinstance(root, Node) and isinstance(policy, dict), 'Directory root and policy required')
     widget = one(elements(root))

@@ -13,9 +13,9 @@ from starlette.background import BackgroundTask
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import ClientDisconnect
 
-from database import connect
-import official_documents as documents
-from opening_executor import opening_executor
+from rebuild.catalog.database import connect
+from rebuild.catalog import official_documents as documents
+from rebuild.catalog.opening_executor import opening_executor
 from rebuild.accounts import private_http, private_transport
 from rebuild.accounts.store import Denied
 from rebuild.evidence.spool import CHUNK_BYTES, MAX_REVIEWED_PDF_BYTES

@@ -1,7 +1,7 @@
 """Read bounded mixed-region observations and retained token gaps without running CPU producers."""
 from rebuild.extraction.queue import _identity
 from rebuild.listings.store import boundary
-from .mixed import selection
+from rebuild.repair.mixed import selection
 
 
 def read_region(connection,run_id,page,region_id,*,after=0,limit=200,held_tokens=False):

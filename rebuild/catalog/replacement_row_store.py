@@ -15,15 +15,15 @@ from rebuild.institutions.source import decode
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings.runner import connect
 from rebuild.listings.store import boundary
-from .act_evidence import _native_window_locked
-from .act_scope import _reviewer
-from .handoff_amendment_source import OBSERVATION_WINDOW, employer_annex, paired_sources
-from .identity import MONTHS
-from .opening_act_store import _observation, _read
-from .organizer_referral import with_organizer_referral
-from .replacement_row_policy import SECTIONS, native_row, prove
-from .replacement_row_review import document, validate_part
-from .replacement_successor_source import latest_successor, stable_review, successor_opening, successor_windows
+from rebuild.catalog.act_evidence import _native_window_locked
+from rebuild.catalog.act_scope import _reviewer
+from rebuild.catalog.handoff_amendment_source import OBSERVATION_WINDOW, employer_annex, paired_sources
+from rebuild.catalog.identity import MONTHS
+from rebuild.catalog.opening_act_store import _observation, _read
+from rebuild.catalog.organizer_referral import with_organizer_referral
+from rebuild.catalog.replacement_row_policy import SECTIONS, native_row, prove
+from rebuild.catalog.replacement_row_review import document, validate_part
+from rebuild.catalog.replacement_successor_source import latest_successor, stable_review, successor_opening, successor_windows
 
 
 def _validate(nomination):

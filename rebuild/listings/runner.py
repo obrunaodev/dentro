@@ -4,8 +4,6 @@ import json
 import os
 from pathlib import Path
 import time
-import sys
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'institutions'))
 from rebuild.institutions.sync import connect
 from rebuild.institutions.source import decode
 from rebuild.listings.protocol import fetch_page, validate_inputs

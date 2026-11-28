@@ -8,15 +8,15 @@ from unittest import TestCase, skipUnless
 
 from rebuild.listings.routes import revoke
 from rebuild.listings.runner import connect
-from . import test_dynamic_offering_runtime as dynamic
-from . import test_official_projection as saved
-from .act_scope import withdraw_scope
-from .contest_identity_store import read_contest_identity
-from .offering_store import assign_offering
-from .official_publisher import enqueue_initial_official_reference, enqueue_official_reference
-from .opening_act_store import assign_opening_act
-from .reviewed_reference_scope import lock_reference_scope
-from .reviewed_reference_updates import _LOCK, publish_once
+from rebuild.catalog import test_dynamic_offering_runtime as dynamic
+from rebuild.catalog import test_official_projection as saved
+from rebuild.catalog.act_scope import withdraw_scope
+from rebuild.catalog.contest_identity_store import read_contest_identity
+from rebuild.catalog.offering_store import assign_offering
+from rebuild.catalog.official_publisher import enqueue_initial_official_reference, enqueue_official_reference
+from rebuild.catalog.opening_act_store import assign_opening_act
+from rebuild.catalog.reviewed_reference_scope import lock_reference_scope
+from rebuild.catalog.reviewed_reference_updates import _LOCK, publish_once
 
 
 @skipUnless(os.environ.get('DENTRO_DAILY_CATALOG_TEST')=='1','Isolated daily catalog database required')

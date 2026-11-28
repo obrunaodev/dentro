@@ -4,8 +4,8 @@ from datetime import datetime, timedelta, timezone
 import json
 import unittest
 
-from normalize import code, normalize
-from source import BASE, ROOT, decode
+from rebuild.geography.normalize import code, normalize
+from rebuild.geography.source import BASE, ROOT, decode
 from rebuild.core.encoding import canonical, digest
 
 

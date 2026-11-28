@@ -26,8 +26,8 @@ from rebuild.native.adapter import extract_page
 from rebuild.publishers.publisher import extract_page as publisher_text, qualify
 from rebuild.repair.test_native_copy import direct_native_run
 from rebuild.repair.test_scan_runtime import native_run
-from .act_assembly import MAX_WORDS
-from .act_evidence import read_native_window
+from rebuild.catalog.act_assembly import MAX_WORDS
+from rebuild.catalog.act_evidence import read_native_window
 
 
 ROOT = Path(__file__).resolve().parents[2]

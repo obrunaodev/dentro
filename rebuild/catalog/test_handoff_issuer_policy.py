@@ -3,7 +3,7 @@ from dataclasses import replace
 from unittest import TestCase
 
 from rebuild.core.encoding import digest
-from .handoff_issuer_policy import IssuerPolicy, verify
+from rebuild.catalog.handoff_issuer_policy import IssuerPolicy, verify
 
 
 PROFILE = 'https://registry.example.gov.br/units/institute'

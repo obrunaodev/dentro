@@ -5,8 +5,8 @@ import unittest
 import psycopg
 from rebuild.delivery.contract import ContractError
 
-from . import private_transport, scope_feed, scope_demand
-from .store import Denied
+from rebuild.accounts import private_transport, scope_feed, scope_demand
+from rebuild.accounts.store import Denied
 
 
 @unittest.skipUnless(os.getenv('DENTRO_TEST_SCOPE_VPS_DSN'), 'Fresh isolated VPS database required')

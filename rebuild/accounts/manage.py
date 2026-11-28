@@ -2,8 +2,8 @@
 import argparse
 import getpass
 
-from .router import connect
-from .store import create_account
+from rebuild.accounts.router import connect
+from rebuild.accounts.store import create_account
 
 
 def main():

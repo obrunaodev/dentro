@@ -3,7 +3,6 @@ import copy
 from datetime import timedelta
 import hashlib
 from pathlib import Path
-import sys
 import argparse
 
 import psycopg
@@ -11,10 +10,9 @@ from psycopg import sql
 
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / 'docs/verification/dentro-rebuild/evidence/c21-tribunal-diary-trace'
-sys.path.insert(0, str(ROOT / 'rebuild/institutions'))
-from publisher import load_artifacts, qualify, qualification_report
-from publisher import load_municipal_artifacts, qualify_municipal_records, municipal_record_report
-from sync import connect
+from rebuild.publishers.publisher import load_artifacts, qualify, qualification_report
+from rebuild.publishers.publisher import load_municipal_artifacts, qualify_municipal_records, municipal_record_report
+from rebuild.institutions.sync import connect
 
 
 def snapshot(connection):

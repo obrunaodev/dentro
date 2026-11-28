@@ -5,8 +5,8 @@ from itertools import groupby
 import re
 
 from rebuild.core.encoding import canonical, digest
-from .act_identity_policy import _printed_line
-from .identity import MONTHS
+from rebuild.catalog.act_identity_policy import _printed_line
+from rebuild.catalog.identity import MONTHS
 
 
 _NUMBER = r'N[º°.O] (?P<number>[0-9]{1,9}/[0-9]{4})'

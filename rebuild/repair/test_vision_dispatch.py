@@ -20,13 +20,13 @@ from rebuild.listings.runner import connect
 from rebuild.migrations.migrate import apply,load_migrations
 from rebuild.native.pixel_vision import PixelVisionProvider,PROMPT
 from rebuild.native.test_pixel_vision import Handler,PINS
-from .scan import recover
-from .test_scan_runtime import REPO,native_run
-from .test_vision_runtime import literal
-from .verification_store import advance_policy
-from .vision_dispatch import retry,work
-from .vision_gateway import GuardedPixelVisionProvider
-from .vision_store import assess_gap,request_pixel
+from rebuild.repair.scan import recover
+from rebuild.repair.test_scan_runtime import REPO,native_run
+from rebuild.repair.test_vision_runtime import literal
+from rebuild.repair.verification_store import advance_policy
+from rebuild.repair.vision_dispatch import retry,work
+from rebuild.repair.vision_gateway import GuardedPixelVisionProvider
+from rebuild.repair.vision_store import assess_gap,request_pixel
 
 
 class Gateway(Handler):

@@ -9,15 +9,15 @@ from rebuild.core.encoding import digest
 from rebuild.listings.routes import revoke
 from rebuild.listings.runner import connect
 from rebuild.repair.test_vision_review_runtime import _pdf
-from . import test_contest_identity_runtime as contest_fixture
-from . import test_offering_runtime as offering_fixture
-from .act_evidence import read_native_window
-from .act_scope import withdraw_scope
-from .contest_identity_store import assign_contest_identity, read_contest_identity
-from .official_projection import with_official_reference
-from .official_publisher import enqueue_initial_official_reference
-from .offering_store import assign_offering, read_offering
-from .opening_act_store import assign_opening_act
+from rebuild.catalog import test_contest_identity_runtime as contest_fixture
+from rebuild.catalog import test_offering_runtime as offering_fixture
+from rebuild.catalog.act_evidence import read_native_window
+from rebuild.catalog.act_scope import withdraw_scope
+from rebuild.catalog.contest_identity_store import assign_contest_identity, read_contest_identity
+from rebuild.catalog.official_projection import with_official_reference
+from rebuild.catalog.official_publisher import enqueue_initial_official_reference
+from rebuild.catalog.offering_store import assign_offering, read_offering
+from rebuild.catalog.opening_act_store import assign_opening_act
 
 
 _ROLE = 'CARGO 37: TÉCNICO JUDICIÁRIO - ÁREA: APOIO TÉCNICO - ESPECIALIDADE: GESTÃO DE ARQUIVOS'

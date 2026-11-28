@@ -12,14 +12,14 @@ from urllib.parse import urlsplit
 from rebuild.extraction.queue import StaleWork
 from rebuild.core.encoding import digest
 from rebuild.listings.runner import connect
-from .act_evidence import read_native_window
-from .act_scope import register_scope, withdraw_scope
-from .contest_identity_store import assign_contest_identity, read_contest_identity
-from .handoff_canonical_issuer import record
-from .handoff_issuer_policy import IssuerPolicy
-from .opening_act_store import assign_opening_act, read_opening_act
-from .organizer_referral import read_organizer_referral
-from .reviewed_allocation_store import read as read_allocation
+from rebuild.catalog.act_evidence import read_native_window
+from rebuild.catalog.act_scope import register_scope, withdraw_scope
+from rebuild.catalog.contest_identity_store import assign_contest_identity, read_contest_identity
+from rebuild.catalog.handoff_canonical_issuer import record
+from rebuild.catalog.handoff_issuer_policy import IssuerPolicy
+from rebuild.catalog.opening_act_store import assign_opening_act, read_opening_act
+from rebuild.catalog.organizer_referral import read_organizer_referral
+from rebuild.catalog.reviewed_allocation_store import read as read_allocation
 
 
 _CASE = Path(__file__).resolve().parents[2]/'docs/verification/dentro-rebuild/evidence/emater-opening-page1-verified.json'
@@ -103,8 +103,8 @@ class HandoffOpeningRuntimeTests(TestCase):
             read_organizer_referral(self.pg,self.proof,self.binding,clause_proof)
 
     def test_directory_refresh_reuses_contest_and_preserves_first_binding(self):
-        from directory_capture import envelope
-        from directory_store import reconcile
+        from rebuild.institutions.directory_capture import envelope
+        from rebuild.institutions.directory_store import reconcile
 
         opening,act = self._assign_pair()
         qualification,revision,review = self.pg.execute('''SELECT qualification_id,directory_revision,policy

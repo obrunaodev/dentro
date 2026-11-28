@@ -7,7 +7,7 @@ from uuid import UUID
 
 from playwright.sync_api import expect, sync_playwright
 
-from verify_catalog_filters_browser import FIXTURE_ORIGIN, serve
+from rebuild.catalog.verify_catalog_filters_browser import FIXTURE_ORIGIN, serve
 
 
 def row(number):

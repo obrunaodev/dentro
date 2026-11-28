@@ -1,15 +1,13 @@
 """Complete-page protocol and real PostgreSQL interrupted-run regressions."""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-import sys
 import threading
 import unittest
 from uuid import uuid4
 
 import psycopg
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'institutions'))
-from sync import connect
+from rebuild.institutions.sync import connect
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings.protocol import parse, DOM
 from rebuild.listings.store import open_scan, snapshot, commit_page, StalePage

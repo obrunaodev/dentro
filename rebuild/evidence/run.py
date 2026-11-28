@@ -7,7 +7,6 @@ import sys
 import uuid
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT))
 from rebuild.migrations.run import RUNTIME
 
 

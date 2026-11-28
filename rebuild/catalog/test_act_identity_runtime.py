@@ -27,10 +27,10 @@ from rebuild.publishers.publisher import extract_page, portuguese_date, qualify
 from rebuild.repair.test_native_copy import direct_native_run
 from rebuild.repair.test_scan_runtime import native_run
 from rebuild.repair.test_vision_review_runtime import _pdf
-from .act_evidence import read_native_window
-from .act_identity_store import assign_act_identity, read_act_identity
-from .act_scope import register_scope, withdraw_scope
-from .test_act_evidence_runtime import FIXTURES, ROOT
+from rebuild.catalog.act_evidence import read_native_window
+from rebuild.catalog.act_identity_store import assign_act_identity, read_act_identity
+from rebuild.catalog.act_scope import register_scope, withdraw_scope
+from rebuild.catalog.test_act_evidence_runtime import FIXTURES, ROOT
 
 
 DOCUMENT = ROOT/'docs/verification/dentro-rebuild/evidence/c21-tribunal-diary-trace/dou-2025-07-31-section-3-page-212.pdf'

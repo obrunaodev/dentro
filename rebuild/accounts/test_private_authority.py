@@ -14,17 +14,17 @@ import unittest
 from unittest.mock import patch
 import uuid
 
-from api import transfer
-from auth import headers
-from database import connect as connect_side
-from receiver import receive
+from rebuild.catalog.api import transfer
+from rebuild.catalog.auth import headers
+from rebuild.catalog.database import connect as connect_side
+from rebuild.catalog.receiver import receive
 from rebuild.delivery.ordered_inbox import SequenceGap
 from starlette.requests import Request
-from wire import SCHEMAS
+from rebuild.catalog.wire import SCHEMAS
 from rebuild.delivery.contract import ContractError, canonical, check, digest, load_wire
 
-from . import private_authority as authority, store
-from .work_quota import Limits, Work, reserve, status
+from rebuild.accounts import private_authority as authority, store
+from rebuild.accounts.work_quota import Limits, Work, reserve, status
 
 
 NOW = 100

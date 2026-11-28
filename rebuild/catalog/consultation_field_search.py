@@ -4,12 +4,8 @@ from collections import defaultdict
 from dataclasses import dataclass
 import re
 
-if __package__:
-    from .consultation_corrections import correction_page, opening_periods
-    from .consultation_fields import Fragment, folded, pay_rows, role_spans, vacancy_spans
-else:
-    from consultation_corrections import correction_page, opening_periods
-    from consultation_fields import Fragment, folded, pay_rows, role_spans, vacancy_spans
+from rebuild.catalog.consultation_corrections import correction_page, opening_periods
+from rebuild.catalog.consultation_fields import Fragment, folded, pay_rows, role_spans, vacancy_spans
 from rebuild.events.lifecycle_document_scope import is_amendment
 
 

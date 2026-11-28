@@ -8,7 +8,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 from urllib.parse import urlsplit
-from protocol import TOKEN_URL, needs_portal_token
+from rebuild.blind.protocol import TOKEN_URL, needs_portal_token
 
 
 def validate_plan(plan):

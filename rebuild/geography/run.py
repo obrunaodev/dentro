@@ -7,7 +7,7 @@ import sys
 import tempfile
 
 RUNTIME = 'sha256:4c0a730a069f4df9bbc09721a06a547dda8622788125c461687d3e45f0135be7'
-ROOT = Path(__file__).resolve().parent
+REPO = Path(__file__).resolve().parents[2]
 
 
 def main():
@@ -30,19 +30,19 @@ def main():
         if not args.snapshot:
             if snapshot.exists():
                 parser.error('Capture destination must not already exist')
-            subprocess.run([sys.executable, str(ROOT / 'source.py'), str(snapshot)], check=True, timeout=200)
+            subprocess.run([sys.executable, '-m', 'rebuild.geography.source', str(snapshot)], cwd=REPO, check=True, timeout=200)
         project = f'dentro-rebuild-b11-{args.instance}-iaia'
         command = ['docker', 'run', '--rm', '--pull', 'never', '--platform', 'linux/amd64',
                    '--network', project + '_database', '--read-only', '--cap-drop', 'ALL',
                    '--security-opt', 'no-new-privileges:true', '--memory', '384m', '--cpus', '1',
                    '--pids-limit', '64', '--tmpfs', '/tmp:size=16m',
-                   '--mount', f'type=bind,src={ROOT},dst=/geography,readonly',
+                   '--mount', f'type=bind,src={REPO},dst=/workspace,readonly',
                    '--mount', f'type=bind,src={snapshot},dst=/input/ibge.json,readonly',
                    '--mount', f'type=bind,src={secret},dst=/run/secrets/app_password,readonly',
                    '-e', f'DATABASE_DSN=host={project}-db-1 port=5432 dbname=dentro_iaia user=dentro_iaia_app',
                    '-e', 'DATABASE_PASSWORD_FILE=/run/secrets/app_password', '-e', 'PYTHONDONTWRITEBYTECODE=1',
-                   '--workdir', '/geography', '--entrypoint', 'python', RUNTIME,
-                   'verify_runtime.py' if args.verify else 'sync.py', '--snapshot', '/input/ibge.json']
+                   '--workdir', '/workspace', '--entrypoint', 'python', RUNTIME,
+                   '-m', f'rebuild.geography.' + ('verify_runtime' if args.verify else 'sync'), '--snapshot', '/input/ibge.json']
         return subprocess.run(command, timeout=120).returncode
 
 

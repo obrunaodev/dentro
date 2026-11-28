@@ -5,7 +5,7 @@ from itertools import groupby
 import re
 
 from rebuild.core.encoding import canonical, digest
-from .act_identity_policy import _exact_heading, _heading, _printed_line, _REGISTRY_ACRONYM
+from rebuild.catalog.act_identity_policy import _exact_heading, _heading, _printed_line, _REGISTRY_ACRONYM
 
 
 _TITLE = re.compile(

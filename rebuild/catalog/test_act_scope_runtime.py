@@ -18,9 +18,9 @@ from rebuild.migrations.migrate import apply, load_migrations
 from rebuild.publishers.publisher import extract_page as publisher_text
 from rebuild.repair.test_native_copy import direct_native_run
 from rebuild.repair.test_scan_runtime import native_run
-from .act_evidence import read_native_window
-from .act_scope import _current_review_locked, read_scope, register_scope, withdraw_scope
-from .test_act_evidence_runtime import boxed_words, C44, FIXTURES, ROOT
+from rebuild.catalog.act_evidence import read_native_window
+from rebuild.catalog.act_scope import _current_review_locked, read_scope, register_scope, withdraw_scope
+from rebuild.catalog.test_act_evidence_runtime import boxed_words, C44, FIXTURES, ROOT
 
 
 ACTOR = 'e1-test-reviewer'

@@ -20,8 +20,8 @@ from rebuild.listings.routes import register,revoke
 from rebuild.listings.runner import connect,run
 from rebuild.migrations.migrate import apply,load_migrations
 from rebuild.native.layout import layout_page,CONFIGURATION
-from .header_store import qualify_headers,record_headers,read_header,review_boundary,revoke_boundary
-from .header_policy import default_scope,RULE_VERSION
+from rebuild.repair.header_store import qualify_headers,record_headers,read_header,review_boundary,revoke_boundary
+from rebuild.repair.header_policy import default_scope,RULE_VERSION
 
 REPO=Path(__file__).resolve().parents[2]
 
@@ -158,7 +158,7 @@ class HeaderRuntimeTests(unittest.TestCase):
             record_headers(self.connection,self.run_id,2,self.actual['proof']['right_qualification_id'],self.actual['proof']['left_qualification_id'])
 
     def test_e_sql_interruption_rolls_back_header_insert(self):
-        from .header_store import _load
+        from rebuild.repair.header_store import _load
         left,right=self.actual['proof']['left_qualification_id'],self.actual['proof']['right_qualification_id']
         scope=default_scope(_load(self.connection,left),_load(self.connection,right),mode='split_fragment',fragment_cells=[0,0])
         revision=self.connection.execute('SELECT native_policy_revision FROM public.dentro_iaia_layout_qualification WHERE decision_id=%s',(left,)).fetchone()[0]

@@ -9,11 +9,11 @@ from unittest import TestCase, skipUnless
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings.runner import connect
 from rebuild.native.adapter import extract_page
-from .act_evidence import read_native_window
-from .act_identity_store import _source_configuration
-from .act_scope import DAILY_REFERENCE_ACTOR
-from .daily_opening import _Hold, _assign, _retain_scopes, _validated_scopes, progress, run_once
-from .official_publisher import enqueue_initial_official_reference
+from rebuild.catalog.act_evidence import read_native_window
+from rebuild.catalog.act_identity_store import _source_configuration
+from rebuild.catalog.act_scope import DAILY_REFERENCE_ACTOR
+from rebuild.catalog.daily_opening import _Hold, _assign, _retain_scopes, _validated_scopes, progress, run_once
+from rebuild.catalog.official_publisher import enqueue_initial_official_reference
 
 
 _ROOT = Path(__file__).resolve().parents[2]

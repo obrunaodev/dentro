@@ -13,8 +13,8 @@ from rebuild.core.encoding import canonical, digest
 from rebuild.listings.daily_dou_article import read_article_evidence
 from rebuild.listings.daily_dou_page_scope import printed_tokens, tokens, windows
 from rebuild.native.adapter import open_document
-from .edition_authorization_link import derive
-from .edition_full_allocation import career_label
+from rebuild.catalog.edition_authorization_link import derive
+from rebuild.catalog.edition_full_allocation import career_label
 
 
 _EVENT = re.compile(r'https?://www\.cebraspe\.org\.br/concursos/([A-Za-z0-9_]{1,80})/?\b', re.I)

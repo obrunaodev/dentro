@@ -10,19 +10,19 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
 from starlette.concurrency import run_in_threadpool
 
-from auth import OFFICIAL_PATH, PATH, credential, headers, verify
-from catalog_browse import pilot_enabled, pilot_settings, preview_enabled, router as browse_router
-from database import connect
-from lifecycle_correction import read_correction_headers
-from lifecycle_preview import router as lifecycle_router
-from official_catalog_wire import validate_envelope as validate_official_envelope
-from official_receiver import receive_official
-from official_consultation import router as official_consultation_router
-from official_reader import router as official_reader_router
-from receiver import receive
-from reference_preview import router as reference_router
-from replacement_preview import router as replacement_router
-from wire import validate_envelope
+from rebuild.catalog.auth import OFFICIAL_PATH, PATH, credential, headers, verify
+from rebuild.catalog.catalog_browse import pilot_enabled, pilot_settings, preview_enabled, router as browse_router
+from rebuild.catalog.database import connect
+from rebuild.catalog.lifecycle_correction import read_correction_headers
+from rebuild.catalog.lifecycle_preview import router as lifecycle_router
+from rebuild.catalog.official_catalog_wire import validate_envelope as validate_official_envelope
+from rebuild.catalog.official_receiver import receive_official
+from rebuild.catalog.official_consultation import router as official_consultation_router
+from rebuild.catalog.official_reader import router as official_reader_router
+from rebuild.catalog.receiver import receive
+from rebuild.catalog.reference_preview import router as reference_router
+from rebuild.catalog.replacement_preview import router as replacement_router
+from rebuild.catalog.wire import validate_envelope
 from rebuild.delivery.contract import MAX_WIRE_BYTES, ContractError, canonical, load_wire
 from rebuild.accounts.router import router as account_router, verify_startup
 from rebuild.accounts import private_browser, private_delivery, private_maintenance, scope_feed

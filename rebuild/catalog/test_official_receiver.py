@@ -20,23 +20,23 @@ import uuid
 
 from psycopg.errors import ForeignKeyViolation, LockNotAvailable
 
-import auth
-from availability_wire import VERSION as AVAILABILITY_VERSION
-from database import connect
-from lifecycle_correction import HEADER as CORRECTION_HEADER, correction_headers
-from lifecycle_wire import VERSION as LIFECYCLE_VERSION
-from official_receiver import lock_official_contest, receive_official
-from official_wire import AREA_FREE_VERSION, MULTIPAGE_VERSION, validate_envelope as validate_official_envelope
+from rebuild.catalog import auth
+from rebuild.catalog.availability_wire import VERSION as AVAILABILITY_VERSION
+from rebuild.catalog.database import connect
+from rebuild.catalog.lifecycle_correction import HEADER as CORRECTION_HEADER, correction_headers
+from rebuild.catalog.lifecycle_wire import VERSION as LIFECYCLE_VERSION
+from rebuild.catalog.official_receiver import lock_official_contest, receive_official
+from rebuild.catalog.official_wire import AREA_FREE_VERSION, MULTIPAGE_VERSION, validate_envelope as validate_official_envelope
 from rebuild.accounts.security import COOKIE
 from rebuild.accounts.store import create_account
 from rebuild.events.act_snapshots_evidence import act_key
-from wire import validate_ack
+from rebuild.catalog.wire import validate_ack
 from rebuild.delivery.contract import ContractError, canonical, digest
 
-from .test_availability_wire import availability_observation, opening_snapshot
-from .test_lifecycle_wire import historical_it_fixture, snapshot as lifecycle_snapshot
-from .test_official_wire import _authority_hold, _multipage_reference, _reference, _retraction
-from .test_replacement_wire import hold_payload, reviewed_payload
+from rebuild.catalog.test_availability_wire import availability_observation, opening_snapshot
+from rebuild.catalog.test_lifecycle_wire import historical_it_fixture, snapshot as lifecycle_snapshot
+from rebuild.catalog.test_official_wire import _authority_hold, _multipage_reference, _reference, _retraction
+from rebuild.catalog.test_replacement_wire import hold_payload, reviewed_payload
 
 
 _ROOT = Path(__file__).resolve().parents[2]
@@ -82,7 +82,7 @@ def _running_api(directory, token, *, enable, preview=False, reviewed=False, pil
     with socket.socket() as probe:
         probe.bind(('127.0.0.1', 0))
         port = probe.getsockname()[1]
-    runtime = Path(os.environ.get('DENTRO_CATALOG_TEST_RUNTIME', _CATALOG))
+    runtime = Path(os.environ.get('DENTRO_CATALOG_TEST_RUNTIME', _ROOT))
     origin = f'http://127.0.0.1:{port}' if mode == 'local' else 'https://catalog.invalid'
     environment = {**os.environ, 'APP_MODE': mode, 'APP_ORIGIN': origin,
                    'PYTHONPATH': f'{runtime}:{_ROOT}', 'TRANSFER_TOKEN_FILE': str(token)}
@@ -99,7 +99,7 @@ def _running_api(directory, token, *, enable, preview=False, reviewed=False, pil
     if pilot:
         environment['ENABLE_LOCAL_PILOT_CATALOG'] = '1'
     with (directory / 'uvicorn.log').open('w+') as log:
-        process = subprocess.Popen([sys.executable, '-m', 'uvicorn', 'api:app', '--host', '127.0.0.1',
+        process = subprocess.Popen([sys.executable, '-m', 'uvicorn', 'rebuild.catalog.api:app', '--host', '127.0.0.1',
                                     '--port', str(port), '--no-access-log'], cwd=runtime,
                                    env=environment, stdout=log, stderr=subprocess.STDOUT)
         try:
@@ -285,7 +285,7 @@ class OfficialReceiverTests(unittest.TestCase):
             self.assertEqual(json.loads(_request(port, path, headers=session)[1]), personal)
 
     def test_national_scope_pages_signed_public_records_and_keeps_account_private(self):
-        from official_reader import authorized_snapshot
+        from rebuild.catalog.official_reader import authorized_snapshot
         from starlette.requests import Request
         catalog = '/api/catalog/concursos'
         suffix = uuid.uuid4().hex[:12]

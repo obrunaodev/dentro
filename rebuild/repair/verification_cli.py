@@ -5,10 +5,10 @@ from pathlib import Path
 
 from rebuild.extraction.cli import storage
 from rebuild.listings.runner import connect
-from .verification_store import retry_region
-from .verification_read import decisions,evidence
-from .vision_dispatch import retry,work
-from .vision_gateway import GuardedPixelVisionProvider
+from rebuild.repair.verification_store import retry_region
+from rebuild.repair.verification_read import decisions,evidence
+from rebuild.repair.vision_dispatch import retry,work
+from rebuild.repair.vision_gateway import GuardedPixelVisionProvider
 
 
 def configured_provider(path):

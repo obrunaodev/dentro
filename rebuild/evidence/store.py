@@ -2,8 +2,8 @@
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings.store import boundary, StalePage
 import re
-from .source import ATTACHMENT_BATCH_BYTES, _legacy_raw, _load_locked, _resolve_metadata_locked, _verify_first_origin, load_version, resolve_metadata
-from .storage import MAX_OBJECT, PublicStorage, StorageError
+from rebuild.evidence.source import ATTACHMENT_BATCH_BYTES, _legacy_raw, _load_locked, _resolve_metadata_locked, _verify_first_origin, load_version, resolve_metadata
+from rebuild.evidence.storage import MAX_OBJECT, PublicStorage, StorageError
 
 
 def record_body(connection, bucket, checksum, byte_count):

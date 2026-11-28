@@ -40,7 +40,7 @@ class ReviewedAllocationRuntimeTests(TestCase):
         cls.connection.close()
 
     def _record(self, *, run_id=None, origin=None, qualification=None, changes=None):
-        from .reviewed_allocation_store import record
+        from rebuild.catalog.reviewed_allocation_store import record
 
         return record(self.connection, run_id or self.run_id, origin or self.origin, self.page,
                       qualification or self.qualification, {**self.locators, **(changes or {})})
@@ -51,7 +51,7 @@ class ReviewedAllocationRuntimeTests(TestCase):
         return {'table': found['table'], 'cell': found['cell']}
 
     def test_a_official_candidate_is_derived_stored_read_and_replayed(self):
-        from .reviewed_allocation_store import read
+        from rebuild.catalog.reviewed_allocation_store import read
 
         result = self._record()
         repeated = self._record()
@@ -121,7 +121,7 @@ class ReviewedAllocationRuntimeTests(TestCase):
     def test_withdrawn_alias_rejects_new_candidates_and_saved_reads(self):
         from rebuild.extraction.queue import StaleWork
         from rebuild.listings.routes import revoke
-        from .reviewed_allocation_store import read
+        from rebuild.catalog.reviewed_allocation_store import read
 
         source, listing, run_id, origin = self._alias()
         candidate = self._record(run_id=run_id, origin=origin)
@@ -137,7 +137,7 @@ class ReviewedAllocationRuntimeTests(TestCase):
 
         from rebuild.extraction.queue import StaleWork
         from rebuild.listings.routes import revoke
-        from .reviewed_allocation_store import record
+        from rebuild.catalog.reviewed_allocation_store import record
 
         source, listing, run_id, origin = self._alias()
         entered, resume = Event(), Event()

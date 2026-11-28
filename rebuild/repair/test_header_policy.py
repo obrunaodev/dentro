@@ -4,7 +4,7 @@ import unittest
 
 from rebuild.core.encoding import canonical, digest
 from rebuild.native.cells import prove_cells
-from .header_policy import default_scope,prove_headers
+from rebuild.repair.header_policy import default_scope,prove_headers
 
 
 def synthetic_bundle(page,labels,*,fused=False,body=False):

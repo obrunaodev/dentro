@@ -6,7 +6,7 @@ from pathlib import Path
 
 from rebuild.institutions.source import decode
 from rebuild.listings.runner import connect
-from .vision_review import case_history, open_case, read_case, review_case
+from rebuild.repair.vision_review import case_history, open_case, read_case, review_case
 
 
 def _file(path):

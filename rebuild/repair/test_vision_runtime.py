@@ -24,15 +24,15 @@ from rebuild.native.pixel_vision import PixelVisionProvider
 from rebuild.native.test_pixel_vision import PINS
 from rebuild.native.test_uncovered import mixed_vector_fixture,long_native_fixture
 from rebuild.publishers.publisher import extract_page
-from .scan import recover
-from .mixed import recover_region
-from .test_scan_runtime import native_run,REPO
-from .test_header_runtime import retained_run
-from .test_native_copy import reviewed,direct_native_run
-from .native_copy_store import qualify as qualify_copy,apply_copy
-from .header_store import qualify_headers
-from .verification_store import advance_policy
-from .vision_store import assess_gap,read_assessment,request_pixel,read_pixel,pending_pixels
+from rebuild.repair.scan import recover
+from rebuild.repair.mixed import recover_region
+from rebuild.repair.test_scan_runtime import native_run,REPO
+from rebuild.repair.test_header_runtime import retained_run
+from rebuild.repair.test_native_copy import reviewed,direct_native_run
+from rebuild.repair.native_copy_store import qualify as qualify_copy,apply_copy
+from rebuild.repair.header_store import qualify_headers
+from rebuild.repair.verification_store import advance_policy
+from rebuild.repair.vision_store import assess_gap,read_assessment,request_pixel,read_pixel,pending_pixels
 
 
 class MetadataProvider:

@@ -3,7 +3,7 @@ from dataclasses import dataclass
 import re
 import uuid
 
-from .store import Conflict, Denied, identity
+from rebuild.accounts.store import Conflict, Denied, identity
 
 
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024

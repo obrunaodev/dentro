@@ -10,14 +10,14 @@ from rebuild.evidence.store import promote
 from rebuild.extraction.queue import StaleWork
 from rebuild.listings.routes import current, recover, revoke
 from rebuild.listings.runner import run
-from . import test_contest_identity_runtime as contest_fixture
-from . import test_offering_runtime as role_fixture
-from . import test_opening_act_runtime as opening_fixture
-from .act_scope import withdraw_scope
-from .contest_identity_store import assign_contest_identity
-from .official_projection import with_official_reference
-from .official_wire import VERSION, decode_envelope
-from .opening_act_store import assign_opening_act
+from rebuild.catalog import test_contest_identity_runtime as contest_fixture
+from rebuild.catalog import test_offering_runtime as role_fixture
+from rebuild.catalog import test_opening_act_runtime as opening_fixture
+from rebuild.catalog.act_scope import withdraw_scope
+from rebuild.catalog.contest_identity_store import assign_contest_identity
+from rebuild.catalog.official_projection import with_official_reference
+from rebuild.catalog.official_wire import VERSION, decode_envelope
+from rebuild.catalog.opening_act_store import assign_opening_act
 from rebuild.delivery.contract import ContractError, canonical, digest
 
 

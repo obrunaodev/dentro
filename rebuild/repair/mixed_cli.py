@@ -3,8 +3,8 @@ import argparse
 import json
 from rebuild.extraction.cli import storage
 from rebuild.listings.runner import connect
-from .mixed import recover_region,pending_regions,resume_region
-from .mixed_read import read_region
+from rebuild.repair.mixed import recover_region,pending_regions,resume_region
+from rebuild.repair.mixed_read import read_region
 
 
 def main():

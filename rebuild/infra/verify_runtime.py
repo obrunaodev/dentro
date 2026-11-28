@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import subprocess
 
-import manage
+from rebuild.infra import manage
 
 
 def sql(directory, side, instance, statement, *, role=None, database=None, password_side=None, native=None):

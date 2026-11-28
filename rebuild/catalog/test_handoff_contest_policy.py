@@ -4,7 +4,7 @@ from copy import deepcopy
 from types import SimpleNamespace
 from unittest import TestCase
 
-from .handoff_contest_policy import derive_handoff_opening
+from rebuild.catalog.handoff_contest_policy import derive_handoff_opening
 
 
 ISSUER = 'Companhia Estadual de Serviços'

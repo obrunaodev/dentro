@@ -8,11 +8,11 @@ import sys
 import psycopg
 from psycopg.types.json import Jsonb
 
-from directory_capture import policies, read_packet, unpack
-from directory_html import ListingError, enumerate_listing
-from directory_siorg import LAYOUT as SIORG_LAYOUT, enumerate_siorg
+from rebuild.institutions.directory_capture import policies, read_packet, unpack
+from rebuild.institutions.directory_html import ListingError, enumerate_listing
+from rebuild.institutions.directory_siorg import LAYOUT as SIORG_LAYOUT, enumerate_siorg
 from rebuild.core.encoding import canonical, digest
-from sync import connect
+from rebuild.institutions.sync import connect
 
 
 def interpret(packet, policy):
@@ -99,11 +99,11 @@ def main():
         with connect() as conn:
             conn.execute("SET application_name = 'dentro-rebuild-c13'")
             if args.verify:
-                from verify_directories import verify
+                from rebuild.institutions.verify_directories import verify
                 verify(conn)
                 return 0
             if args.report:
-                from directory_report import report
+                from rebuild.institutions.directory_report import report
                 with conn.transaction():
                     conn.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
                     result = [report(conn,p,args.members,args.history) for p in rules.values() if not args.scope or p['key']==args.scope]

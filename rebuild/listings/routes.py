@@ -2,8 +2,6 @@
 from psycopg.types.json import Jsonb
 from pathlib import Path
 from datetime import date
-import sys
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'institutions'))
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings.protocol import validate_inputs
 from rebuild.listings.route_proof import validate_policy, verify

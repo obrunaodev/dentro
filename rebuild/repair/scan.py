@@ -12,7 +12,7 @@ from rebuild.extraction.queue import _authorize,_context,_identity,LeaseLost,Sta
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings.store import boundary
 from rebuild.native.ocr import ocr_page,CONFIGURATION
-from .scan_policy import decide,RULE_VERSION
+from rebuild.repair.scan_policy import decide,RULE_VERSION
 
 
 def _page(connection,run_id,page):

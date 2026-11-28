@@ -2,10 +2,10 @@
 
 from uuid import UUID
 
-from .act_identity_store import _assign_locked, _existing as _existing_act, _pending
-from .contest_identity_store import _existing as _existing_contest, with_current_contest_opening
-from .offering_store import _existing as _existing_offering, _with_offering
-from .reviewed_reference_scope import lock_reference_scope
+from rebuild.catalog.act_identity_store import _assign_locked, _existing as _existing_act, _pending
+from rebuild.catalog.contest_identity_store import _existing as _existing_contest, with_current_contest_opening
+from rebuild.catalog.offering_store import _existing as _existing_offering, _with_offering
+from rebuild.catalog.reviewed_reference_scope import lock_reference_scope
 
 
 def _contest_id(value):

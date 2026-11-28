@@ -7,10 +7,10 @@ import re
 from rebuild.core.urls import canonical_url
 from rebuild.extraction.queue import _identity
 from rebuild.listings.runner import connect
-from .act_evidence import read_native_window
-from .act_scope import _current_review_locked, read_scope
-from .contest_identity_store import _existing, _pending, with_current_contest_opening
-from .handoff_contest_policy import _lines
+from rebuild.catalog.act_evidence import read_native_window
+from rebuild.catalog.act_scope import _current_review_locked, read_scope
+from rebuild.catalog.contest_identity_store import _existing, _pending, with_current_contest_opening
+from rebuild.catalog.handoff_contest_policy import _lines
 
 
 _NUMBER = r'[1-9][0-9]{0,2}\.(?:[0-9]{1,2}\.)?'

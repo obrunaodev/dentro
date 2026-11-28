@@ -1,6 +1,6 @@
 """Assemble persisted current-policy page evidence without extraction on reads."""
 from rebuild.listings.store import boundary
-from .queue import _authorize, _context, _identity
+from rebuild.extraction.queue import _authorize, _context, _identity
 
 
 def assemble(connection, run_id, *, after_page=0, limit=20):

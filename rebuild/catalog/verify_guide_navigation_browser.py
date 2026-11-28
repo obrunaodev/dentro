@@ -6,8 +6,8 @@ from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
-from verify_catalog_filters_browser import FIXTURE_ORIGIN, serve
-from verify_contest_brief_browser import row
+from rebuild.catalog.verify_catalog_filters_browser import FIXTURE_ORIGIN, serve
+from rebuild.catalog.verify_contest_brief_browser import row
 
 
 def exercise(page, dist):

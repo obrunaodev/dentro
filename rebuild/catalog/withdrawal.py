@@ -7,10 +7,10 @@ import urllib.error
 import urllib.request
 import uuid
 
-from auth import PATH, headers
-from database import connect
-from publisher import NoRedirect, enqueue_revision, publish, send
-from replay import snapshot, unauthorized
+from rebuild.catalog.auth import PATH, headers
+from rebuild.catalog.database import connect
+from rebuild.catalog.publisher import NoRedirect, enqueue_revision, publish, send
+from rebuild.catalog.replay import snapshot, unauthorized
 from rebuild.delivery.contract import canonical, digest
 
 

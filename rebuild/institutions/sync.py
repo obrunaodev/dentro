@@ -10,8 +10,8 @@ import psycopg
 from psycopg.conninfo import conninfo_to_dict
 from psycopg.types.json import Jsonb
 
-from normalize import normalize
-from source import MAX_CAPTURE, ROOT, decode
+from rebuild.institutions.normalize import normalize
+from rebuild.institutions.source import MAX_CAPTURE, ROOT, decode
 
 FIELDS = ('name', 'government_level', 'power', 'institution_type', 'autonomy', 'administration',
           'jurisdiction_id', 'jurisdiction_basis', 'provenance_kind', 'discovery_status', 'evidence')

@@ -2,7 +2,7 @@
 
 from unittest import TestCase
 
-from .organizer_referral import _assertions
+from rebuild.catalog.organizer_referral import _assertions
 
 
 _EXECUTION = ('1.2. O Concurso Público será regido por este edital, por seus Anexos, avisos, '

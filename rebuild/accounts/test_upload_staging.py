@@ -17,11 +17,11 @@ import psycopg
 from rebuild.delivery.contract import canonical
 
 from rebuild.storage import verify as s3
-from . import private_authority as authority, store, upload_capability as upload
-from . import test_upload_quarantine as f42
-from . import upload_quarantine as quarantine
-from .upload_staging import DurableStageStore, Stage, StageConflict, StageUnavailable
-from .work_quota import Limits, Work, reserve
+from rebuild.accounts import private_authority as authority, store, upload_capability as upload
+from rebuild.accounts import test_upload_quarantine as f42
+from rebuild.accounts import upload_quarantine as quarantine
+from rebuild.accounts.upload_staging import DurableStageStore, Stage, StageConflict, StageUnavailable
+from rebuild.accounts.work_quota import Limits, Work, reserve
 
 VPS_DSN = ('host=dentro-rebuild-b11-f4320261117-vps-db-1 port=5432 '
            'dbname=dentro_vps user=dentro_vps_app')

@@ -2,13 +2,13 @@
 from hashlib import sha256
 import uuid
 
-from wire import ENVELOPE, SCHEMAS, VERSION, validate_envelope
+from rebuild.catalog.wire import ENVELOPE, SCHEMAS, VERSION, validate_envelope
 from rebuild.delivery.contract import DIGEST, REV, UUID, digest
 
-from . import upload_capability as protocol
-from .private_authority import observe_queued_ingest
-from .stage_attestation import _credentials, _database, _signed, _verify
-from .store import Denied
+from rebuild.accounts import upload_capability as protocol
+from rebuild.accounts.private_authority import observe_queued_ingest
+from rebuild.accounts.stage_attestation import _credentials, _database, _signed, _verify
+from rebuild.accounts.store import Denied
 
 PATH = '/fixture/v1/private-ingest/authority'
 PURPOSE = 'private-ingest-authority'

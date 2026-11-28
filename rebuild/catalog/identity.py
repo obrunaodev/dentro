@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import date
 from uuid import RFC_4122, UUID
 
-from .act_assembly import ActEvidence, ActSpan, _anchor_offsets, _words
+from rebuild.catalog.act_assembly import ActEvidence, ActSpan, _anchor_offsets, _words
 
 
 MONTHS = ('janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto',

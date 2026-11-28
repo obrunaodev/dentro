@@ -4,11 +4,7 @@ from datetime import date, datetime
 import re
 from urllib.parse import unquote
 
-# Package tools and the flat catalog image each share their own v1 wire module.
-if __package__:
-    from rebuild.delivery.contract import ContractError, DIGEST, MAX_WIRE_BYTES, REV, UUID, canonical, check, digest, load_wire
-else:
-    from rebuild.delivery.contract import ContractError, DIGEST, MAX_WIRE_BYTES, REV, UUID, canonical, check, digest, load_wire
+from rebuild.delivery.contract import ContractError, DIGEST, MAX_WIRE_BYTES, REV, UUID, canonical, check, digest, load_wire
 
 
 VERSION = '2.0.0'
@@ -304,10 +300,7 @@ def validate_reference_payload(payload, version):
     if version == VERSION and type(payload) is dict and payload.get('variant') == 'reference':
         return validate_payload(payload)
     if version == JOINT_REFERENCE_VERSION:
-        if __package__:
-            from . import joint_reference_wire
-        else:
-            import joint_reference_wire
+        from rebuild.catalog import joint_reference_wire
         return joint_reference_wire.validate_payload(payload)
     raise ContractError('catalog: unsupported historical reference')
 

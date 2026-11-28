@@ -9,10 +9,10 @@ from pathlib import Path
 import psycopg
 from psycopg import sql
 
-from normalize import normalize
+from rebuild.institutions.normalize import normalize
 from rebuild.core.encoding import canonical, digest
-from sync import connect, load, synchronize
-from test_institutions import fixture
+from rebuild.institutions.sync import connect, load, synchronize
+from rebuild.institutions.test_institutions import fixture
 
 
 def database_snapshot(connection):

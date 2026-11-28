@@ -12,12 +12,12 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 from uuid import uuid4
 
-from auth import OFFICIAL_PATH, PATH, headers, verify
-from official_wire import AREA_FREE_VERSION
-from publisher import attempt_catalog_delivery
+from rebuild.catalog.auth import OFFICIAL_PATH, PATH, headers, verify
+from rebuild.catalog.official_wire import AREA_FREE_VERSION
+from rebuild.catalog.publisher import attempt_catalog_delivery
 from rebuild.delivery.contract import MAX_WIRE_BYTES, ContractError, canonical, digest
 
-from .test_official_wire import _authority_hold, _reference
+from rebuild.catalog.test_official_wire import _authority_hold, _reference
 
 
 _ENDPOINT = 'http://api:8000'

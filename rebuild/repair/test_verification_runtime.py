@@ -17,12 +17,12 @@ from rebuild.listings.routes import revoke
 from rebuild.listings.runner import connect
 from rebuild.native.pixel_vision import PixelVisionProvider
 from rebuild.native.test_pixel_vision import endpoint,PINS
-from .scan import recover
-from .test_scan_runtime import native_run,REPO
-from .test_verification_binding import worker_profile,fixture_receipt
-from .verification_plan import regions
-from .verification_store import verify_page,advance_policy,retry_region
-from .verification_read import decisions,evidence
+from rebuild.repair.scan import recover
+from rebuild.repair.test_scan_runtime import native_run,REPO
+from rebuild.repair.test_verification_binding import worker_profile,fixture_receipt
+from rebuild.repair.verification_plan import regions
+from rebuild.repair.verification_store import verify_page,advance_policy,retry_region
+from rebuild.repair.verification_read import decisions,evidence
 
 
 class FixtureProvider:

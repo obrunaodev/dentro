@@ -10,8 +10,8 @@ from rebuild.core.encoding import canonical, digest
 from rebuild.listings.store import boundary
 from rebuild.native.cells import prove_cells
 from rebuild.repair.store import _context_page, RULE_VERSION as CELL_RULE
-from .act_evidence import _checkpoint_reason, _checkpoint_rows, _origin
-from .reviewed_allocation import RULE_VERSION, _select_cells, validate_locators
+from rebuild.catalog.act_evidence import _checkpoint_reason, _checkpoint_rows, _origin
+from rebuild.catalog.reviewed_allocation import RULE_VERSION, _select_cells, validate_locators
 
 
 @dataclass(frozen=True)

@@ -11,8 +11,8 @@ from psycopg.errors import DeadlockDetected, LockNotAvailable, QueryCanceled
 from rebuild.extraction.queue import StaleWork
 from rebuild.listings.runner import connect
 from rebuild.listings.store import StalePage, boundary
-from .official_reconciliation import reconcile_authority_hold
-from .replacement_publisher import enqueue_replacement, reconcile_replacement
+from rebuild.catalog.official_reconciliation import reconcile_authority_hold
+from rebuild.catalog.replacement_publisher import enqueue_replacement, reconcile_replacement
 
 
 _LOCK = 1313015
@@ -126,7 +126,7 @@ def reconcile_once(connection, *, limit=8):
 
 def deliver_once(connection, endpoint, *, limit=8):
     """Drain successive catalog heads until a real empty or blocked boundary."""
-    from publisher import send_mixed_once
+    from rebuild.catalog.publisher import send_mixed_once
 
     if type(limit) is not int or not 1 <= limit <= 32:
         raise ValueError('A bounded delivery slice is required')
@@ -141,7 +141,7 @@ def deliver_once(connection, endpoint, *, limit=8):
 
 def onboard_once(connection, endpoint):
     """Activate one signed scope batch before the daily reader claims its roots."""
-    from auth import credential
+    from rebuild.catalog.auth import credential
     from rebuild.accounts.scope_feed import poll
     from rebuild.listings.pilot_schedule import ROOTS, PROFILES
     from rebuild.listings.scope_onboarding import activate, cursor
@@ -167,7 +167,7 @@ def main():
     if args.action=='onboard':
         operation = partial(onboard_once,endpoint=args.endpoint)
     if args.action=='references':
-        from .reviewed_reference_updates import publish_once
+        from rebuild.catalog.reviewed_reference_updates import publish_once
 
         operation = publish_once
     while True:

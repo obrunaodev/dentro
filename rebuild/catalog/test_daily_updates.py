@@ -4,13 +4,13 @@ from unittest import TestCase, skipUnless
 from unittest.mock import patch
 import os
 
-from . import test_dynamic_offering_runtime as offerings
-from . import test_official_holds as fixtures
-from .contest_identity_store import read_contest_identity
-from .daily_updates import _LOCK, deliver_once, reconcile_once
-from .official_holds import read_official_holds
-from .official_publisher import enqueue_official_reference
-from .opening_act_store import assign_opening_act
+from rebuild.catalog import test_dynamic_offering_runtime as offerings
+from rebuild.catalog import test_official_holds as fixtures
+from rebuild.catalog.contest_identity_store import read_contest_identity
+from rebuild.catalog.daily_updates import _LOCK, deliver_once, reconcile_once
+from rebuild.catalog.official_holds import read_official_holds
+from rebuild.catalog.official_publisher import enqueue_official_reference
+from rebuild.catalog.opening_act_store import assign_opening_act
 from rebuild.listings.runner import connect
 
 
@@ -88,7 +88,7 @@ class DeliverySliceTests(TestCase):
     def test_private_head_waits_without_a_catalog_retry_or_skip(self):
         items = [{'status':'acknowledged','sequence':1},
                  {'status':'held','sequence':2,'reason':'private_head_requires_private_delivery'}]
-        with patch('publisher.send_mixed_once', side_effect=items) as transport:
+        with patch('rebuild.catalog.publisher.send_mixed_once', side_effect=items) as transport:
             result = deliver_once(None,'http://api:8000',limit=4)
         self.assertEqual(result,{'status':'held','delivery':items})
         self.assertEqual(transport.call_count,2)

@@ -6,9 +6,9 @@ from psycopg.types.json import Jsonb
 
 from rebuild.extraction.queue import StaleWork
 from rebuild.core.encoding import canonical, digest
-from .act_identity_store import _with_current
-from .contest_opening import derive_opening, opening_edition, opening_edition_key, opening_key
-from .handoff_contest_identity import with_current_handoff_opening
+from rebuild.catalog.act_identity_store import _with_current
+from rebuild.catalog.contest_opening import derive_opening, opening_edition, opening_edition_key, opening_key
+from rebuild.catalog.handoff_contest_identity import with_current_handoff_opening
 
 
 def _pending(proof_id, reason):

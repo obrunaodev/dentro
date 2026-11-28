@@ -4,12 +4,12 @@ import hmac
 
 from psycopg.pq import TransactionStatus
 from rebuild.delivery.ordered_inbox import commit_in_order
-from wire import VERSION, validate_envelope
+from rebuild.catalog.wire import VERSION, validate_envelope
 from rebuild.delivery.contract import ContractError
 
-from . import ingest_authority as authority, upload_capability as protocol
-from .stage_attestation import _credentials, _signed, _verify
-from .store import Denied
+from rebuild.accounts import ingest_authority as authority, upload_capability as protocol
+from rebuild.accounts.stage_attestation import _credentials, _signed, _verify
+from rebuild.accounts.store import Denied
 
 PATH = '/fixture/v1/private-ingest/deliver'
 _DOMAIN = b'dentro:private-ingest-deliver:1\0'

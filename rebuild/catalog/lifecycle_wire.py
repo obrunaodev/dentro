@@ -5,12 +5,8 @@ from rebuild.events.act_snapshots_evidence import (
     effective_lifecycle, homologations_match_openings, validate_evidence,
 )
 
-if __package__:
-    from .official_wire import _ENVELOPE
-    from rebuild.delivery.contract import ContractError, ID, MAX_WIRE_BYTES, REV, UUID, canonical, check, digest
-else:
-    from official_wire import _ENVELOPE
-    from rebuild.delivery.contract import ContractError, ID, MAX_WIRE_BYTES, REV, UUID, canonical, check, digest
+from rebuild.catalog.official_wire import _ENVELOPE
+from rebuild.delivery.contract import ContractError, ID, MAX_WIRE_BYTES, REV, UUID, canonical, check, digest
 
 
 VERSION = '2.5.0'

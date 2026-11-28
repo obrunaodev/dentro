@@ -2,10 +2,10 @@
 from dataclasses import dataclass
 import uuid
 
-from wire import OBJECT
+from rebuild.catalog.wire import OBJECT
 from rebuild.delivery.contract import DIGEST, UUID, check
 
-from . import private_authority as authority, store, work_quota
+from rebuild.accounts import private_authority as authority, store, work_quota
 
 
 class UploadMissing(Exception):

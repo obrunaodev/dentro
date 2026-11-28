@@ -9,8 +9,8 @@ import unittest
 import uuid
 from xml.etree import ElementTree
 
-from . import upload_quarantine as quarantine
-from .upload_staging import Stage
+from rebuild.accounts import upload_quarantine as quarantine
+from rebuild.accounts.upload_staging import Stage
 
 A, B = sorted(quarantine.BUCKETS)
 PIN = Stage('f43-quarantine/' + 'd' * 32, 451, 'c' * 64)

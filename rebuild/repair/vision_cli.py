@@ -4,8 +4,8 @@ import json
 from pathlib import Path
 
 from rebuild.listings.runner import connect
-from .verification_cli import configured_provider
-from .vision_store import assess_gap,read_assessment,request_pixel,read_pixel,pending_pixels
+from rebuild.repair.verification_cli import configured_provider
+from rebuild.repair.vision_store import assess_gap,read_assessment,request_pixel,read_pixel,pending_pixels
 
 
 def _gap(path):

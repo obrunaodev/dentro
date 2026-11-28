@@ -6,8 +6,8 @@ import hashlib
 import hmac
 import re
 
-from auth import credential
-from lifecycle_wire import VERSION
+from rebuild.catalog.auth import credential
+from rebuild.catalog.lifecycle_wire import VERSION
 from rebuild.delivery.contract import ContractError, DIGEST, canonical, check, digest, load_wire
 
 

@@ -15,8 +15,8 @@ from uuid import uuid4
 from rebuild.native.adapter import NativeExtractionError
 from rebuild.native.pixel_vision import _canonical, _digest, _json
 from rebuild.native.test_pixel_vision import CONTEXT, PINS, SCAN, TARGET, Handler
-from .isolated_vision_gateway import qualification_claim, qualification_gateway
-from .vision_gateway import AdmissionPermit, GuardedPixelVisionProvider
+from rebuild.repair.isolated_vision_gateway import qualification_claim, qualification_gateway
+from rebuild.repair.vision_gateway import AdmissionPermit, GuardedPixelVisionProvider
 
 
 class _Ollama(Handler):

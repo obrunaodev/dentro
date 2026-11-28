@@ -29,9 +29,9 @@ from rebuild.listings.runner import connect,run
 from rebuild.migrations.migrate import apply,load_migrations
 from rebuild.native.ocr import inspect_ocr,ocr_page
 from rebuild.native.adapter import extract_page
-from .scan import recover
-from .scan_policy import decide
-from .scan_read import words
+from rebuild.repair.scan import recover
+from rebuild.repair.scan_policy import decide
+from rebuild.repair.scan_read import words
 
 REPO = Path(__file__).resolve().parents[2]
 

@@ -1,6 +1,5 @@
-import base64,collections,datetime,gzip,hashlib,html,json,pathlib,re,sys,unicodedata
-sys.path.insert(0,str(pathlib.Path(__file__).parent))
-from protocol import section_matches, caderno_matches
+import base64,collections,datetime,gzip,hashlib,html,json,pathlib,re,unicodedata
+from rebuild.blind.protocol import section_matches, caderno_matches
 def arrays(r):
  if r.get('status')!=200:return []
  raw=blob(r).decode('utf8','replace');out=[]

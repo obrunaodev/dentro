@@ -26,10 +26,10 @@ from rebuild.listings.store import StalePage
 from rebuild.core.encoding import digest
 from rebuild.migrations.migrate import apply, load_migrations
 from rebuild.storage.verify import signature
-from .cli import eligible
-from .source import load_version
-from .storage import PublicStorage, StorageError
-from .store import promote, read_body
+from rebuild.evidence.cli import eligible
+from rebuild.evidence.source import load_version
+from rebuild.evidence.storage import PublicStorage, StorageError
+from rebuild.evidence.store import promote, read_body
 
 REPO = Path(__file__).resolve().parents[2]
 AUTHORITY = {'authority_url': 'https://authority.gov.br/official', 'scope': 'Synthetic D1 source fixture',

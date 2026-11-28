@@ -7,8 +7,8 @@ from psycopg.types.json import Jsonb
 from rebuild.extraction.queue import _identity, StaleWork
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings.store import boundary
-from .vision_review_evidence import charged_attempt, gap_anchor, header_continuity, official_correction
-from .vision_store import _assessment, _fresh, _prepared_pixel
+from rebuild.repair.vision_review_evidence import charged_attempt, gap_anchor, header_continuity, official_correction
+from rebuild.repair.vision_store import _assessment, _fresh, _prepared_pixel
 
 
 def _claims(value):

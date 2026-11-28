@@ -5,8 +5,8 @@ import time
 from rebuild.evidence.store import read_body
 from rebuild.evidence.storage import StorageError
 from rebuild.native.adapter import SECONDS, extract_page, open_document
-from .checkpoint import cached_candidate, commit_page
-from .queue import claim_page, fail_page, LeaseLost, StaleWork
+from rebuild.extraction.checkpoint import cached_candidate, commit_page
+from rebuild.extraction.queue import claim_page, fail_page, LeaseLost, StaleWork
 
 CLAIM_WINDOW_SECONDS=90
 

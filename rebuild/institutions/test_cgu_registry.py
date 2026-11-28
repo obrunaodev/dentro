@@ -6,10 +6,10 @@ import gzip
 from pathlib import Path
 from unittest import TestCase
 
-from directory_capture import policies
-from directory_html import ListingError, enumerate_listing
-from normalize import normalize
-from source import decode
+from rebuild.institutions.directory_capture import policies
+from rebuild.institutions.directory_html import ListingError, enumerate_listing
+from rebuild.institutions.normalize import normalize
+from rebuild.institutions.source import decode
 from rebuild.core.encoding import canonical, digest
 
 

@@ -30,7 +30,7 @@ services:
     platform: linux/amd64
     image: dentro-rebuild-b21-api:local
     pull_policy: never
-    command: [python, publisher.py, send]
+    command: [python, -m, rebuild.catalog.publisher, send]
     environment:
       DATABASE_DSN: host=dentro-rebuild-b11-review20261116b-iaia-db-1 port=5432 dbname=dentro_iaia user=dentro_iaia_app
       DATABASE_PASSWORD_FILE: /run/secrets/database_password

@@ -5,12 +5,8 @@ from datetime import date
 from rebuild.events.act_snapshots_evidence import act_key
 from rebuild.core.urls import source_url
 
-if __package__:
-    from .official_wire import _ENVELOPE
-    from rebuild.delivery.contract import ContractError, DIGEST, MAX_WIRE_BYTES, UUID, canonical, check, digest
-else:
-    from official_wire import _ENVELOPE
-    from rebuild.delivery.contract import ContractError, DIGEST, MAX_WIRE_BYTES, UUID, canonical, check, digest
+from rebuild.catalog.official_wire import _ENVELOPE
+from rebuild.delivery.contract import ContractError, DIGEST, MAX_WIRE_BYTES, UUID, canonical, check, digest
 
 
 VERSION = '2.6.0'

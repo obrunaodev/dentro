@@ -90,8 +90,8 @@ python3 rebuild/migrations/run.py --namespace app --password-file "$VPS_APP_PASS
 python3 rebuild/migrations/run.py --namespace iaia --password-file "$IAIA_APP_PASSWORD_FILE"
 NODE_BINARY=/Users/bruno/.nvm/versions/node/v24.21.0/bin/node python3 rebuild/catalog/build.py
 docker compose -f rebuild/catalog/compose.yaml up -d --no-build --pull never
-docker compose -f rebuild/catalog/compose.yaml run --rm --no-deps publisher python publisher.py publish
-docker compose -f rebuild/catalog/compose.yaml run --rm --no-deps publisher python publisher.py send
+docker compose -f rebuild/catalog/compose.yaml run --rm --no-deps publisher python -m rebuild.catalog.publisher publish
+docker compose -f rebuild/catalog/compose.yaml run --rm --no-deps publisher python -m rebuild.catalog.publisher send
 ```
 
 The external paths above identify this retained candidate; they are not secret
@@ -113,9 +113,9 @@ same-origin API, five-second fetch deadline and explicit Load more pagination.
 Withdrawal removes current cards without discarding revision fingerprints.
 
 ```sh
-PYTHONPATH=rebuild/catalog python3 -B -m unittest discover -s rebuild/catalog -p test_wire.py -v
-docker compose -f rebuild/catalog/compose.yaml exec -T api python test_sql.py --side vps
-docker compose -f rebuild/catalog/compose.yaml run --rm --no-deps publisher python test_sql.py --side iaia
+python3 -B -m unittest rebuild.catalog.test_wire -v
+docker compose -f rebuild/catalog/compose.yaml exec -T api python -m rebuild.catalog.test_sql --side vps
+docker compose -f rebuild/catalog/compose.yaml run --rm --no-deps publisher python -m rebuild.catalog.test_sql --side iaia
 ```
 
 `wire.py` adapts only frozen A2.2 wire/schema/authorization validators, excluding
@@ -186,9 +186,9 @@ those mocks, provides the real HTTP/PostgreSQL evidence:
 
 ```sh
 docker compose -f rebuild/catalog/compose.yaml run --rm --no-deps \
-  -v "$PWD:/work:ro" --workdir /work/rebuild/catalog \
-  -e PYTHONPATH=/work/rebuild/catalog publisher \
-  python -B -m unittest test_replay test_wire -v
+  -v "$PWD:/work:ro" --workdir /work \
+  -e PYTHONPATH=/work publisher \
+  python -B -m unittest rebuild.catalog.test_replay rebuild.catalog.test_wire -v
 ```
 
 Strongest alternative considered: a transient forwarding proxy that consumes the
@@ -214,8 +214,8 @@ Each deliberate call creates a new event; retry an interrupted delivery with
 its consecutive source-revision and identical-retry rules. The equivalent CLI is:
 
 ```sh
-python publisher.py enqueue-revision --contest-id <retained-id> --revision <retained-revision>
-python publisher.py send
+python -m rebuild.catalog.publisher enqueue-revision --contest-id <retained-id> --revision <retained-revision>
+python -m rebuild.catalog.publisher send
 ```
 
 With the three external credential paths above exported, run the complete drill
@@ -262,12 +262,12 @@ Check the evidence verifier against seven independently corrupted copies without
 altering the actual checkpoint files:
 
 ```sh
-python3 -B rebuild/catalog/test_withdrawal_evidence.py /tmp/dentro-b23-new-evidence
+python3 -B -m rebuild.catalog.test_withdrawal_evidence /tmp/dentro-b23-new-evidence
 ```
 
 Publisher/receiver regression tests run through the same source-mounted transient
-containers as the drill, invoking `python -B test_sql.py --side iaia` for publisher
-and `python -B test_sql.py --side vps` for receiver. The outer test transactions
+containers as the drill, invoking `python -B -m rebuild.catalog.test_sql --side iaia` for publisher
+and `python -B -m rebuild.catalog.test_sql --side vps` for receiver. The outer test transactions
 roll back their unique fixtures. They exercise missing/invalid historical input,
 fingerprint corruption, enqueue precommit rollback, contiguous allocation,
 unchanged normal publication rules, changed-old-revision rejection, exact saved

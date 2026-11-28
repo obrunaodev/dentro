@@ -8,14 +8,14 @@ from psycopg.types.json import Jsonb
 from rebuild.core.encoding import canonical, digest as provenance_digest
 from rebuild.listings import daily_edition_store as intake
 from rebuild.listings.dossier_queue import enroll_edition
-from .act_delivery import publish_act
-from .edition_authorization_link import authorization_issue, authorization_locked, link_opening, opening_evidence
-from .edition_full_allocation import reviewed_workplace_facts
-from .edition_opening_policy import _agency_key
-from .legacy_edition_store import opening_from_recovery, pending_legacy_reference, ready_recovery
-from .official_catalog_wire import validate_envelope
-from .official_publisher import _lane
-from .reviewed_reference_scope import lock_reference_scope
+from rebuild.catalog.act_delivery import publish_act
+from rebuild.catalog.edition_authorization_link import authorization_issue, authorization_locked, link_opening, opening_evidence
+from rebuild.catalog.edition_full_allocation import reviewed_workplace_facts
+from rebuild.catalog.edition_opening_policy import _agency_key
+from rebuild.catalog.legacy_edition_store import opening_from_recovery, pending_legacy_reference, ready_recovery
+from rebuild.catalog.official_catalog_wire import validate_envelope
+from rebuild.catalog.official_publisher import _lane
+from rebuild.catalog.reviewed_reference_scope import lock_reference_scope
 from rebuild.delivery.contract import digest
 
 

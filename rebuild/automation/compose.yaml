@@ -20,7 +20,7 @@ x-worker: &worker
 x-env: &iaia-env
   DATABASE_DSN: ${DENTRO_IAIA_DSN:?set the isolated iaia application DSN}
   DATABASE_PASSWORD_FILE: /run/secrets/database_password
-  PYTHONPATH: /opt/dentro/rebuild/catalog:/opt/dentro/rebuild/institutions:/opt/dentro
+  PYTHONPATH: /opt/dentro
 
 services:
   source-recheck:

@@ -5,9 +5,9 @@ import time
 import uuid
 
 from rebuild.storage.test_conditional_put_runtime import _conditional_put, _finish
-from . import test_upload_absence as f44a, test_upload_quarantine as f42, test_upload_staging as f43
-from . import store, upload_quarantine as quarantine
-from .upload_staging import DurableStageStore, INITIAL_GRACE_SECONDS, Stage, StageConflict
+from rebuild.accounts import test_upload_absence as f44a, test_upload_quarantine as f42, test_upload_staging as f43
+from rebuild.accounts import store, upload_quarantine as quarantine
+from rebuild.accounts.upload_staging import DurableStageStore, INITIAL_GRACE_SECONDS, Stage, StageConflict
 
 
 class DurableUploadRetryTests(f43.DurableUploadStageTests):

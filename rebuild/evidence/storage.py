@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 
 from rebuild.storage import verify as s3_auth
 from rebuild.institutions.source import decode
-from .spool import MAX_PUBLIC_PDF_BYTES, MAX_REVIEWED_PDF_BYTES, PdfSpool, transfer_deadline, verify_stream
+from rebuild.evidence.spool import MAX_PUBLIC_PDF_BYTES, MAX_REVIEWED_PDF_BYTES, PdfSpool, transfer_deadline, verify_stream
 
 MAX_OBJECT = MAX_REVIEWED_PDF_BYTES
 MAX_PUBLIC_HTML_BYTES = 2 * 1024 * 1024

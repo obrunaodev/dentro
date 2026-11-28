@@ -20,12 +20,12 @@ from rebuild.listings.routes import register, revoke
 from rebuild.listings.runner import connect, run
 from rebuild.listings.store import StalePage
 from rebuild.migrations.migrate import apply, load_migrations
-from .cli import eligible
-from .source import resolve_metadata
-from .spool import MAX_PUBLIC_PDF_BYTES, MAX_REVIEWED_PDF_BYTES
-from .storage import PublicStorage, StorageError
-from .store import _promote_object_receipts, promote
-from .test_runtime import AUTHORITY, REPO
+from rebuild.evidence.cli import eligible
+from rebuild.evidence.source import resolve_metadata
+from rebuild.evidence.spool import MAX_PUBLIC_PDF_BYTES, MAX_REVIEWED_PDF_BYTES
+from rebuild.evidence.storage import PublicStorage, StorageError
+from rebuild.evidence.store import _promote_object_receipts, promote
+from rebuild.evidence.test_runtime import AUTHORITY, REPO
 
 
 def pdf_with_padding(size=4 * 1024 * 1024):

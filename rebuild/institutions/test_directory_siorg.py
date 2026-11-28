@@ -4,11 +4,11 @@ from datetime import datetime, timedelta, timezone
 import json
 import unittest
 
-from directory_capture import policies
-from directory_siorg import ORIGIN
-from directory_store import interpret
+from rebuild.institutions.directory_capture import policies
+from rebuild.institutions.directory_siorg import ORIGIN
+from rebuild.institutions.directory_store import interpret
 from rebuild.core.encoding import digest
-from test_directories import fixture_packet
+from rebuild.institutions.test_directories import fixture_packet
 
 
 def _row(code, name, *, kind='entidade', sphere=1, power=1):

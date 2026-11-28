@@ -7,7 +7,7 @@ from uuid import uuid4
 import psycopg
 from psycopg.types.json import Jsonb
 
-from official_reader import _page
+from rebuild.catalog.official_reader import _page
 from rebuild.events.act_snapshots_evidence import act_key
 
 
@@ -73,7 +73,7 @@ class OfficialReaderTests(unittest.TestCase):
                 self.assertEqual(_page(self.connection, self.query | {'page': number}), result)
 
     def test_inconclusive_recheck_retains_exact_page_until_a_replacement_is_proved(self):
-        from official_archive import _resolve
+        from rebuild.catalog.official_archive import _resolve
         query = self.query | {'version': self.checksum, 'attachment': ''}
         self._observe(2, None)
         self.assertEqual(_resolve(self.connection,'original',query)['verification'], 'last_verified')
@@ -92,7 +92,7 @@ class OfficialReaderTests(unittest.TestCase):
         self.assertEqual(_page(self.connection, self.query), ('unavailable', 0, b''))
 
     def test_signed_amendment_is_readable_without_a_banca_inventory(self):
-        from official_archive import _resolve
+        from rebuild.catalog.official_archive import _resolve
         from rebuild.delivery.contract import digest
 
         self.connection.execute("UPDATE public.dentro_iaia_dossier_queue SET state='pending' WHERE contest_id=%s",
@@ -114,7 +114,7 @@ class OfficialReaderTests(unittest.TestCase):
         self.assertIsNone(_resolve(self.connection,'original',query | {'revision':2}))
 
     def test_attachment_selection_is_bound_to_latest_inventory_url_version_and_contest(self):
-        from official_archive import _resolve
+        from rebuild.catalog.official_archive import _resolve
         from rebuild.delivery.contract import digest
         query = self.query | {'attachment':'', 'revision':1, 'locator':digest({'url':self.url, 'document_digest':self.checksum})}
         annex_url = self.url.replace('edital.pdf','anexo')
@@ -144,8 +144,8 @@ class OfficialReaderTests(unittest.TestCase):
                          {'original_available':False,'attachments':[],'next_page':None})
 
     def test_legacy_bundle_requires_signed_proof_and_exact_archived_component(self):
-        from official_archive import _resolve
-        from official_documents import select_document
+        from rebuild.catalog.official_archive import _resolve
+        from rebuild.catalog.official_documents import select_document
         from rebuild.delivery.contract import digest
 
         proof, bundle, pdf, article = (uuid4().hex + uuid4().hex for _ in range(4))
@@ -184,7 +184,7 @@ class OfficialReaderTests(unittest.TestCase):
         self.assertIsNone(select_document(self.connection,self.contest,
                           act | {'source':source | {'proof_id':'f'*64}}))
 
-        from consultation_evidence import scope_digest, search
+        from rebuild.catalog.consultation_evidence import scope_digest, search
         for checksum, media, words in [(pdf, 'pdf', 'Vaga exclusiva para arquivista.'),
                                        (article, 'html', 'Matéria adjacente de oceanografia.')]:
             self.connection.execute("""INSERT INTO dentro_iaia_dossier_extraction_document
@@ -198,7 +198,7 @@ class OfficialReaderTests(unittest.TestCase):
         self.assertEqual(search(self.connection, question | {'question': 'oceanografia'})['citations'], [])
 
     def test_explicit_removal_and_changed_authority_fence_prior_archive(self):
-        from official_archive import _resolve
+        from rebuild.catalog.official_archive import _resolve
         self._observe(2,None)
         query = self.query | {'attachment':''}
         self.connection.execute("""UPDATE dentro_iaia_dossier_inventory_attachment SET state='gap',

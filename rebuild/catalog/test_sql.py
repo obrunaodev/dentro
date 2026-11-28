@@ -5,11 +5,11 @@ import json
 from pathlib import Path
 import uuid
 
-from database import connect
-from publisher import enqueue_revision, publish
-from receiver import _apply_catalog
+from rebuild.catalog.database import connect
+from rebuild.catalog.publisher import enqueue_revision, publish
+from rebuild.catalog.receiver import _apply_catalog
 from rebuild.delivery.ordered_inbox import SequenceGap, _commit_attempt
-from wire import validate_envelope
+from rebuild.catalog.wire import validate_envelope
 from rebuild.delivery.contract import ContractError, digest
 
 

@@ -4,11 +4,11 @@ import os
 
 from fastapi import APIRouter, Request
 
-from database import connect
+from rebuild.catalog.database import connect
 from rebuild.accounts.router import response
 from rebuild.accounts.security import COOKIE
 from rebuild.accounts.store import identity
-from replacement_wire import validate_payload
+from rebuild.catalog.replacement_wire import validate_payload
 from rebuild.delivery.contract import ContractError, digest
 
 

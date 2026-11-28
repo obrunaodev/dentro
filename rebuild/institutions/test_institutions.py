@@ -5,8 +5,8 @@ from datetime import datetime, timedelta, timezone
 import unittest
 from unittest.mock import patch
 
-from normalize import ENUMS, EvidenceHTML, normalize
-from source import decode, fetch
+from rebuild.institutions.normalize import ENUMS, EvidenceHTML, normalize
+from rebuild.institutions.source import decode, fetch
 from rebuild.core.encoding import canonical, digest
 from rebuild.core.urls import source_url
 
@@ -276,7 +276,7 @@ class InstitutionTests(unittest.TestCase):
                 return b''
 
         response = Response()
-        with patch('source.PublicHTTPS') as transport:
+        with patch('rebuild.institutions.source.PublicHTTPS') as transport:
             transport.return_value.getresponse.return_value = response
             with self.assertRaises(ValueError):
                 fetch({'url': 'https://directory.example.gov.br/list'}, __import__('time').monotonic() + 10)
@@ -307,7 +307,7 @@ class InstitutionTests(unittest.TestCase):
         for url in ['http://example.gov.br/', 'https://localhost/', 'https://10.0.0.1/', 'https://[::1]/']:
             with self.subTest(url=url), self.assertRaises(ValueError):
                 source_url(url)
-        with patch('source.socket.getaddrinfo', return_value=[(2, 1, 6, '', ('127.0.0.1', 443))]):
+        with patch('rebuild.institutions.source.socket.getaddrinfo', return_value=[(2, 1, 6, '', ('127.0.0.1', 443))]):
             with self.assertRaisesRegex(ValueError, 'Nonpublic source'):
                 fetch({'url': 'https://directory.example.gov.br/list'}, __import__('time').monotonic() + 10)
 

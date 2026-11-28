@@ -7,7 +7,7 @@ from uuid import uuid4
 import psycopg
 from psycopg.types.json import Jsonb
 
-from official_archive import _resolve
+from rebuild.catalog.official_archive import _resolve
 from rebuild.events.act_snapshots_evidence import act_key
 from rebuild.core.encoding import canonical, digest
 from rebuild.delivery.contract import digest as wire_digest

@@ -2,8 +2,8 @@
 
 import unittest
 
-from consultation_model import cited_span
-from official_consultation import consult
+from rebuild.catalog.consultation_model import cited_span
+from rebuild.catalog.official_consultation import consult
 
 
 class ModelCitationTests(unittest.TestCase):

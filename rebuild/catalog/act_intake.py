@@ -9,7 +9,7 @@ from uuid import uuid4
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings import reader_intake
 from rebuild.listings.runner import connect
-from .act_delivery import publish_act
+from rebuild.catalog.act_delivery import publish_act
 
 _KEY = '(run_id,root_id,publication_day,attempt,ordinal)=(%s,%s,%s,%s,%s)'
 
@@ -209,7 +209,7 @@ def process_one(connection, directory, *, only=None, recheck=False):
             lead = item
             item = replay(payload, lead, directory, authority)
             if lead.get('kind') == 'ciga_open_data':
-                from .reader_ciga_rendition import prefer_signed_pdf
+                from rebuild.catalog.reader_ciga_rendition import prefer_signed_pdf
                 item = prefer_signed_pdf(connection,key[1],key[2],inputs,lead,item,directory,authority)
             from rebuild.listings.reader_numbered_correction import NumberedCorrection
             if isinstance(item, NumberedCorrection):

@@ -4,9 +4,9 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 import psycopg
 
-from lifecycle_preview import router as lifecycle
-from official_consultation import iaia_router as questions_peer, router as questions
-from official_reader import iaia_router as documents_peer, router as documents
+from rebuild.catalog.lifecycle_preview import router as lifecycle
+from rebuild.catalog.official_consultation import iaia_router as questions_peer, router as questions
+from rebuild.catalog.official_reader import iaia_router as documents_peer, router as documents
 from rebuild.accounts.store import Denied
 
 

@@ -19,7 +19,7 @@ x-signatures: &signatures
 services:
   peer:
     <<: *runtime
-    command: [python, -m, uvicorn, official_archive_services:iaia, --host, 0.0.0.0, --port, "8443", --ssl-certfile, /run/secrets/archive_ca, --ssl-keyfile, /run/secrets/archive_tls, --limit-concurrency, "8", --no-access-log]
+    command: [python, -m, uvicorn, rebuild.catalog.official_archive_services:iaia, --host, 0.0.0.0, --port, "8443", --ssl-certfile, /run/secrets/archive_ca, --ssl-keyfile, /run/secrets/archive_tls, --limit-concurrency, "8", --no-access-log]
     environment:
       <<: *signatures
       DATABASE_DSN: ${ARCHIVE_IAIA_DSN:?required}
@@ -41,7 +41,7 @@ services:
       objects: {}
   browser:
     <<: *runtime
-    command: [python, -m, uvicorn, official_archive_services:browser, --host, 0.0.0.0, --port, "8000", --limit-concurrency, "8", --no-access-log]
+    command: [python, -m, uvicorn, rebuild.catalog.official_archive_services:browser, --host, 0.0.0.0, --port, "8000", --limit-concurrency, "8", --no-access-log]
     environment:
       <<: *signatures
       DATABASE_DSN: ${ARCHIVE_VPS_DSN:?required}

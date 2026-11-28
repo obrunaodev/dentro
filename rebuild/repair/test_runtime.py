@@ -18,7 +18,7 @@ from rebuild.listings.runner import connect,run
 from rebuild.migrations.migrate import apply,load_migrations
 from rebuild.native.cells import prove_cells
 from rebuild.native.layout import layout_page
-from .store import qualify
+from rebuild.repair.store import qualify
 
 REPO = Path(__file__).resolve().parents[2]
 

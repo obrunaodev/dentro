@@ -5,9 +5,9 @@ from datetime import datetime, timedelta, timezone
 import psycopg
 from psycopg import sql
 
-from directory_report import report
-from directory_store import reconcile
-from test_directories import fixture_html, fixture_packet, fixture_policy
+from rebuild.institutions.directory_report import report
+from rebuild.institutions.directory_store import reconcile
+from rebuild.institutions.test_directories import fixture_html, fixture_packet, fixture_policy
 
 
 def table_versions(connection):

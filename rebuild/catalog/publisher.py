@@ -8,12 +8,12 @@ import uuid
 
 from psycopg.pq import TransactionStatus
 from psycopg.types.json import Jsonb
-from wire import VERSION, validate_ack, validate_envelope
+from rebuild.catalog.wire import VERSION, validate_ack, validate_envelope
 from rebuild.delivery.contract import ID, MAX_WIRE_BYTES, REV, ContractError, canonical, check, digest, load_wire
-from auth import OFFICIAL_PATH, PATH, headers, verify, verify_official_ack
-from database import connect
-from delivery_outbox import DeliveryHeld, adopt_legacy_ack_prefix, commit_verified_ack, read_delivery_head
-from official_catalog_wire import VERSIONS as OFFICIAL_VERSIONS, validate_envelope as validate_official_envelope
+from rebuild.catalog.auth import OFFICIAL_PATH, PATH, headers, verify, verify_official_ack
+from rebuild.catalog.database import connect
+from rebuild.catalog.delivery_outbox import DeliveryHeld, adopt_legacy_ack_prefix, commit_verified_ack, read_delivery_head
+from rebuild.catalog.official_catalog_wire import VERSIONS as OFFICIAL_VERSIONS, validate_envelope as validate_official_envelope
 
 
 
@@ -101,7 +101,7 @@ def attempt_catalog_delivery(message, endpoint, *, lose_response=False, correcti
     raw = canonical(message)
     signed = headers(raw, 'deliver', path=path, original=message)
     if correction is not None:
-        from lifecycle_correction import correction_headers
+        from rebuild.catalog.lifecycle_correction import correction_headers
 
         signed.update(correction_headers(message, correction))
     request = urllib.request.Request(endpoint + path, data=raw, method='POST',
@@ -198,7 +198,7 @@ def _send_ordered_once(connection, endpoint, lose_response, *, allow_official):
         return {'status': 'held', 'sequence': head['sequence'], 'reason': 'private_head_requires_private_delivery'}
     if not allow_official and message['schema_version'] != VERSION:
         return {'status': 'held', 'sequence': head['sequence'], 'reason': 'official_head_requires_explicit_delivery'}
-    from lifecycle_correction_sender import correction_witness
+    from rebuild.catalog.lifecycle_correction_sender import correction_witness
 
     correction = correction_witness(connection, message)
     receipt = attempt_catalog_delivery(message, endpoint, lose_response=lose_response, correction=correction)

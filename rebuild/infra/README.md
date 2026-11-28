@@ -58,12 +58,12 @@ role over TCP and executes `SELECT 1`.
 
 ```sh
 python3 -m unittest discover -s rebuild/infra -p 'test_*.py' -v
-python3 rebuild/infra/verify_runtime.py --directory /tmp/dentro-b11-private --instance local
+python3 -m rebuild.infra.verify_runtime --directory /tmp/dentro-b11-private --instance local
 python3 rebuild/infra/manage.py stop --directory /tmp/dentro-b11-private --side vps --instance local
 python3 rebuild/infra/manage.py stop --directory /tmp/dentro-b11-private --side iaia --instance local
 python3 rebuild/infra/manage.py up --directory /tmp/dentro-b11-private --side vps --instance local
 python3 rebuild/infra/manage.py up --directory /tmp/dentro-b11-private --side iaia --instance local
-python3 rebuild/infra/verify_runtime.py --directory /tmp/dentro-b11-private --instance local --after-restart
+python3 -m rebuild.infra.verify_runtime --directory /tmp/dentro-b11-private --instance local --after-restart
 ```
 
 The runtime verifier uses the candidate's normal password-authenticated TCP entry

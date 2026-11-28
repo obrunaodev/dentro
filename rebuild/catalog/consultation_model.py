@@ -4,10 +4,7 @@ import json
 import re
 
 from rebuild.listings.dossier_analysis import local_completion
-if __package__:
-    from .consultation_fields import role_value_line
-else:
-    from consultation_fields import role_value_line
+from rebuild.catalog.consultation_fields import role_value_line
 
 MODEL_SECONDS = 90
 _MAX_CHARS = 4800

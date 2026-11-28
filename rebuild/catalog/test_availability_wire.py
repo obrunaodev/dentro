@@ -3,8 +3,8 @@
 from copy import deepcopy
 import unittest
 
-from .availability_wire import matches_opening, validate_evidence
-from .test_lifecycle_wire import snapshot
+from rebuild.catalog.availability_wire import matches_opening, validate_evidence
+from rebuild.catalog.test_lifecycle_wire import snapshot
 from rebuild.delivery.contract import ContractError
 
 

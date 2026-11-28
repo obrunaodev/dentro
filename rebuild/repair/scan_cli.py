@@ -4,8 +4,8 @@ import json
 
 from rebuild.extraction.cli import storage
 from rebuild.listings.runner import connect
-from .scan import recover
-from .scan_read import words
+from rebuild.repair.scan import recover
+from rebuild.repair.scan_read import words
 
 
 def main():

@@ -6,7 +6,7 @@ from pathlib import Path
 
 from rebuild.extraction.cli import storage
 from rebuild.listings.runner import connect
-from .store import qualify
+from rebuild.repair.store import qualify
 
 
 def main():

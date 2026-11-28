@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from rebuild.listings.runner import connect
-from .native_copy_store import qualify,apply_copy,preferred,revoke_qualification
+from rebuild.repair.native_copy_store import qualify,apply_copy,preferred,revoke_qualification
 
 
 def _review(path):

@@ -2,10 +2,10 @@
 
 from rebuild.extraction.queue import StaleWork, _identity, _policy
 from rebuild.listings.store import boundary
-from .act_evidence import read_native_window
-from .act_scope import _current_review_locked, read_scope
-from .handoff_canonical_issuer import _prepare_current, _recheck_current
-from .handoff_contest_policy import derive_handoff_opening
+from rebuild.catalog.act_evidence import read_native_window
+from rebuild.catalog.act_scope import _current_review_locked, read_scope
+from rebuild.catalog.handoff_canonical_issuer import _prepare_current, _recheck_current
+from rebuild.catalog.handoff_contest_policy import derive_handoff_opening
 
 
 def with_current_handoff_opening(connection, proof_id, binding_id, operation, pending):

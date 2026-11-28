@@ -12,11 +12,11 @@ from uuid import UUID, uuid4
 
 from rebuild.extraction.queue import StaleWork
 from rebuild.listings.runner import connect
-from . import test_contest_identity_runtime as opening_fixture
-from .act_scope import withdraw_scope
-from .contest_identity_store import assign_contest_identity, read_contest_identity
-from .offering_store import assign_offering, match_reviewed_offering, read_offering
-from .role_matching import Preference, Territory, it_vocabulary
+from rebuild.catalog import test_contest_identity_runtime as opening_fixture
+from rebuild.catalog.act_scope import withdraw_scope
+from rebuild.catalog.contest_identity_store import assign_contest_identity, read_contest_identity
+from rebuild.catalog.offering_store import assign_offering, match_reviewed_offering, read_offering
+from rebuild.catalog.role_matching import Preference, Territory, it_vocabulary
 
 
 _POLICY = Path(__file__).with_name('trf6_offering_policy.json')

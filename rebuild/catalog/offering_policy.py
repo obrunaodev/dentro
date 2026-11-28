@@ -4,7 +4,7 @@ from itertools import groupby
 import re
 
 from rebuild.core.encoding import canonical, digest
-from .act_identity_policy import _printed_line
+from rebuild.catalog.act_identity_policy import _printed_line
 
 
 _LABEL = r"[A-Za-zÀ-ÖØ-öø-ÿ0-9][A-Za-zÀ-ÖØ-öø-ÿ0-9 ()'./,–-]{0,95}?"

@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from .storage import PublicStorage
+from rebuild.evidence.storage import PublicStorage
 
 
 class StorageConfigurationTests(unittest.TestCase):

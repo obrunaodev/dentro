@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import unittest
 
-from . import official_catalog_wire, official_wire, wire
+from rebuild.catalog import official_catalog_wire, official_wire, wire
 
 
 _EVIDENCE = Path(__file__).resolve().parents[2] / (

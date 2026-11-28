@@ -3,13 +3,13 @@ from functools import partial
 from psycopg.pq import TransactionStatus
 from psycopg.types.json import Jsonb
 
-from availability_receiver import apply_availability
-from availability_wire import VERSION as AVAILABILITY_VERSION
-from lifecycle_receiver import apply_lifecycle
-from lifecycle_wire import VERSION as LIFECYCLE_VERSION
-from official_catalog_wire import validate_envelope
-from official_hold_wire import VERSION as AUTHORITY_HOLD_VERSION, validate_reference_binding
-from replacement_wire import VERSION as REPLACEMENT_VERSION, validate_restoration
+from rebuild.catalog.availability_receiver import apply_availability
+from rebuild.catalog.availability_wire import VERSION as AVAILABILITY_VERSION
+from rebuild.catalog.lifecycle_receiver import apply_lifecycle
+from rebuild.catalog.lifecycle_wire import VERSION as LIFECYCLE_VERSION
+from rebuild.catalog.official_catalog_wire import validate_envelope
+from rebuild.catalog.official_hold_wire import VERSION as AUTHORITY_HOLD_VERSION, validate_reference_binding
+from rebuild.catalog.replacement_wire import VERSION as REPLACEMENT_VERSION, validate_restoration
 from rebuild.delivery.ordered_inbox import SequenceGap, commit_in_order
 from rebuild.delivery.contract import UUID, ContractError, check, digest
 
