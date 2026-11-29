@@ -8,7 +8,8 @@
 # Each run writes BACKUP_ROOT/<UTC stamp>/: an rsync copy that hard-links files unchanged since
 # the previous complete snapshot (so a daily run stores only what changed), a manifest of which
 # container mounts what, and a check that every copied file named by a SHA-256 digest still
-# hashes to its name. Credential, key, socket and model-weight mounts are skipped on purpose.
+# hashes to its name (except in caches named by a key digest, see KEYED). Credential, key,
+# socket and model-weight mounts are skipped on purpose.
 # It reads the sources only; it never stops, changes or deletes anything there.
 #
 # Usage on iaia:  sh backup_live_files.sh
@@ -20,6 +21,10 @@ STAMP=$(date -u +%Y%m%dT%H%M%SZ)
 RUN_DIR="$BACKUP_ROOT/$STAMP"
 # Destinations or sources matching this are secrets, sockets or large model weights.
 SKIP='/run/secrets|/run/archive-keys|credential|password|token|/keys($|/)|/ipc($|/)|\.gguf$|\.sock$|/scout-credentials'
+# Caches whose files are named by the digest of a lookup key (a URL, or a PDF checksum plus page
+# and OCR runtime), not of their content, and are rewritten in place. They are listed by name so
+# that any other folder of digest-named files that stops matching still fails the check.
+KEYED='/\.(edition-screen|dom-es-shared|sp-doe-shared)/'
 
 say() { printf '%s %s\n' "$(date -u +%H:%M:%S)" "$*"; }
 fail() { say "FAIL: $*"; exit 1; }
@@ -42,8 +47,8 @@ verify_digest_names() {
   # Files named by a 64-hex digest are content-addressed; a mismatch means a damaged copy.
   # Hash in batches (one sha256 process per many files), then compare each hash with its name.
   if command -v sha256sum >/dev/null; then hasher="sha256sum"; else hasher="shasum -a 256"; fi
-  grep -E '/[0-9a-f]{64}$' "$RUN_DIR/transferred.txt" | sed "s#^#$RUN_DIR/files#" | tr '\n' '\0' \
-    | xargs -0 $hasher > "$RUN_DIR/digests.txt" 2>> "$RUN_DIR/digest-errors.txt" || true
+  grep -E '/[0-9a-f]{64}$' "$RUN_DIR/transferred.txt" | grep -Ev "$KEYED" | sed "s#^#$RUN_DIR/files#" | tr '\n' '\0' \
+    | xargs -0 -r $hasher > "$RUN_DIR/digests.txt" 2>> "$RUN_DIR/digest-errors.txt" || true
   awk '{ hash = $1; path = substr($0, 67); name = path; sub(/.*\//, "", name); if (hash != name) print path }' \
     "$RUN_DIR/digests.txt" > "$RUN_DIR/digest-mismatch.txt"
   checked=$(wc -l < "$RUN_DIR/digests.txt" | tr -d ' '); bad=$(wc -l < "$RUN_DIR/digest-mismatch.txt" | tr -d ' ')
@@ -94,4 +99,5 @@ main() {
   say "snapshot complete: $RUN_DIR"
 }
 
-main
+# The test loads the functions without running a snapshot.
+[ "${BACKUP_LIVE_FILES_NO_MAIN:-}" = 1 ] || main
