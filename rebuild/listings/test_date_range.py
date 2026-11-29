@@ -13,7 +13,7 @@ from rebuild.listings.date_range import _tasks, run
 from rebuild.transport.http import PublicHTTPS
 from rebuild.transport.http import AlternateAddressTimeout, Response, SourceFailure
 from rebuild.listings.range_http import OfficialFetch
-from rebuild.listings.range_retry_pages import RetryPages
+from rebuild.transport.retry_pages import RetryPages
 from rebuild.institutions.sync import connect
 
 
@@ -161,7 +161,7 @@ class RangeHTTPTests(TestCase):
             calls.append((deadline, options))
             return Response(url, b'official body', 200, {'content-type': 'text/html'})
 
-        with tempfile.TemporaryDirectory() as folder, patch('rebuild.listings.range_http.time.monotonic', return_value=100):
+        with tempfile.TemporaryDirectory() as folder, patch('rebuild.transport.fetch.time.monotonic', return_value=100):
             fetch = OfficialFetch(ROOT, PROFILE, Path(folder), 140, network=network)
             fetch(ROOT)
             fetch(ROOT + 'listing', parent=ROOT, timeout=45)

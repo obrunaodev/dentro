@@ -14,6 +14,7 @@ import re
 from urllib.parse import parse_qs, urlsplit
 
 from rebuild.listings import ba_imap_protocol as imap
+from rebuild.transport.fetch import Rule
 from rebuild.transport.http import MIB, SourceFailure
 
 SENADO_JOURNAL_PDF_LIMIT = 112 * MIB
@@ -67,29 +68,6 @@ def roraima_form(parent, body):
                 'ano': r'20[0-9]{2}', 'hora': r'[0-2][0-9]:[0-5][0-9]:[0-5][0-9]'}
     return set(fields) == set(patterns) and all(
         len(fields[key]) == 1 and re.fullmatch(pattern, fields[key][0]) for key, pattern in patterns.items())
-
-
-class Rule:
-    def authorize_first(self, fetch, url, parent, method, body, supplied):
-        return None
-
-    def authorize_post(self, fetch, url, parent, method, body, supplied):
-        return None
-
-    def public_post(self, fetch, url):
-        return False
-
-    def response_limit(self, fetch, url, parent, method, supplied):
-        return None
-
-    def request_limit(self, fetch):
-        return None
-
-    def cache_key(self, fetch, url, method, parent):
-        return None
-
-    def public_headers(self, fetch, response):
-        return {}
 
 
 class BahiaImap(Rule):

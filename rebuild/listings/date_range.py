@@ -18,7 +18,7 @@ from rebuild.core.encoding import canonical, digest
 from rebuild.listings.range_content import inspect_edition, inspect_portal
 from rebuild.listings.range_http import OfficialFetch
 from rebuild.transport.http import issuer_contexts
-from rebuild.listings.range_retry_pages import RetryPages
+from rebuild.transport.retry_pages import RetryPages
 from rebuild.listings.range_store import commit, previous
 from rebuild.institutions.sync import connect
 

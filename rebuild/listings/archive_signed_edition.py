@@ -11,7 +11,7 @@ from rebuild.core.encoding import canonical, digest
 from rebuild.listings.archive_catchup import BudgetFetch, DAY_BYTES
 from rebuild.listings.publisher_rules import CIGA_SIGNED_PDF_LIMIT, ciga_signed_storage
 from rebuild.transport.http import Response, SourceFailure
-from rebuild.listings.range_retry_pages import RetryPages
+from rebuild.transport.retry_pages import RetryPages
 
 
 @dataclass(frozen=True)
