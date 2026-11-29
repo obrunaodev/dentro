@@ -94,3 +94,75 @@ recreated private RAM-backed files successfully.
 The partial `review20261116` VPS volume is retained separately;
 never reuse it as a successfully bootstrapped database. Both instances use the
 retained private configuration at `/tmp/dentro-b11-review20261116-2`.
+
+## Whole-suite test run (refactor phase 0)
+
+`run_suite.py` runs every `rebuild/**/test_*.py` and `tools/test_*.py` module, one at a time, against throwaway PostgreSQL 16 databases with all `app` and `iaia` migrations applied. It is offline: it never pulls images, the test network is created with `--internal` (no internet route), and the repository is mounted read-only. Before each module the `dentro_iaia`, `dentro_vps` and `dentro_empty` databases are recreated from migrated templates, so one module's rows cannot change another's result.
+
+```sh
+python3 rebuild/infra/run_suite.py --output /path/to/report.json
+python3 rebuild/infra/run_suite.py --output /path/to/report.json --only listings.test_daily
+```
+
+The default test image is `dentro-ingestion-v2-cpu:test`, a local stand-in that has Poppler, Tesseract (por), Pillow, Docling and RapidOCR. The real iaia worker image is set on the host (`DENTRO_AUTOMATION_IMAGE`) and is not recorded in the repo; pass it with `--image` once it is available locally. The report records the commit, the number of uncommitted paths, both image IDs, per-module outcome and counts, and the output tail of every module that did not pass. Opt-in flags that need special hardware or candidates stay unset and are listed in the report.
+
+## Host inventory (refactor phase 0)
+
+`iaia_inventory.sh` is read-only. Run it on a host to list containers with their compose project, directory and image, Dentro container commands, images, the user crontab and timers, `~/dentro*` directories with their git revision, the bare git remotes and disk use. Values that look like keys, tokens, passwords or DSNs are masked.
+
+```sh
+sh iaia_inventory.sh > dentro-inventory-$(date +%Y%m%d).txt
+```
+
+## Live database backup (refactor phase 0)
+
+`backup_live_databases.sh` backs up the two live rebuild databases found by the 2026-11-27 inventory — `dentro-rebuild-b11-deploy380f9ca-vps-db-1` (`dentro_vps`) and `dentro-rebuild-b11-autopreview-live-iaia-db-1` (`dentro_iaia`) — into `~/dentro-backups/rebuild/<UTC stamp>/`, then proves each dump restores.
+
+For each database it:
+- checks that the container is running and that free disk is at least three times the database size;
+- runs `pg_dump -Fc` and `pg_dumpall --globals-only --no-role-passwords`. Both run in a short-lived container on the database's network, as the application role, with the password file mounted read-only from the path the database container uses. This keeps the dump outside the database container's 256 MB / 1 CPU limit;
+- records SHA-256 checksums;
+- restores both into a throwaway PostgreSQL from the same image, with no network and a temporary disk volume. It compares the restored table list with the live one and records restored row counts, then removes the throwaway container and volume.
+
+A directory marked `COMPLETE` is a verified backup. A run that fails leaves no `COMPLETE` file.
+
+```sh
+sh backup_live_databases.sh
+BACKUP_ROOT=/other/dir sh backup_live_databases.sh container:database [...]
+```
+
+Limits:
+- Backups land on the same disk as the databases, so they protect against mistakes and bad deploys, not against loss of the machine. Copy them off iaia; Cisca's restic setup is a model.
+- `pg_dump` holds one snapshot for the whole dump. Workers keep running, but a migration that needs an exclusive lock waits until the dump finishes.
+- The script never deletes old backups; retention is a separate decision.
+- The archived originals in object storage are not covered.
+
+To run it daily at 04:30, add this crontab line on iaia (not installed by the script):
+
+```
+30 4 * * * /usr/bin/flock -n /home/iaia/dentro-backups/rebuild.lock /bin/sh /home/iaia/dentro-ops/backup_live_databases.sh >> /home/iaia/dentro-backups/rebuild.log 2>&1 # dentro-live-db-backup
+```
+
+## Live file snapshot (refactor phase 0)
+
+Dentro's archived originals are files named by their SHA-256 digest in "retained" directories bind-mounted into the workers. The same is true of evidence, policies, MinIO's data directory (`dentro-preview23-public-storage`) and individually patched code files; only a few originals are recorded in `dentro_iaia_public_document_body`. `backup_live_files.sh` therefore snapshots whatever the running Dentro containers actually mount, into `~/dentro-backups/files/<UTC stamp>/`.
+
+What it does:
+- **Picks up what's mounted:** reads every bind mount of running `dentro*` containers into `mounts.tsv`. Mounts that are secrets, keys, sockets or model weights are skipped and listed in `skipped.tsv`.
+- **Copies only changes:** the rsync copy keeps full source paths and hard-links files unchanged since the last `COMPLETE` snapshot, so a daily run only stores what changed. `.partial-*` files are excluded.
+- **Checks space first:** the first run refuses to start without about 20% headroom.
+- **Stays out of the workers' way:** it runs at low CPU and disk priority.
+- **Checks content:** every copied file named by a 64-hex digest must hash to its name; mismatches go to `digest-mismatch.txt` and fail the run.
+- **Marks the result:** `COMPLETE` on success, `PARTIAL` (exit 2) when rsync could not read some files, for example ones only root can read.
+
+```sh
+sh backup_live_files.sh
+```
+
+To run it daily at 04:50, after the database backup, add on iaia:
+
+```
+50 4 * * * /usr/bin/flock -n /home/iaia/dentro-backups/files.lock /bin/sh /home/iaia/dentro-ops/backup_live_files.sh >> /home/iaia/dentro-backups/files.log 2>&1 # dentro-live-file-backup
+```
+
+Same limits as the database backup: the snapshots sit on the same disk, nothing old is deleted, and secrets are not copied, so restoring also needs the deployment's secret files.
