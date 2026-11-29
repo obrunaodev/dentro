@@ -112,13 +112,39 @@ The inventory is a day old; stage 0 re-reads what actually runs.
 
 ## Stage 2 — one canary worker
 
-Choose the canary from stage 0's results: a worker whose tree matches the tag except for files the refactor moved, with no overlay, that only reads evidence (`dailycatalog-source-dou-intake` mounts its evidence read-only and is a candidate).
+**Canary:** `dentro-dailycatalog-source-dou-intake-1` (`rebuild.listings.daily_qualification`, the daily DOU intake). Its tree, `dentro-act-qa.YfnLa3Zt/release`, holds only committed files, it has no overlay, and it mounts its evidence read-only. The same tree also serves `stabledailyedition-source-full-edital`, which stays on it until stage 3.
 
-The recreation step is **not written yet**, because it depends on how each project's variables were set: either they can be rebuilt from `docker inspect` of the running container (image, command, user, limits, networks, secrets, mounts, and environment values, which the inspect shows on the host), or the override files already hold them. Whichever it is, the procedure is fixed:
-1. stop the old container and keep it (rename it, do not remove it), so rollback is `docker start` of the old one;
-2. start the replacement with the same configuration and only `/opt/dentro` pointing at `~/dentro-releases/<tag>`, and no overlays unless stage 0 decided to keep one;
-3. watch it through at least one full interval: its log, its checkpoint rows and its receipts must look like the old container's;
-4. if anything differs unexpectedly, stop it and start the old container again.
+**Tool:** `rebuild/infra/swap_release.py` (standard-library Python, run on iaia as the user that runs Docker). It rebuilds a container from its own `docker inspect`, so nothing depends on the shell variables the compose projects were started with:
+- `plan` prints what would change: `/opt/dentro` points at the release, overlays inside `/opt/dentro` are dropped (unless `--keep-overlay DEST`), and a `dentro.release` label is added. Everything else is kept: image, command, user, workdir, environment, labels, other mounts and secrets, tmpfs, read-only root, capabilities, security options, CPU, memory and PID limits, restart policy, logging, networks and aliases. Environment values are never printed. It refuses containers with GPU or device requests, privileged mode, published ports, health checks, a terminal or shared namespaces.
+- `apply` saves the current container's spec (owner-only, under `~/dentro-releases/swaps/`; it contains environment values and stays on iaia), renames and stops the current container, creates the replacement under the same name, starts it and compares it with the plan. If the start or the comparison fails, it restores the original by itself.
+- `rollback` restores the newest kept container, or recreates it from the saved spec if the kept container was removed.
+
+Tested 2026-11-28 on this Mac against a container started from a compose file with the same worker template as `rebuild/automation/compose.yaml` (read-only root, tmpfs, `cap_drop: ALL`, `no-new-privileges`, limits, restart policy, log options, a compose secret, two networks, an evidence mount and an overlay): the replacement had the new tree, no overlay, the same environment values byte for byte (including one with spaces), user, secret, tmpfs and both networks with their aliases; rollback from the kept container and from the saved spec each gave a spec identical to the original; a forced start failure rolled back by itself. `test_swap_release` covers the pure parts.
+
+**Compose must not run on a project while one of its containers is swapped.** In the same test, `docker compose up` with the project's original files removed the replacement and restarted the kept container on the old tree. With the kept container removed, `compose up` left the replacement alone, but only because the project's configuration hash was unchanged; any change to those compose files, or `--force-recreate`, would recreate the container from the old tree.
+
+**Procedure:**
+1. Read-only first, and send the output back for review (it shows paths and variable names, no values):
+
+   ```sh
+   python3 swap_release.py plan dentro-dailycatalog-source-dou-intake-1 ~/dentro-releases/<tag>
+   ```
+
+2. Note the worker's current state: its last log lines and its latest checkpoint rows.
+3. Apply:
+
+   ```sh
+   python3 swap_release.py apply dentro-dailycatalog-source-dou-intake-1 ~/dentro-releases/<tag>
+   ```
+
+4. Watch at least one full interval (`--interval` is 15 or 60 seconds for this worker; give it an hour). Its log, checkpoint rows and receipts should look like the old container's; new error types or a stalled checkpoint mean stop.
+5. If anything is wrong:
+
+   ```sh
+   python3 swap_release.py rollback dentro-dailycatalog-source-dou-intake-1
+   ```
+
+6. When it has run cleanly for a day, remove the kept container (`docker rm <name>-pre-release-<stamp>`), so a compose run cannot bring it back. The saved spec still allows `rollback`.
 
 ## Stage 3 — the rest, one at a time
 
