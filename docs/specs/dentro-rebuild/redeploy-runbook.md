@@ -1,6 +1,6 @@
 # Redeploying iaia from a tagged commit
 
-**Status:** prepared 2026-11-28; nothing has been run on iaia. Stage 0 is ready to run. Stages 1–3 depend on what stage 0 finds and are written as procedure, not as final commands. Gates (c) and (d) of the [refactor plan](refactor-plan.md) only measure new code after this redeploy, so phase 4 steps 4.6–4.9 wait for it.
+**Status:** prepared 2026-11-28. Stage 0's capture and matching ran on 2026-11-29 (results below); nothing on iaia has been changed. Stages 1–3 depend on what stage 0 finds and are written as procedure, not as final commands. Gates (c) and (d) of the [refactor plan](refactor-plan.md) only measure new code after this redeploy, so phase 4 steps 4.6–4.9 wait for it.
 
 ## What runs today (iaia inventory of 2026-11-27)
 
@@ -58,6 +58,33 @@ The inventory is a day old; stage 0 re-reads what actually runs.
 3. **Phase-0 tools are in git** (done 2026-11-28, commits `85b27014` and the one that adds this runbook): the backup, inventory, capture and matching scripts, the suite runner, the pinned requirements and the gate tools.
 4. **Decide what goes in the tag.** GPT's uncommitted changes (`listings/daily_dou_page_scope.py`, `supplemental_archive.py` and their tests, and `backend/app/*`) are not in any commit. If step 2 shows that a live worker runs them, they must be committed first; otherwise the tag leaves them out.
 5. **Create the tag** on the chosen commit (for example `release-20261128`), and get it to iaia. Pushing to `origin` (iaia's bare repository) or to GitHub is Bruno's decision; a `git bundle` copied over is the alternative that pushes nothing.
+
+## Stage 0 results (capture of 2026-11-29T02:10Z, matched against `82437ffb`)
+
+**What was captured:** 17 running containers mount a tree at `/opt/dentro`: 13 release trees and 6 single-file overlays, the same set as the 2026-11-27 inventory. Every file was found; none was missing.
+
+**GPT's uncommitted drafts are not live.** Every tree runs a committed version of `listings/daily_dou_page_scope.py` and `test_daily_dou_continuation.py`, and one runs a committed `supplemental_archive.py`; none runs the working-tree drafts. The tag does not need them.
+
+**All 6 overlays are committed versions** (two equal `82437ffb`, four are older commits). 8 of the 13 trees contain only committed files.
+
+**10 file versions were in no commit,** in 5 trees. All 10 were copied back (`dentro-live-uncommitted.tar`, each file's blob id matching the capture), compared with every committed version of the same path, and with `82437ffb`:
+
+| File | Live in | Finding |
+|---|---|---|
+| `listings/national_source_leads.py` | `catalog-official-acts` | adds `municipal_identity` and `municipal_uf`; both are in `82437ffb` unchanged |
+| `listings/range_content.py` | `source-recheck`, `archive-catchup`, `pncp-national-contracts` | adds the `page=` option to the PDF text reader; in `82437ffb` unchanged |
+| `listings/scope_onboarding.py` | same three | adds an advisory lock before scheduling; in `82437ffb` unchanged |
+| `catalog/daily_notice_delivery.py` | `source-recheck`, `archive-catchup` | the reviewed-scope PDF size allowance; in `82437ffb`, importing from `transport.spool` since 4.4a |
+| `listings/range_directory_edition.py` | `source-scope-discovery` | older: lacks the verified-no-edition coverage block `82437ffb` has; nothing live-only |
+| `listings/range_municipal_referral.py` | `pncp-national-contracts` | a draft of `3ece7291` (same minute), with a looser type check; every commit has the strict one. Both versions reject a proof without a daily reader with the same `ValueError`; only malformed types differ |
+| `listings/range_sources.json`, `pilot_sources.json` (2 versions each) | `source-recheck`, `archive-catchup`, `pncp-national-contracts`; `catalog-official-acts` | strict subsets of `82437ffb`: no entry only live, no shared entry different |
+
+**Conclusion:** deploying `82437ffb` loses nothing that runs on iaia. Every uncommitted live file is an earlier draft that a commit supersedes.
+
+**What deploying it changes in behavior,** beyond the refactor itself:
+- the five workers above start scanning roots they do not scan today: TCDF via SINJ, the DF legislative diary (DCL) and the SP CLIC executive index; `catalog-official-acts` also gains the Acre, Roraima and Tocantins official diaries, with their state scope bindings;
+- `source-scope-discovery` starts recording verified no-edition days for directory editions;
+- every tree is 300–650 files behind `82437ffb` in other ways (the refactor, and features committed after each tree was copied). Stage 2's canary is how those are observed.
 
 ## Stage 1 — prepare, still without touching a worker
 
