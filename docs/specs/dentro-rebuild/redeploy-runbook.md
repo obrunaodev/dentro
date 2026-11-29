@@ -88,27 +88,53 @@ The inventory is a day old; stage 0 re-reads what actually runs.
 
 ## Stage 1 — prepare, still without touching a worker
 
-1. **Back up both live databases and the mounted files** with the phase-0 scripts, and wait for `COMPLETE`:
+**The release:** tag `release-20261129` on `95dbfcbf`. It reaches iaia as a git bundle, with no push (decided 2026-11-29). The bundle holds the commits from `6564da4` (the bare repository's `main`) to the tag: 110,641,668 bytes, SHA-256 `b56b7f9607d53c43ebcb4258b4da2bc1553ef641ee3754064d9e045c08b49aa2`. `git bundle verify` passes here.
+
+1. **Copy the bundle** (from the Mac):
 
    ```sh
-   sh backup_live_databases.sh
+   scp /private/tmp/claude-501/-Users-bruno-projects-dentro/06ac5620-a654-4eb8-a3c6-302381307933/scratchpad/dentro-release-20261129.bundle iaia@<host>:~/
    ```
+
+2. **On iaia, check it and add the tag to the bare repository.** This adds one tag and does not move `main`:
 
    ```sh
-   sh backup_live_files.sh
+   sha256sum ~/dentro-release-20261129.bundle
+   git -C ~/git/dentro.git bundle verify ~/dentro-release-20261129.bundle
+   git -C ~/git/dentro.git fetch ~/dentro-release-20261129.bundle refs/tags/release-20261129:refs/tags/release-20261129
    ```
 
-2. **Check out the tag into a fixed, read-only directory**, never into a `~/dentro-*.<random>` one:
+3. **Unpack the tag into a fixed, read-only folder:**
 
    ```sh
-   mkdir -p ~/dentro-releases/<tag> && git --git-dir ~/git/dentro.git archive <tag> | tar -x -C ~/dentro-releases/<tag> && chmod -R a-w ~/dentro-releases/<tag>
+   mkdir -p ~/dentro-releases/release-20261129 && git --git-dir ~/git/dentro.git archive release-20261129 | tar -x -C ~/dentro-releases/release-20261129 && chmod -R a-w ~/dentro-releases/release-20261129
    ```
 
-3. **Prove the tree runs in the worker image, offline:** every entrypoint the workers use imports, and the suite passes in that image.
+4. **Check that every module the workers start imports from it, in the worker image, offline** (no network, read-only root). It prints `imported 17 of 17` and exits 0 when all pass:
 
    ```sh
-   python3 rebuild/infra/run_suite.py --image dentro-documents:50f11e5 --output report.json
+   docker run --rm --pull never --network none --read-only --tmpfs /tmp --entrypoint python -v ~/dentro-releases/release-20261129:/opt/dentro:ro -w /opt/dentro -e PYTHONPATH=/opt/dentro -e PYTHONDONTWRITEBYTECODE=1 dentro-documents:50f11e5 -c 'import importlib, sys
+   bad = 0
+   for name in sys.argv[1:]:
+       try:
+           importlib.import_module(name)
+       except Exception as error:
+           bad += 1
+           print("FAIL", name, type(error).__name__, error)
+   print("imported", len(sys.argv) - 1 - bad, "of", len(sys.argv) - 1)
+   sys.exit(1 if bad else 0)' rebuild.catalog.daily_updates rebuild.listings.range_handoff rebuild.listings.daily rebuild.catalog.daily_opening rebuild.migrations.migrate rebuild.listings.source_discovery_worker rebuild.listings.range_mg_sweep rebuild.listings.dossier_inventory rebuild.listings.dossier_department_chain rebuild.listings.dossier_daily rebuild.listings.deepseek_scout rebuild.listings.daily_qualification rebuild.listings.daily_edition rebuild.listings.contest_dossier rebuild.listings.archive_catchup rebuild.inventory.pncp_contract_batch rebuild.catalog.act_intake
    ```
+
+   The 17 modules are every `rebuild.*` module the 2026-11-27 inventory shows a container starting. The same check passed here on 2026-11-29 in `dentro-ingestion-v2-cpu:test`; in `dentro-runtime:local`, which has no Pillow, the two dossier workers failed, so the image matters. The inventory shows `dentro-documents:50f11e5` with Pillow 13.0.0 and psycopg 3.3.6.
+
+5. **Back up the database and the mounted files**, from the release, and wait for `COMPLETE` in each:
+
+   ```sh
+   sh ~/dentro-releases/release-20261129/rebuild/infra/backup_live_databases.sh
+   sh ~/dentro-releases/release-20261129/rebuild/infra/backup_live_files.sh
+   ```
+
+   Both write only under `~/dentro-backups/`. The canary's database, `dentro-rebuild-b11-autopreview-live-iaia-db-1` (`dentro_iaia`), is one of the database script's two default targets; the MinIO it uses, `dentro-preview23-public-storage`, is in the file snapshot.
 
 ## Stage 2 — one canary worker
 
