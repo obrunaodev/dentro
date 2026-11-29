@@ -1,0 +1,454 @@
+{
+  "method": "Public date-filtered DiOE edition inventory independently obtained for six frozen municipal archives. Poppler extracted original PDFs, supplemented with Apple Vision Portuguese OCR on pages containing fewer than 120 whitespace-delimited words. Original opening paragraphs, stage, issuer, and deadlines were checked independently of crawler output. Searched PCI and external sources for comparator leads, then verified positives in primary sources. Dates and URLs stayed outside crawler inputs.",
+  "frozen_at": "2026-11-27T13:41:25-03:00",
+  "window_evidence": {
+    "A": {
+      "from": "2026-11-16",
+      "through": "2026-11-18",
+      "scopes": [
+        {
+          "municipality": "Adolfo",
+          "ibge": "3500204",
+          "publisher": "https://imprensaoficialmunicipal.com.br/adolfo",
+          "editions": [
+            {
+              "edition": "1376",
+              "published_on": "2026-11-18",
+              "original_url": "https://dosp.com.br/diario/sp/adolfo/2026-11-18/ed-1376-908714-86408fe320af.pdf",
+              "pages": 28,
+              "sha256": "d16850b5fbd49669aa29d7d2d83a5beda07ffc5651de0a742cc168c52b6d5326",
+              "ocr_supplement_pages": 0
+            },
+            {
+              "edition": "1375A",
+              "published_on": "2026-11-17",
+              "original_url": "https://dosp.com.br/diario/sp/adolfo/2026-11-17/ed-1375a-908125-c4c7524304cc.pdf",
+              "pages": 3,
+              "sha256": "6b1ce1886000dfcc02b62fbeb039bbe827cb8b6f84986f625eefcd195fb19151",
+              "ocr_supplement_pages": 0
+            },
+            {
+              "edition": "1375",
+              "published_on": "2026-11-17",
+              "original_url": "https://dosp.com.br/diario/sp/adolfo/2026-11-17/ed-1375-908053-19eff45b5b54.pdf",
+              "pages": 2,
+              "sha256": "48c607393deb085a0ab3cb62e79850916c15aee47252ded32dd6d0f2a2252747",
+              "ocr_supplement_pages": 0
+            },
+            {
+              "edition": "1374",
+              "published_on": "2026-11-16",
+              "original_url": "https://dosp.com.br/diario/sp/adolfo/2026-11-16/ed-1374-907406-5dead062c109.pdf",
+              "pages": 3,
+              "sha256": "9ca2bc9c6f92f94a9903f85162778d257c321911a97c17c8ea29783d52dc3d84",
+              "ocr_supplement_pages": 1
+            }
+          ]
+        },
+        {
+          "municipality": "Aguaí",
+          "ibge": "3500303",
+          "publisher": "https://imprensaoficialmunicipal.com.br/aguai",
+          "editions": [
+            {
+              "edition": "1647D",
+              "published_on": "2026-11-18",
+              "original_url": "https://dosp.com.br/diario/sp/aguai/2026-11-18/ed-1647d-909031-14bb46a6378f.pdf",
+              "pages": 3,
+              "sha256": "4de1eaeba87f3da65eda16c251e5f11f4e265d51812615a60419cf78a191a7e6",
+              "ocr_supplement_pages": 2
+            },
+            {
+              "edition": "1647C",
+              "published_on": "2026-11-18",
+              "original_url": "https://dosp.com.br/diario/sp/aguai/2026-11-18/ed-1647c-908930-37334135c36c.pdf",
+              "pages": 3,
+              "sha256": "84a16ebe215537d9f21bb06ad76825bd6769d8bbc2c8a7bead62cbbca8af03b4",
+              "ocr_supplement_pages": 2
+            },
+            {
+              "edition": "1647B",
+              "published_on": "2026-11-18",
+              "original_url": "https://dosp.com.br/diario/sp/aguai/2026-11-18/ed-1647b-908871-d1dabca970fa.pdf",
+              "pages": 11,
+              "sha256": "7939b70bb67049af19cb53eb0895e255dec75c9e99586d4e9b588572077ddab6",
+              "ocr_supplement_pages": 2
+            },
+            {
+              "edition": "1647A",
+              "published_on": "2026-11-18",
+              "original_url": "https://dosp.com.br/diario/sp/aguai/2026-11-18/ed-1647a-908664-75bd74c3a402.pdf",
+              "pages": 5,
+              "sha256": "4f506787eb1cfe8bb29498af911ff89e0eeca70e855d731b77d539329369dcff",
+              "ocr_supplement_pages": 3
+            },
+            {
+              "edition": "1647E",
+              "published_on": "2026-11-18",
+              "original_url": "https://dosp.com.br/diario/sp/aguai/2026-11-18/ed-1647e-909193-886612f45ee6.pdf",
+              "pages": 3,
+              "sha256": "e4397058304ec22cd2e87634b21bb2627abb4d895e36530704de9e9cea9a9890",
+              "ocr_supplement_pages": 2
+            },
+            {
+              "edition": "1647",
+              "published_on": "2026-11-18",
+              "original_url": "https://dosp.com.br/diario/sp/aguai/2026-11-18/ed-1647-908377-b636982c7a52.pdf",
+              "pages": 7,
+              "sha256": "121d35fef0d3e401dd481724a976ab9b642062224afa05fdac09cdaf364c05ba",
+              "ocr_supplement_pages": 2
+            },
+            {
+              "edition": "1646B",
+              "published_on": "2026-11-17",
+              "original_url": "https://dosp.com.br/diario/sp/aguai/2026-11-17/ed-1646b-908089-27cf7eddbd23.pdf",
+              "pages": 6,
+              "sha256": "b57bd42e97b7eb74f6782ec78ee3765794517a9d3426af90d913760c5738c157",
+              "ocr_supplement_pages": 2
+            },
+            {
+              "edition": "1646A",
+              "published_on": "2026-11-17",
+              "original_url": "https://dosp.com.br/diario/sp/aguai/2026-11-17/ed-1646a-908043-4f5eb515ff90.pdf",
+              "pages": 6,
+              "sha256": "4915250281107979b0b4b5904439dea8f329012d73124843a4193470159b58c6",
+              "ocr_supplement_pages": 2
+            },
+            {
+              "edition": "1646",
+              "published_on": "2026-11-17",
+              "original_url": "https://dosp.com.br/diario/sp/aguai/2026-11-17/ed-1646-907776-4caf41126331.pdf",
+              "pages": 12,
+              "sha256": "5e5e7f7fe8c4b6e68760e0bf63bc0bb9762e4cb2009527ea71e5662b5759fe96",
+              "ocr_supplement_pages": 2
+            },
+            {
+              "edition": "1645A",
+              "published_on": "2026-11-16",
+              "original_url": "https://dosp.com.br/diario/sp/aguai/2026-11-16/ed-1645a-907775-7b85c210c4ea.pdf",
+              "pages": 3,
+              "sha256": "a00f25a56791afd8fae9d47e1f19b81e757de4a8005caaadbca6bbeccdaa9bbe",
+              "ocr_supplement_pages": 2
+            },
+            {
+              "edition": "1645",
+              "published_on": "2026-11-16",
+              "original_url": "https://dosp.com.br/diario/sp/aguai/2026-11-16/ed-1645-907413-9ea05c130aaf.pdf",
+              "pages": 20,
+              "sha256": "23c7bb6790f5259c4117557f8dfe295a580234cb00d3446ae8f3e697e60e19f9",
+              "ocr_supplement_pages": 5
+            }
+          ]
+        },
+        {
+          "municipality": "Araçatuba",
+          "ibge": "3502804",
+          "publisher": "https://imprensaoficialmunicipal.com.br/aracatuba",
+          "editions": [
+            {
+              "edition": "1626",
+              "published_on": "2026-11-18",
+              "original_url": "https://dosp.com.br/diario/sp/aracatuba/2026-11-18/ed-1626-908481-818151c633db.pdf",
+              "pages": 13,
+              "sha256": "6631366692966c68d12793533e6f3779a652d9f4cb8d0f6ee40be558fdb6af6f",
+              "ocr_supplement_pages": 0
+            },
+            {
+              "edition": "1625",
+              "published_on": "2026-11-17",
+              "original_url": "https://dosp.com.br/diario/sp/aracatuba/2026-11-17/ed-1625-907811-38b484a7dbca.pdf",
+              "pages": 37,
+              "sha256": "ac6a4f998e590840f16a85420628d2b65a6fc1d91ea1a3d6d75115c6e0a3182d",
+              "ocr_supplement_pages": 3
+            }
+          ]
+        }
+      ]
+    },
+    "B": {
+      "from": "2026-11-09",
+      "through": "2026-11-11",
+      "scopes": [
+        {
+          "municipality": "Avaré",
+          "ibge": "3504503",
+          "publisher": "https://imprensaoficialmunicipal.com.br/avare",
+          "editions": [
+            {
+              "edition": "2871",
+              "published_on": "2026-11-11",
+              "original_url": "https://dosp.com.br/diario/sp/avare/2026-11-11/ed-2871-905807-10525e6d57c2.pdf",
+              "pages": 26,
+              "sha256": "3ae8a55df6b966d2a7601be1cd8650bb456bee5ab781949e7ab38f9f42166f5d",
+              "ocr_supplement_pages": 15
+            },
+            {
+              "edition": "2870",
+              "published_on": "2026-11-10",
+              "original_url": "https://dosp.com.br/diario/sp/avare/2026-11-10/ed-2870-905344-ca42faf77e90.pdf",
+              "pages": 12,
+              "sha256": "985159fc5f50fd77ac6df1b385b48fc155243158fd6cf032cfc71fca7a438922",
+              "ocr_supplement_pages": 2
+            },
+            {
+              "edition": "2869",
+              "published_on": "2026-11-09",
+              "original_url": "https://dosp.com.br/diario/sp/avare/2026-11-09/ed-2869-904605-638bdbfa99ce.pdf",
+              "pages": 252,
+              "sha256": "cfe396428bbad59a1696f39df37e2032520d62f1ca7dbffc6c88ad45429cf293",
+              "ocr_supplement_pages": 12
+            }
+          ]
+        },
+        {
+          "municipality": "Birigui",
+          "ibge": "3506508",
+          "publisher": "https://imprensaoficialmunicipal.com.br/birigui",
+          "editions": [
+            {
+              "edition": "1268",
+              "published_on": "2026-11-11",
+              "original_url": "https://dosp.com.br/diario/sp/birigui/2026-11-11/ed-1268-905350-3181d4129dcd.pdf",
+              "pages": 30,
+              "sha256": "898fe863f7207ed3f645663a7f1cb339c1110e4d98ed00377b2e8866edb31731",
+              "ocr_supplement_pages": 10
+            },
+            {
+              "edition": "1267A",
+              "published_on": "2026-11-10",
+              "original_url": "https://dosp.com.br/diario/sp/birigui/2026-11-10/ed-1267a-905063-3570131863e9.pdf",
+              "pages": 2,
+              "sha256": "de8299a3941b96e152fe75f6a2339a103a5bb5ea11713820d0b1880b2e69ad10",
+              "ocr_supplement_pages": 0
+            },
+            {
+              "edition": "1267",
+              "published_on": "2026-11-10",
+              "original_url": "https://dosp.com.br/diario/sp/birigui/2026-11-10/ed-1267-904913-705764179f42.pdf",
+              "pages": 22,
+              "sha256": "f5a409f2ad7f3e69481862f8ad378d699763acf941052a81c989d1f54f958a52",
+              "ocr_supplement_pages": 9
+            },
+            {
+              "edition": "1266",
+              "published_on": "2026-11-09",
+              "original_url": "https://dosp.com.br/diario/sp/birigui/2026-11-09/ed-1266-904113-56ebf00257b8.pdf",
+              "pages": 26,
+              "sha256": "299c2b0146bc2c8e32e100c20703c5d89d007c96b7a140fd64cf2a4048c2ba50",
+              "ocr_supplement_pages": 0
+            }
+          ]
+        },
+        {
+          "municipality": "Botucatu",
+          "ibge": "3507506",
+          "publisher": "https://imprensaoficialmunicipal.com.br/botucatu",
+          "editions": [
+            {
+              "edition": "3029A",
+              "published_on": "2026-11-11",
+              "original_url": "https://dosp.com.br/diario/sp/botucatu/2026-11-11/ed-3029a-905740-489a80f1d089.pdf",
+              "pages": 6,
+              "sha256": "922b729241c6fb660403afeefe599303f3d7be9aae141ed444239d3a6a909d74",
+              "ocr_supplement_pages": 1
+            },
+            {
+              "edition": "3029",
+              "published_on": "2026-11-11",
+              "original_url": "https://dosp.com.br/diario/sp/botucatu/2026-11-11/ed-3029-905196-740a173f9b39.pdf",
+              "pages": 4,
+              "sha256": "ef635fcfb8ac3c8c26e64c5edd6d18571a8dfa23a3c7f2cb20484dc9593197c8",
+              "ocr_supplement_pages": 1
+            },
+            {
+              "edition": "3028A",
+              "published_on": "2026-11-10",
+              "original_url": "https://dosp.com.br/diario/sp/botucatu/2026-11-10/ed-3028a-904949-04ab185ef12f.pdf",
+              "pages": 7,
+              "sha256": "60997d0d8d667a88c7de1217105565135fcdf466cd1399d5fd0ab7f953825e27",
+              "ocr_supplement_pages": 1
+            },
+            {
+              "edition": "3028B",
+              "published_on": "2026-11-10",
+              "original_url": "https://dosp.com.br/diario/sp/botucatu/2026-11-10/ed-3028b-905192-2c1901eabc02.pdf",
+              "pages": 13,
+              "sha256": "fb0e5b0a4efb2d15e6e552974fb6f4bd167ebb712b3a777e1c9ef7691498cd04",
+              "ocr_supplement_pages": 2
+            },
+            {
+              "edition": "3028",
+              "published_on": "2026-11-10",
+              "original_url": "https://dosp.com.br/diario/sp/botucatu/2026-11-10/ed-3028-904593-99ab1b502504.pdf",
+              "pages": 16,
+              "sha256": "52b15b0b302d72f728f57a01bac31bbd3261749f97170b60d27dd1e9d58abddb",
+              "ocr_supplement_pages": 1
+            },
+            {
+              "edition": "3027A",
+              "published_on": "2026-11-09",
+              "original_url": "https://dosp.com.br/diario/sp/botucatu/2026-11-09/ed-3027a-904563-0f4352b43b2e.pdf",
+              "pages": 20,
+              "sha256": "00a8eed131902c94183890e16805b13c8c9eaf1e81a577e4ae9c9ed03b142061",
+              "ocr_supplement_pages": 1
+            },
+            {
+              "edition": "3027",
+              "published_on": "2026-11-09",
+              "original_url": "https://dosp.com.br/diario/sp/botucatu/2026-11-09/ed-3027-904214-f0ce2af8692c.pdf",
+              "pages": 3,
+              "sha256": "3005df276a7e0ab749ee01fc8ebca86e7d60e2c05aa47a7bdc2b015abd37c748",
+              "ocr_supplement_pages": 2
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "openings": [
+    {
+      "id": "sp-3500204-01-2026",
+      "scope": "SP:3500204:executivo",
+      "ibge": "3500204",
+      "power": "executivo",
+      "level": "municipal",
+      "municipality": "Adolfo",
+      "issuer": "Prefeitura Municipal de Adolfo",
+      "edital": "01/2026",
+      "published_on": "2026-11-18",
+      "original_url": "https://dosp.com.br/diario/sp/adolfo/2026-11-18/ed-1376-908714-86408fe320af.pdf",
+      "edition": "1376",
+      "sha256": "d16850b5fbd49669aa29d7d2d83a5beda07ffc5651de0a742cc168c52b6d5326",
+      "publisher": "https://imprensaoficialmunicipal.com.br/adolfo",
+      "registration_opens": "2026-11-30T10:00:00-03:00",
+      "deadline": "2026-12-21T16:00:00-03:00",
+      "timezone": "America/Sao_Paulo",
+      "verification": "Edition pp. 2–3 establishes the CLT post of Contador in the municipal permanent employment structure, one vacancy plus reserves, and the registration interval. Annex V, p. 28 confirms original publication on November 18.",
+      "corroboration": "https://app.inepam.org.br/concurso/downloadAnexo.do?idAnexo=3031",
+      "cohort": "A"
+    }
+  ],
+  "confirmed_prior_openings_with_registration_overlapping_window": [
+    {
+      "id": "sp-3506508-220-2026",
+      "scope": "SP:3506508:executivo",
+      "ibge": "3506508",
+      "power": "executivo",
+      "level": "municipal",
+      "municipality": "Birigui",
+      "issuer": "Prefeitura Municipal de Birigui",
+      "edital": "220/2026",
+      "published_on": "2026-10-21",
+      "original_url": "https://dosp.com.br/diario/sp/birigui/2026-10-21/ed-1255-896646-207db7d56aa6.pdf",
+      "edition": "1255",
+      "sha256": "920c5d50c1e4ef43b3653a1a301a3232822dc011d5487fafad6d5fb8c890bd9c",
+      "publisher": "https://imprensaoficialmunicipal.com.br/birigui",
+      "registration_opens": "2026-10-22T14:00:00-03:00",
+      "deadline": "2026-12-10T23:59:00-03:00",
+      "timezone": "America/Sao_Paulo",
+      "verification": "Concurso Público 02/2026. Edition p. 12 identifies the opening, signed October 20, and the statutory posts. Section 5.1 p. 20 establishes the registration dates. Published October 21 according to Annex I on p. 97. The current organizer confirms the same closing date.",
+      "corroboration": "https://access.selecao.net.br/informacoes/191",
+      "cohort": "B"
+    }
+  ],
+  "additional_positive_controls_outside_frozen_geographies": [
+    {
+      "id": "sp-3555802-002-2026",
+      "scope": "SP:3555802:executivo",
+      "ibge": "3555802",
+      "power": "executivo",
+      "level": "municipal",
+      "municipality": "Urânia",
+      "issuer": "Prefeitura Municipal de Urânia",
+      "edital": "002/2026",
+      "published_on": "2026-11-17",
+      "original_url": "https://dosp.com.br/diario/sp/urania/2026-11-17/ed-917-908199-53db0a636d48.pdf",
+      "edition": "917",
+      "sha256": "2eb14532075b96ad5249edea8b079ed60fb9c7540b47b8902f96185b2eb2c18d",
+      "publisher": "https://imprensaoficialmunicipal.com.br/urania",
+      "registration_opens": "2026-11-21T00:01:00-03:00",
+      "deadline": "2026-12-20T23:59:00-03:00",
+      "timezone": "America/Sao_Paulo",
+      "verification": "Edition p. 3 identifies Edital 002/2026, Concurso 002/2026 and permanent statutory posts. Section 4.1 p. 5 gives the interval. This edition precedes the municipal news post of November 18.",
+      "corroboration": "https://urania.sp.gov.br/noticias/geral/concurso-publico-prefeitura-municipal-de-urania"
+    },
+    {
+      "id": "sp-3511201-01-2026",
+      "scope": "SP:3511201:executivo",
+      "ibge": "3511201",
+      "power": "executivo",
+      "level": "municipal",
+      "municipality": "Catiguá",
+      "issuer": "Prefeitura Municipal de Catiguá",
+      "edital": "01/2026",
+      "published_on": "2026-11-13",
+      "original_url": "https://dosp.com.br/diario/sp/catigua/2026-11-13/ed-967-906810-703e999f56f9.pdf",
+      "edition": "967",
+      "sha256": "d88e2729b9361be9113ac70ff16866418ca362c860b8653a456c7c751f2973a5",
+      "publisher": "https://imprensaoficialmunicipal.com.br/catigua",
+      "registration_opens": "2026-11-30T10:00:00-03:00",
+      "deadline": "2026-12-21T16:00:00-03:00",
+      "timezone": "America/Sao_Paulo",
+      "verification": "Edition p. 4 opens the statutory municipal posts. Section 2.2 p. 8 gives the registration interval. Publication also appears in Annex V on p. 84.",
+      "corroboration": "https://www.catigua.sp.gov.br/concurso-publico/edital-de-abertura-das-inscricoes-concurso-publico-01-2026"
+    },
+    {
+      "id": "sp-3506904-02-2026",
+      "scope": "SP:3506904:executivo",
+      "ibge": "3506904",
+      "power": "executivo",
+      "level": "municipal",
+      "municipality": "Bofete",
+      "issuer": "Prefeitura Municipal de Bofete",
+      "edital": "02/2026",
+      "published_on": "2026-11-10",
+      "original_url": "https://dosp.com.br/diario/sp/bofete/2026-11-10/ed-1138-905195-8606e4ad1932.pdf",
+      "edition": "1138",
+      "sha256": "294c800464d1e01ecad5cbe938cc553310179b315c8f50bbce104e524488ef9d",
+      "publisher": "https://imprensaoficialmunicipal.com.br/bofete",
+      "registration_opens": "2026-11-16T09:00:00-03:00",
+      "deadline": "2026-11-30T23:59:59-03:00",
+      "timezone": "America/Sao_Paulo",
+      "verification": "Edition p. 4 opens Concurso 02/2026 for municipal posts or public employment, with appointments under Local Law 153/2025. Section 2.1 p. 8 gives the interval. The municipality reports the same dates.",
+      "corroboration": "https://www.bofete.sp.gov.br/concurso/detalhe/96/concurso-publico-n-0022026-divulgacao-do-edital-inscricoes-de-16-a-30-de-novembro-de-2026/"
+    }
+  ],
+  "evaluated_nonopening_examples": [
+    {
+      "municipality": "Aguaí",
+      "original_url": "https://dosp.com.br/diario/sp/aguai/2026-11-18/ed-1647-908377-b636982c7a52.pdf",
+      "pages": "4",
+      "reason": "CEMMIL calls previously approved applicants to present documents."
+    },
+    {
+      "municipality": "Avaré",
+      "original_url": "https://dosp.com.br/diario/sp/avare/2026-11-10/ed-2870-905344-ca42faf77e90.pdf",
+      "pages": "8–11",
+      "reason": "Municipal staff calls from Concurso 03/2025 and a request about taking office."
+    },
+    {
+      "municipality": "Avaré",
+      "original_url": "https://dosp.com.br/diario/sp/avare/2026-11-11/ed-2871-905807-10525e6d57c2.pdf",
+      "pages": "15",
+      "reason": "FREA published the answer key from the November 8 examination under Concurso 02/2026."
+    },
+    {
+      "municipality": "Botucatu",
+      "original_url": "https://dosp.com.br/diario/sp/botucatu/2026-11-09/ed-3027a-904563-0f4352b43b2e.pdf",
+      "pages": "9",
+      "reason": "Decree 14.032 allocates classes to existing teachers."
+    },
+    {
+      "municipality": "Birigui",
+      "original_url": "https://dosp.com.br/diario/sp/birigui/2026-11-09/ed-1266-904113-56ebf00257b8.pdf",
+      "pages": "25",
+      "reason": "Reference to earlier Processo Seletivo 05/2025."
+    }
+  ],
+  "limitations": [
+    "No in-window municipal permanent opening identified in the 14 designated B editions. Recall has no denominator for that cohort.",
+    "Other independent publishers and unpublished records may exist. Prior registrations were researched opportunistically and are a lower bound.",
+    "This reference contains no production delivery, current catalog or public appearance timestamps. Additional positive controls were identified using independent leads and are not a random or exhaustive cohort.",
+    "Eligibility refers to an edital of permanent public posts/employment; temporary selections, appointment, procurement and internal allocation are excluded."
+  ]
+}

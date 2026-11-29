@@ -1,0 +1,3269 @@
+{
+ "started_at": "2026-11-27T22:12:56.292705+00:00",
+ "finished_at": "2026-11-27T22:36:03.389666+00:00",
+ "commit": "59e9e74902853f8e9dbf39ce73ba2ef9885d70aa",
+ "uncommitted_paths": null,
+ "image": "dentro-ingestion-v2-cpu:test",
+ "image_id": "sha256:5d403422ca9aa52026eb2777d8ae5a1eb5a549cdfb6ecf59a5ab83fbb6c88550",
+ "postgres_image_id": "sha256:dc638cdfb3aa32b6ff16a84de36d866b2c9f1089da8b6f23b060f874d3e1e8ce",
+ "modules": 324,
+ "module_outcomes": {
+  "passed": 285,
+  "failed": 39,
+  "crashed": 0,
+  "timeout": 0
+ },
+ "totals": {
+  "tests": 1836,
+  "failures": 6,
+  "errors": 146,
+  "skipped": 54
+ },
+ "unset_opt_in_flags": [
+  "DENTRO_TEST_COLLECTIVE_VPS",
+  "DENTRO_TEST_PACKAGED_RAPIDOCR",
+  "DENTRO_TEST_ENTRY"
+ ],
+ "results": [
+  {
+   "module": "rebuild.accounts.test_account_erasure",
+   "outcome": "passed",
+   "tests": 0,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 1,
+   "seconds": 0.7,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.accounts.test_ingest_authority",
+   "outcome": "passed",
+   "tests": 0,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 1,
+   "seconds": 0.8,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.accounts.test_private_authority",
+   "outcome": "failed",
+   "tests": 0,
+   "failures": 0,
+   "errors": 1,
+   "skipped": 0,
+   "seconds": 1.1,
+   "tail": "E\n======================================================================\nERROR: setUpClass (rebuild.accounts.test_private_authority.PrivateAuthorityTests)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/src/rebuild/accounts/test_private_authority.py\", line 76, in setUpClass\n    raise RuntimeError('The isolated private authority PostgreSQL instance is required')\nRuntimeError: The isolated private authority PostgreSQL instance is required\n\n----------------------------------------------------------------------\nRan 0 tests in 0.001s\n\nFAILED (errors=1)\n"
+  },
+  {
+   "module": "rebuild.accounts.test_private_ingest_outbox",
+   "outcome": "passed",
+   "tests": 0,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 1,
+   "seconds": 0.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.accounts.test_private_ingest_receiver",
+   "outcome": "passed",
+   "tests": 0,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 1,
+   "seconds": 1.0,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.accounts.test_private_transport",
+   "outcome": "passed",
+   "tests": 1,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.accounts.test_private_upload_runtime",
+   "outcome": "passed",
+   "tests": 0,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 1,
+   "seconds": 0.7,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.accounts.test_runtime",
+   "outcome": "failed",
+   "tests": 0,
+   "failures": 0,
+   "errors": 1,
+   "skipped": 0,
+   "seconds": 1.8,
+   "tail": "E\n======================================================================\nERROR: setUpClass (rebuild.accounts.test_runtime.RuntimeTests)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/src/rebuild/accounts/test_runtime.py\", line 62, in setUpClass\n    assert connection.execute(\"SELECT count(*) FROM dentro_app_preference_geography WHERE level='uf'\").fetchone()[0] > 0, 'Import the reviewed C1 snapshot first'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: Import the reviewed C1 snapshot first\n\n----------------------------------------------------------------------\nRan 0 tests in 0.150s\n\nFAILED (errors=1)\n"
+  },
+  {
+   "module": "rebuild.accounts.test_scope_demand",
+   "outcome": "passed",
+   "tests": 1,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.2,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.accounts.test_stage_attestation",
+   "outcome": "failed",
+   "tests": 0,
+   "failures": 0,
+   "errors": 1,
+   "skipped": 0,
+   "seconds": 5.2,
+   "tail": "E\n======================================================================\nERROR: setUpClass (rebuild.accounts.test_stage_attestation.StageAttestationTests)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/src/rebuild/accounts/test_upload_staging.py\", line 107, in setUpClass\n    raise RuntimeError('F4.3 requires its isolated VPS candidate')\nRuntimeError: F4.3 requires its isolated VPS candidate\n\n----------------------------------------------------------------------\nRan 0 tests in 0.003s\n\nFAILED (errors=1)\n"
+  },
+  {
+   "module": "rebuild.accounts.test_upload_absence",
+   "outcome": "passed",
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.5,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.accounts.test_upload_capability",
+   "outcome": "failed",
+   "tests": 0,
+   "failures": 0,
+   "errors": 1,
+   "skipped": 0,
+   "seconds": 0.9,
+   "tail": "E\n======================================================================\nERROR: setUpClass (rebuild.accounts.test_upload_capability.UploadCapabilityTests)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/src/rebuild/accounts/test_upload_capability.py\", line 101, in setUpClass\n    raise RuntimeError('F4.1 requires the isolated PostgreSQL candidate')\nRuntimeError: F4.1 requires the isolated PostgreSQL candidate\n\n----------------------------------------------------------------------\nRan 0 tests in 0.001s\n\nFAILED (errors=1)\n"
+  },
+  {
+   "module": "rebuild.accounts.test_upload_quarantine",
+   "outcome": "failed",
+   "tests": 0,
+   "failures": 0,
+   "errors": 1,
+   "skipped": 0,
+   "seconds": 1.2,
+   "tail": "E\n======================================================================\nERROR: setUpClass (rebuild.accounts.test_upload_quarantine.UploadQuarantineTests)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/src/rebuild/accounts/test_upload_quarantine.py\", line 106, in setUpClass\n    raise RuntimeError('F4.2 requires its isolated PostgreSQL database')\nRuntimeError: F4.2 requires its isolated PostgreSQL database\n\n----------------------------------------------------------------------\nRan 0 tests in 0.001s\n\nFAILED (errors=1)\n"
+  },
+  {
+   "module": "rebuild.accounts.test_upload_retry",
+   "outcome": "failed",
+   "tests": 0,
+   "failures": 0,
+   "errors": 1,
+   "skipped": 0,
+   "seconds": 1.0,
+   "tail": "E\n======================================================================\nERROR: setUpClass (rebuild.accounts.test_upload_retry.DurableUploadRetryTests)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/src/rebuild/accounts/test_upload_staging.py\", line 107, in setUpClass\n    raise RuntimeError('F4.3 requires its isolated VPS candidate')\nRuntimeError: F4.3 requires its isolated VPS candidate\n\n----------------------------------------------------------------------\nRan 0 tests in 0.001s\n\nFAILED (errors=1)\n"
+  },
+  {
+   "module": "rebuild.accounts.test_upload_staging",
+   "outcome": "failed",
+   "tests": 0,
+   "failures": 0,
+   "errors": 1,
+   "skipped": 0,
+   "seconds": 0.9,
+   "tail": "E\n======================================================================\nERROR: setUpClass (rebuild.accounts.test_upload_staging.DurableUploadStageTests)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/src/rebuild/accounts/test_upload_staging.py\", line 107, in setUpClass\n    raise RuntimeError('F4.3 requires its isolated VPS candidate')\nRuntimeError: F4.3 requires its isolated VPS candidate\n\n----------------------------------------------------------------------\nRan 0 tests in 0.001s\n\nFAILED (errors=1)\n"
+  },
+  {
+   "module": "rebuild.accounts.test_validation",
+   "outcome": "passed",
+   "tests": 5,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 2.0,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.accounts.test_work_quota",
+   "outcome": "failed",
+   "tests": 0,
+   "failures": 0,
+   "errors": 1,
+   "skipped": 0,
+   "seconds": 2.0,
+   "tail": "E\n======================================================================\nERROR: setUpClass (rebuild.accounts.test_work_quota.PostgreSQLQuotaTests)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/src/rebuild/accounts/test_work_quota.py\", line 24, in setUpClass\n    raise RuntimeError('A disposable vpsquota PostgreSQL instance is required')\nRuntimeError: A disposable vpsquota PostgreSQL instance is required\n\n----------------------------------------------------------------------\nRan 0 tests in 0.003s\n\nFAILED (errors=1)\n"
+  },
+  {
+   "module": "rebuild.app.test_runtime",
+   "outcome": "failed",
+   "tests": 6,
+   "failures": 0,
+   "errors": 6,
+   "skipped": 0,
+   "seconds": 1.4,
+   "tail": "ponse = self._open(req, data)\n               ^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/urllib/request.py\", line 532, in _open\n    result = self._call_chain(self.handle_open, protocol, protocol +\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/urllib/request.py\", line 492, in _call_chain\n    result = func(*args)\n             ^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/urllib/request.py\", line 1386, in http_open\n    return self.do_open(http.client.HTTPConnection, req)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/urllib/request.py\", line 1360, in do_open\n    raise URLError(err)\nurllib.error.URLError: <urlopen error [Errno 111] Connection refused>\n\n======================================================================\nERROR: test_unreachable_postgresql_fails_startup (rebuild.app.test_runtime.RuntimeTests.test_unreachable_postgresql_fails_startup)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/src/rebuild/app/test_runtime.py\", line 52, in test_unreachable_postgresql_fails_startup\n    '-v', os.environ['VPS_APP_PASSWORD_FILE'] + ':/run/secrets/vps_app_password:ro',\n          ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<frozen os>\", line 715, in __getitem__\nKeyError: 'VPS_APP_PASSWORD_FILE'\n\n----------------------------------------------------------------------\nRan 6 tests in 0.066s\n\nFAILED (errors=6)\n"
+  },
+  {
+   "module": "rebuild.blind.test_acquire_week",
+   "outcome": "passed",
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.4,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.blind.test_handoff",
+   "outcome": "passed",
+   "tests": 29,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 2.1,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.blind.test_handoff_asmx",
+   "outcome": "passed",
+   "tests": 7,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 2,
+   "seconds": 2.2,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.blind.test_handoff_curl",
+   "outcome": "failed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 1,
+   "skipped": 0,
+   "seconds": 2.3,
+   "tail": ".E.\n======================================================================\nERROR: test_nonpublic_dns_and_invalid_inputs_fail_before_process (rebuild.blind.test_handoff_curl.CurlTests.test_nonpublic_dns_and_invalid_inputs_fail_before_process)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/src/rebuild/blind/test_handoff_curl.py\", line 53, in test_nonpublic_dns_and_invalid_inputs_fail_before_process\n    curl_hop(ROOT, time.monotonic() + 10, max_bytes=1000)\n  File \"/src/rebuild/blind/handoff_curl.py\", line 77, in curl_hop\n    raise OSError('System curl is unavailable')\nOSError: System curl is unavailable\n\n----------------------------------------------------------------------\nRan 3 tests in 0.068s\n\nFAILED (errors=1)\n"
+  },
+  {
+   "module": "rebuild.blind.test_handoff_directory",
+   "outcome": "passed",
+   "tests": 25,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 3.9,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.blind.test_handoff_pdf_limits",
+   "outcome": "passed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.3,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.blind.test_handoff_week",
+   "outcome": "passed",
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 5.2,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_act_assembly",
+   "outcome": "passed",
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.5,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_act_delivery",
+   "outcome": "passed",
+   "tests": 8,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.5,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_act_evidence_runtime",
+   "outcome": "failed",
+   "tests": 0,
+   "failures": 0,
+   "errors": 1,
+   "skipped": 0,
+   "seconds": 1.2,
+   "tail": "4, 541, 894, 863, 538, 327, 500, 500, 538, 327, 493, 396, 493, 396, 500, 500, 493]}, but is not installed. Consider installing fontTools if you encounter encoding problems.\nE\n======================================================================\nERROR: setUpClass (rebuild.catalog.test_act_evidence_runtime.ActEvidenceRuntime)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/src/rebuild/catalog/test_act_evidence_runtime.py\", line 50, in setUpClass\n    cls.source, cls.run_id, cls.candidate = direct_native_run(cls.connection, cls.client, cls.raw, publisher_text(cls.raw))\n                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/repair/test_native_copy.py\", line 61, in direct_native_run\n    qualified=qualify_publisher(connection,policy,raw,text)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/publishers/publisher.py\", line 282, in qualify\n    revision = current_anchor(connection, policy)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/publishers/publisher.py\", line 253, in current_anchor\n    raise ValueError('Current directory check is failed, stale or outside the reviewed policy')\nValueError: Current directory check is failed, stale or outside the reviewed policy\n\n----------------------------------------------------------------------\nRan 0 tests in 0.183s\n\nFAILED (errors=1)\n"
+  },
+  {
+   "module": "rebuild.catalog.test_act_identity_runtime",
+   "outcome": "failed",
+   "tests": 7,
+   "failures": 0,
+   "errors": 7,
+   "skipped": 0,
+   "seconds": 1.7,
+   "tail": "cy')\nValueError: Current directory check is failed, stale or outside the reviewed policy\n\n======================================================================\nERROR: test_z_same_scope_requalification_preserves_id_and_requires_current_mirror (rebuild.catalog.test_act_identity_runtime.DurableActIdentityTests.test_z_same_scope_requalification_preserves_id_and_requires_current_mirror)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/src/rebuild/catalog/test_act_identity_runtime.py\", line 229, in test_z_same_scope_requalification_preserves_id_and_requires_current_mirror\n    source,run_id = self.official_checkpoint(self.raw)\n                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/catalog/test_act_identity_runtime.py\", line 75, in official_checkpoint\n    qid = qualify(self.connection,policy,raw,text)['qualification_id']\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/publishers/publisher.py\", line 282, in qualify\n    revision = current_anchor(connection, policy)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/publishers/publisher.py\", line 253, in current_anchor\n    raise ValueError('Current directory check is failed, stale or outside the reviewed policy')\nValueError: Current directory check is failed, stale or outside the reviewed policy\n\n----------------------------------------------------------------------\nRan 7 tests in 0.652s\n\nFAILED (errors=7)\n"
+  },
+  {
+   "module": "rebuild.catalog.test_act_intake_boundary",
+   "outcome": "passed",
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.9,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_act_scope_policy",
+   "outcome": "passed",
+   "tests": 5,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.7,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_act_scope_runtime",
+   "outcome": "failed",
+   "tests": 9,
+   "failures": 0,
+   "errors": 1,
+   "skipped": 0,
+   "seconds": 5.9,
+   "tail": "ls if you encounter encoding problems.\nE........\n======================================================================\nERROR: test_a_operator_cli_replays_same_review_and_official_alias_keeps_distinct_proof_id (rebuild.catalog.test_act_scope_runtime.ActScopeRuntime.test_a_operator_cli_replays_same_review_and_official_alias_keeps_distinct_proof_id)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/src/rebuild/catalog/test_act_scope_runtime.py\", line 68, in test_a_operator_cli_replays_same_review_and_official_alias_keeps_distinct_proof_id\n    source,run_id,_ = direct_native_run(self.connection,self.client,raw,text)\n                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/repair/test_native_copy.py\", line 61, in direct_native_run\n    qualified=qualify_publisher(connection,policy,raw,text)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/publishers/publisher.py\", line 282, in qualify\n    revision = current_anchor(connection, policy)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/publishers/publisher.py\", line 253, in current_anchor\n    raise ValueError('Current directory check is failed, stale or outside the reviewed policy')\nValueError: Current directory check is failed, stale or outside the reviewed policy\n\n----------------------------------------------------------------------\nRan 9 tests in 5.024s\n\nFAILED (errors=1)\n"
+  },
+  {
+   "module": "rebuild.catalog.test_authorized_opening",
+   "outcome": "passed",
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.3,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_availability_wire",
+   "outcome": "passed",
+   "tests": 1,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.5,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_catalog_delivery",
+   "outcome": "passed",
+   "tests": 0,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 1,
+   "seconds": 8.7,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_collective_catalog",
+   "outcome": "passed",
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 2,
+   "seconds": 1.1,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_consultation_amendments",
+   "outcome": "passed",
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.3,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_consultation_fields",
+   "outcome": "passed",
+   "tests": 10,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.5,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_consultation_model",
+   "outcome": "passed",
+   "tests": 7,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.0,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_contest_identity_runtime",
+   "outcome": "failed",
+   "tests": 11,
+   "failures": 0,
+   "errors": 11,
+   "skipped": 0,
+   "seconds": 1.7,
+   "tail": "k is failed, stale or outside the reviewed policy\n\n======================================================================\nERROR: test_withdrawn_proof_retains_history_and_current_requalification_keeps_uuid (rebuild.catalog.test_contest_identity_runtime.ContestIdentityTests.test_withdrawn_proof_retains_history_and_current_requalification_keeps_uuid)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/src/rebuild/catalog/test_contest_identity_runtime.py\", line 234, in test_withdrawn_proof_retains_history_and_current_requalification_keeps_uuid\n    source,run_id = self.admitted()\n                    ^^^^^^^^^^^^^^^\n  File \"/src/rebuild/catalog/test_contest_identity_runtime.py\", line 80, in admitted\n    qid = qualify(self.connection,policy,raw,self.text if saved else extract_page(raw))['qualification_id']\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/publishers/publisher.py\", line 282, in qualify\n    revision = current_anchor(connection, policy)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/publishers/publisher.py\", line 253, in current_anchor\n    raise ValueError('Current directory check is failed, stale or outside the reviewed policy')\nValueError: Current directory check is failed, stale or outside the reviewed policy\n\n----------------------------------------------------------------------\nRan 11 tests in 0.409s\n\nFAILED (errors=11)\n"
+  },
+  {
+   "module": "rebuild.catalog.test_daily_opening",
+   "outcome": "passed",
+   "tests": 7,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 3,
+   "seconds": 1.2,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_daily_updates",
+   "outcome": "passed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 2,
+   "seconds": 3.4,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_delivery_outbox",
+   "outcome": "failed",
+   "tests": 5,
+   "failures": 0,
+   "errors": 4,
+   "skipped": 0,
+   "seconds": 3.0,
+   "tail": "     ~~~~~~~~~~~^^^^^^^^^^\nKeyError: 'reason'\n\n======================================================================\nERROR: test_d_floor_and_receipt_rollback_together (rebuild.catalog.test_delivery_outbox.DeliveryOutboxTests.test_d_floor_and_receipt_rollback_together)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/src/rebuild/catalog/test_delivery_outbox.py\", line 244, in test_d_floor_and_receipt_rollback_together\n    commit_verified_ack(connection,receipt)\n  File \"/src/rebuild/catalog/delivery_outbox.py\", line 158, in commit_verified_ack\n    raise DeliveryHeld('receipt_not_at_head')\nrebuild.catalog.delivery_outbox.DeliveryHeld: receipt_not_at_head\n\n======================================================================\nERROR: test_sql_enforces_bounds_on_both_official_ack_records (rebuild.catalog.test_delivery_outbox.DeliveryOutboxTests.test_sql_enforces_bounds_on_both_official_ack_records)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/src/rebuild/catalog/test_delivery_outbox.py\", line 224, in test_sql_enforces_bounds_on_both_official_ack_records\n    sequence,receipt = self.connection.execute(sql.SQL('SELECT sequence,ack FROM {} ORDER BY sequence LIMIT 1')\n    ^^^^^^^^^^^^^^^^\nTypeError: cannot unpack non-iterable NoneType object\n\n----------------------------------------------------------------------\nRan 5 tests in 0.642s\n\nFAILED (errors=4)\n"
+  },
+  {
+   "module": "rebuild.catalog.test_dynamic_offering_runtime",
+   "outcome": "failed",
+   "tests": 11,
+   "failures": 0,
+   "errors": 32,
+   "skipped": 0,
+   "seconds": 3.8,
+   "tail": "micOfferingTests.test_specialty_only_role_stays_out_of_the_reference_wire)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/src/rebuild/catalog/test_dynamic_offering_runtime.py\", line 142, in test_specialty_only_role_stays_out_of_the_reference_wire\n    route,words,opening = self.synthetic(approved_role=heading,role_heading=heading,\n                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/catalog/test_dynamic_offering_runtime.py\", line 85, in synthetic\n    source,run_id = self.retained.admitted(raw,policy)\n                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/catalog/test_contest_identity_runtime.py\", line 80, in admitted\n    qid = qualify(self.connection,policy,raw,self.text if saved else extract_page(raw))['qualification_id']\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/publishers/publisher.py\", line 282, in qualify\n    revision = current_anchor(connection, policy)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/publishers/publisher.py\", line 253, in current_anchor\n    raise ValueError('Current directory check is failed, stale or outside the reviewed policy')\nValueError: Current directory check is failed, stale or outside the reviewed policy\n\n----------------------------------------------------------------------\nRan 11 tests in 0.962s\n\nFAILED (errors=32)\n"
+  },
+  {
+   "module": "rebuild.catalog.test_edition_authorization_link",
+   "outcome": "passed",
+   "tests": 13,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 3.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_edition_opening_policy",
+   "outcome": "passed",
+   "tests": 7,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_expanded_pilot_scope",
+   "outcome": "passed",
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 2.1,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_handoff_contest_policy",
+   "outcome": "passed",
+   "tests": 8,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.2,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_handoff_contest_runtime",
+   "outcome": "passed",
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 6,
+   "seconds": 2.1,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_handoff_issuer_policy",
+   "outcome": "passed",
+   "tests": 5,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.2,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_handoff_opening_authority_runtime",
+   "outcome": "passed",
+   "tests": 7,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 7,
+   "seconds": 2.5,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_history",
+   "outcome": "passed",
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.5,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_identity",
+   "outcome": "passed",
+   "tests": 8,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.1,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_joint_reference_wire",
+   "outcome": "passed",
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 2.9,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_legacy_edition_recovery",
+   "outcome": "passed",
+   "tests": 9,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 2.7,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_legacy_recovery_cursor",
+   "outcome": "passed",
+   "tests": 1,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 2.8,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_lifecycle",
+   "outcome": "passed",
+   "tests": 17,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 3.2,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_lifecycle_wire",
+   "outcome": "passed",
+   "tests": 16,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 2.9,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_municipal_finality_recheck",
+   "outcome": "passed",
+   "tests": 5,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 7.7,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_municipal_history_delivery",
+   "outcome": "passed",
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 4.5,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_municipal_homologation",
+   "outcome": "passed",
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 7.3,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_notice_event_recheck",
+   "outcome": "passed",
+   "tests": 1,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 5.5,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_notice_parent",
+   "outcome": "passed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 5.3,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_offering_runtime",
+   "outcome": "failed",
+   "tests": 6,
+   "failures": 0,
+   "errors": 8,
+   "skipped": 0,
+   "seconds": 3.9,
+   "tail": "official_receipt_do_not_link (rebuild.catalog.test_offering_runtime.OfferingRuntimeTests.test_unassigned_opening_and_other_official_receipt_do_not_link)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/src/rebuild/catalog/test_offering_runtime.py\", line 98, in test_unassigned_opening_and_other_official_receipt_do_not_link\n    _,unassigned,role = self.proofs(assigned=False)\n                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/catalog/test_offering_runtime.py\", line 46, in proofs\n    source,run_id = self.fixture.admitted(policy=chosen)\n                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/catalog/test_contest_identity_runtime.py\", line 80, in admitted\n    qid = qualify(self.connection,policy,raw,self.text if saved else extract_page(raw))['qualification_id']\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/publishers/publisher.py\", line 282, in qualify\n    revision = current_anchor(connection, policy)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/publishers/publisher.py\", line 253, in current_anchor\n    raise ValueError('Current directory check is failed, stale or outside the reviewed policy')\nValueError: Current directory check is failed, stale or outside the reviewed policy\n\n----------------------------------------------------------------------\nRan 6 tests in 0.396s\n\nFAILED (errors=8)\n"
+  },
+  {
+   "module": "rebuild.catalog.test_official_archive_transfer",
+   "outcome": "passed",
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.5,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_official_consultation",
+   "outcome": "passed",
+   "tests": 11,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.8,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_official_holds",
+   "outcome": "failed",
+   "tests": 4,
+   "failures": 0,
+   "errors": 4,
+   "skipped": 0,
+   "seconds": 1.8,
+   "tail": "y\", line 49, in register_at\n    return self.fixture.register()\n           ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/catalog/test_official_projection.py\", line 38, in register\n    route,contest,opening,role = self.fixture.proofs()\n                                 ^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/catalog/test_opening_act_runtime.py\", line 43, in proofs\n    route,opening,role = self.fixture.proofs(assigned=assigned)\n                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/catalog/test_offering_runtime.py\", line 46, in proofs\n    source,run_id = self.fixture.admitted(policy=chosen)\n                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/catalog/test_contest_identity_runtime.py\", line 80, in admitted\n    qid = qualify(self.connection,policy,raw,self.text if saved else extract_page(raw))['qualification_id']\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/publishers/publisher.py\", line 282, in qualify\n    revision = current_anchor(connection, policy)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/publishers/publisher.py\", line 253, in current_anchor\n    raise ValueError('Current directory check is failed, stale or outside the reviewed policy')\nValueError: Current directory check is failed, stale or outside the reviewed policy\n\n----------------------------------------------------------------------\nRan 4 tests in 0.349s\n\nFAILED (errors=4)\n"
+  },
+  {
+   "module": "rebuild.catalog.test_official_native_freshness",
+   "outcome": "passed",
+   "tests": 1,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 1,
+   "seconds": 1.1,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_official_projection",
+   "outcome": "failed",
+   "tests": 4,
+   "failures": 0,
+   "errors": 4,
+   "skipped": 0,
+   "seconds": 1.9,
+   "tail": "alid_wire_before_writer\n    _,proofs,_,_,_ = self.register()\n                     ^^^^^^^^^^^^^^^\n  File \"/src/rebuild/catalog/test_official_projection.py\", line 38, in register\n    route,contest,opening,role = self.fixture.proofs()\n                                 ^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/catalog/test_opening_act_runtime.py\", line 43, in proofs\n    route,opening,role = self.fixture.proofs(assigned=assigned)\n                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/catalog/test_offering_runtime.py\", line 46, in proofs\n    source,run_id = self.fixture.admitted(policy=chosen)\n                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/catalog/test_contest_identity_runtime.py\", line 80, in admitted\n    qid = qualify(self.connection,policy,raw,self.text if saved else extract_page(raw))['qualification_id']\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/publishers/publisher.py\", line 282, in qualify\n    revision = current_anchor(connection, policy)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/publishers/publisher.py\", line 253, in current_anchor\n    raise ValueError('Current directory check is failed, stale or outside the reviewed policy')\nValueError: Current directory check is failed, stale or outside the reviewed policy\n\n----------------------------------------------------------------------\nRan 4 tests in 0.321s\n\nFAILED (errors=4)\n"
+  },
+  {
+   "module": "rebuild.catalog.test_official_publisher",
+   "outcome": "failed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 3,
+   "skipped": 0,
+   "seconds": 2.9,
+   "tail": "y\", line 49, in register_at\n    return self.fixture.register()\n           ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/catalog/test_official_projection.py\", line 38, in register\n    route,contest,opening,role = self.fixture.proofs()\n                                 ^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/catalog/test_opening_act_runtime.py\", line 43, in proofs\n    route,opening,role = self.fixture.proofs(assigned=assigned)\n                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/catalog/test_offering_runtime.py\", line 46, in proofs\n    source,run_id = self.fixture.admitted(policy=chosen)\n                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/catalog/test_contest_identity_runtime.py\", line 80, in admitted\n    qid = qualify(self.connection,policy,raw,self.text if saved else extract_page(raw))['qualification_id']\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/publishers/publisher.py\", line 282, in qualify\n    revision = current_anchor(connection, policy)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/publishers/publisher.py\", line 253, in current_anchor\n    raise ValueError('Current directory check is failed, stale or outside the reviewed policy')\nValueError: Current directory check is failed, stale or outside the reviewed policy\n\n----------------------------------------------------------------------\nRan 3 tests in 0.542s\n\nFAILED (errors=3)\n"
+  },
+  {
+   "module": "rebuild.catalog.test_official_reader",
+   "outcome": "passed",
+   "tests": 7,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 2.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_official_receiver",
+   "outcome": "passed",
+   "tests": 0,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 1,
+   "seconds": 1.4,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_official_reconciliation",
+   "outcome": "failed",
+   "tests": 5,
+   "failures": 0,
+   "errors": 5,
+   "skipped": 0,
+   "seconds": 2.0,
+   "tail": "y\", line 49, in register_at\n    return self.fixture.register()\n           ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/catalog/test_official_projection.py\", line 38, in register\n    route,contest,opening,role = self.fixture.proofs()\n                                 ^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/catalog/test_opening_act_runtime.py\", line 43, in proofs\n    route,opening,role = self.fixture.proofs(assigned=assigned)\n                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/catalog/test_offering_runtime.py\", line 46, in proofs\n    source,run_id = self.fixture.admitted(policy=chosen)\n                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/catalog/test_contest_identity_runtime.py\", line 80, in admitted\n    qid = qualify(self.connection,policy,raw,self.text if saved else extract_page(raw))['qualification_id']\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/publishers/publisher.py\", line 282, in qualify\n    revision = current_anchor(connection, policy)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/publishers/publisher.py\", line 253, in current_anchor\n    raise ValueError('Current directory check is failed, stale or outside the reviewed policy')\nValueError: Current directory check is failed, stale or outside the reviewed policy\n\n----------------------------------------------------------------------\nRan 5 tests in 0.358s\n\nFAILED (errors=5)\n"
+  },
+  {
+   "module": "rebuild.catalog.test_official_wire",
+   "outcome": "passed",
+   "tests": 15,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.9,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_opening_act_runtime",
+   "outcome": "failed",
+   "tests": 11,
+   "failures": 0,
+   "errors": 13,
+   "skipped": 0,
+   "seconds": 2.4,
+   "tail": "=====================================================================\nERROR: test_same_bare_serial_each_signed_contest_gets_a_stable_typed_act (rebuild.catalog.test_opening_act_runtime.OpeningActRuntimeTests.test_same_bare_serial_each_signed_contest_gets_a_stable_typed_act)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/src/rebuild/catalog/test_opening_act_runtime.py\", line 112, in test_same_bare_serial_each_signed_contest_gets_a_stable_typed_act\n    proofs = [source.review(*source.admitted(raw,policy),((0,stop),)) for raw,policy,stop in editions*2]\n                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/catalog/test_contest_identity_runtime.py\", line 80, in admitted\n    qid = qualify(self.connection,policy,raw,self.text if saved else extract_page(raw))['qualification_id']\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/publishers/publisher.py\", line 282, in qualify\n    revision = current_anchor(connection, policy)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/publishers/publisher.py\", line 253, in current_anchor\n    raise ValueError('Current directory check is failed, stale or outside the reviewed policy')\nValueError: Current directory check is failed, stale or outside the reviewed policy\n\n----------------------------------------------------------------------\nRan 11 tests in 0.518s\n\nFAILED (errors=13)\n"
+  },
+  {
+   "module": "rebuild.catalog.test_opening_edition_runtime",
+   "outcome": "failed",
+   "tests": 4,
+   "failures": 0,
+   "errors": 3,
+   "skipped": 0,
+   "seconds": 1.9,
+   "tail": "(rebuild.catalog.test_opening_edition_runtime.OpeningEditionRuntimeTests.test_suffix_matches_signed_year_and_database_reserves_the_edition)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/src/rebuild/catalog/test_opening_edition_runtime.py\", line 83, in test_suffix_matches_signed_year_and_database_reserves_the_edition\n    proof = self.proof(document)\n            ^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/catalog/test_opening_edition_runtime.py\", line 50, in proof\n    return self.retained.review(*self.retained.admitted(raw,policy),((0,stop),))\n                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/catalog/test_contest_identity_runtime.py\", line 80, in admitted\n    qid = qualify(self.connection,policy,raw,self.text if saved else extract_page(raw))['qualification_id']\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/publishers/publisher.py\", line 282, in qualify\n    revision = current_anchor(connection, policy)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/publishers/publisher.py\", line 253, in current_anchor\n    raise ValueError('Current directory check is failed, stale or outside the reviewed policy')\nValueError: Current directory check is failed, stale or outside the reviewed policy\n\n----------------------------------------------------------------------\nRan 4 tests in 0.320s\n\nFAILED (errors=3)\n"
+  },
+  {
+   "module": "rebuild.catalog.test_opening_executor",
+   "outcome": "passed",
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.5,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_opening_pdf_transport",
+   "outcome": "passed",
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.4,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_organizer_finality",
+   "outcome": "passed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.4,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_organizer_referral",
+   "outcome": "passed",
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 2.3,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_printed_registration",
+   "outcome": "passed",
+   "tests": 9,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_reader_act_delivery",
+   "outcome": "passed",
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 3.9,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_reader_catalog_delivery",
+   "outcome": "failed",
+   "tests": 1,
+   "failures": 1,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 5.4,
+   "tail": " ^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\", line 248, in merged_lifespan\n    async with original_context(app) as maybe_original_state:\n               ^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/contextlib.py\", line 210, in __aenter__\n    return await anext(self.gen)\n           ^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\", line 248, in merged_lifespan\n    async with original_context(app) as maybe_original_state:\n               ^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/contextlib.py\", line 210, in __aenter__\n    return await anext(self.gen)\n           ^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/site-packages/fastapi/routing.py\", line 248, in merged_lifespan\n    async with original_context(app) as maybe_original_state:\n               ^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/contextlib.py\", line 210, in __aenter__\n    return await anext(self.gen)\n           ^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/catalog/api.py\", line 42, in lifespan\n    with connect('vps') as connection:\n         ^^^^^^^^^^^^^^\n  File \"/src/rebuild/catalog/database.py\", line 20, in connect\n    raise ValueError('Invalid authority database configuration')\nValueError: Invalid authority database configuration\n\nERROR:    Application startup failed. Exiting.\n\n\n----------------------------------------------------------------------\nRan 1 test in 2.119s\n\nFAILED (failures=1)\n"
+  },
+  {
+   "module": "rebuild.catalog.test_reader_ciga_rendition",
+   "outcome": "passed",
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 3.2,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_replacement_row_policy",
+   "outcome": "passed",
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.8,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_replacement_row_runtime",
+   "outcome": "passed",
+   "tests": 5,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 4,
+   "seconds": 2.3,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_replacement_successor_runtime",
+   "outcome": "passed",
+   "tests": 1,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 1,
+   "seconds": 0.8,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_replacement_wire",
+   "outcome": "passed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.5,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_replay",
+   "outcome": "passed",
+   "tests": 5,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.7,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_reviewed_allocation",
+   "outcome": "passed",
+   "tests": 10,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.5,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_reviewed_allocation_runtime",
+   "outcome": "passed",
+   "tests": 5,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 5,
+   "seconds": 0.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_reviewed_mirror_opening",
+   "outcome": "passed",
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.0,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_reviewed_organizer_opening",
+   "outcome": "passed",
+   "tests": 1,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.9,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_reviewed_parent_batch",
+   "outcome": "passed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.0,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_reviewed_reference_updates",
+   "outcome": "passed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 3,
+   "seconds": 1.0,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_role_matching",
+   "outcome": "passed",
+   "tests": 12,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.5,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_sei_signed_opening",
+   "outcome": "passed",
+   "tests": 1,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.9,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_sql",
+   "outcome": "failed",
+   "tests": 0,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.9,
+   "tail": "\n----------------------------------------------------------------------\nRan 0 tests in 0.000s\n\nNO TESTS RAN\n"
+  },
+  {
+   "module": "rebuild.catalog.test_wire",
+   "outcome": "passed",
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.7,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.catalog.test_withdrawal_evidence",
+   "outcome": "failed",
+   "tests": 0,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.3,
+   "tail": "\n----------------------------------------------------------------------\nRan 0 tests in 0.000s\n\nNO TESTS RAN\n"
+  },
+  {
+   "module": "rebuild.catalog.test_workplace_backfill",
+   "outcome": "passed",
+   "tests": 25,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 2.2,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.events.test_act_snapshots",
+   "outcome": "passed",
+   "tests": 11,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 2.0,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.events.test_authorization",
+   "outcome": "passed",
+   "tests": 13,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 9.8,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.events.test_events",
+   "outcome": "failed",
+   "tests": 9,
+   "failures": 0,
+   "errors": 2,
+   "skipped": 0,
+   "seconds": 11.0,
+   "tail": "y check is failed, stale or outside the reviewed policy')\nValueError: Current directory check is failed, stale or outside the reviewed policy\n\n======================================================================\nERROR: test_replay_wrong_event_wrong_issuer_and_latest_failure (rebuild.events.test_events.DatabaseTests.test_replay_wrong_event_wrong_issuer_and_latest_failure)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/src/rebuild/events/test_events.py\", line 144, in test_replay_wrong_event_wrong_issuer_and_latest_failure\n    first = record(self.connection, self.policy, self.captures)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/events/store.py\", line 32, in record\n    return _store_check(connection, policy, captures, result)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/events/store.py\", line 43, in _store_check\n    authority(connection, policy, result)\n  File \"/src/rebuild/events/store.py\", line 12, in authority\n    current_anchor(connection, policy['publisher_policy'])\n  File \"/src/rebuild/publishers/publisher.py\", line 253, in current_anchor\n    raise ValueError('Current directory check is failed, stale or outside the reviewed policy')\nValueError: Current directory check is failed, stale or outside the reviewed policy\n\n----------------------------------------------------------------------\nRan 9 tests in 9.028s\n\nFAILED (errors=2)\n"
+  },
+  {
+   "module": "rebuild.events.test_homologation_scope",
+   "outcome": "passed",
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.7,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.events.test_script_attachment",
+   "outcome": "failed",
+   "tests": 13,
+   "failures": 0,
+   "errors": 2,
+   "skipped": 0,
+   "seconds": 24.6,
+   "tail": "e reviewed policy')\nValueError: Current directory check is failed, stale or outside the reviewed policy\n\n======================================================================\nERROR: test_replay_preserves_origins_and_does_not_hide_later_failure (rebuild.events.test_script_attachment.ScriptDatabaseTests.test_replay_preserves_origins_and_does_not_hide_later_failure)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/src/rebuild/events/test_script_attachment.py\", line 160, in test_replay_preserves_origins_and_does_not_hide_later_failure\n    first = record(self.connection, self.policy, CAPTURES)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/events/store.py\", line 32, in record\n    return _store_check(connection, policy, captures, result)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/events/store.py\", line 43, in _store_check\n    authority(connection, policy, result)\n  File \"/src/rebuild/events/store.py\", line 12, in authority\n    current_anchor(connection, policy['publisher_policy'])\n  File \"/src/rebuild/publishers/publisher.py\", line 253, in current_anchor\n    raise ValueError('Current directory check is failed, stale or outside the reviewed policy')\nValueError: Current directory check is failed, stale or outside the reviewed policy\n\n----------------------------------------------------------------------\nRan 13 tests in 23.748s\n\nFAILED (errors=2)\n"
+  },
+  {
+   "module": "rebuild.evidence.test_handoff_pdf_runtime",
+   "outcome": "passed",
+   "tests": 5,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.5,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.evidence.test_runtime",
+   "outcome": "passed",
+   "tests": 14,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 2.8,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.evidence.test_source_metadata",
+   "outcome": "passed",
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.9,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.evidence.test_spool",
+   "outcome": "passed",
+   "tests": 5,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.8,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.evidence.test_storage",
+   "outcome": "passed",
+   "tests": 1,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.5,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.extraction.test_runtime",
+   "outcome": "passed",
+   "tests": 17,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 5.5,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.geography.test_geography",
+   "outcome": "passed",
+   "tests": 9,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.5,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.infra.test_config",
+   "outcome": "passed",
+   "tests": 10,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.5,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.infra.test_disk_budget",
+   "outcome": "passed",
+   "tests": 13,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.institutions.test_cgu_registry",
+   "outcome": "passed",
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.8,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.institutions.test_directories",
+   "outcome": "passed",
+   "tests": 9,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.5,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.institutions.test_directory_roster",
+   "outcome": "passed",
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.4,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.institutions.test_directory_siorg",
+   "outcome": "passed",
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.7,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.institutions.test_institutions",
+   "outcome": "passed",
+   "tests": 20,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.5,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.inventory.test_am_institution_referrals",
+   "outcome": "passed",
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.inventory.test_inventory",
+   "outcome": "failed",
+   "tests": 0,
+   "failures": 0,
+   "errors": 1,
+   "skipped": 0,
+   "seconds": 0.7,
+   "tail": "E\n======================================================================\nERROR: setUpClass (rebuild.inventory.test_inventory.InventoryTests)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/src/rebuild/inventory/test_inventory.py\", line 28, in setUpClass\n    cls.sample = list(records(cls.conn))\n                 ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/inventory/report.py\", line 233, in records\n    yield from snapshot_records(conn, mode, page_size)\n  File \"/src/rebuild/inventory/report.py\", line 194, in snapshot_records\n    summary = _summary(conn, cohorts, manifest, scopes, seed_info, seed_rows, members, issues, events)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/inventory/report.py\", line 156, in _summary\n    geo = geography_summary(conn)\n          ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/inventory/sources.py\", line 97, in geography_summary\n    raise ValueError('Stored geography counts differ from the latest IBGE snapshot')\nValueError: Stored geography counts differ from the latest IBGE snapshot\n\n----------------------------------------------------------------------\nRan 0 tests in 0.033s\n\nFAILED (errors=1)\n"
+  },
+  {
+   "module": "rebuild.inventory.test_organizers",
+   "outcome": "passed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.inventory.test_pncp_contracts",
+   "outcome": "passed",
+   "tests": 8,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 5,
+   "seconds": 0.7,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_active_anchor_store",
+   "outcome": "passed",
+   "tests": 1,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.8,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_archive_catchup",
+   "outcome": "failed",
+   "tests": 13,
+   "failures": 3,
+   "errors": 4,
+   "skipped": 0,
+   "seconds": 0.9,
+   "tail": "or' != 'busy'\n- storage_floor\n+ busy\n\n\n======================================================================\nFAIL: test_invalid_window_falls_back_without_suppressing_any_date (rebuild.listings.test_archive_catchup.CatchupPostgreSQL.test_invalid_window_falls_back_without_suppressing_any_date)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/src/rebuild/listings/test_archive_catchup.py\", line 180, in test_invalid_window_falls_back_without_suppressing_any_date\n    self.assertEqual(result['window'],'held')\nAssertionError: 'storage_floor' != 'held'\n- storage_floor\n+ held\n\n\n======================================================================\nFAIL: test_publisher_yields_to_daily_traffic_and_persists_limits_after_restart (rebuild.listings.test_archive_catchup.CatchupPostgreSQL.test_publisher_yields_to_daily_traffic_and_persists_limits_after_restart)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/src/rebuild/listings/test_archive_catchup.py\", line 227, in test_publisher_yields_to_daily_traffic_and_persists_limits_after_restart\n    self.assertEqual(preflight(self.db,self.window,self.work,fetch_class=fetch)['window'],'publisher_backoff')\nAssertionError: 'storage_floor' != 'publisher_backoff'\n- storage_floor\n+ publisher_backoff\n\n\n----------------------------------------------------------------------\nRan 13 tests in 0.217s\n\nFAILED (failures=3, errors=4)\n"
+  },
+  {
+   "module": "rebuild.listings.test_archive_imprint",
+   "outcome": "passed",
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.9,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_archive_signed_edition",
+   "outcome": "passed",
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 11.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_authority_directory",
+   "outcome": "passed",
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.3,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_authority_index",
+   "outcome": "passed",
+   "tests": 7,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.8,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_authority_rechecks",
+   "outcome": "passed",
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.8,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_authorization_leads",
+   "outcome": "passed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.4,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_ciga_open_data",
+   "outcome": "passed",
+   "tests": 10,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_ciga_projection_pg",
+   "outcome": "passed",
+   "tests": 1,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.8,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_ciga_window",
+   "outcome": "passed",
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.7,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_ciga_window_projection",
+   "outcome": "passed",
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.7,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_clic_opening_documents",
+   "outcome": "passed",
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.5,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_collective_authority",
+   "outcome": "passed",
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.8,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_collective_choice_annex",
+   "outcome": "passed",
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.7,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_collective_homologation",
+   "outcome": "passed",
+   "tests": 7,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.4,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_collective_workplaces",
+   "outcome": "passed",
+   "tests": 9,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.5,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_contest_dossier",
+   "outcome": "passed",
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.0,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_daily",
+   "outcome": "passed",
+   "tests": 16,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 4.1,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_daily_dou_continuation",
+   "outcome": "passed",
+   "tests": 8,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 2.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_daily_federal_bundle",
+   "outcome": "passed",
+   "tests": 1,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 2.1,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_daily_local_openings",
+   "outcome": "passed",
+   "tests": 10,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 2.0,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_daily_poll",
+   "outcome": "passed",
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.7,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_daily_qualification",
+   "outcome": "failed",
+   "tests": 7,
+   "failures": 0,
+   "errors": 4,
+   "skipped": 0,
+   "seconds": 2.6,
+   "tail": "5465ece4896df2ccc9ba0b854592ed, daily-dou-test-067c1cf5f7a84cd3863405428da036ac, 2026-11-25, 1) is still referenced from table \"dentro_iaia_official_act_intake\".\n\n======================================================================\nERROR: test_scheduled_overlap_keeps_first_checkpoint_and_expired_lease_cannot_write (rebuild.listings.test_daily_qualification.SettledIntakeTests.test_scheduled_overlap_keeps_first_checkpoint_and_expired_lease_cannot_write)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/src/rebuild/listings/test_daily_qualification.py\", line 85, in _clear_schedule\n    self.connection.execute('DELETE FROM public.dentro_iaia_date_range_checkpoint WHERE root_id=%s', (self.root,))\n  File \"/usr/local/lib/python3.12/site-packages/psycopg/connection.py\", line 304, in execute\n    raise ex.with_traceback(None)\npsycopg.errors.ForeignKeyViolation: update or delete on table \"dentro_iaia_date_range_checkpoint\" violates foreign key constraint \"dentro_iaia_official_act_inta_run_id_root_id_publication_d_fkey\" on table \"dentro_iaia_official_act_intake\"\nDETAIL:  Key (run_id, root_id, publication_day, attempt)=(58ae98a70b30d97fda351d7dc8a283569c56aff9fe05e979a0fee37c98ee674e, daily-dou-test-f4ae8adee5d64c5594f682e370b8c2b2, 2026-11-25, 1) is still referenced from table \"dentro_iaia_official_act_intake\".\n\n----------------------------------------------------------------------\nRan 7 tests in 0.684s\n\nFAILED (errors=4)\n"
+  },
+  {
+   "module": "rebuild.listings.test_daily_reader_refresh",
+   "outcome": "passed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 2.1,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_date_range",
+   "outcome": "passed",
+   "tests": 13,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.9,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_deepseek_scout",
+   "outcome": "passed",
+   "tests": 12,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.7,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_department_roster",
+   "outcome": "passed",
+   "tests": 11,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 2.2,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_dioe_archive",
+   "outcome": "passed",
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 2.3,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_direct",
+   "outcome": "failed",
+   "tests": 12,
+   "failures": 0,
+   "errors": 12,
+   "skipped": 0,
+   "seconds": 1.5,
+   "tail": "publishers/publisher.py\", line 282, in qualify\n    revision = current_anchor(connection, policy)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/publishers/publisher.py\", line 253, in current_anchor\n    raise ValueError('Current directory check is failed, stale or outside the reviewed policy')\nValueError: Current directory check is failed, stale or outside the reviewed policy\n\n======================================================================\nERROR: test_wrong_url_type_digest_date_and_unqualified_inputs_fail (rebuild.listings.test_direct.DirectPDFTests.test_wrong_url_type_digest_date_and_unqualified_inputs_fail)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/src/rebuild/listings/test_direct.py\", line 59, in setUp\n    result = qualify(self.connection, self.policy, self.raw, self.text)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/publishers/publisher.py\", line 282, in qualify\n    revision = current_anchor(connection, policy)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/publishers/publisher.py\", line 253, in current_anchor\n    raise ValueError('Current directory check is failed, stale or outside the reviewed policy')\nValueError: Current directory check is failed, stale or outside the reviewed policy\n\n----------------------------------------------------------------------\nRan 12 tests in 0.278s\n\nFAILED (errors=12)\n"
+  },
+  {
+   "module": "rebuild.listings.test_directory_enrollment",
+   "outcome": "passed",
+   "tests": 1,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.0,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_dom_es_intake",
+   "outcome": "passed",
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.2,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_dossier_analysis",
+   "outcome": "passed",
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.9,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_dossier_campus",
+   "outcome": "passed",
+   "tests": 14,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.9,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_dossier_cell_glyph",
+   "outcome": "passed",
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_dossier_cell_independent",
+   "outcome": "passed",
+   "tests": 9,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 1,
+   "seconds": 0.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_dossier_daily",
+   "outcome": "passed",
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.2,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_dossier_embedded_number",
+   "outcome": "passed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_dossier_events",
+   "outcome": "passed",
+   "tests": 11,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.0,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_dossier_extraction",
+   "outcome": "passed",
+   "tests": 26,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 1,
+   "seconds": 42.4,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_dossier_form_marks",
+   "outcome": "passed",
+   "tests": 8,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.9,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_dossier_header_artifacts",
+   "outcome": "passed",
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.9,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_dossier_inventory",
+   "outcome": "passed",
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.5,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_dossier_municipal_workplace",
+   "outcome": "passed",
+   "tests": 1,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_dossier_original_archive",
+   "outcome": "passed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.5,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_dossier_original_components",
+   "outcome": "passed",
+   "tests": 5,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.1,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_dossier_publisher_original",
+   "outcome": "passed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_dossier_signature_scope",
+   "outcome": "passed",
+   "tests": 1,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.5,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_dossier_signed_documents",
+   "outcome": "passed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.1,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_dossier_table_layout",
+   "outcome": "passed",
+   "tests": 19,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.8,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_dossier_workplace_units",
+   "outcome": "passed",
+   "tests": 1,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_durable_handoff",
+   "outcome": "passed",
+   "tests": 22,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 3.0,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_edition_scan_screening",
+   "outcome": "passed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 2.0,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_faculty_specialties",
+   "outcome": "passed",
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_historical_roles",
+   "outcome": "passed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.7,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_jmg_municipal_coverage",
+   "outcome": "passed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.7,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_legacy_organizer_outage",
+   "outcome": "passed",
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.1,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_listings",
+   "outcome": "passed",
+   "tests": 10,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.1,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_member_channel_publishers",
+   "outcome": "passed",
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.2,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_member_channels",
+   "outcome": "passed",
+   "tests": 5,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.0,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_municipal_archive_referrals",
+   "outcome": "passed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.2,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_municipal_daily_referral",
+   "outcome": "passed",
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.2,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_municipal_issue_opening",
+   "outcome": "passed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.2,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_municipal_journal",
+   "outcome": "passed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.8,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_municipal_notice_citation",
+   "outcome": "passed",
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_municipal_parent_links",
+   "outcome": "passed",
+   "tests": 1,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 2.0,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_national_demand",
+   "outcome": "passed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 2.5,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_national_registry_batch",
+   "outcome": "passed",
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 2.9,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_national_source_leads",
+   "outcome": "passed",
+   "tests": 9,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 2.8,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_nightly_roster",
+   "outcome": "passed",
+   "tests": 1,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 3.0,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_organizer_preopening",
+   "outcome": "passed",
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_pilot_schedule",
+   "outcome": "passed",
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 2.2,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_publisher_schedule_batch",
+   "outcome": "passed",
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 2.8,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_acre",
+   "outcome": "passed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.8,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_active_index",
+   "outcome": "passed",
+   "tests": 15,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.8,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_almg",
+   "outcome": "passed",
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.9,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_amm_mt",
+   "outcome": "passed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.0,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_archive",
+   "outcome": "passed",
+   "tests": 7,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_ba_imap",
+   "outcome": "passed",
+   "tests": 10,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.4,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_camara_journal",
+   "outcome": "passed",
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.7,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_camara_public_indexes",
+   "outcome": "passed",
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_cmbh",
+   "outcome": "passed",
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.7,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_collective_dossier",
+   "outcome": "passed",
+   "tests": 8,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.9,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_court_dates",
+   "outcome": "passed",
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.7,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_court_dspace",
+   "outcome": "passed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_court_normative",
+   "outcome": "passed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_court_public_indexes",
+   "outcome": "passed",
+   "tests": 9,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_dated_pdf_archive",
+   "outcome": "passed",
+   "tests": 1,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.5,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_doempi",
+   "outcome": "passed",
+   "tests": 1,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_dou",
+   "outcome": "passed",
+   "tests": 13,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.7,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_dou_authorizations",
+   "outcome": "passed",
+   "tests": 11,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.3,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_dou_pages",
+   "outcome": "passed",
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.0,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_frontier",
+   "outcome": "passed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.1,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_gazettes",
+   "outcome": "passed",
+   "tests": 13,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_handoff",
+   "outcome": "passed",
+   "tests": 10,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.8,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_institutions",
+   "outcome": "passed",
+   "tests": 5,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.9,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_local_diary",
+   "outcome": "passed",
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_member_gazettes",
+   "outcome": "passed",
+   "tests": 5,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.1,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_members",
+   "outcome": "passed",
+   "tests": 17,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.9,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_mg_edition_handoff",
+   "outcome": "passed",
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.0,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_mg_sweep",
+   "outcome": "passed",
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.9,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_municipal_html",
+   "outcome": "passed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_organizer",
+   "outcome": "passed",
+   "tests": 1,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_organizer_contract",
+   "outcome": "passed",
+   "tests": 1,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.7,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_pbh_joint",
+   "outcome": "passed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_pbh_recruitment",
+   "outcome": "passed",
+   "tests": 12,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_prior_edital",
+   "outcome": "passed",
+   "tests": 5,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.9,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_public_bulletins",
+   "outcome": "passed",
+   "tests": 5,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_roraima",
+   "outcome": "passed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_senado_journals",
+   "outcome": "passed",
+   "tests": 15,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.2,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_sigpub",
+   "outcome": "passed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.9,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_sinj_intake",
+   "outcome": "passed",
+   "tests": 1,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.1,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_tjmg",
+   "outcome": "passed",
+   "tests": 8,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.8,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_tocantins",
+   "outcome": "passed",
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_trf4_journal",
+   "outcome": "passed",
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_trf5_diary",
+   "outcome": "passed",
+   "tests": 10,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.0,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_trf6_dou_progress",
+   "outcome": "passed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.5,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_trf6_notices",
+   "outcome": "passed",
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.9,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_trt10_recruitment",
+   "outcome": "passed",
+   "tests": 7,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.0,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_range_unimontes_active",
+   "outcome": "passed",
+   "tests": 5,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.7,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_reader_act_evidence",
+   "outcome": "passed",
+   "tests": 9,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.9,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_reader_ciga",
+   "outcome": "passed",
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.3,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_reader_ciga_archive",
+   "outcome": "passed",
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.3,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_reader_ciga_finality",
+   "outcome": "passed",
+   "tests": 5,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_reader_ciga_lifecycle",
+   "outcome": "passed",
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_reader_compound_correction",
+   "outcome": "passed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.3,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_reader_compound_opening",
+   "outcome": "passed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.7,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_reader_historic_opening",
+   "outcome": "passed",
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_reader_intake",
+   "outcome": "passed",
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.1,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_reader_lineage",
+   "outcome": "passed",
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.9,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_reader_qualification_fence",
+   "outcome": "passed",
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.0,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_reader_sp_doe",
+   "outcome": "passed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 2.8,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_reader_statutory_opening",
+   "outcome": "passed",
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 2.0,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_researched_portals",
+   "outcome": "passed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 2.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_routes",
+   "outcome": "passed",
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 2.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_running_masthead",
+   "outcome": "passed",
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 2.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_scheduled_backfill",
+   "outcome": "passed",
+   "tests": 1,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 3.1,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_scope_onboarding",
+   "outcome": "passed",
+   "tests": 5,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 3.1,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_scout_banca_intake",
+   "outcome": "passed",
+   "tests": 5,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 3.9,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_scout_organizer",
+   "outcome": "passed",
+   "tests": 5,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 2.1,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_scout_pdf_organizer",
+   "outcome": "passed",
+   "tests": 11,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 5.2,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_shared_issuer_coverage",
+   "outcome": "passed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 3.1,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_sigpub_opaque_identifier",
+   "outcome": "passed",
+   "tests": 1,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 2.3,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_sinj_authorizations",
+   "outcome": "passed",
+   "tests": 1,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.2,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_sinj_followups",
+   "outcome": "passed",
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.3,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_source_amm_mg",
+   "outcome": "passed",
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_source_assomasul",
+   "outcome": "passed",
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_source_ciga",
+   "outcome": "passed",
+   "tests": 11,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.1,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_source_clic_index",
+   "outcome": "passed",
+   "tests": 1,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.0,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_source_discovery_worker",
+   "outcome": "passed",
+   "tests": 7,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.1,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_source_dom_es",
+   "outcome": "passed",
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.9,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_source_issue_calendar",
+   "outcome": "passed",
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_source_recheck_advice",
+   "outcome": "passed",
+   "tests": 1,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_source_recheck_queue",
+   "outcome": "passed",
+   "tests": 1,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.8,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_source_scout",
+   "outcome": "passed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_source_sinj_archive",
+   "outcome": "passed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.9,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_source_sp_doe",
+   "outcome": "passed",
+   "tests": 5,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.8,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_sp_state_chapter",
+   "outcome": "passed",
+   "tests": 5,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.2,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_supplemental_archive",
+   "outcome": "failed",
+   "tests": 5,
+   "failures": 1,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.3,
+   "tail": ".F...\n======================================================================\nFAIL: test_primary_and_later_local_journal_both_survive_repeated_enrollment (rebuild.listings.test_supplemental_archive.SupplementalTests.test_primary_and_later_local_journal_both_survive_repeated_enrollment)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/src/rebuild/listings/test_supplemental_archive.py\", line 83, in test_primary_and_later_local_journal_both_survive_repeated_enrollment\n    self.assertEqual(report, {'registry_enrollment': {'municipal-edition': 1}, 'held': []})\nAssertionError: {'reg[15 chars]t': {}, 'held': [{'scope': 'municipal:executiv[105 chars]d'}]} != {'reg[15 chars]t': {'municipal-edition': 1}, 'held': []}\n+ {'held': [], 'registry_enrollment': {'municipal-edition': 1}}\n- {'held': [{'reason': 'Idle PostgreSQL connection required',\n-            'scope': 'municipal:executive:31:3106200',\n-            'url': 'https://journal.example.org/local/'}],\n-  'registry_enrollment': {}}\n\n----------------------------------------------------------------------\nRan 5 tests in 0.360s\n\nFAILED (failures=1)\n"
+  },
+  {
+   "module": "rebuild.listings.test_unimontes_terminal",
+   "outcome": "passed",
+   "tests": 11,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.listings.test_weekly_journal",
+   "outcome": "passed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.2,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.migrations.test_migrations",
+   "outcome": "passed",
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.9,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.native.test_adapter",
+   "outcome": "passed",
+   "tests": 8,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.3,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.native.test_cells",
+   "outcome": "passed",
+   "tests": 13,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.8,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.native.test_images",
+   "outcome": "passed",
+   "tests": 14,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 5.2,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.native.test_layout",
+   "outcome": "passed",
+   "tests": 5,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 1,
+   "seconds": 0.8,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.native.test_ocr",
+   "outcome": "passed",
+   "tests": 10,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 4.4,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.native.test_pixel_vision",
+   "outcome": "passed",
+   "tests": 15,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 10.9,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.native.test_uncovered",
+   "outcome": "passed",
+   "tests": 8,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 12.5,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.publishers.test_municipal_page_db",
+   "outcome": "failed",
+   "tests": 3,
+   "failures": 1,
+   "errors": 1,
+   "skipped": 0,
+   "seconds": 1.9,
+   "tail": "ebuild.publishers.test_municipal_page_db.MunicipalPageDatabaseTests.test_idempotent_import_and_late_failure_rollback)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/src/rebuild/publishers/test_municipal_page_db.py\", line 30, in test_idempotent_import_and_late_failure_rollback\n    first = qualify_municipal_page_proofs(connection, self.policy, self.proofs)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/publishers/publisher.py\", line 517, in qualify_municipal_page_proofs\n    raise ValueError('Current municipal act observation is unavailable under this policy')\nValueError: Current municipal act observation is unavailable under this policy\n\n======================================================================\nFAIL: test_c21_qualifier_remains_directory_anchored (rebuild.publishers.test_municipal_page_db.MunicipalPageDatabaseTests.test_c21_qualifier_remains_directory_anchored)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/src/rebuild/publishers/test_municipal_page_db.py\", line 65, in test_c21_qualifier_remains_directory_anchored\n    self.assertIn(report['state'], ('qualified', 'pending_recheck'))\nAssertionError: 'unqualified' not found in ('qualified', 'pending_recheck')\n\n----------------------------------------------------------------------\nRan 3 tests in 0.353s\n\nFAILED (failures=1, errors=1)\n"
+  },
+  {
+   "module": "rebuild.publishers.test_municipal_policy",
+   "outcome": "passed",
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 9.7,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.publishers.test_publisher",
+   "outcome": "passed",
+   "tests": 11,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 3.0,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.repair.test_execution_lease",
+   "outcome": "passed",
+   "tests": 1,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.0,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.repair.test_header_policy",
+   "outcome": "passed",
+   "tests": 7,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.repair.test_header_runtime",
+   "outcome": "failed",
+   "tests": 0,
+   "failures": 0,
+   "errors": 1,
+   "skipped": 0,
+   "seconds": 1.2,
+   "tail": "E\n======================================================================\nERROR: setUpClass (rebuild.repair.test_header_runtime.HeaderRuntimeTests)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/src/rebuild/repair/test_header_runtime.py\", line 102, in setUpClass\n    cls.models=Path(os.environ['LAYOUT_MODELS_ROOT'])\n                    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"<frozen os>\", line 715, in __getitem__\nKeyError: 'LAYOUT_MODELS_ROOT'\n\n----------------------------------------------------------------------\nRan 0 tests in 0.178s\n\nFAILED (errors=1)\n"
+  },
+  {
+   "module": "rebuild.repair.test_isolated_vision_gateway",
+   "outcome": "passed",
+   "tests": 12,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 6.9,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.repair.test_mixed_runtime",
+   "outcome": "passed",
+   "tests": 17,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 65.5,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.repair.test_native_copy",
+   "outcome": "failed",
+   "tests": 0,
+   "failures": 0,
+   "errors": 1,
+   "skipped": 0,
+   "seconds": 4.4,
+   "tail": "0, 580, 448, 666, 574, 234, 541, 894, 863, 538, 327, 500, 500, 538, 327, 493, 396, 493, 396, 500, 500, 493]}, but is not installed. Consider installing fontTools if you encounter encoding problems.\nE\n======================================================================\nERROR: setUpClass (rebuild.repair.test_native_copy.NativeCounterpartTests)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/src/rebuild/repair/test_native_copy.py\", line 108, in setUpClass\n    cls.copy_source,cls.copy_run,cls.native_id=direct_native_run(cls.connection,cls.client,cls.copy_raw,cls.copy_text)\n                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/repair/test_native_copy.py\", line 61, in direct_native_run\n    qualified=qualify_publisher(connection,policy,raw,text)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/publishers/publisher.py\", line 282, in qualify\n    revision = current_anchor(connection, policy)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/publishers/publisher.py\", line 253, in current_anchor\n    raise ValueError('Current directory check is failed, stale or outside the reviewed policy')\nValueError: Current directory check is failed, stale or outside the reviewed policy\n\n----------------------------------------------------------------------\nRan 0 tests in 3.058s\n\nFAILED (errors=1)\n"
+  },
+  {
+   "module": "rebuild.repair.test_runtime",
+   "outcome": "failed",
+   "tests": 0,
+   "failures": 0,
+   "errors": 1,
+   "skipped": 0,
+   "seconds": 1.2,
+   "tail": "E\n======================================================================\nERROR: setUpClass (rebuild.repair.test_runtime.RepairRuntimeTests)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/src/rebuild/repair/test_runtime.py\", line 31, in setUpClass\n    cls.models = Path(os.environ['LAYOUT_MODELS_ROOT'])\n                      ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"<frozen os>\", line 715, in __getitem__\nKeyError: 'LAYOUT_MODELS_ROOT'\n\n----------------------------------------------------------------------\nRan 0 tests in 0.076s\n\nFAILED (errors=1)\n"
+  },
+  {
+   "module": "rebuild.repair.test_scan_runtime",
+   "outcome": "passed",
+   "tests": 17,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 32.9,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.repair.test_verification_binding",
+   "outcome": "passed",
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.6,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.repair.test_verification_policy",
+   "outcome": "passed",
+   "tests": 10,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.7,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.repair.test_verification_runtime",
+   "outcome": "passed",
+   "tests": 14,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 6.2,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.repair.test_vision_dispatch",
+   "outcome": "passed",
+   "tests": 9,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 20.0,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.repair.test_vision_review_runtime",
+   "outcome": "failed",
+   "tests": 4,
+   "failures": 0,
+   "errors": 2,
+   "skipped": 0,
+   "seconds": 3.8,
+   "tail": "^^^^^^^\n  File \"<frozen os>\", line 715, in __getitem__\nKeyError: 'LAYOUT_MODELS_ROOT'\n\n======================================================================\nERROR: test_later_distinct_reviewed_correction_and_revocation_leave_history (rebuild.repair.test_vision_review_runtime.ReviewRuntimeTests.test_later_distinct_reviewed_correction_and_revocation_leave_history)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/src/rebuild/repair/test_vision_review_runtime.py\", line 193, in test_later_distinct_reviewed_correction_and_revocation_leave_history\n    _, old_run = _admitted(own, self.storage, 'old', OLD, 14, clause)\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/repair/test_vision_review_runtime.py\", line 75, in _admitted\n    proof = qualify(connection, policy, raw, extract_page(raw))\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/publishers/publisher.py\", line 282, in qualify\n    revision = current_anchor(connection, policy)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/publishers/publisher.py\", line 253, in current_anchor\n    raise ValueError('Current directory check is failed, stale or outside the reviewed policy')\nValueError: Current directory check is failed, stale or outside the reviewed policy\n\n----------------------------------------------------------------------\nRan 4 tests in 2.618s\n\nFAILED (errors=2)\n"
+  },
+  {
+   "module": "rebuild.repair.test_vision_runtime",
+   "outcome": "failed",
+   "tests": 13,
+   "failures": 0,
+   "errors": 4,
+   "skipped": 0,
+   "seconds": 12.8,
+   "tail": "_intent (rebuild.repair.test_vision_runtime.VisionReadinessTests.test_j_either_source_withdrawal_withholds_current_assessment_and_intent)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/src/rebuild/repair/test_vision_runtime.py\", line 314, in test_j_either_source_withdrawal_withholds_current_assessment_and_intent\n    counterpart_source,_=self.qualify_counterpart()\n                         ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/repair/test_vision_runtime.py\", line 112, in qualify_counterpart\n    source,run_id,native=direct_native_run(self.connection,self.storage,raw,extract_page(raw))\n                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/repair/test_native_copy.py\", line 61, in direct_native_run\n    qualified=qualify_publisher(connection,policy,raw,text)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/publishers/publisher.py\", line 282, in qualify\n    revision = current_anchor(connection, policy)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/src/rebuild/publishers/publisher.py\", line 253, in current_anchor\n    raise ValueError('Current directory check is failed, stale or outside the reviewed policy')\nValueError: Current directory check is failed, stale or outside the reviewed policy\n\n----------------------------------------------------------------------\nRan 13 tests in 11.673s\n\nFAILED (errors=4)\n"
+  },
+  {
+   "module": "rebuild.storage.test_conditional_put_runtime",
+   "outcome": "passed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 3,
+   "seconds": 0.9,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.storage.test_interrupt",
+   "outcome": "passed",
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 3.0,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.storage.test_recovery",
+   "outcome": "passed",
+   "tests": 16,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 2.4,
+   "tail": ""
+  },
+  {
+   "module": "rebuild.storage.test_storage",
+   "outcome": "passed",
+   "tests": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.7,
+   "tail": ""
+  },
+  {
+   "module": "tools.test_audit_external_listings",
+   "outcome": "passed",
+   "tests": 7,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.6,
+   "tail": ""
+  },
+  {
+   "module": "tools.test_audit_municipal_listing_scopes",
+   "outcome": "passed",
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.5,
+   "tail": ""
+  },
+  {
+   "module": "tools.test_build_national_coverage",
+   "outcome": "passed",
+   "tests": 5,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.6,
+   "tail": ""
+  },
+  {
+   "module": "tools.test_catalog_snapshot",
+   "outcome": "passed",
+   "tests": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.6,
+   "tail": ""
+  },
+  {
+   "module": "tools.test_daily_listing_control",
+   "outcome": "passed",
+   "tests": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 0.6,
+   "tail": ""
+  },
+  {
+   "module": "tools.test_export_public_coverage",
+   "outcome": "passed",
+   "tests": 5,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 1.3,
+   "tail": ""
+  },
+  {
+   "module": "tools.test_observe_public_openings",
+   "outcome": "passed",
+   "tests": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 2.2,
+   "tail": ""
+  },
+  {
+   "module": "tools.test_opening_recall",
+   "outcome": "passed",
+   "tests": 9,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 2.4,
+   "tail": ""
+  },
+  {
+   "module": "tools.test_publish_public_coverage",
+   "outcome": "passed",
+   "tests": 1,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 2.1,
+   "tail": ""
+  },
+  {
+   "module": "tools.test_score_opening_coverage",
+   "outcome": "passed",
+   "tests": 12,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "seconds": 2.1,
+   "tail": ""
+  }
+ ]
+}

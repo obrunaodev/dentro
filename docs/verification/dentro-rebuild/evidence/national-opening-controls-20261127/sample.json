@@ -1,0 +1,590 @@
+{
+ "rule": "Per UF (BR = PCI national section), PCI rows whose headline mentions concurso and not seletivo/estágio/residência/credenciamento, ordered by sha256(PCI URL), first 4. Frozen before verification.",
+ "frame_sha256": "12d6afc1fa58827708596c338df68049122f7c910487bf00df0c8f8574442913",
+ "leads": [
+  {
+   "lead_id": "AC-1",
+   "uf": "AC",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/policia-civil-do-estado-do-acre-pcac-e-sead-ac-abrem-concurso-publico-com-salarios-de-ate-19505",
+   "pci_title": "Polícia Civil do Estado do Acre (PCAC) e SEAD - AC abrem concurso público com salários de até R$ 19.505,66",
+   "pci_institution": "PCAC - Polícia Civil do Estado do Acre",
+   "pci_deadline": "14/12/2026"
+  },
+  {
+   "lead_id": "AL-1",
+   "uf": "AL",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/prefeitura-de-sao-miguel-dos-milagres-al-abre-concurso-com-232-vagas-e-salarios-de-ate-10-mil",
+   "pci_title": "Prefeitura de São Miguel dos Milagres - AL abre concurso com 232 vagas e salários de até R$ 10 mil",
+   "pci_institution": "Prefeitura de São Miguel dos Milagres",
+   "pci_deadline": "23/12/2026"
+  },
+  {
+   "lead_id": "AM-1",
+   "uf": "AM",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/dpe-am-abre-concurso-publico-com-salarios-de-ate-8006",
+   "pci_title": "DPE - AM abre concurso público com salários de até R$ 8.006,38",
+   "pci_institution": "DPE - Defensoria Pública do Estado do Amazonas",
+   "pci_deadline": "07/12/2026"
+  },
+  {
+   "lead_id": "AP-1",
+   "uf": "AP",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/prefeitura-de-santana-ap-abre-concurso-com-50-vagas-para-guarda-civil-municipal",
+   "pci_title": "Prefeitura de Santana - AP abre concurso com 50 vagas para Guarda Civil Municipal",
+   "pci_institution": "Prefeitura de Santana",
+   "pci_deadline": "03/12/2026"
+  },
+  {
+   "lead_id": "AP-2",
+   "uf": "AP",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/prefeitura-de-pedra-branca-do-amapari-ap-abre-concurso-publico-com-salarios-de-ate-6000",
+   "pci_title": "Prefeitura de Pedra Branca do Amapari - AP abre concurso público com salários de até R$ 6.000,00",
+   "pci_institution": "Prefeitura de Pedra Branca do Amapari",
+   "pci_deadline": "23/12/2026"
+  },
+  {
+   "lead_id": "BA-1",
+   "uf": "BA",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/prefeitura-de-ourolandia-ba-abre-concursos-com-13-vagas-e-salarios-de-ate-3500",
+   "pci_title": "Prefeitura de Ourolândia - BA abre concursos com 13 vagas e salários de até R$ 3.500,00",
+   "pci_institution": "Prefeitura de Ourolândia",
+   "pci_deadline": "10/12/2026"
+  },
+  {
+   "lead_id": "BR-1",
+   "uf": "BR",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/trf3-sp-ms-retifica-concurso-publico-para-analistas-e-tecnicos-judiciarios",
+   "pci_title": "TRF3 - SP/MS retifica concurso público para analistas e técnicos judiciários",
+   "pci_institution": "TRF3 - Tribunal Regional Federal da 3ª Região",
+   "pci_deadline": "23/11/2026"
+  },
+  {
+   "lead_id": "BR-2",
+   "uf": "BR",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/camara-dos-deputados-retifica-concurso-publico-para-analistas-legislativos",
+   "pci_title": "Câmara dos Deputados retifica concurso público para analistas legislativos",
+   "pci_institution": "Câmara dos Deputados",
+   "pci_deadline": "17/11/2026"
+  },
+  {
+   "lead_id": "CE-1",
+   "uf": "CE",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/camara-de-banabuiu-ce-abre-concurso-publico-para-diversos-niveis-de-escolaridade",
+   "pci_title": "Câmara de Banabuiú - CE abre concurso público para diversos níveis de escolaridade",
+   "pci_institution": "Câmara de Banabuiú",
+   "pci_deadline": "14/12/2026"
+  },
+  {
+   "lead_id": "CE-2",
+   "uf": "CE",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/camara-de-croata-ce-abre-concurso-publico-com-vagas-imediatas-e-cadastro-de-reserva",
+   "pci_title": "Câmara de Croatá - CE abre concurso público com vagas imediatas e cadastro de reserva",
+   "pci_institution": "Câmara de Croatá",
+   "pci_deadline": "27/11/2026"
+  },
+  {
+   "lead_id": "CE-3",
+   "uf": "CE",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/camara-de-ibiapina-ce-abre-concurso-publico-para-cargos-de-nivel-medio",
+   "pci_title": "Câmara de Ibiapina - CE abre concurso público para cargos de nível médio",
+   "pci_institution": "Câmara de Ibiapina",
+   "pci_deadline": "18/11/2026"
+  },
+  {
+   "lead_id": "CE-4",
+   "uf": "CE",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/ufc-ce-abre-concurso-publico-para-professores-do-magisterio-superior",
+   "pci_title": "UFC - CE abre concurso público para professores do magistério superior",
+   "pci_institution": "UFC - Universidade Federal do Ceará",
+   "pci_deadline": "07/12/2026"
+  },
+  {
+   "lead_id": "DF-1",
+   "uf": "DF",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/dpdf-abre-concurso-publico-para-analista-de-apoio-a-assistencia-judiciaria",
+   "pci_title": "DPDF abre concurso público para Analista de Apoio à Assistência Judiciária",
+   "pci_institution": "DPDF - Defensoria Pública do Distrito Federal",
+   "pci_deadline": "02/12/2026"
+  },
+  {
+   "lead_id": "DF-2",
+   "uf": "DF",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/cofen-df-abre-concurso-publico-com-salarios-de-18950-para-diversos-cargos-de-nivel-superior",
+   "pci_title": "Cofen - DF abre concurso público com salários de R$ 18.950,52 para diversos cargos de nível superior",
+   "pci_institution": "Cofen - Conselho Federal de Enfermagem",
+   "pci_deadline": "11/01/2027"
+  },
+  {
+   "lead_id": "ES-1",
+   "uf": "ES",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/idaf-es-abre-concurso-publico-com-salarios-de-ate-8477",
+   "pci_title": "IDAF - ES abre concurso público com salários de até R$ 8.477,66",
+   "pci_institution": "IDAF - Instituto de Defesa Agropecuária e Florestal do Espírito Santo",
+   "pci_deadline": "06/12/2026"
+  },
+  {
+   "lead_id": "ES-2",
+   "uf": "ES",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/camara-de-piuma-es-abre-concurso-publico-com-salarios-de-ate-9018",
+   "pci_title": "Câmara de Piúma - ES abre concurso público com salários de até R$ 9.018,78",
+   "pci_institution": "Câmara de Piúma",
+   "pci_deadline": "19/11/2026"
+  },
+  {
+   "lead_id": "ES-3",
+   "uf": "ES",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/banestes-e-banestes-seguros-es-retificam-concursos-para-cadastro-de-reserva",
+   "pci_title": "Banestes e Banestes Seguros - ES retificam concursos para cadastro de reserva",
+   "pci_institution": "Banestes - Banco do Estado do Espírito Santo e Banestes Seguros",
+   "pci_deadline": "30/11/2026"
+  },
+  {
+   "lead_id": "ES-4",
+   "uf": "ES",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/banestes-corretora-es-abre-concurso-para-assistente-securitario",
+   "pci_title": "Banestes Corretora - ES abre concurso para assistente securitário",
+   "pci_institution": "Banescor - Banestes Corretora",
+   "pci_deadline": "11/12/2026"
+  },
+  {
+   "lead_id": "GO-1",
+   "uf": "GO",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/prefeitura-de-sao-francisco-de-goias-go-abre-concurso-publico-com-salarios-de-ate-10500",
+   "pci_title": "Prefeitura de São Francisco de Goiás - GO abre concurso público com salários de até R$ 10.500,00",
+   "pci_institution": "Prefeitura de São Francisco de Goiás",
+   "pci_deadline": "30/11/2026"
+  },
+  {
+   "lead_id": "GO-2",
+   "uf": "GO",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/prefeitura-de-aparecida-de-goiania-go-abre-concurso-publico-com-vagas-na-area-da-educacao",
+   "pci_title": "Prefeitura de Aparecida de Goiânia - GO abre concurso público com vagas na área da educação",
+   "pci_institution": "Prefeitura de Aparecida de Goiânia",
+   "pci_deadline": "09/12/2026"
+  },
+  {
+   "lead_id": "GO-3",
+   "uf": "GO",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/prefeitura-e-camara-de-faina-go-reabrem-concurso-publico-com-diversas-vagas",
+   "pci_title": "Prefeitura e Câmara de Faina - GO reabrem concurso público com diversas vagas",
+   "pci_institution": "Prefeitura e Câmara de Faina",
+   "pci_deadline": "01/12/2026"
+  },
+  {
+   "lead_id": "GO-4",
+   "uf": "GO",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/prefeitura-e-camara-de-campo-limpo-de-goias-go-anunciam-concurso-publico-com-diversas-vagas",
+   "pci_title": "Prefeitura e Câmara de Campo Limpo de Goiás - GO anunciam concurso público com diversas vagas",
+   "pci_institution": "Prefeitura de Campo Limpo de Goiás e Câmara de Campo Limpo de Goiás",
+   "pci_deadline": "30/11/2026"
+  },
+  {
+   "lead_id": "MA-1",
+   "uf": "MA",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/sead-ma-abre-concurso-publico-com-salarios-de-ate-14950",
+   "pci_title": "SEAD - MA abre concurso público com salários de até R$ 14.950,78",
+   "pci_institution": "SEAD - Secretaria de Estado da Administração",
+   "pci_deadline": "02/12/2026"
+  },
+  {
+   "lead_id": "MA-2",
+   "uf": "MA",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/prefeitura-de-sao-mateus-do-maranhao-ma-abre-tres-concursos-publicos-com-diversas-vagas",
+   "pci_title": "Prefeitura de São Mateus do Maranhão - MA abre três concursos públicos com diversas vagas",
+   "pci_institution": "Prefeitura de São Mateus do Maranhão",
+   "pci_deadline": "07/12/2026"
+  },
+  {
+   "lead_id": "MG-1",
+   "uf": "MG",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/crf-mg-abre-concurso-para-profissionais-de-diversas-areas",
+   "pci_title": "CRF - MG abre concurso para profissionais de diversas áreas",
+   "pci_institution": "CRF/MG - Conselho Regional de Farmácia do Estado de Minas Gerais",
+   "pci_deadline": "21/12/2026"
+  },
+  {
+   "lead_id": "MG-2",
+   "uf": "MG",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/prefeitura-de-inhapim-mg-abre-concurso-publico-com-salarios-de-ate-11232",
+   "pci_title": "Prefeitura de Inhapim - MG abre concurso público com salários de até R$ 11.232,59",
+   "pci_institution": "Prefeitura de Inhapim",
+   "pci_deadline": "06/12/2026"
+  },
+  {
+   "lead_id": "MG-3",
+   "uf": "MG",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/prefeitura-de-antonio-prado-de-minas-mg-abre-concurso-publico-para-diversos-cargos",
+   "pci_title": "Prefeitura de Antônio Prado de Minas - MG abre concurso público para diversos cargos",
+   "pci_institution": "Prefeitura de Antônio Prado de Minas",
+   "pci_deadline": "02/12/2026"
+  },
+  {
+   "lead_id": "MG-4",
+   "uf": "MG",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/pmmg-abre-concurso-com-90-vagas-para-o-curso-de-formacao-de-oficiais",
+   "pci_title": "PMMG abre concurso com 90 vagas para o Curso de Formação de Oficiais",
+   "pci_institution": "PMMG - Polícia Militar de Minas Gerais",
+   "pci_deadline": "10/12/2026"
+  },
+  {
+   "lead_id": "MS-1",
+   "uf": "MS",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/ufms-abre-concurso-publico-para-cargos-tecnico-administrativos-em-educacao",
+   "pci_title": "UFMS abre concurso público para cargos técnico-administrativos em educação",
+   "pci_institution": "UFMS - Fundação Universidade Federal de Mato Grosso do Sul",
+   "pci_deadline": "04/12/2026"
+  },
+  {
+   "lead_id": "MT-1",
+   "uf": "MT",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/prefeitura-de-barra-do-garcas-mt-abre-concurso-publico-para-medicos",
+   "pci_title": "Prefeitura de Barra do Garças - MT abre concurso público para médicos",
+   "pci_institution": "Prefeitura de Barra do Garças",
+   "pci_deadline": "07/01/2027"
+  },
+  {
+   "lead_id": "MT-2",
+   "uf": "MT",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/prefeitura-de-novo-sao-joaquim-mt-abre-concurso-com-salarios-de-ate-11979",
+   "pci_title": "Prefeitura de Novo São Joaquim - MT abre concurso com salários de até R$ 11.979,03",
+   "pci_institution": "Prefeitura de Novo São Joaquim",
+   "pci_deadline": "01/12/2026"
+  },
+  {
+   "lead_id": "MT-3",
+   "uf": "MT",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/prefeitura-de-barra-do-garcas-mt-abre-concurso-publico-com-vagas-na-educacao",
+   "pci_title": "Prefeitura de Barra do Garças - MT abre concurso público com vagas na educação",
+   "pci_institution": "Prefeitura de Barra do Garças",
+   "pci_deadline": "07/01/2027"
+  },
+  {
+   "lead_id": "MT-4",
+   "uf": "MT",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/camara-de-cuiaba-mt-abre-concurso-publico-com-salarios-de-ate-11629",
+   "pci_title": "Câmara de Cuiabá - MT abre concurso público com salários de até R$ 11.629,67",
+   "pci_institution": "Câmara de Cuiabá",
+   "pci_deadline": "30/11/2026"
+  },
+  {
+   "lead_id": "PA-1",
+   "uf": "PA",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/prefeitura-de-marituba-pa-reabre-inscricoes-de-concurso-publico-para-guarda-civil",
+   "pci_title": "Prefeitura de Marituba - PA reabre inscrições de concurso público para Guarda Civil",
+   "pci_institution": "Prefeitura de Marituba",
+   "pci_deadline": "28/12/2026"
+  },
+  {
+   "lead_id": "PA-2",
+   "uf": "PA",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/ufra-pa-abre-concurso-publico-para-professores-do-magisterio-superior",
+   "pci_title": "UFRA - PA abre concurso público para professores do magistério superior",
+   "pci_institution": "UFRA - Universidade Federal Rural da Amazônia",
+   "pci_deadline": "07/12/2026"
+  },
+  {
+   "lead_id": "PB-1",
+   "uf": "PB",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/prefeitura-de-gurjao-pb-abre-concurso-publico-com-40-vagas-e-salarios-de-ate-14000",
+   "pci_title": "Prefeitura de Gurjão - PB abre concurso público com 40 vagas e salários de até R$ 14.000,00",
+   "pci_institution": "Prefeitura de Gurjão",
+   "pci_deadline": "13/12/2026"
+  },
+  {
+   "lead_id": "PB-2",
+   "uf": "PB",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/dpe-pb-abre-concurso-publico-com-salarios-de-ate-5197",
+   "pci_title": "DPE - PB abre concurso público com salários de até R$ 5.197,50",
+   "pci_institution": "DPE - Defensoria Pública do Estado da Paraíba",
+   "pci_deadline": "13/11/2026"
+  },
+  {
+   "lead_id": "PB-3",
+   "uf": "PB",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/prefeitura-de-parari-pb-abre-concurso-publico-com-salarios-de-ate-10000",
+   "pci_title": "Prefeitura de Parari - PB abre concurso público com salários de até R$ 10.000,00",
+   "pci_institution": "Prefeitura de Parari",
+   "pci_deadline": "09/12/2026"
+  },
+  {
+   "lead_id": "PB-4",
+   "uf": "PB",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/corpo-de-bombeiros-militar-pb-concurso-abre-vagas-para-curso-de-formacao-de-oficiais",
+   "pci_title": "Corpo de Bombeiros Militar - PB: Concurso abre vagas para Curso de Formação de Oficiais",
+   "pci_institution": "CBMPB - Corpo de Bombeiros Militar da Paraíba",
+   "pci_deadline": "11/12/2026"
+  },
+  {
+   "lead_id": "PE-1",
+   "uf": "PE",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/camara-de-petrolina-pe-abre-concurso-publico-com-salarios-de-ate-8561",
+   "pci_title": "Câmara de Petrolina - PE abre concurso público com salários de até R$ 8.561,42",
+   "pci_institution": "Câmara de Petrolina",
+   "pci_deadline": "05/12/2026"
+  },
+  {
+   "lead_id": "PE-2",
+   "uf": "PE",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/seap-pe-abre-concurso-publico-com-700-vagas-para-policial-penal",
+   "pci_title": "SEAP - PE abre concurso público com 700 vagas para policial penal",
+   "pci_institution": "SEAP - Secretaria de Administração Penitenciária e Ressocialização",
+   "pci_deadline": "04/01/2027"
+  },
+  {
+   "lead_id": "PE-3",
+   "uf": "PE",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/prefeitura-de-custodia-pe-abre-concurso-publico-com-diversas-vagas",
+   "pci_title": "Prefeitura de Custódia - PE abre concurso público com diversas vagas",
+   "pci_institution": "Prefeitura de Custódia",
+   "pci_deadline": "18/12/2026"
+  },
+  {
+   "lead_id": "PE-4",
+   "uf": "PE",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/prefeitura-de-moreilandia-pe-retifica-dois-concursos-publicos",
+   "pci_title": "Prefeitura de Moreilândia - PE retifica dois concursos públicos",
+   "pci_institution": "Prefeitura de Moreilândia",
+   "pci_deadline": "10/12/2026"
+  },
+  {
+   "lead_id": "PI-1",
+   "uf": "PI",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/prefeitura-de-monsenhor-gil-pi-abre-concurso-com-vagas-para-todos-os-niveis-de-escolaridade",
+   "pci_title": "Prefeitura de Monsenhor Gil - PI abre concurso com vagas para todos os níveis de escolaridade",
+   "pci_institution": "Prefeitura de Monsenhor Gil",
+   "pci_deadline": "15/11/2026"
+  },
+  {
+   "lead_id": "PI-2",
+   "uf": "PI",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/camara-de-sao-joao-do-piaui-pi-abre-concurso-publico-para-controlador-interno",
+   "pci_title": "Câmara de São João do Piauí - PI abre concurso público para Controlador Interno",
+   "pci_institution": "Câmara de São João do Piauí",
+   "pci_deadline": "30/11/2026"
+  },
+  {
+   "lead_id": "PI-3",
+   "uf": "PI",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/prefeitura-de-canto-do-buriti-pi-retifica-edital-de-concurso-publico",
+   "pci_title": "Prefeitura de Canto do Buriti - PI retifica edital de concurso público",
+   "pci_institution": "Prefeitura de Canto do Buriti",
+   "pci_deadline": "26/11/2026"
+  },
+  {
+   "lead_id": "PI-4",
+   "uf": "PI",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/prefeitura-de-sao-juliao-pi-suspende-concurso-publico",
+   "pci_title": "Prefeitura de São Julião - PI suspende concurso público",
+   "pci_institution": "Prefeitura de São Julião",
+   "pci_deadline": "Suspenso"
+  },
+  {
+   "lead_id": "PR-1",
+   "uf": "PR",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/camara-de-pinhao-pr-abre-concurso-publico-com-salarios-de-ate-7785",
+   "pci_title": "Câmara de Pinhão - PR abre concurso público com salários de até R$ 7.785,77",
+   "pci_institution": "Câmara de Pinhão",
+   "pci_deadline": "28/12/2026"
+  },
+  {
+   "lead_id": "PR-2",
+   "uf": "PR",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/prefeitura-de-nova-alianca-do-ivai-pr-abre-concurso-para-agente-de-combate-as-endemias",
+   "pci_title": "Prefeitura de Nova Aliança do Ivaí - PR abre concurso para Agente de Combate às Endemias",
+   "pci_institution": "Prefeitura do Município de Nova Aliança do Ivaí",
+   "pci_deadline": "22/12/2026"
+  },
+  {
+   "lead_id": "PR-3",
+   "uf": "PR",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/terminais-aereos-de-maringa-pr-abrem-concurso-publico-com-salarios-de-ate-9921",
+   "pci_title": "Terminais Aéreos de Maringá - PR abrem concurso público com salários de até R$ 9.921,22",
+   "pci_institution": "SBMG S.A. - Terminais Aéreos de Maringá",
+   "pci_deadline": "17/12/2026"
+  },
+  {
+   "lead_id": "PR-4",
+   "uf": "PR",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/cro-pr-abre-concurso-publico-com-12-vagas-e-salarios-de-ate-14318",
+   "pci_title": "CRO-PR abre concurso público com 12 vagas e salários de até R$ 14.318,45",
+   "pci_institution": "CRO/PR - Conselho Regional de Odontologia do Paraná",
+   "pci_deadline": "07/12/2026"
+  },
+  {
+   "lead_id": "RJ-1",
+   "uf": "RJ",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/prefeitura-de-sao-goncalo-rj-suspende-cronograma-e-vai-prorrogar-inscricoes-de-concursos-para-guarda-municipal",
+   "pci_title": "Prefeitura de São Gonçalo - RJ suspende cronograma e vai prorrogar inscrições de concursos para Guarda Municipal",
+   "pci_institution": "Prefeitura de São Gonçalo",
+   "pci_deadline": "30/11/2026"
+  },
+  {
+   "lead_id": "RJ-2",
+   "uf": "RJ",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/uerj-abre-concurso-publico-para-professor-assistente-na-area-de-ginecologia",
+   "pci_title": "UERJ abre concurso público para professor assistente na área de ginecologia",
+   "pci_institution": "UERJ - Universidade do Estado do Rio de Janeiro",
+   "pci_deadline": "04/12/2026"
+  },
+  {
+   "lead_id": "RJ-3",
+   "uf": "RJ",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/uerj-abre-concurso-publico-para-professor-adjunto-no-instituto-de-medicina-social",
+   "pci_title": "UERJ abre concurso público para professor adjunto no Instituto de Medicina Social",
+   "pci_institution": "UERJ - Universidade do Estado do Rio de Janeiro",
+   "pci_deadline": "20/01/2027"
+  },
+  {
+   "lead_id": "RJ-4",
+   "uf": "RJ",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/prefeitura-de-sao-joao-de-meriti-rj-abre-concurso-publico-para-professores",
+   "pci_title": "Prefeitura de São João de Meriti - RJ abre concurso público para professores",
+   "pci_institution": "Prefeitura de São João de Meriti",
+   "pci_deadline": "20/12/2026"
+  },
+  {
+   "lead_id": "RN-1",
+   "uf": "RN",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/camara-de-maxaranguape-rn-abre-concurso-publico-com-vagas-para-niveis-medio-e-superior",
+   "pci_title": "Câmara de Maxaranguape - RN abre concurso público com vagas para níveis médio e superior",
+   "pci_institution": "Câmara de Maxaranguape",
+   "pci_deadline": "26/12/2026"
+  },
+  {
+   "lead_id": "RN-2",
+   "uf": "RN",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/camara-de-mossoro-rn-abre-concurso-publico-com-salarios-de-ate-8810",
+   "pci_title": "Câmara de Mossoró - RN abre concurso público com salários de até R$ 8.810,69",
+   "pci_institution": "Câmara de Mossoró",
+   "pci_deadline": "12/11/2026"
+  },
+  {
+   "lead_id": "RN-3",
+   "uf": "RN",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/camara-de-alto-do-rodrigues-rn-abre-concurso-publico-com-12-vagas",
+   "pci_title": "Câmara de Alto do Rodrigues - RN abre concurso público com 12 vagas",
+   "pci_institution": "Câmara de Alto do Rodrigues",
+   "pci_deadline": "13/12/2026"
+  },
+  {
+   "lead_id": "RO-1",
+   "uf": "RO",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/prefeitura-de-porto-velho-ro-prorroga-inscricoes-para-concurso-publico",
+   "pci_title": "Prefeitura de Porto Velho - RO prorroga inscrições para concurso público",
+   "pci_institution": "SEMUSA - Secretaria Municipal de Saúde de Porto Velho",
+   "pci_deadline": "30/11/2026"
+  },
+  {
+   "lead_id": "RS-1",
+   "uf": "RS",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/trt4-rs-abre-concurso-publico-para-analistas-e-tecnicos-judiciarios",
+   "pci_title": "TRT4 - RS abre concurso público para analistas e técnicos judiciários",
+   "pci_institution": "TRT 4 - Tribunal Regional do Trabalho da 4ª Região",
+   "pci_deadline": "25/11/2026"
+  },
+  {
+   "lead_id": "RS-2",
+   "uf": "RS",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/camara-de-soledade-rs-abre-concurso-publico-com-salarios-de-ate-4381",
+   "pci_title": "Câmara de Soledade - RS abre concurso público com salários de até R$ 4.381,00",
+   "pci_institution": "Câmara de Soledade",
+   "pci_deadline": "09/12/2026"
+  },
+  {
+   "lead_id": "RS-3",
+   "uf": "RS",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/iprec-de-cachoeirinha-rs-abre-concurso-para-agente-previdenciario",
+   "pci_title": "IPREC de Cachoeirinha - RS abre concurso para Agente Previdenciário",
+   "pci_institution": "IPREC - Instituto de Previdência dos Servidores Públicos Municipais de Cachoeirinha",
+   "pci_deadline": "25/12/2026"
+  },
+  {
+   "lead_id": "RS-4",
+   "uf": "RS",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/prefeitura-de-guabiju-rs-abre-concurso-publico-com-salarios-de-ate-6483",
+   "pci_title": "Prefeitura de Guabiju - RS abre concurso público com salários de até R$ 6.483,36",
+   "pci_institution": "Prefeitura de Guabiju",
+   "pci_deadline": "30/11/2026"
+  },
+  {
+   "lead_id": "SC-1",
+   "uf": "SC",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/prefeitura-de-curitibanos-sc-abre-concurso-publico-com-salarios-de-ate-13096",
+   "pci_title": "Prefeitura de Curitibanos - SC abre concurso público com salários de até R$ 13.096,78",
+   "pci_institution": "Prefeitura do Município de Curitibanos",
+   "pci_deadline": "16/12/2026"
+  },
+  {
+   "lead_id": "SC-2",
+   "uf": "SC",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/prefeitura-de-correia-pinto-sc-abre-concurso-publico-na-area-da-educacao",
+   "pci_title": "Prefeitura de Correia Pinto - SC abre concurso público na área da educação",
+   "pci_institution": "Prefeitura de Correia Pinto",
+   "pci_deadline": "30/11/2026"
+  },
+  {
+   "lead_id": "SC-3",
+   "uf": "SC",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/prefeitura-de-blumenau-sc-abre-concurso-publico-para-a-area-da-educacao",
+   "pci_title": "Prefeitura de Blumenau - SC abre concurso público para a área da educação",
+   "pci_institution": "Prefeitura de Blumenau",
+   "pci_deadline": "09/12/2026"
+  },
+  {
+   "lead_id": "SC-4",
+   "uf": "SC",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/camara-de-sao-francisco-do-sul-sc-retifica-edital-de-concurso-publico",
+   "pci_title": "Câmara de São Francisco do Sul - SC retifica edital de concurso público",
+   "pci_institution": "Câmara de São Francisco do Sul",
+   "pci_deadline": "07/12/2026"
+  },
+  {
+   "lead_id": "SE-1",
+   "uf": "SE",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/ufs-se-abre-concurso-para-professor-titular-livre",
+   "pci_title": "UFS - SE abre concurso para Professor Titular-Livre",
+   "pci_institution": "UFS - Fundação Universidade Federal de Sergipe",
+   "pci_deadline": "22/12/2026"
+  },
+  {
+   "lead_id": "SP-1",
+   "uf": "SP",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/unesp-sp-abre-concurso-para-professor-substituto-na-area-de-matematica-em-rio-claro",
+   "pci_title": "UNESP - SP abre concurso para professor substituto na área de Matemática em Rio Claro",
+   "pci_institution": "UNESP - Universidade Estadual Paulista \"Júlio de Mesquita Filho\"",
+   "pci_deadline": "04/12/2026"
+  },
+  {
+   "lead_id": "SP-2",
+   "uf": "SP",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/prefeitura-de-santana-de-parnaiba-sp-abre-concurso-publico-com-salarios-de-3587",
+   "pci_title": "Prefeitura de Santana de Parnaíba - SP abre concurso público com salários de R$ 3.587,62",
+   "pci_institution": "Prefeitura do Município de Santana de Parnaíba",
+   "pci_deadline": "17/12/2026"
+  },
+  {
+   "lead_id": "SP-3",
+   "uf": "SP",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/unesp-abre-concurso-publico-para-professor-substituto-na-area-de-educacao-em-presidente-prudente-sp",
+   "pci_title": "UNESP abre concurso público para professor substituto na área de Educação em Presidente Prudente - SP",
+   "pci_institution": "UNESP - Universidade Estadual Paulista \"Júlio de Mesquita Filho\"",
+   "pci_deadline": "30/11/2026"
+  },
+  {
+   "lead_id": "SP-4",
+   "uf": "SP",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/coren-sp-abre-concurso-com-76-vagas-e-salarios-de-ate-10692",
+   "pci_title": "Coren - SP abre concurso com 76 vagas e salários de até R$ 10.692,00",
+   "pci_institution": "Coren - Conselho Regional de Enfermagem de São Paulo",
+   "pci_deadline": "11/01/2027"
+  },
+  {
+   "lead_id": "TO-1",
+   "uf": "TO",
+   "pci_url": "https://www.pciconcursos.com.br/noticias/camara-de-paraiso-do-tocantins-to-retifica-concurso-publico-com-salarios-de-ate-6244",
+   "pci_title": "Câmara de Paraíso do Tocantins - TO retifica concurso público com salários de até R$ 6.244,07",
+   "pci_institution": "Câmara de Paraíso do Tocantins",
+   "pci_deadline": "18/12/2026"
+  }
+ ]
+}

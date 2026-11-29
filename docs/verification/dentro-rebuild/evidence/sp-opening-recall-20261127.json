@@ -1,0 +1,100 @@
+{
+  "as_of": "2026-11-27T18:25:18.238867+00:00",
+  "controls": 5,
+  "open_controls": 5,
+  "visible_while_open": 1,
+  "duplicates": [],
+  "misses_by_loss_stage": {
+    "after_route_check": 3,
+    "route": 1
+  },
+  "cases": [
+    {
+      "id": "sp-3500204-01-2026",
+      "section": "openings",
+      "scope": "municipal:executive:35:3500204",
+      "published_on": "2026-11-18",
+      "deadline": "2026-12-21T16:00:00-03:00",
+      "open_at_measurement": true,
+      "visible": true,
+      "contest_ids": [
+        "c70a4b46-6405-4a9b-b044-4861ad127ff2"
+      ],
+      "lanes": [
+        "confirmed"
+      ],
+      "route_status": "checked",
+      "loss_stage": null
+    },
+    {
+      "id": "sp-3506508-220-2026",
+      "section": "confirmed_prior_openings_with_registration_overlapping_window",
+      "scope": "municipal:executive:35:3506508",
+      "published_on": "2026-10-21",
+      "deadline": "2026-12-10T23:59:00-03:00",
+      "open_at_measurement": true,
+      "visible": false,
+      "contest_ids": [],
+      "lanes": [],
+      "route_status": "checked",
+      "loss_stage": "after_route_check"
+    },
+    {
+      "id": "sp-3555802-002-2026",
+      "section": "additional_positive_controls_outside_frozen_geographies",
+      "scope": "municipal:executive:35:3555802",
+      "published_on": "2026-11-17",
+      "deadline": "2026-12-20T23:59:00-03:00",
+      "open_at_measurement": true,
+      "visible": false,
+      "contest_ids": [],
+      "lanes": [],
+      "route_status": "checked",
+      "loss_stage": "after_route_check"
+    },
+    {
+      "id": "sp-3511201-01-2026",
+      "section": "additional_positive_controls_outside_frozen_geographies",
+      "scope": "municipal:executive:35:3511201",
+      "published_on": "2026-11-13",
+      "deadline": "2026-12-21T16:00:00-03:00",
+      "open_at_measurement": true,
+      "visible": false,
+      "contest_ids": [],
+      "lanes": [],
+      "route_status": "checked",
+      "loss_stage": "after_route_check"
+    },
+    {
+      "id": "sp-3506904-02-2026",
+      "section": "additional_positive_controls_outside_frozen_geographies",
+      "scope": "municipal:executive:35:3506904",
+      "published_on": "2026-11-10",
+      "deadline": "2026-11-30T23:59:59-03:00",
+      "open_at_measurement": true,
+      "visible": false,
+      "contest_ids": [],
+      "lanes": [],
+      "route_status": "missing",
+      "loss_stage": "route"
+    }
+  ],
+  "reference_sha256": "49f7aa9d9de08a7e8647cdbfa3579059f4e26d73bf43d38135bf8733e8f09827",
+  "captured": [
+    {
+      "url": "http://localhost:18129/api/catalog/concursos?abrangencia=brasil&area=todas&history=0&limit=100",
+      "sha256": "8373833b21440b6c08558e583fa5cb3012415ecafe6fb2ee08f2e5c6ab7ac49e",
+      "contests": 62
+    },
+    {
+      "url": "http://localhost:18129/api/catalog/concursos?abrangencia=brasil&area=todas&history=1&limit=100",
+      "sha256": "52d054e80d155241873af36b31c0cf06f9157c918d29a834faf2b82d6c573ccd",
+      "contests": 18
+    },
+    {
+      "url": "http://localhost:18129/cobertura.json",
+      "sha256": "d446a694597c581124c789d191e74eb1931d825954779a6e9d23459081746f8f"
+    }
+  ],
+  "evidence_kind": "public API only; not cross-checked against signed receiver revisions"
+}

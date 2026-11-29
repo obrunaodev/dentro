@@ -1,0 +1,871 @@
+{
+ "captured_at": "2026-11-27T20:30:57.719244+00:00",
+ "base": "http://localhost:18129",
+ "pages": [
+  {
+   "url": "http://localhost:18129/api/catalog/concursos?abrangencia=brasil&area=todas&history=0&limit=100",
+   "sha256": "8373833b21440b6c08558e583fa5cb3012415ecafe6fb2ee08f2e5c6ab7ac49e",
+   "contests": 62
+  },
+  {
+   "url": "http://localhost:18129/api/catalog/concursos?abrangencia=brasil&area=todas&history=1&limit=100",
+   "sha256": "52d054e80d155241873af36b31c0cf06f9157c918d29a834faf2b82d6c573ccd",
+   "contests": 18
+  },
+  {
+   "url": "http://localhost:18129/cobertura.json",
+   "sha256": "56f7ab0f65834644628ef5c23420bea1c8f9eb8b5c0d4889f7c78ddf37bc8e7e"
+  }
+ ],
+ "contests": {
+  "0223b450-9490-4f23-adac-7c43fb424113": {
+   "revision": 9,
+   "lifecycle": "edital_published",
+   "institution": "Universidade Estadual de Montes Claros",
+   "acts": [
+    "0c1a0a4d8b56b24204a8614317085543ac8bedebb7a926ed411a4a30db76f390",
+    "14f408c67d136dfa1db01f73a154aed82e17778942585162f5d53a8862bd143f",
+    "18c51c5f35c3ec254a53578906c41f63593174154b2e88d427895dbd5f7ee2e0",
+    "8516e8d2d7b48ca854e31021c53afb846d8034292f901117500a8a26f5bdd3f9",
+    "ec952a0cef4e6e12d0f6217771fb72de49abe44991d1bd050f756a8560a37697",
+    "f124bee93fb5498009855561c4e7bcc74d85bac51a8a1fd99c012df77d8afde3"
+   ]
+  },
+  "048f304d-6e88-495b-8620-37729e8a6d0f": {
+   "revision": 6,
+   "lifecycle": "edital_published",
+   "institution": "Universidade Estadual de Montes Claros",
+   "acts": [
+    "9b506d2b007c625d8085066f45d0e94a1962b2d67d5047ff4fea402ca608ed41",
+    "b0d4b70ed0d6b3ae456ab86de1a85a095953d1df80b37d7fab2622594aa6bc20",
+    "b61b49560f9e3aafe5417aa98d012e5bb80ee510f6d51347468c7363fdaf13b9",
+    "fce7ca33662fae7c9b2c8367066a3af3e568f7fe076243b40d54e266d4374b36"
+   ]
+  },
+  "09978b62-54ce-46c7-832d-fd2e84a47eeb": {
+   "revision": 2,
+   "lifecycle": "edital_published",
+   "institution": "Câmara de Vereadores de Águas Frias",
+   "acts": [
+    "005c899ebce013f79b7fe8ee5c9f2df440b2608065c45d213db1baba15664250",
+    "b2ed814a8c1494532b7e888f3da698c2cf1a900e9d37a7dab6e32764e508bc8a"
+   ]
+  },
+  "0c405621-7b94-4328-ae78-5f1450f17299": {
+   "revision": 2,
+   "lifecycle": "edital_published",
+   "institution": "Câmara de Vereadores de Ituporanga",
+   "acts": [
+    "1f4af859cf212d459bb625effb0e49e1e58b5aadafc71a983e9ea44780481dae",
+    "ed326e874d037f08db8b2a60e2b40182b587d8da8688e56b33613040df2dc7d3"
+   ]
+  },
+  "18b22223-6b59-4102-ac78-349fa012e53f": {
+   "revision": 6,
+   "lifecycle": "edital_published",
+   "institution": "Universidade Estadual de Montes Claros",
+   "acts": [
+    "176b791afeac25979210eadf12996e3494dd9624cb1f250813f63f25e0b039bd",
+    "82f6a9c94fdbaa9ab75c4ab37710b6310bca254c5eb8c94e90bf28d18b51baa0",
+    "9a7cc76c4460bd4bdb2afcd29e3f03338db5e01b062324de851d44536ca7b6ea",
+    "cf333c4542a00009cfa4492c5185255b72f1f071e1e75e4f19696d8064c45538"
+   ]
+  },
+  "18bd6842-4a03-404a-80a2-356f2223047d": {
+   "revision": 1,
+   "lifecycle": "edital_published",
+   "institution": "Agência de Águas do Estado de São Paulo - SP-Águas",
+   "acts": [
+    "5c33b831449248101cdc8ffa7ee1b2df58e50704b5033ea0101506c06cbbd4fb"
+   ]
+  },
+  "1961287b-d8ab-498d-bb07-5c2650c935f8": {
+   "revision": 1,
+   "lifecycle": "preparatory",
+   "institution": "Tribunal Regional do Trabalho da 3ª Região",
+   "acts": [
+    "89ff9ee48a9904176627e266ddcca445c7f51f1bf49137f619e58ca02e327b50"
+   ]
+  },
+  "1c2c011f-a2c7-481d-af97-d5862d2deb08": {
+   "revision": 7,
+   "lifecycle": "edital_published",
+   "institution": "Universidade Estadual de Montes Claros",
+   "acts": [
+    "1bde9e1382c961ed58db34e48e1d6d0efc791aa690187ba5cc443cd45bef0bb3",
+    "5eeb082165c9df5af2467f96af13e74ab546673c6cf6b7c1103ac283779db2d7",
+    "be3bed742d3464acc5ec4f610e0be8f9abcdc7701c5811224f29683c5d638a8c",
+    "ca74da963c04d0f126339624c0fff15103659021f9003d4ed06353bfcd4ccdd4"
+   ]
+  },
+  "23d97b45-77e4-4164-a43d-2277f59e8cf4": {
+   "revision": 6,
+   "lifecycle": "edital_published",
+   "institution": "Universidade Estadual de Montes Claros",
+   "acts": [
+    "35294a97929cc12f82ca068672fb34a7965e26ae15274a8c1edff5fbb8974a3c",
+    "893790828bfd8606e1dbb5b7090eb74f03daff3e60281705259b6748be9fd401",
+    "93ec532efcc28f5416fbe05b9ecbd2af9f34729920a2dc5ea096fc966b05bb42",
+    "a32064fa56245e17d145bda5086e32adc053462f4e518125a5ce007d7b94d823"
+   ]
+  },
+  "25a07e22-2285-4ec4-ac60-63f9246c0fe7": {
+   "revision": 2,
+   "lifecycle": "edital_published",
+   "institution": "Prefeitura Municipal de Maceió",
+   "acts": [
+    "a290a445234aea1356550f4b78c0d40d4bfee9fb6da8b1f1398b83f708eaa50c",
+    "bbaa69444eb5d4778ad7dc415459c3dff9f909fbf6d11d743389917fca03206a"
+   ]
+  },
+  "298e5ba2-808a-47d3-bd5b-dfc82fa96948": {
+   "revision": 6,
+   "lifecycle": "edital_published",
+   "institution": "Universidade Estadual de Montes Claros",
+   "acts": [
+    "a5e661164c8aa27680eb1d7bd3e3c77189ed3fc2794ee50ac6b3660147787a81",
+    "c3b3f6493f7ac85c031df842ab5a5f8e5d1da13ce09c8a6bcf07c0b71b46c2d5",
+    "c44988ae5d77dada1e8c6441f3a3a430f2d524cf02e80cd14b9c3c4ffa7f2b1a",
+    "d5c16921044e1ff566cd39c4ee9c3aa8b432174c8b3949de3e3ec54905e2661f"
+   ]
+  },
+  "2d31ba53-5da5-46b2-85ac-df209a3dcec9": {
+   "revision": 1,
+   "lifecycle": "edital_published",
+   "institution": "Prefeitura municipal de Chapecó",
+   "acts": [
+    "0209ea808b386a62bc493e3b8d159c77732618a66afe88cec020699edf531a0f"
+   ]
+  },
+  "2e8e8bf6-1252-48b6-92c3-90fa9d170f38": {
+   "revision": 4,
+   "lifecycle": "banca_selected",
+   "institution": "Banco Central do Brasil",
+   "acts": [
+    "d9fef1d8a3e9f9ba27fb113c1ad5f311f512a7bd528c8045c8dd613794962375",
+    "ec73e14b0b70a4ecb311ae1aa372400999312c73ead85051380962b1adcd1cb3"
+   ]
+  },
+  "33e2ef4b-9ea2-4484-881a-c2686e394a93": {
+   "revision": 3,
+   "lifecycle": "edital_published",
+   "institution": "Câmara Municipal de Aracruz",
+   "acts": [
+    "06c69bddc625b31a4b5ab6e57877e2a9075cf19615bc9881a623632859dc3a7f",
+    "bce2d0c69a3c04bde8ebeff9843be5517bbcbb3e0ec7bc9cd50ad532f2c9ddea",
+    "c7cb8f885f0e312d331de6e028c942cef08971216ddd5bf0b5347f97ffd3647c"
+   ]
+  },
+  "34d94e13-e2af-46af-ac9f-0b6ed48b41d1": {
+   "revision": 8,
+   "lifecycle": "edital_published",
+   "institution": "Universidade Estadual de Montes Claros",
+   "acts": [
+    "03970d7671b2a4fff7d6c851b06b261cb7612deea5098eb9832f3189729a41b8",
+    "04530d564a5d321edd389f986fa4f26dfd23ac4e79fa2f5285eff5da157b8985",
+    "1ba18bc458224fa8467cdddbc6a46107fd7d12d7d91c2c02dcdb4da923bf8c1d",
+    "8948d4fdc30302ab5d9b475dc09046cdd3e2ec067160174d0f2c407935bdf682",
+    "fc66c6068905b35d83855ec18af71610b6c80486f5c46ca353fd7c516127a2f0"
+   ]
+  },
+  "3b0287f7-220c-46cd-b1f8-5f32f03545b6": {
+   "revision": 8,
+   "lifecycle": "edital_published",
+   "institution": "Universidade Estadual de Montes Claros",
+   "acts": [
+    "0d30099a92f7b94e84ec0104bd3cd4f6ea9048286e3531e35a4438029b8c92ed",
+    "7418f4e7f9280efac259262171853e531fe6bfced9b9d2632b2e565ff7eb36dc",
+    "78087cb173308608cdd175a30acf1456980964dce865b0a119b13a83c867e810",
+    "82051c665070ffb66af96ee10e610557bf6961eee1cb49ee8262cc30863a0ce6",
+    "a50d0848ef079f710d08a272a850429e633de4bc609abf0c14f9414464941666",
+    "cdae17ba72ff925f36d4c02e3abed5410638017ade49f0aef0cf7b92510c78d4"
+   ]
+  },
+  "3f5f6bc3-35b7-4e28-b4d1-206164023e2d": {
+   "revision": 6,
+   "lifecycle": "edital_published",
+   "institution": "Universidade Estadual de Montes Claros",
+   "acts": [
+    "2ec03297a9c93fcc72cd34f1b42c157bc941b71899c0ed93330b6cec1b0b8945",
+    "4b4e857e8a19d6def54a326da9b47273e14d08e460bb55ef0b203f88815fb6b5",
+    "5365d099d7c2087941a0d0214ad6e87eb34da02126b0cfdc4e8731f6a163d210",
+    "d269aed0cc48ef9027e5d85d16ea9a10a2a2959cace72546e6bf6917c674627c"
+   ]
+  },
+  "4b2e0f72-cb8b-4d77-a730-45f193d69fb7": {
+   "revision": 6,
+   "lifecycle": "edital_published",
+   "institution": "Universidade Federal de Uberlândia",
+   "acts": [
+    "02eb0ca2c0c9ecd5bc436bd519e1c3e99ab8300629f3b3f516012227f218aade",
+    "141879b34d4067249000ea775c080715845027f841023937d023fb1882641d3a",
+    "dd8270abedb1b3434ef31951220556ddb396e3529512411c3942189c8dc371f9",
+    "e96e17891e7bd6b438eccab4d4ea23731d45d2eb2a81e6a88116c3959333bc85",
+    "ef066e445dfa543e7c4898635847eeb50e13200c1fdb69fc23c24ee01da418b1"
+   ]
+  },
+  "4d2ec15f-59d2-454a-8321-02b2755f48e3": {
+   "revision": 1,
+   "lifecycle": "edital_published",
+   "institution": "Prefeitura municipal de Faxinal dos Guedes",
+   "acts": [
+    "c9e457241b1efaae31086538434067b03049c4cb25624aceadede9bf9e18665b"
+   ]
+  },
+  "50ca5aaf-343e-4060-8061-4e61788109c2": {
+   "revision": 2,
+   "lifecycle": "banca_selected",
+   "institution": "Fundação Municipal de Cultura",
+   "acts": [
+    "028efd4be5954df90da028c3ed1446c64155010833040ee6354d621e3d1016e0",
+    "e8e1a0b724b28a6f2a89c0cf03140d723694f2d97fbe9a3550c4b282cc69453b"
+   ]
+  },
+  "54f2a90e-7088-40a5-a828-467a749e8bbb": {
+   "revision": 2,
+   "lifecycle": "banca_selected",
+   "institution": "Secretaria Municipal de Planejamento, Orçamento e Gestão",
+   "acts": [
+    "27ac1d70da8f4f8a6dc34f0cd40e39538258811ddde1a535eb3a5b49919c3aa1",
+    "931167f2b6d5a44e1c583eb0b76025e5b1ff18d80ad25cedc45f6a4f8efc7ad0"
+   ]
+  },
+  "562682c4-6c33-4ef1-8056-7ad21c84ad2d": {
+   "revision": 8,
+   "lifecycle": "edital_published",
+   "institution": "Universidade Estadual de Montes Claros",
+   "acts": [
+    "179875d4cb99a0354e03d4534117503bd982ce14f71763dad17354af67f46df8",
+    "5ad6e0bec5cdba29fc90631494a07768d514209bad8cb52cf435e4120338f659",
+    "7024ff5f43bd95d762b9801e8f2bffbaef6b0cd1a9462036792acb795e366db7",
+    "8a3acdc75a37a76c69ff3271893e43b2544424aa064b7522b690048f59a76c5a",
+    "cd0fed37eb2f7cb53b31f95886f2f4304acae00b0a77120a097b3251583c7a1e"
+   ]
+  },
+  "68068192-fb44-404e-9428-07f8a9018011": {
+   "revision": 6,
+   "lifecycle": "edital_published",
+   "institution": "Universidade Estadual de Montes Claros",
+   "acts": [
+    "05fa86756396447f2f7e0ea6c0a4dc8430e3926b40f17e44e9d8940633449955",
+    "17d226646e52e0816f051bc1ba79c079588bdf6a163ee8386385f5b9a563e1f8",
+    "beb5e694c26e4083bb090467b9933f7d56942e7aee37dbf64a77c8974037d60f",
+    "dd1e7abf2ef38336dd5eabb306a659065bdb6704ac8faf6d4690eedd4d322156"
+   ]
+  },
+  "689dfd31-72a0-4433-b5d9-c7623d4643c6": {
+   "revision": 9,
+   "lifecycle": "edital_published",
+   "institution": "Universidade Estadual de Montes Claros",
+   "acts": [
+    "06108b77b684837e99a5f2954cbc4a14c571ac56612ef14b88a7e603f34caa4f",
+    "381e79d498dcd8c6847e37b6f4b0792f0db4a624f00e4b76eb29b1286d7baef3",
+    "3e96c588771f9cabcc5277e74d673a79714cca5d746c79313bc447f39d48c509",
+    "4e0b53ca141b2a61d0fdaf19fcd8cc4cf69468c6b2b75b2d77ca4876b2e1783d",
+    "85a668c7bb7d1042628b9e95e5042205c49f80d0a74473e720d0f0cdf5270c6e",
+    "e3650aa75f9dde49634d3efd3fb474e212392327a4430b3a74863e5e7fe50722"
+   ]
+  },
+  "6bf8e8dd-d4b4-467c-b865-507faa535a8c": {
+   "revision": 3,
+   "lifecycle": "edital_published",
+   "institution": "Tribunal Regional Federal da 5ª Região (TRF5)",
+   "acts": [
+    "6be337f59d45701e508c2a3df018ab5e0933966a0d8a0884ac9c9c88c4fd32cf",
+    "73ddc1df4c624841a2e4255bbd83747085f476a898b023f8611ae902d0720a9b",
+    "bb23f9a9018fecdec6ace765ce103ae9d1abfa5c49d9bd1fd7e164058f335c8f"
+   ]
+  },
+  "6dcb6716-5a36-4729-9522-91fa95f689fc": {
+   "revision": 4,
+   "lifecycle": "edital_published",
+   "institution": "Universidade Federal de Minas Gerais",
+   "acts": [
+    "c1318aee8efef5fecc700142769a8b182ad55b712fc8599eda99b03b7fb987fc",
+    "c18e38e7d53b1b7666da3963655f07619dc6fa024f26618443d404b7fc54ad7b",
+    "fc6e252ef495155df8ffccb856190d8759ff34b2d3b8a81fd59dee1a56c31f7c"
+   ]
+  },
+  "6f8b388d-0b02-41d3-8697-f2508033fef6": {
+   "revision": 4,
+   "lifecycle": "edital_published",
+   "institution": "Câmara de Vereadores de Capinzal",
+   "acts": [
+    "107dd7756bdace90d60742fa7b2c32c5880a40246b2637ca85041ec89f95abbc",
+    "cd3d831315bb65fb9f723a936994f52b5a365aa33748ce1711b519fe5d80bcdd",
+    "ec6689a044886602ca10550cad9b3d40518c4970cd73c4d76abb9bea27cb3aa9",
+    "fd6a8760fb36a4dff62c72cbe0b7f747c0175be9aa18334ffa26f05eaba4b84e"
+   ]
+  },
+  "6fe33668-0bab-4fa8-b575-9543fc5a8395": {
+   "revision": 7,
+   "lifecycle": "edital_published",
+   "institution": "Universidade Estadual de Montes Claros",
+   "acts": [
+    "289a2cc80cbb2d32e8299052dc07d18b293f2364face047759168092652bf9a7",
+    "437fa7561b4f2ed3dc653c8e631fe94bb2b67e745d619bcad27d7b0ef7d99eaf",
+    "b3d83f06cc5c306112eb625082f87baa7026bf76fe1b0511fb731fc73da5c00c",
+    "c3f51cfb8ab9df34f99173a5f50a8df5ca0e56f5c60c31d390e37fc8670ab217",
+    "eb7dc5a9d16d831e0ef0f6f03606a14958a927287363f199cee75d643ba376e4"
+   ]
+  },
+  "71ed7c63-5557-44d8-a7c9-d5e7b1106d06": {
+   "revision": 1,
+   "lifecycle": "edital_published",
+   "institution": "Companhia Ambiental do Estado de São Paulo",
+   "acts": [
+    "5601f6aa9b96d4935537fc7bbe4a5dbd9172c7e8ed3813a3ff4e40e3d013dd1d"
+   ]
+  },
+  "76f23e19-394a-4f72-a620-3307a6985512": {
+   "revision": 3,
+   "lifecycle": "authorized",
+   "institution": "Secretaria Especial da Receita Federal do Brasil",
+   "acts": [
+    "d157ae938b65485e3dac81892cc40897d8a693cafd6d153bed5571f18a624ca5"
+   ]
+  },
+  "819e09a4-89d7-4db9-b69b-3ccbcddddd81": {
+   "revision": 1,
+   "lifecycle": "edital_published",
+   "institution": "Hospital Metropolitano Odilon Behrens",
+   "acts": [
+    "10fe7974c6371c13d03d731cde1476b3225f9140d75d656b70fb517bb7aaaeae"
+   ]
+  },
+  "8d509c0b-ea2e-4ceb-a4e9-495519c10f3f": {
+   "revision": 16,
+   "lifecycle": "edital_published",
+   "institution": "Empresa de Assistência Técnica e Extensão Rural do Estado de Minas Gerais",
+   "acts": [
+    "02eb64e79dcc1fadc6f6076720a4e1e748362522a70b986634994fa01cb319ec",
+    "297bf2fdc6732f9be3855422cca2c8a8289256246ff548e8990bd942d6ca5cd3",
+    "391d3e7c770c2c7d425fd62fd17b7fa613c032eee8fe4d61f726592d4ade2604",
+    "3c7aac324a3d8656af056b0643f1c94086324e9cc36b576a0832ad9a60039b17",
+    "43b0c3a659d9ac7033922d5cae8b2460a68c8a33a4e2d467f90915f379f54f65",
+    "4a8336fc9edd448d0455ccd88ae6da0c5eb413ce525c4ef9347672797b983625",
+    "52b5fc74c6b0277063551deaafea8c8af8bfa53f6d280a7f40d086da4c1fc814",
+    "5457b44a2119113180f2bf6f5b7fb77b2f6be06d2d092ba7558b2653f947aea8",
+    "587a921fc7bff42ec17c5d4a0c234a7dad19059fb7a2a5c3de7f0b2a22aa1a07",
+    "70365b496f02a08d63c5484cd47f44f981ed945aebab770e012c041056986c58",
+    "7d130d09e56780053936052d44989382ef7b8dfc3cea448aa01dd9c2ce5ceb9c",
+    "92acf50fa71b774fd3843e4bc5ce1003bfd39d41bb640500eb7448d0e48b0e9f",
+    "b32a853de6327a6ae5325cdd83ba6372d93f1d56ee1eb37942abdc620bdb1cd0",
+    "cfce6e4d04e14b6e68c0c7a7edc757a9344f1f5645ef32f796895acb89e6ff06",
+    "d3cc78b572a22be8e68c310f972ccfe07116154bee86d9a6af91ca622386ac21",
+    "e3d9abc81cb25982dfcbeb27587654ea50bb93bbd465e03579810c5d0564931c"
+   ]
+  },
+  "8fe4ef71-4417-422a-a89b-552f7a621b95": {
+   "revision": 3,
+   "lifecycle": "edital_published",
+   "institution": "Tribunal Regional Federal da 6ª Região (TRF6)",
+   "acts": [
+    "1ae4c40314826ff175e5e4ac409b47e7263b3a37f6875ef4c3cb59321c00c6cf",
+    "71857df11e5c1a547e52da4eea6ee13220f8a76e7c2a5ab7096e83564d94d0b3",
+    "f173553697c48ee61dce4f5843e6defaf54764fc6a82d642e61a947774f0be4e"
+   ]
+  },
+  "8ff002f8-edd5-4039-b4ef-59e4a38c021e": {
+   "revision": 1,
+   "lifecycle": "edital_published",
+   "institution": "Companhia Ambiental do Estado de São Paulo",
+   "acts": [
+    "7ddd920ee7360b778e21bc29f3a87cab19e9b3c003975be5ac6993053c54d831"
+   ]
+  },
+  "92c37619-10a7-4566-baaf-763a8053648e": {
+   "revision": 1,
+   "lifecycle": "edital_published",
+   "institution": "Secretaria Municipal de Segurança Urbana",
+   "acts": [
+    "f167e5850a6e19a42edcd781052030cde27906a2634870eab6643d8898037583"
+   ]
+  },
+  "a2325674-3d9d-4c3d-8157-bd10af8c23c8": {
+   "revision": 6,
+   "lifecycle": "edital_published",
+   "institution": "Universidade Estadual de Montes Claros",
+   "acts": [
+    "4363bfcc30b75b6af99701d21ef447bea6a74c98de1c8fd086bd560402ed271e",
+    "9e2dee2f9e3aa30a593b1f6566b0e5fef43ed0743d12fc738090e701c97212ec",
+    "a4d43ceeb937c0dc1dbaecba6f08653fef45b71be0205dde956b130d3b6693f3",
+    "eeaefc11b26019bd3a735a48424185db0e4b56e0f2a944d676ef31a4dda64ff6"
+   ]
+  },
+  "a2e40948-1afa-4efb-b2b7-fc7304237f8d": {
+   "revision": 9,
+   "lifecycle": "edital_published",
+   "institution": "Universidade Estadual de Montes Claros",
+   "acts": [
+    "371fc95dd3e05d83b443ef0eaadacffec3b3b7778b19ca289f67ccd3f44a248b",
+    "7477e34ae0d35a1d5782646074911c853b5403e860f7aff35c4ab03c785e7f35",
+    "7deec8fc68dcd506e6dbe057da2e2f25bb8753d44c04a5605e3a1dfcbac4e70e",
+    "e064cb6c908d3b0cc407820e5a35f08ff4471beaf9e67a7de1889e40a95b0cd7",
+    "f0ea48e71058ab011f75953a84ccad9ecefc3d24ac62aea140a30fc985a5ca0e",
+    "faf135f130817caf8173d56d9d870ff2c9cfb747fd87acb5ab024328c2a05f9a"
+   ]
+  },
+  "a73a8c62-842b-4900-b73c-79e9b5a5d9d6": {
+   "revision": 6,
+   "lifecycle": "edital_published",
+   "institution": "Universidade Estadual de Montes Claros",
+   "acts": [
+    "04963d42bec677a49cb7494864b5be32e0ae204334e5541fd1ddc2919dbeefe4",
+    "8cc26ed3520954dd17eb66b972c451d8e1c9c7fc271e61b42e73930fe5133c18",
+    "8dd3cc17acdd9707d4b86a2598fe0d5f3d10de8c21453d0eb9afa950fefcbeb4",
+    "a758a94e1d81ad0da9114926c6b51384a263e73fc620d66b7e13c8b72edd4127"
+   ]
+  },
+  "aba1fa9f-95e5-428d-9697-815e480035af": {
+   "revision": 7,
+   "lifecycle": "edital_published",
+   "institution": "Universidade Estadual de Montes Claros",
+   "acts": [
+    "1b06b7687dc645777f90fbd28c9adf27b91fe60749745fb5942dc7848ddd3cc6",
+    "1f8f27a28ea196d2ccd757fece45130e1500fe7a40537d29dc125981db26757c",
+    "7210656423835332e98002238f292ecda270c747a37dac6a3270ea195e771ad8",
+    "cd0f6199b41e5666424ad2d4dccda1f2aeecfca30188f3fdb332183bf425b03d",
+    "da9bc54655af4a4b3b886ae04b41f41ecbaeab026ea3d00f346eb683a1edfbb6"
+   ]
+  },
+  "af8112ea-d671-4d7c-be35-b777ce3615a0": {
+   "revision": 6,
+   "lifecycle": "edital_published",
+   "institution": "Universidade Estadual de Montes Claros",
+   "acts": [
+    "3f1cfd454de2ac144bd7f2f23be981e7231dc1ca02b07bce101a777af52dcb6a",
+    "3f9139e4e7e1dd4505fd7bbe27c9aaf1d04236a893b4ad10eb8ddc8bfae75124",
+    "51ac3ec2cdeb3fbedb1258c83216029a40fd819ff1d7d0fdfa4eed1d75269d61",
+    "52ba16439f9f576242b1d6c7b098ddadc8a0e310c66a178fda71c760e1ea8f8a"
+   ]
+  },
+  "b019186d-3c95-4139-9084-660af835de5c": {
+   "revision": 6,
+   "lifecycle": "edital_published",
+   "institution": "Universidade Estadual de Montes Claros",
+   "acts": [
+    "111b336e184b4a5cf826bfbeeae463e8fefd98f37a09708d4f617e0dc6e50671",
+    "5ae8af4c0a063830c24a3a981a7dec2858f2473d4e622c028bf957ff92d8c129",
+    "c6291e902ae5aa728204d1d727bedce57cf72549582334b3127806b7b454f7b2",
+    "dea624d078ca3f5d010a8f0e3bd75516ecc6ad226a45bc17963e70882cb93617"
+   ]
+  },
+  "b4c7a70e-678c-4350-b422-68a930365626": {
+   "revision": 6,
+   "lifecycle": "edital_published",
+   "institution": "Universidade Estadual de Montes Claros",
+   "acts": [
+    "13b36e4547dcacafbe4004ca2915220bf40ebed5fbb0ba838568cc850ae27eb9",
+    "6c5bbbdaa9592f475eb6619061d6ff5021a1102379e3c1a4807d9afb0192fc41",
+    "9c3876fd782835e120b30645076d6ebc76f6b14ba62998bc88d6fddfcd651fdb",
+    "a89f3adaecd3d42725b14d5c958aaeb22e8e1970512bf8c57b4b0aee252bba37"
+   ]
+  },
+  "b70d9bf5-77d5-4586-81c2-632f0293824e": {
+   "revision": 6,
+   "lifecycle": "edital_published",
+   "institution": "Universidade Estadual de Montes Claros",
+   "acts": [
+    "8dccbbe086945a8b25016015eb6016e8ab00ca47262a8e7543f6c29e1d202863",
+    "9f38fc3bff698a94b21e4120372ef1d154624918f8a2ee13f40619bb467053af",
+    "dae7b4e4d0775b323ccbf161411342d210ba9f874d55a3d4bfdbfb15a2dfbd77",
+    "f1ed89531d4ff157a2907206f2e59958272f8b06af6d12044a07e741f4c3dd80"
+   ]
+  },
+  "b82e79b0-d029-47df-a218-a9174056c27b": {
+   "revision": 8,
+   "lifecycle": "edital_published",
+   "institution": "Universidade Estadual de Montes Claros",
+   "acts": [
+    "1a3dc5c1e018aee81e3a3b68e2d1b90d400c4a57a9b44f092016068b388eaf91",
+    "428b04e62397b0916f83b6cdecb23a521228bfc89ed4c77015a91eb921102f21",
+    "711f22b6cc75c94d56b39a98c9b89490166ac210eb61fbcd148e4af493f0972d",
+    "9c72eebd1532a4d8ba7af49bc1032e9480e4109b79393ad0d1467c9413034899",
+    "c16b73d00798659e4a3d671240b7388294169861964179a17040505ec4f1733b"
+   ]
+  },
+  "b93f94ae-b996-4645-816c-fbc1c1540076": {
+   "revision": 8,
+   "lifecycle": "edital_published",
+   "institution": "Universidade Estadual de Montes Claros",
+   "acts": [
+    "0574403f54e680d1383212fb393a7558a45cd0a44e422e2ae0acd5d4cc3d75c7",
+    "15365fead6a6580f9d2b339565a80671c320d8e7594ad8341802345d78d6da64",
+    "4046e65802141a152409d404b7aef6d972c4819dc4e19c2aadaa43f344635577",
+    "590a47a7123f03013301d50afcff122b307731248975ea2e7ffbb2f5b3ed6f88",
+    "b4e80265b3df1017f8dd151b1a327bd92397bb09b5b3da8ad261da422e10fd03"
+   ]
+  },
+  "beb8f76e-3bfe-4e75-9a47-646205cc9805": {
+   "revision": 3,
+   "lifecycle": "banca_selected",
+   "institution": "Agência Nacional de Proteção de Dados - ANPD",
+   "acts": [
+    "b33237e76676cb6d8bbe8861d324333468fb71b57506f3a83886d84cf65ab736",
+    "c4d8ef704032c5f6790d26b44fc4ebb45b92a6a93472cbd2c71c94b77ab9eb97"
+   ]
+  },
+  "c169ea68-b009-4672-9769-5b652593fd3c": {
+   "revision": 2,
+   "lifecycle": "suspended",
+   "institution": "Câmara de Vereadores de Santa Terezinha do Progresso",
+   "acts": [
+    "21586812f7605448c2890a32a3c1167125d2b39ac2a591deebb70a46b763d97f",
+    "4e37e5102e182296e16effec35a69235e78d7a0647c1af5538e92d97cb5066a3"
+   ]
+  },
+  "c210f09c-b1d2-49eb-85c7-1c9a63eb23c7": {
+   "revision": 7,
+   "lifecycle": "edital_published",
+   "institution": "Universidade Estadual de Montes Claros",
+   "acts": [
+    "846fe00b8577c681aa86e3d8ed86d66709683f31db3b372388837681dc6b7351",
+    "96869ccd56289389d9ca3e4e8b4d00f479fc8c061fef38799c3274fc0cd6047d",
+    "b466f2e71b98d937c4837d07f1ba37e1b2e6d21e7ca366aaf9cef2c95d6977a9",
+    "dd8157d799915ba871fbe9844ab7c09eb0b6fda5a57013c2a0bfb487dc63000e",
+    "e5d2a7cf58f680be3f97a066aff6a12d99db24d93c4c3617a7a0d05cb0335db4"
+   ]
+  },
+  "c348e9a7-714f-4fd7-88b1-06c01cb2c6d8": {
+   "revision": 3,
+   "lifecycle": "edital_published",
+   "institution": "Secretaria Municipal de Educação",
+   "acts": [
+    "464ad772cc8e039b8c8dbf05fe32776a70b075de65c5228f6845ec43754da3a1"
+   ]
+  },
+  "c4299765-cd38-4381-a95c-ca8da44c4aa2": {
+   "revision": 3,
+   "lifecycle": "edital_published",
+   "institution": "Tribunal Regional Federal da 6ª Região (TRF6)",
+   "acts": [
+    "2489bc564399b13a1ec66fa51e3ec3aba429b8c9315ec7fae527949d5ac6c40c",
+    "5f3724479ac0927057e62840d40742bb88958923846228eb1e1e044eb8199808",
+    "7dfc77480bac551d1ed082faf79c897b567d159d74ed8cf384c8a47ee0f1b270"
+   ]
+  },
+  "c70a4b46-6405-4a9b-b044-4861ad127ff2": {
+   "revision": 1,
+   "lifecycle": "edital_published",
+   "institution": "Prefeitura Municipal de Adolfo",
+   "acts": [
+    "5ec0a345b11c4cc8c2f0f4865d9340af6a203aec49748a4f956e11b1a3da5857"
+   ]
+  },
+  "d33e943a-a41e-4e9a-b6d2-2fe48b8cfade": {
+   "revision": 6,
+   "lifecycle": "edital_published",
+   "institution": "Universidade Estadual de Montes Claros",
+   "acts": [
+    "99126da06ca6d55fc79007e1fc8853c9a26deab0095eb1b9236baa1042f7a16d",
+    "b732957bce802ebfd13de4353e1e39625e17dfc729b2a6a003fd3f8876597d95",
+    "f1050938b5e2b440e6f32f9bd76054854507f39282a5ac5ce651a714793704e3",
+    "fdb262d5d5375a7d5dc8d3dd2d3d3f583ef890e9ba1038e42fd825500cf0afe7"
+   ]
+  },
+  "d3b408bc-7470-4267-b85f-ea0f7e8e1629": {
+   "revision": 2,
+   "lifecycle": "edital_published",
+   "institution": "SECRETARIA DE ESTADO DE DESENVOLVIMENTO SOCIAL",
+   "acts": [
+    "339120806e606767b42ac8d30b5f871860eb3649f9475637a8daddfa9256646d",
+    "b9a81118a1bcd18692e9bf1105017904f9d3067e3c2bf21978e7529ba0d7fb3c"
+   ]
+  },
+  "d85c136a-f411-4fb2-9369-2a78a79e980c": {
+   "revision": 1,
+   "lifecycle": "authorized",
+   "institution": "Companhia do Metropolitano do Distrito Federal",
+   "acts": [
+    "9749bd81be4f292517de15e7740b9a7f2c72f46e8fc015aa7d7e4edeee26b83d"
+   ]
+  },
+  "d9345c9e-9bb9-4ebc-ba17-8fb0ae930d4f": {
+   "revision": 15,
+   "lifecycle": "edital_published",
+   "institution": "Fundação Escola Nacional de Administração Pública",
+   "acts": [
+    "1a1827df7151463112388db39ff9276a57153260956f69d50f14e97cd7ed4c69",
+    "3dd3888e3d721865ce790f3cc0dc44b7b2433378fedd532438143bdfb152511a",
+    "c5fa900cc101cf67a486adbf3aae872bf62182f8f2d53802069b05dc41190f24",
+    "d9736eedd0e09f6727ae5dc9004e4cafaca520bdc231a59d627d68c2bd304dd9"
+   ]
+  },
+  "e184f6ef-cc03-4e84-bced-14c980b58145": {
+   "revision": 2,
+   "lifecycle": "edital_published",
+   "institution": "Secretaria de Estado de Justiça e Segurança Pública",
+   "acts": [
+    "b433d367a35c8f36a9143d03a06dcb9679cb0676a139767f43f3a7980fed0ed5",
+    "cc294d1e82772218d7e514b03b80b8b8c55dc0e6ae311d0f7de7b1750ecd37ce"
+   ]
+  },
+  "e8e53708-a276-43ef-bf4c-56cc72bef235": {
+   "revision": 11,
+   "lifecycle": "edital_published",
+   "institution": "Universidade Estadual de Montes Claros",
+   "acts": [
+    "29c1ec4756b66df352cc14a6804313753170f7e3c3898025c3590766e04a7e4d",
+    "5e73d3c81696d244f715dd258687c58bdabc283d3e4a455c0405e31971ac8a7a",
+    "78c00b2a0cc87efae27bf993bfdca3a4c40a691fe76e31e0b0ff30bd2b374478",
+    "b93108308849f5d9d3de7a497c93c7c42765ed71fef8bc342d70a584dd3ccc2a",
+    "c32df1c8ebabef8b3fa64cf465525822d3164ef8a750ac864ac525599737a93a",
+    "d0fea3e4b378997538bf3911570d732f1518228fea41484d10bee2cf294a534e"
+   ]
+  },
+  "ecab1be6-4e77-47ee-b415-adb2e423ce93": {
+   "revision": 5,
+   "lifecycle": "registration_closed",
+   "institution": "Controladoria-Geral da União - CGU",
+   "acts": [
+    "17552c640645c87275ebf85f500b2c3c0640b9a9f6a85ff119551a039f51b4a0",
+    "3173ed016a52f1bb76024b1d28b2c36ce9ce2e0f7ccbe6a137707ebc3cd8dc88",
+    "87eb6abd9187f1f1e15eaf47b893d06e22379ff8df4dede177f76aff4d72a26f",
+    "b10e5930472a0cf870e97e15f3164b7afea5bed73507f070b188880f82c8c67c"
+   ]
+  },
+  "f39ae86e-a959-4503-ae5e-94525fa523ab": {
+   "revision": 1,
+   "lifecycle": "edital_published",
+   "institution": "Prefeitura Municipal de Guaratinguetá",
+   "acts": [
+    "e94e398b499d36ded77e3df044b8e9490193f10b3b87092a581206fd0fcc4e3a"
+   ]
+  },
+  "fb25ff6e-b3be-4b01-b318-53d5e20a68ba": {
+   "revision": 5,
+   "lifecycle": "edital_published",
+   "institution": "Câmara de Vereadores de Descanso",
+   "acts": [
+    "2a95cd5e5039ac7d0fca424c6d74c25e92fb08b705d8a16dfea75794d774694c",
+    "67a68e21e838418b03e2846c237d63ee57acc152b274e4c438031576d0f7cf06",
+    "a19912351a5e5c65eb582b42ff772411ab0e7ce7918b0cd0dd7cfac31ea57b03",
+    "d2cc5d9d34741a3f5bb40fc836bb52af2750fa7420588a257542472475ad94eb",
+    "ea2eb7d4065bf5bf2661327f8b726e5160c161bd30a844ac5c87f0aacfde9b0e"
+   ]
+  },
+  "fbf742d3-1f70-485c-9d9c-d16c6db98fe7": {
+   "revision": 9,
+   "lifecycle": "edital_published",
+   "institution": "Indústrias Nucleares do Brasil S.A. - INB",
+   "acts": [
+    "09939675f329652fbd18005a14570dfd88f282382622444f0dc601e167223cda",
+    "0e78be12945ed8a262775da7a87ef6e84e3524e3a206eb89f197fdd192da2eb7",
+    "4092cf3fb88876610a137b90548b3ceb944d613b35a178899e3dd3656707f896",
+    "703cdf235acf959bbcabfc2cc9977548cf03d51208cbeac1963298051f1dc4a6",
+    "7bf4799de839ff86b752b98771ecac45091114ac88e78e0ab3bf0f3f560b78af",
+    "87fd1ac1f6dc864ca3b7ce3868e3cba898dbdaad180f3ab1882a109a8c9dbc3f",
+    "afd609ae000115428a13ffe68feee1513885df63383ee97c030f8b5c35f45a7f",
+    "f0b0983f0b18e83797df57ab6cae22b4293fa299b8d38049822e80302a9d7c28"
+   ]
+  },
+  "ffa5185b-d68e-4617-bc55-288baa3f49f9": {
+   "revision": 9,
+   "lifecycle": "edital_published",
+   "institution": "Universidade Estadual de Montes Claros",
+   "acts": [
+    "029d66985e25faadc476538c3b1d5708a5be95909f43002631753010b251e620",
+    "6a620efb495e69d0f60e4ae5fd6c1ab689fe0212fac0edc24dbd44df5297fff3",
+    "6ae5533a1acc713c201978b41a1cbc2fb599dee009ccd93f9038dc082cdad8db",
+    "898188140f8d47a7038c2bfeafe2d0b4225fccc4679695fe5366b9fee041c997",
+    "a3672f5213818be152e0ab5e9ef61dddee78bbaf126d8ab4c3e0a4a019acf1bc",
+    "eb5e985f80cb15434b332bba605d53c1df4d35f3e4016cacb8007c95b37f5a74"
+   ]
+  },
+  "036fe52e-8596-450e-9a5d-1b4165861a2b": {
+   "revision": 3,
+   "lifecycle": "finalized",
+   "institution": "Secretaria Municipal de Gestão de São Paulo",
+   "acts": [
+    "364fb695132001a3ab9a3fe08313a7de3c6807c6f78ceca43efc0152592720b9",
+    "71fc276d8937a0f8352f4e8677a1e5999b3f4f3840d54ea38ea7fad6b059dccf",
+    "bd43ca8d8001501e62989dcdf2ff80ea3b6c3cdd186ed81596ee694d8602286d"
+   ]
+  },
+  "0451c83e-e89b-41fe-91f2-4a54212a35a8": {
+   "revision": 4,
+   "lifecycle": "finalized",
+   "institution": "Câmara de Vereadores de Imbituba",
+   "acts": [
+    "010d1837e9f21b297ee7889775e2d99835b2c25de595f7c20940866755e3cb84",
+    "43f027a6a50f0705146c89e461e5982a39c528b7ac562a1e10f682b8544640f1",
+    "4c90d289d21c040f8f5aefbf504c1dac245efb7a820d3caf476b221462755be2",
+    "acbfeac362f466775008dd0da4d98b6e051affa163788345e0d91448494e5ab5"
+   ]
+  },
+  "05d76bff-ed43-4a46-9f5e-f5efaa7463f7": {
+   "revision": 3,
+   "lifecycle": "finalized",
+   "institution": "Controladoria Geral do Município de São Paulo",
+   "acts": [
+    "194d28b669ca30fb1ebc01706efac3d244668f69b66259aec9b1e7e6adeeb485",
+    "438ed2892e0cd3328b98200de911c2b069cc09395769d2378b572c38a7f7e333",
+    "ef79d5b83fa80c8b7c011f67c002823d22142a0b669bd79bea9f20949aea0c06"
+   ]
+  },
+  "0aff56e6-ce91-47e5-a49f-21804caf24ea": {
+   "revision": 3,
+   "lifecycle": "finalized",
+   "institution": "Câmara de Vereadores de Monte Castelo",
+   "acts": [
+    "12404851aff00d65907430d4e61c4e6ba12178959db2ffbbf849de0187cbace8",
+    "40d3ceb5da9fc308900e99999a02c120e61d20705c51d21f2000c34bc32060cc",
+    "60c9b2ef03955b8cdd5d9a812160d1d8f13e516ccbb73c390ed2c704cb0a8786"
+   ]
+  },
+  "170071a5-9a59-4176-9f3f-4f260b366144": {
+   "revision": 3,
+   "lifecycle": "finalized",
+   "institution": "Câmara de Vereadores de São Joaquim",
+   "acts": [
+    "994fab7b61e3141e2250ce8eb893b497bd562333f3441dd2ec4593dd39fe452c",
+    "cedbcccf15ac4d00daf0107115ed1f9261075943f07f5c2d76ad604346dc8652",
+    "f8178afa91c270c59e004b6fc007b3e37c2b3520cfd7a2f181c7508437a56098"
+   ]
+  },
+  "3639d512-e8af-454e-aa6e-b4544a711aff": {
+   "revision": 7,
+   "lifecycle": "finalized",
+   "institution": "SUGESP",
+   "acts": [
+    "1403883d479e4efde5c25580772b3105c93517c4349239b95786c593d8b875ea",
+    "1b4186e116c2272087301758667d6184f784a24040711563680c59b5d279596d",
+    "65962e134ccb4440b87e4ee3979b1e82f2bea073df6199a87601b980d85ff454",
+    "7a5323c7c20a0ef8c76d25bd2a18a61023478d14933711a36e6527da881636c8",
+    "981da9dc2a751a0df666812f412d3fb0cace4c7fc5e15c101137ed1b4fa2fdb2",
+    "df206afdf69497aba46abed60e78102ea63fe2e25ec1d8d6dffe107cd225a37c"
+   ]
+  },
+  "448303c6-40a2-40a4-9be2-47bd2c03903a": {
+   "revision": 3,
+   "lifecycle": "finalized",
+   "institution": "Câmara de Vereadores de Itapema",
+   "acts": [
+    "028716fa549a6b50573836d547329fe01e477451c451e777cb4c745385b99e5a",
+    "6398bc88c22e4b9ea7bd5f4616b37e71a2681ab1aaccf206786d5281a1b2e3bd",
+    "86f64d59df1f96e54f2ceb4fe5d4a2d8ff98af4af2555ca5a44252e92301bd2e"
+   ]
+  },
+  "52944886-1d34-4bad-b817-d007353b35a9": {
+   "revision": 6,
+   "lifecycle": "finalized",
+   "institution": "SMPU",
+   "acts": [
+    "171bbf15a1c6c5a7cb124d9a2660085f3a8049c5e50f157cf2f3bf7fbaec49a5",
+    "24a29ed61cd5815a47ba29a60b40c4d97e65e8ee0be9c79c2ffa582f30ba2862",
+    "2719a9aed331889a76e457f24f9d1208bb3edb48b7782a47006487dc79dd43cd",
+    "4b21c323774169b6cf67223787278914b509ce78d51c1a09ee872703abb7191b",
+    "4e419cc9760649f06e8884834fc84149699fd5e701b7b34c720f9c47d8cc0007"
+   ]
+  },
+  "5b67cd6d-e9af-4431-8b8a-dd62c62540b1": {
+   "revision": 3,
+   "lifecycle": "finalized",
+   "institution": "Procuradoria Geral do Município de São Paulo",
+   "acts": [
+    "2f6ea44d1193707088fda865e66df7f431db4932008547684ed82eb2cf2b325b",
+    "3ee60b47da51cbb4e7f3369d0753566e8a7377e6a5595f7ed8fcdb5d058e675d",
+    "938ada7ac0ed877a4d5ec5f6189ca8fdd0f4d06193af878ac5789e83297fc840"
+   ]
+  },
+  "67f850d4-850d-4852-98dd-98e364cf849f": {
+   "revision": 3,
+   "lifecycle": "finalized",
+   "institution": "Câmara de Vereadores de Guatambu",
+   "acts": [
+    "0077576b4f3d49c1d047d4c947c3d30bc17f725121cab155c4c60d75a68247fd",
+    "14e03dff31cbe451e863d1b861d3be5815517511d4bffa4c6bcfc9b0a4ed1ba0",
+    "4d7af194d4ced5d43a03703f73757f2440271b0703feb765a4dbcd784fad9c5c"
+   ]
+  },
+  "846eff88-810d-4791-9108-8b7148198a23": {
+   "revision": 3,
+   "lifecycle": "finalized",
+   "institution": "Secretaria Municipal de Gestão de São Paulo",
+   "acts": [
+    "1d1d597059deab3f1339be01db0abd79dda92efb2a9744a74b2773fbe7ed29d7",
+    "7fec392a2d6b4e29d33bedd908fc60fd2c902e3474f1c81654a35907378bacbc",
+    "a46b77cc543b7f5a96c44e11777280ff85529e9eb3f256ba036b37e13b9848dc"
+   ]
+  },
+  "a2a4fdee-0c29-4697-8b08-5d9b09253419": {
+   "revision": 5,
+   "lifecycle": "finalized",
+   "institution": "Câmara de Vereadores de São Joaquim",
+   "acts": [
+    "05963aea6321c8bb9252be503bdf99fbeeebf9881676d88b5313fdf0048b0cc4",
+    "6df9d4a6251f8d19c37a7878d9cd0da8fd86ce5b9cae2c8ac6c2371a3db0de33",
+    "b0234d0bd2b3405ee45920acfb6136525d1e41c2479fa09a84455ca5dca14710",
+    "e7ed2b034c0a1c3bb9deb5d6e2122304ee8e214981647f295d5b46c7f4ae2449"
+   ]
+  },
+  "b906fe24-41fc-430c-82e5-c90e29226581": {
+   "revision": 3,
+   "lifecycle": "finalized",
+   "institution": "Prefeitura Municipal de Selvíria",
+   "acts": [
+    "0c0f6ee9c5615bd0ea0e87aaa4605d33792389564246e7b6ee22f3795df08b70",
+    "2cb711245133df3c73135b09b2d6a28c8a6999d827624a00e1505f28c58210a0",
+    "cc1ac441abef8d0fa8bbdb1a1b66851d8b2cf11b8ef451e92725f9525eca4971"
+   ]
+  },
+  "b9c6ae74-4709-4df5-922d-7996fbdca584": {
+   "revision": 7,
+   "lifecycle": "finalized",
+   "institution": "Câmara de Vereadores de Balneário Rincão",
+   "acts": [
+    "1423f8fcd7ff0c076a80d5238905316830f757bfc1a6d22ad95972b04b9442bc",
+    "1b177d9cbc092582615cd0e0754cd20b926ec7583fbdada8054ab828b667b630",
+    "20fceee27cf749f91b8bcba25fb07508661c5a845054d4a392402688eeb1ecdd",
+    "598aad0a5f2926baf36b7c4f94b242884125497b0d2656a1d0c9929a3de639bb",
+    "77f6436560953e7665da1940663b942824323ac72a46f2f5a2585c7814279262",
+    "790ad71edff732b610d4200f4e65cc4bc8bbdfc81a1caf719ff06da85576cc87"
+   ]
+  },
+  "bbda89bc-294f-41c6-a90d-2371424200c7": {
+   "revision": 4,
+   "lifecycle": "finalized",
+   "institution": "Câmara de Vereadores de Urussanga",
+   "acts": [
+    "1eb9aca68bac3a2a662f51f0045256ea14a910d779017c797e196df60e24d116",
+    "d0afd6d0295cae0dde4c147ebffb8a67de75e53440a48827f938852a6f405af1",
+    "ef21538af3cff9c587f98fd10c4a3d01dcd82b59ecfdceaeaaa76c6f3a0cf8af",
+    "fe9ae5355c358b0b1d6e3433cddd17f29176d1d95028f63c79539db3f93ff99b"
+   ]
+  },
+  "cc861f65-022c-45c6-b484-bd3ed3e2ac75": {
+   "revision": 3,
+   "lifecycle": "finalized",
+   "institution": "SMASAC",
+   "acts": [
+    "2c4964e0926bbadee3a62bfe4fbc17f2bf8383d3602b0574700c38fc6dc520d1",
+    "2e74fbeec69b6f7fa7cf8cb0b40622636c6a90a52f975967c4d3e1b2622edf60",
+    "ceca0925485a0e75a72e60ba5c3aec2991410b7c392808d42a0c97ae9837307c"
+   ]
+  },
+  "de38408a-326f-4a36-a09f-baac1581f709": {
+   "revision": 6,
+   "lifecycle": "finalized",
+   "institution": "SMSA",
+   "acts": [
+    "238ad21f4cc48ba148ea9dd70fd08f46498d7cbeb4cdb73ad0821a56a98f962b",
+    "2925afa62f622bb2febf8d8b8f66c764472c907d02ff7f31df8dcaa9df53fb0c",
+    "7e2b7f46839f3acc7138ef8ea79fb87358367a1bb59a3655add58e378a137832",
+    "8f8e4ab266812ad44c14a9ba30326395f7e20c9aaf9ba1502572f3eb4d7d9076",
+    "ad1ba868d6785813251c00b9bbb82365c22efdde590da8f93134efd135a15dc2",
+    "e6ef3ec8e5c36635c0e990fc3f700c758c1142d5aa841fc60ccff3ba9055e00a"
+   ]
+  },
+  "e504c0ac-1f1a-4861-810c-95d0508b32fe": {
+   "revision": 3,
+   "lifecycle": "finalized",
+   "institution": "SMFA",
+   "acts": [
+    "684802f16e54ebd3d8450d0aba7231c4735b8a0023adc493681867903753ac48",
+    "a0f49bc3034ba5b8eef2a3bd1967ece8ed63d72fcd2caebe27499295c0b18261",
+    "d2bc0d97b98efca35e69098d9c4e8d5e864fa8aec9b318415826336b666c2e8b"
+   ]
+  }
+ }
+}
