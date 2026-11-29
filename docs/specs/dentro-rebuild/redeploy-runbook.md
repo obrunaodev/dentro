@@ -172,6 +172,37 @@ Tested 2026-11-28 on this Mac against a container started from a compose file wi
 
 6. When it has run cleanly for a day, remove the kept container (`docker rm <name>-pre-release-<stamp>`), so a compose run cannot bring it back. The saved spec still allows `rollback`.
 
+## Stage 1 and 2 results (2026-11-29, run on iaia by Bruno)
+
+**Stage 1 passed.**
+- **Bundle and tag:** the bundle's SHA-256 matched and `bundle verify` passed. The fetch added `release-20261129` (tag object `c6701f5a`, commit `95dbfcbf`), and `main` stayed at `6564da4`.
+- **Release tree:** `~/dentro-releases/release-20261129` holds 2,650 files, the same number as the tag. Checked against the tag with a temporary index, none differ and none are extra, and nothing in it is writable. Running the unpack a second time fails on every file with `Cannot open: File exists`, because the first run made them read-only. Its `tar` still resets the 83 directories to writable, so `chmod -R a-w` has to run again after it.
+- **Import check:** `imported 17 of 17` in `dentro-documents:50f11e5`.
+- **Database backup** `~/dentro-backups/rebuild/20261129T071830Z`: `COMPLETE`.
+
+  | Database | Restored | Dump |
+  |---|---|---|
+  | `dentro_vps` | 21 tables, 6,833 rows | 416 KB |
+  | `dentro_iaia` | 132 tables, 162,538 rows | 67 MB |
+
+- **File snapshot** `~/dentro-backups/files/20261129T141611Z`: first snapshot, about 23 GB from 66 sources in 48 containers; 86 secret, socket and model mounts were skipped. It was marked `COMPLETE` by hand after two problems were cleared:
+  - **Digest check:** it failed on 292 of 180,410 files, all in `.edition-screen`, `.dom-es-shared` and `.sp-doe-shared`. Those caches name files by a lookup key's digest, not by their content. Sampled copies matched their live files byte for byte. The check skips them from `0d3b208f`; the release tree still has the old check.
+  - **Unreadable files:** rsync could not read five bodies in `dentro-discovery-3983b95.DxHjqo/evidence/source-discovery-bodies`. They are owned by `root` with mode `600` and were written within seven seconds on 2026-11-27 13:59 (-03), while every other file there belongs to `iaia`. Each was copied in by a throwaway read-only container running as root, checked against its name, and written as `iaia`.
+
+**Stage 2 canary passed.**
+- **The worker before:** `dentro-dailycatalog-source-dou-intake-1` had been up since 2026-11-18 with no restarts, logging only `idle`. Its intake rows were `captured` 37, `held` 4 (all with errors) and `qualified` 1 (the last on 2026-11-18).
+- **The plan:** it changed only the `/opt/dentro` mount (still read-only) and added the `dentro.release` label.
+- **Two hours on the release:** 362 log lines, all `idle`, with no `worker_error` and no restarts. The intake rows did not change. Because the worker was idle, this proves that the release starts, connects and polls, not that it processes a publication.
+- **Rollback, tested live:** it restored the kept container and removed the replacement, with no restarts.
+- **Applied again:** it is kept as `dentro-dailycatalog-source-dou-intake-1-pre-release-20261129T183050`, with its spec under `~/dentro-releases/swaps/`. The swap stamp is iaia's local time (-03), not UTC.
+- **Exit 137 on stop:** the old container ends with exit code 137 at each swap. It does not stop on SIGTERM, so Docker kills it after 10 seconds, just as `docker compose stop` would.
+- **Next:** remove the kept container after a clean day, then go to stage 3.
+
+**Open from these runs:**
+- whether the discovery worker can read the five root-owned bodies, and whether its rows reference them;
+- `backup_live_files.sh` copies a source and a source nested inside it twice (`…/evidence` and `…/evidence/source-discovery-bodies`), and it reports unreadable files only as `PARTIAL`, without naming them;
+- the workers do not handle SIGTERM, so a stop during a job leaves that job's lease to expire.
+
 ## Stage 3 — the rest, one at a time
 
 Repeat stage 2 per worker, catalog previews last. After the preview the local tunnel reaches (`localhost:18129`) runs the tag, run gate (c) (`python3 -m tools.catalog_snapshot --compare docs/verification/dentro-rebuild/evidence/catalog-snapshot-20261127.json`) and gate (d) (recall on the national answer key). Only then does phase 4 continue with 4.6.
