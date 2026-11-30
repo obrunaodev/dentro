@@ -24,6 +24,7 @@ from psycopg.types.json import Jsonb
 
 from rebuild.core.encoding import digest
 from rebuild.institutions.sync import boundary, connect
+from rebuild.listings.inlabs_link import link_day
 from rebuild.transport.bodies import retain
 from rebuild.transport.http import MIB, SourceFailure, request
 
@@ -39,6 +40,8 @@ MAX_ZIP = 64 * MIB
 MAX_XML = 16 * MIB
 MAX_UNPACKED = 512 * MIB
 MAX_FILES = 50000
+# The opening of an act's text kept in its row, enough to compare a listing excerpt.
+LEAD = 1000
 _FOLDER_FILE = re.compile(rb'(\d{4}-\d{2}-\d{2})-(DO[123]E?)\.zip')
 _BLOCKS = {'p', 'br', 'div', 'tr', 'li', 'h1', 'h2', 'h3', 'h4', 'table'}
 
@@ -251,11 +254,11 @@ def record_section(connection, bodies, day, section, raw, receipt, acts, unparse
             return 'already_stored'
         for act, text_digest in zip(acts, texts):
             connection.execute('''INSERT INTO public.dentro_iaia_inlabs_act (publication_day, section, id_materia,
-                    edition, pages, art_type, issuer, heading, text_digest, word_count, parts)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)''',
+                    edition, pages, art_type, issuer, heading, text_digest, word_count, parts, lead)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)''',
                 (day, section, act.id_materia, act.edition, list(act.pages), act.art_type[:240] or None,
                  act.issuer[:2000] or None, act.heading[:4000] or None, text_digest, len(act.text.split()),
-                 Jsonb(list(act.parts))))
+                 Jsonb(list(act.parts)), ' '.join(act.text.split())[:LEAD] or None))
     return 'stored'
 
 
@@ -291,12 +294,20 @@ def read_day(connection, session, bodies, day, today, pause=1.0):
 
 def run_once(connection, account, bodies, window, *, now=None, send=request, pause=1.0):
     now = now or datetime.now(timezone.utc)
-    days = due_days(now, day_states(connection, due_days(now, {}, window)), window)
-    if not days:
-        return {'state': 'idle'}
-    session = Session(account, send=send)
-    today = now.astimezone(BRASILIA).date()
-    return {'state': 'read', 'days': [read_day(connection, session, bodies, day, today, pause) for day in days]}
+    window_days = due_days(now, {}, window)
+    days = due_days(now, day_states(connection, window_days), window)
+    read = []
+    if days:
+        session = Session(account, send=send)
+        today = now.astimezone(BRASILIA).date()
+        read = [read_day(connection, session, bodies, day, today, pause) for day in days]
+    # Listing rows can arrive after INLABS's day is complete, so every day in the window is linked again.
+    links = {}
+    for day in window_days:
+        counts = link_day(connection, day)
+        if counts:
+            links[str(day)] = counts
+    return {'state': 'read' if read else 'idle', 'days': read, 'links': links}
 
 
 def main(argv=None):

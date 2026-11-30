@@ -1,0 +1,101 @@
+"""Link each DOU listing row (its portal publication ID) to the one INLABS act it is, or record why not.
+
+The DOU listing and the INLABS XML come from the same editorial system and share the date, section, edition,
+printed page, heading, type and issuer of each act. A row is linked only when exactly one act matches, trying
+the heading, then the type and issuer, then the listing excerpt against the act's opening words; otherwise it
+stays ambiguous or unmatched. Step I2 of docs/specs/dentro-rebuild/dou-inlabs-reader.md.
+"""
+from collections import Counter
+
+from rebuild.core.text import normalized
+from rebuild.institutions.sync import boundary
+from rebuild.listings.daily_dou_page_scope import tokens
+
+EXCERPT_WORDS = 20
+
+
+def listing_rows(connection, day):
+    """Every DOU listing row stored for one day, newest checkpoint first, one per publication ID."""
+    boundary(connection)
+    rows = {}
+    for (publications,) in connection.execute('''SELECT payload->'publications'
+            FROM public.dentro_iaia_date_range_checkpoint
+            WHERE publication_day=%s AND payload->>'adapter'='dou' ORDER BY recorded_at DESC''', (day,)):
+        for row in publications or ():
+            if isinstance(row, dict) and isinstance(row.get('publication_id'), str):
+                rows.setdefault(row['publication_id'], row)
+    return list(rows.values())
+
+
+def day_acts(connection, day):
+    boundary(connection)
+    columns = ('section', 'id_materia', 'edition', 'pages', 'art_type', 'issuer', 'heading', 'lead')
+    return [dict(zip(columns, row)) for row in connection.execute(
+        f'SELECT {", ".join(columns)} FROM public.dentro_iaia_inlabs_act WHERE publication_day=%s', (day,))]
+
+
+def match(row, acts):
+    """Return (state, method, act, candidates) for one listing row among one day's acts."""
+    # Listing sections look like DO3 or DO1_EXTRA_A and INLABS's like DO3 or DO1E; the edition (221 or 221-A)
+    # tells regular and extra editions apart, so the section family is enough.
+    family, locator = (row.get('section') or '')[:3], row.get('locator') or {}
+    edition, page = locator.get('edition_number'), str(locator.get('page') or '')
+    issue = [act for act in acts if act['section'][:3] == family and act['edition'] == edition]
+    same = [act for act in issue if str(act['pages'][0]) == page]
+    if not same and page.isdigit():
+        same = [act for act in issue if int(page) in act['pages']]
+    title = normalized(row.get('title') or '')
+    by_heading = [act for act in same if title and normalized(act['heading'] or '') == title]
+    if len(by_heading) == 1:
+        return 'linked', 'heading', by_heading[0], len(same)
+    issuer = normalized(row.get('issuer') or '')
+    by_type = [act for act in same if act['art_type'] == row.get('publication_type')
+               and issuer and normalized(act['issuer'] or '') == issuer]
+    if len(by_type) == 1:
+        return 'linked', 'type_issuer', by_type[0], len(same)
+    lead = tokens(row.get('excerpt') or '')[:EXCERPT_WORDS]
+    by_excerpt = [act for act in (by_heading or same) if lead and tokens(act['lead'] or '')[:len(lead)] == lead]
+    if len(by_excerpt) == 1:
+        return 'linked', 'excerpt', by_excerpt[0], len(same)
+    return ('ambiguous' if same else 'unmatched'), None, None, len(same)
+
+
+def decide(rows, acts, taken=None):
+    """Return {publication_id: (state, method, act, candidates)}; one act can be one publication only."""
+    taken = taken or {}
+    results = {row['publication_id']: match(row, acts) for row in rows}
+    claims = Counter((act['section'], act['id_materia']) for state, _, act, _ in results.values() if state == 'linked')
+    decided = {}
+    for publication, (state, method, act, candidates) in results.items():
+        if state == 'linked':
+            key = (act['section'], act['id_materia'])
+            # A second claim on one act, in this run or by an earlier link, makes the row ambiguous.
+            if claims[key] > 1 or taken.get(key, publication) != publication:
+                state, method, act = 'ambiguous', None, None
+        decided[publication] = (state, method, act, candidates)
+    return decided
+
+
+def link_day(connection, day):
+    """Link one day's listing rows to its INLABS acts; a linked row is final. Returns the count per state."""
+    acts = day_acts(connection, day)
+    if not acts:
+        return {}
+    rows = listing_rows(connection, day)
+    taken = {(section, identity): publication for publication, section, identity in connection.execute(
+        '''SELECT publication_id, section, id_materia FROM public.dentro_iaia_inlabs_link
+           WHERE publication_day=%s AND state='linked' ''', (day,))}
+    with connection.transaction():
+        for publication, (state, method, act, candidates) in decide(rows, acts, taken).items():
+            section, identity = (act['section'], act['id_materia']) if act else (None, None)
+            connection.execute('''INSERT INTO public.dentro_iaia_inlabs_link
+                    (publication_day, publication_id, state, method, section, id_materia, candidates)
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
+                ON CONFLICT (publication_day, publication_id) DO UPDATE SET state=EXCLUDED.state,
+                    method=EXCLUDED.method, section=EXCLUDED.section, id_materia=EXCLUDED.id_materia,
+                    candidates=EXCLUDED.candidates, attempts=dentro_iaia_inlabs_link.attempts + 1,
+                    checked_at=clock_timestamp()
+                WHERE dentro_iaia_inlabs_link.state <> 'linked' ''',
+                (day, publication, state, method, section, identity, candidates))
+    return dict(connection.execute('''SELECT state, count(*) FROM public.dentro_iaia_inlabs_link
+        WHERE publication_day=%s GROUP BY state''', (day,)).fetchall())
