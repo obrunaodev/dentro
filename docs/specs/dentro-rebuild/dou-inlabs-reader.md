@@ -97,7 +97,7 @@ Each step keeps the concurso suite, the layer test and the catalog compare as th
 | Step | What | Done when |
 |---|---|---|
 | I0 | Checks A–E | **done 2026-11-30** (section 5) |
-| I1 | `range_inlabs` reader and its tables: login, download, storage, checkpoints, XML parsing, parts joined by `idMateria` | recorded fixtures (the 2026-11-25 sample) parse; a missing section (like DO1E that day), a refusal and a failed login are each recorded correctly |
+| I1 | `range_inlabs` reader and its tables: login, download, storage, checkpoints, XML parsing, parts joined by `idMateria` | **done 2026-11-30**: `rebuild/listings/range_inlabs.py`, migrations 0177–0180, 12 tests against PostgreSQL; full suite 317 modules, 280 passed, the same 37 known failures |
 | I2 | Linking to portal IDs: heading, then type and issuer, then excerpt; ambiguous rows left unlinked | the 96.5% of check B is reproduced by a test on stored data |
 | I3 | Manifest v2 with the INLABS text; `replay` accepts v1 and v2 | every stored v1 manifest still replays; a v2 manifest replays from stored bytes only |
 | I4 | `daily_dou_continuation`, `range_dou_authorizations` and `legacy_edition_evidence` read the INLABS text | the held editais within the window re-run; results reported by reason, before anything is written to live tables |
