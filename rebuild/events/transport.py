@@ -1,12 +1,16 @@
 """Bounded public HTTPS acquisition for reviewed event-route endpoints."""
 from datetime import datetime, timezone
 from http.client import IncompleteRead
+import re
 import time
 from urllib.parse import urljoin
 from rebuild.transport.http import PublicHTTPS
 from rebuild.institutions.source import MAX_RESPONSE
 from rebuild.core.encoding import digest
 from rebuild.core.urls import source_url
+
+
+_REJECTED = re.compile(rb'<title>Request Rejected</title>.*?Your support ID is: *([0-9]{1,40})', re.S)
 
 
 class EventUnavailable(ValueError):
@@ -71,6 +75,11 @@ def fetch(url, allowed, deadline, *, connection_factory=PublicHTTPS, max_bytes=M
                 raise EventUnavailable('Official event response ended before completion')
             if not 0 < size <= max_bytes:
                 raise ValueError('Event response byte limit exceeded')
+            rejected = _REJECTED.search(raw) if medium == 'text/html' else None
+            if rejected:
+                # The official site's firewall answers 200 with this page; as content it would be held for good
+                # under a parser error, as an unavailable source it is retried and names the real cause.
+                raise EventUnavailable(f'Official source rejected the request (support ID {rejected[1].decode()})')
             return {'requested_url': requested, 'url': url, 'hops': hops, 'content_type': medium,
                     'retrieved_at': datetime.now(timezone.utc).isoformat(), 'sha256': digest(raw), 'raw': raw}
         finally:
