@@ -9,7 +9,8 @@ Run on the host, as the user that runs Docker:
 plan prints the replacement's settings next to the current ones. Environment values are never printed.
 apply renames and stops the current container (kept, not removed), creates the replacement under the same
 name with only the /opt/dentro mount changed and overlays inside /opt/dentro dropped, checks the result
-against the plan, and rolls back by itself if the start or the check fails. rollback removes the replacement
+against the plan, and rolls back by itself if the start or the check fails. It refuses a container that
+already matches the plan, so running it twice cannot hide the original from rollback. rollback removes the replacement
 and restarts the kept container under its old name.
 
 Settings this tool cannot reproduce make it refuse instead of guessing (see UNSUPPORTED).
@@ -197,6 +198,9 @@ def apply(name, release, keep):
     if info['State']['Status'] != 'running':
         raise SystemExit(f'Refusing: {name} is not running')
     current, target = plan(name, release, keep)
+    if current == target:
+        # A second apply would keep the replacement as the newest copy, and rollback restores the newest.
+        raise SystemExit(f'Refusing: {name} already runs {release}; nothing to apply')
     kept = f'{name}{KEPT_SUFFIX}-{time.strftime("%Y%m%dT%H%M%S")}'
     os.makedirs(SAVED, mode=0o700, exist_ok=True)
     saved = os.path.join(SAVED, kept + '.json')

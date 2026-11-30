@@ -1,7 +1,11 @@
+from contextlib import redirect_stdout
+import io
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
+from rebuild.infra import swap_release
 from rebuild.infra.swap_release import create_args, replacement, shown, spec
 
 
@@ -80,6 +84,20 @@ class SwapRelease(unittest.TestCase):
             with self.subTest(flag=flag):
                 self.assertTrue(any(args[i:i + len(flag)] == flag for i in range(len(args))), flag)
         self.assertNotIn('/home/x/patch.py', ' '.join(args))
+
+    def test_apply_refuses_a_container_already_on_the_release(self):
+        info = inspected()
+        info['State'] = {'Status': 'running'}
+        info['Mounts'] = [{'Type': 'bind', 'Source': self.release, 'Destination': '/opt/dentro', 'RW': False},
+                          info['Mounts'][2]]
+        info['Config']['Labels']['dentro.release'] = self.release
+        calls = []
+        with patch.object(swap_release, 'inspect', return_value=info), \
+                patch.object(swap_release, 'docker', side_effect=lambda *a, **k: calls.append(a)), \
+                redirect_stdout(io.StringIO()), self.assertRaises(SystemExit) as refused:
+            swap_release.apply('dentro-worker-1', self.release, keep=[])
+        self.assertIn('already runs', str(refused.exception))
+        self.assertEqual(calls, [])
 
     def test_environment_values_are_not_shown(self):
         printed = shown(spec(inspected()))
