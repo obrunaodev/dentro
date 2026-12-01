@@ -6,10 +6,12 @@ import time
 
 from rebuild.events.transport import fetch
 from rebuild.core.encoding import digest
+from rebuild.core.text import normalized
 from rebuild.listings.daily_dou_article import MAX_ARTICLE, article_url, read_article
 from rebuild.listings.daily_dou_literal import literal_proof as literal_proof
 from rebuild.listings.daily_dou_page_scope import CLOSURE, MAX_TOKENS, check_join, printed_scope, printed_tokens, tokens, unique_anchors, windows
 from rebuild.listings.range_dou_pages import _locator, capture_page
+from rebuild.listings.range_inlabs import parse
 from rebuild.native.adapter import open_document
 
 
@@ -60,8 +62,7 @@ def _capture_print(day, edition, first, article, deadline, fetcher, bodies):
     raise ValueError('DOU article closure exceeds the printed continuation limit')
 
 
-def capture(publication, day, deadline, fetcher=fetch):
-    """Bind one exact official DOU article to the consecutive pages from heading to closure."""
+def _listed(publication, day, deadline, fetcher):
     if (type(day) is not date or not callable(fetcher) or type(deadline) not in (int, float)
             or not math.isfinite(deadline) or deadline <= time.monotonic()):
         raise ValueError('One exact DOU date and bounded transport required')
@@ -69,18 +70,22 @@ def capture(publication, day, deadline, fetcher=fetch):
     edition, first = _locator(publication)
     if publication['date'] != day.isoformat() or not isinstance(publication.get('listing_url'), str):
         raise ValueError('An exact dated DOU listing is required')
-    receipt = fetcher(url, [url], deadline, max_bytes=MAX_ARTICLE)
-    text = read_article(publication, day, receipt)
+    return url, edition, first
+
+
+def _bind(publication, day, deadline, fetcher, text, bodies, origin):
+    """Bind the act's text to the consecutive printed pages from heading to closure."""
+    url, edition, first = _listed(publication, day, deadline, fetcher)
     article = tokens(text)
     if not CLOSURE <= len(article) <= MAX_TOKENS:
         raise ValueError('DOU article exceeds its logical word boundary')
     if sum(phrase == article[-CLOSURE:] for _, phrase in windows(article, CLOSURE)) != 1:
         raise ValueError('Unique closing phrase required within the logical DOU article')
-    bodies = {receipt['sha256']: receipt['raw']}
     pages, native = _capture_print(day, edition, first, article, deadline, fetcher, bodies)
     listing = {key: publication[key] for key in ('publication_id', 'url', 'date', 'section', 'listing_url',
                                                  'title', 'issuer', 'locator')}
-    manifest = {'version': 1, 'source': 'dou', 'listing': listing, 'article': _receipt(receipt),
+    # Version 1 read the text from the DOU article page; version 2 reads it from the INLABS XML.
+    manifest = {'version': 2 if 'inlabs' in origin else 1, 'source': 'dou', 'listing': listing, **origin,
                 'text_sha256': digest(text.encode()), 'edition': edition, 'section': '3',
                 'page_count': len(pages), 'pages': pages}
     return {'source': 'dou', 'date': day.isoformat(), 'publication_id': publication['publication_id'],
@@ -90,15 +95,52 @@ def capture(publication, day, deadline, fetcher=fetch):
             'article_text': text, 'native_words': native}, bodies
 
 
+def capture(publication, day, deadline, fetcher=fetch):
+    """Bind one exact official DOU article to the consecutive pages from heading to closure."""
+    url, _, _ = _listed(publication, day, deadline, fetcher)
+    receipt = fetcher(url, [url], deadline, max_bytes=MAX_ARTICLE)
+    text = read_article(publication, day, receipt)
+    return _bind(publication, day, deadline, fetcher, text, {receipt['sha256']: receipt['raw']},
+                 {'article': _receipt(receipt)})
+
+
+def _inlabs_text(publication, day, inlabs):
+    raw = inlabs.get('raw') if type(inlabs) is dict else None
+    if not isinstance(raw, bytes) or digest(raw) != inlabs.get('sha256') or inlabs.get('section') != 'DO3':
+        raise ValueError('An exact retained INLABS Section 3 file is required')
+    edition, first = _locator(publication)
+    found = [act for act in parse(raw, day, 'DO3')[0] if act.id_materia == inlabs.get('id_materia')]
+    if len(found) != 1 or found[0].edition != str(edition) or found[0].pages[0] != first:
+        raise ValueError('INLABS act differs from the exact listing')
+    text = ' '.join(found[0].text.split())
+    # The same opening rule as the article page: the text starts with the listed title.
+    heading = normalized(publication['title'])
+    if not heading or not normalized(text[:len(publication['title']) + 32]).startswith(heading + ' '):
+        raise ValueError('INLABS act does not open with the listed title')
+    return text, found[0]
+
+
+def capture_inlabs(publication, day, deadline, fetcher, inlabs):
+    """Bind one DOU act, read from its stored INLABS section file, to the consecutive printed pages."""
+    text, act = _inlabs_text(publication, day, inlabs)
+    origin = {'inlabs': {'section': 'DO3', 'id_materia': act.id_materia, 'sha256': inlabs['sha256'],
+                         'url': inlabs['url'], 'retrieved_at': inlabs['retrieved_at'], 'parts': list(act.parts)}}
+    return _bind(publication, day, deadline, fetcher, text, {inlabs['sha256']: inlabs['raw']}, origin)
+
+
 def replay(manifest, bodies, *, deadline=None):
-    """Recreate the exact article-owned intervals from retained hashed official bodies."""
+    """Recreate the exact article-owned intervals from retained hashed official bodies (manifest version 1 or 2)."""
     if (type(manifest) is not dict or type(bodies) is not dict or type(manifest.get('listing')) is not dict):
         raise ValueError('A DOU printed manifest and retained body map are required')
     pages = manifest.get('pages')
     if (type(pages) is not list or not 1 <= len(pages) <= MAX_PAGES
             or manifest.get('page_count') != len(pages) or any(type(page) is not dict for page in pages)):
         raise ValueError('A bounded DOU printed manifest is required')
-    trail = [manifest.get('article'), *(page.get('receipt') for page in pages)]
+    inlabs = manifest.get('inlabs') if manifest.get('version') == 2 else None
+    if manifest.get('version') == 2 and (type(inlabs) is not dict or not isinstance(inlabs.get('sha256'), str)):
+        raise ValueError('A version 2 DOU manifest needs its INLABS source')
+    # Version 2 has no article page: its text is re-read from the retained INLABS file.
+    trail = [*([] if inlabs else [manifest.get('article')]), *(page.get('receipt') for page in pages)]
     if any(type(receipt) is not dict or any(not isinstance(receipt.get(key), str) for key in ('url', 'sha256'))
            for receipt in trail):
         raise ValueError('Complete DOU printed manifest receipts are required')
@@ -116,7 +158,12 @@ def replay(manifest, bodies, *, deadline=None):
     listing = manifest['listing']
     until = time.monotonic() + 60 if deadline is None else deadline
     article_url(listing)
-    candidate, _ = capture(listing, date.fromisoformat(listing['date']), until, read)
+    day = date.fromisoformat(listing['date'])
+    if inlabs:
+        source = {**inlabs, 'raw': bodies.get(inlabs['sha256'])}
+        candidate, _ = capture_inlabs(listing, day, until, read, source)
+    else:
+        candidate, _ = capture(listing, day, until, read)
     if candidate['manifest'] != manifest:
         raise ValueError('Replayed DOU continuation differs from the retained manifest')
     return candidate

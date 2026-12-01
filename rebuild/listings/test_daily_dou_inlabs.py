@@ -1,0 +1,141 @@
+"""The printed-continuation proof with its text read from INLABS (manifest version 2)."""
+from copy import deepcopy
+from datetime import date
+from html import escape
+from io import BytesIO
+import shutil
+from textwrap import wrap
+import time
+import unittest
+from urllib.parse import parse_qs, urlsplit
+
+from pypdf import PdfWriter
+from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
+
+from rebuild.core.encoding import digest
+from rebuild.listings.daily_dou_continuation import capture, capture_inlabs, replay
+from rebuild.listings.test_range_inlabs import article as xml_article, section_zip
+
+DAY = date(2024, 10, 11)
+TITLE = 'EDITAL Nº 11/2024'
+START = (TITLE + ' A autoridade federal torna pública a abertura das inscrições para o concurso público '
+         'do quadro permanente de pessoal com a data comprovada de realização.')
+FIRST_TEXT = ('A publicação descreve a lotação, os requisitos, as jornadas e atribuições de cada cargo. '
+              'A inscrição ocorrerá diretamente no serviço federal.')
+ROLE = 'Analista de Tecnologia da Informação - Ciência de Dados'
+CLOSE = ('Em Brasília, de acordo com a legislação federal aplicável, assino este edital '
+         'com as disposições finais da administração pública federal.')
+NEXT_TEXT = ROLE + ' para o quadro técnico do órgão com uma vaga imediata. ' + CLOSE
+PUBLICATION = {'url': 'https://www.in.gov.br/web/dou/-/edital-n-11/2024-12345',
+               'title': TITLE, 'date': DAY.isoformat(), 'publication_id': '12345', 'section': 'DO3',
+               'listing_url': 'https://www.in.gov.br/leiturajornal?data=11-10-2024&secao=do3',
+               'issuer': 'Ministério da Educação/Instituto Federal',
+               'locator': {'edition_number': '198', 'page': '38'}}
+
+
+def pdf(page_number, lines):
+    """One printed DOU page whose masthead and authenticity code pass Dentro's page check."""
+    writer = PdfWriter()
+    page = writer.add_blank_page(612, 792)
+    font = DictionaryObject({NameObject(key): NameObject(value) for key, value in (
+        ('/Type', '/Font'), ('/Subtype', '/Type1'), ('/BaseFont', '/Helvetica'), ('/Encoding', '/WinAnsiEncoding'))})
+    page[NameObject('/Resources')] = DictionaryObject({
+        NameObject('/Font'): DictionaryObject({NameObject('/F1'): writer._add_object(font)})})
+    printed = ['Seção 3      ISSN 1677-7069     Nº 198, sexta-feira, 11 de outubro de 2024', *lines,
+               f'http://www.in.gov.br/autenticidade.html, pelo código 053020241011{page_number:05}']
+    literals = [line.replace(chr(92), chr(92) * 2).replace('(', r'\(').replace(')', r'\)') for line in printed]
+    stream = DecodedStreamObject()
+    stream.set_data(('BT /F1 9 Tf 36 746 Td 12 TL ' + ' T* '.join(
+        f'({line}) Tj' for line in literals) + ' ET').encode('cp1252'))
+    page[NameObject('/Contents')] = writer._add_object(stream)
+    output = BytesIO()
+    writer.write(output)
+    return output.getvalue()
+
+
+def article_page():
+    certified = 'http://pesquisa.in.gov.br/imprensa/jsp/visualiza/index.jsp?data=11/10/2024&jornal=530&pagina=38'
+    return (f'<a id="versao-certificada" href="{escape(certified)}">PDF</a>'
+            '<article id="materia"><div class="detalhes-dou"><p>Publicado em: 11/10/2024 | Edição: 198 |'
+            f' Seção: 3 | Página: 38</p><p>Órgão: {PUBLICATION["issuer"]}</p></div>'
+            f'<div class="texto-dou"><p>{START} {FIRST_TEXT} {NEXT_TEXT}</p></div>'
+            '<div class="informacao-conteudo-dou">Este conteúdo não substitui o publicado na '
+            'versão certificada.</div></article>').encode()
+
+
+def inlabs_zip(**changes):
+    """The same act as INLABS publishes it: two XML parts with one idMateria, pages 38 and 39."""
+    common = {'edition': '198', 'pub_date': '11/10/2024'} | changes
+    return section_zip({
+        '530_20241011_2.xml': xml_article('777', 39, '', f'<p>{NEXT_TEXT}</p>', **common),
+        '530_20241011_1.xml': xml_article('777', 38, TITLE, f'<p class="identifica">{TITLE}</p>'
+                                          f'<p>{START.removeprefix(TITLE + " ")} {FIRST_TEXT}</p>', **common),
+        '530_20241011_9.xml': xml_article('778', 39, 'EDITAL Nº 12/2024', '<p>Outro edital.</p>', **common),
+    })
+
+
+def receipt(url, raw, medium):
+    return {'raw': raw, 'sha256': digest(raw), 'requested_url': url, 'url': url,
+            'hops': [{'url': url, 'status': 200}], 'content_type': medium,
+            'retrieved_at': '2026-11-30T12:00:00+00:00'}
+
+
+@unittest.skipUnless(shutil.which('pdftotext') and shutil.which('pdfinfo'), 'Existing Poppler runtime required')
+class InlabsContinuation(unittest.TestCase):
+    def setUp(self):
+        self.pdfs = {
+            '38': pdf(38, ['Outra matéria de autoridade anterior com texto sem relação.', TITLE,
+                           *wrap(START.removeprefix(TITLE + ' ') + ' ' + FIRST_TEXT, width=95)]),
+            '39': pdf(39, [ROLE, *wrap(NEXT_TEXT.removeprefix(ROLE + ' '), width=92),
+                           'EDITAL Nº 12/2024 Gestor de Tecnologia Distrital para outro órgão.']),
+        }
+        self.fetched = []
+        raw = inlabs_zip()
+        self.source = {'raw': raw, 'sha256': digest(raw), 'section': 'DO3', 'id_materia': '777',
+                       'url': 'https://inlabs.in.gov.br/index.php?p=2024-10-11&dl=2024-10-11-DO3.zip',
+                       'retrieved_at': '2026-11-30T13:00:00+00:00'}
+
+    def fetch(self, url, allowed, deadline, *, max_bytes):
+        if url == PUBLICATION['url']:
+            return receipt(url, article_page(), 'text/html')
+        page, = parse_qs(urlsplit(url).query)['pagina']
+        self.fetched.append(page)
+        return receipt(url, self.pdfs[page], 'application/pdf')
+
+    def capture(self, **changes):
+        return capture_inlabs(PUBLICATION, DAY, time.monotonic() + 30, self.fetch, self.source | changes)
+
+    def test_inlabs_text_gives_the_same_printed_proof_as_the_article_page(self):
+        from_inlabs, bodies = self.capture()
+        from_article, _ = capture(PUBLICATION, DAY, time.monotonic() + 30, self.fetch)
+        manifest = from_inlabs['manifest']
+        self.assertEqual((manifest['version'], from_article['manifest']['version']), (2, 1))
+        self.assertNotIn('article', manifest)
+        self.assertEqual(manifest['inlabs']['id_materia'], '777')
+        self.assertEqual([part['page'] for part in manifest['inlabs']['parts']], [38, 39])
+        self.assertEqual(manifest['pages'], from_article['manifest']['pages'])
+        self.assertEqual(from_inlabs['article_text'], from_article['article_text'])
+        self.assertEqual(set(bodies), {self.source['sha256'], *(page['sha256'] for page in manifest['pages'])})
+
+    def test_version_2_replays_from_retained_bytes_only(self):
+        candidate, bodies = self.capture()
+        self.assertEqual(replay(candidate['manifest'], bodies), candidate)
+        with self.assertRaisesRegex(ValueError, 'INLABS Section 3 file'):
+            replay(candidate['manifest'], {k: v for k, v in bodies.items() if k != self.source['sha256']})
+        changed = deepcopy(candidate['manifest'])
+        changed['inlabs']['parts'][1]['page'] = 40
+        with self.assertRaisesRegex(ValueError, 'differs'):
+            replay(changed, bodies)
+
+    def test_the_act_must_be_the_listed_one(self):
+        with self.assertRaisesRegex(ValueError, 'differs from the exact listing'):
+            self.capture(id_materia='778')
+        raw = inlabs_zip(edition='199')
+        with self.assertRaisesRegex(ValueError, 'differs from the exact listing'):
+            self.capture(raw=raw, sha256=digest(raw))
+        with self.assertRaisesRegex(ValueError, 'INLABS Section 3 file'):
+            self.capture(sha256='0' * 64)
+
+
+if __name__ == '__main__':
+    unittest.main()
