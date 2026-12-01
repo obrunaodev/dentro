@@ -25,6 +25,7 @@ from rebuild.core.encoding import canonical, digest
 from rebuild.listings import daily_edition_store as store, runner
 from rebuild.listings import date_range, edition_role_lines
 from rebuild.listings.daily_dou_store import selected_checkpoint
+from rebuild.listings.inlabs_link import lookup
 from rebuild.listings.pilot_schedule import PROFILES, ROOTS
 from rebuild.listings.range_store import previous
 from rebuild.listings.range_dou_pages import PUBLICATION_ID, _locator, _plan, capture_page
@@ -33,6 +34,7 @@ from rebuild.transport.bodies import retain
 
 _MAX_ARTIFACT = 25 * 1024 * 1024
 _ACQUISITION_TIME = 190
+_BRASILIA = ZoneInfo('America/Sao_Paulo')
 
 
 def _dou_candidates(payload):
@@ -128,21 +130,34 @@ def _verified_dou_listing(work, payload, directories):
     raise ValueError('Retained DOU listing could not be verified in either evidence directory')
 
 
-def _adapter_capture(work,payload,directory,fetcher):
+class InlabsPending(Exception):
+    """The DOU act's INLABS text may still arrive; the candidate waits without spending an attempt."""
+
+
+def _adapter_capture(connection,work,payload,directory,fetcher,inlabs=None):
     candidate = work['candidate']
     if work['source']=='dou':
         from rebuild.listings import daily_dou_continuation as reader
         if fetcher is fetch:
             # The public DOU HTML requires explicit content negotiation while its print endpoint serves PDF.
             fetcher = partial(fetch,accept='*/*')
-        result,raw = reader.capture(candidate['publication'],work['day'],time.monotonic()+_ACQUISITION_TIME,fetcher)
+        deadline = time.monotonic()+_ACQUISITION_TIME
+        state,found = ('unlinked',None) if inlabs is None else lookup(
+            connection,inlabs,work['day'],candidate['publication_id'],today=datetime.now(_BRASILIA).date())
+        if state=='pending':
+            raise InlabsPending(found)
+        if state=='linked':
+            result,raw = reader.capture_inlabs(candidate['publication'],work['day'],deadline,fetcher,found)
+        else:
+            # The DOU article page is refused since 2026-11-25; it stays the source outside INLABS's reach.
+            result,raw = reader.capture(candidate['publication'],work['day'],deadline,fetcher)
     else:
         from rebuild.listings import daily_local_openings as reader
         result,raw = reader.capture(payload,directory,candidate,fetcher=fetcher)
     return result['manifest'],raw
 
 
-def _capture(connection,work,bodies,directory,storage,fetcher):
+def _capture(connection,work,bodies,directory,storage,fetcher,inlabs=None):
     payload = store.checkpoint(connection,work)
     if work['source']=='dou':
         bodies = _verified_dou_listing(work,payload,(bodies,directory/'legacy-editions'/'bodies'))
@@ -151,7 +166,7 @@ def _capture(connection,work,bodies,directory,storage,fetcher):
             recovered = _recover_existing(connection,work,directory,storage,fetcher,reference)
             if recovered is not None:
                 return recovered
-    capture,raw = _adapter_capture(work,payload,bodies,fetcher)
+    capture,raw = _adapter_capture(connection,work,payload,bodies,fetcher,inlabs)
     if not 2<=capture['page_count']<=2000:
         raise ValueError('At least two authentic physical pages are required')
     artifacts = _persist_artifacts(storage,directory,raw)
@@ -279,7 +294,7 @@ def _seed_retained_legacy(connection,target,run,root,day,row):
     return True, None
 
 
-def run_one(connection,work,directory,storage,*,fetcher=fetch):
+def run_one(connection,work,directory,storage,*,fetcher=fetch,inlabs=None):
     """Read one settled source-day and process one independently leased full edital."""
     found = _discovery(connection,work/'bodies')
     job = store.claim(connection)
@@ -288,10 +303,12 @@ def run_one(connection,work,directory,storage,*,fetcher=fetch):
         return {**(recovered or {'state':'idle'}),'discovery':found}
     try:
         if job['state']=='discovered':
-            result = {'state':_capture(connection,job,work/'bodies',directory,storage,fetcher)}
+            result = {'state':_capture(connection,job,work/'bodies',directory,storage,fetcher,inlabs)}
         else:
             approved = _assess(connection,job,job['approval']['review'],storage,directory)
             result = edition_catalog.enqueue(connection,job,approved['decision'])
+    except InlabsPending as pending:
+        result = {'state':store.wait(connection,job,f'Awaiting INLABS: {pending}'),'issue':str(pending)}
     except (OSError,ValueError,PdfReadError,StorageError) as error:
         reason = str(error)[:500]
         transient = isinstance(error,(OSError,StorageError,EventUnavailable))
@@ -303,7 +320,7 @@ def _loop(args,storage):
     while True:
         try:
             with runner.connect() as connection:
-                result = run_one(connection,args.work,args.artifacts,storage)
+                result = run_one(connection,args.work,args.artifacts,storage,inlabs=args.inlabs_bodies)
         except (OperationalError,OSError) as error:
             if args.interval is None:
                 raise
@@ -322,6 +339,8 @@ def main():
     run = commands.add_parser('run')
     run.add_argument('--work',required=True,type=Path)
     run.add_argument('--interval',type=int)
+    run.add_argument('--inlabs-bodies',type=Path,
+                     help='the INLABS reader\'s bodies folder; DOU editais then take their text from INLABS')
     review = commands.add_parser('approve')
     review.add_argument('--candidate',required=True)
     review.add_argument('--review',required=True,type=Path)

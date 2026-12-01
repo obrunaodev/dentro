@@ -221,3 +221,16 @@ def failed(connection, work, reason, *, retry):
             next_attempt=clock_timestamp()+interval '2 minutes',lease=NULL,leased_until=NULL
             WHERE candidate_id=%s''',(state,attempts,reason[:500],work['id']))
     return state
+
+
+def wait(connection, work, reason, *, minutes=30):
+    """Release a lease to retry later without spending an attempt: the source has not published yet."""
+    if type(minutes) is not int or not 1 <= minutes <= 1440:
+        raise ValueError('Bounded wait required')
+    with connection.transaction():
+        if not lease_locked(connection, work):
+            return 'lease_lost'
+        connection.execute('''UPDATE public.dentro_iaia_daily_edition_intake SET issue=%s,
+            next_attempt=clock_timestamp()+make_interval(mins => %s),lease=NULL,leased_until=NULL
+            WHERE candidate_id=%s''', (reason[:500], minutes, work['id']))
+    return 'waiting'
