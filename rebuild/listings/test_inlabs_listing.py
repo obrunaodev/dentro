@@ -140,6 +140,28 @@ class Listing(unittest.TestCase):
             daily_edition._adapter_capture(self.db, {**work, 'candidate': {**candidate, 'publication': {
                 **row, 'url': inlabs_listing.viewer_url(DAY, 39)}}}, payload, None, pages.fetch, self.bodies)
 
+    @unittest.skipUnless(shutil.which('pdftotext') and shutil.which('pdfinfo'), 'Existing Poppler runtime required')
+    def test_the_worker_captures_a_one_page_edital(self):
+        raw = fixtures.single_page_zip()
+        for table in ('link', 'act', 'section', 'day'):
+            self.db.execute(f'DELETE FROM public.dentro_iaia_inlabs_{table}')
+        self.store(DAY, raw)
+        inlabs_listing.record(self.db, self.bodies, DAY)
+        daily_edition._inlabs_discovery(self.db, self.bodies)
+        work = daily_edition.store.claim(self.db)
+        pages = fixtures.signature_apart(raw)
+
+        class Storage:
+            def ensure(self, body):
+                return {'content_digest': digest(body)}
+
+        with TemporaryDirectory() as directory:
+            self.assertEqual(daily_edition._capture(self.db, work, None, Path(directory), Storage(), pages.fetch,
+                                                    self.bodies), 'captured')
+        state, manifest = self.db.execute('''SELECT state, manifest FROM public.dentro_iaia_daily_edition_intake
+            WHERE candidate_id=%s''', (work['id'],)).fetchone()
+        self.assertEqual((state, manifest['capture']['page_count'], pages.fetched), ('captured', 1, ['38']))
+
 
 if __name__ == '__main__':
     unittest.main()

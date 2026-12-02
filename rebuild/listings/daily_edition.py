@@ -210,8 +210,10 @@ def _capture(connection,work,bodies,directory,storage,fetcher,inlabs=None):
             if recovered is not None:
                 return recovered
     capture,raw = _adapter_capture(connection,work,payload,bodies,fetcher,inlabs)
-    if not 2<=capture['page_count']<=2000:
-        raise ValueError('At least two authentic physical pages are required')
+    # A DOU capture holds only the act's own printed pages, and a short edital fits on one of them.
+    least = 1 if work['source']=='dou' else 2
+    if not least<=capture['page_count']<=2000:
+        raise ValueError(f'At least {least} authentic physical pages are required')
     artifacts = _persist_artifacts(storage,directory,raw)
     content_digest = capture.get('pdf_sha256') or digest(canonical(sorted(artifacts)))
     manifest = {'capture':capture,'artifacts':artifacts,'opening_page':capture.get('page_start',1),

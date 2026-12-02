@@ -82,7 +82,19 @@ The delivery contract (`rebuild/catalog/official_wire.py`) accepted a DOU daily 
 - **The daily notice pipeline** (`daily_qualification`, `daily_dou_store`). It re-parses the portal listing too, and stays without new days.
 - **Authorizations** (`range_dou_authorizations`, DO1). It needs article pages and the portal listing, and stays blocked. It is part of the follow-up work to switch authorizations and legacy recovery to INLABS.
 - **Days before 2026-08-03,** which are outside INLABS's ~120-day window.
-- **The 98 held editais.** They are held by the page-proof rules, not by the listing (dry run of 2026-12-02: 0 captured).
+- **The 98 held editais.** They are held by the page-proof rules, not by the listing (dry run of 2026-12-02: 0 captured). Two of those rules changed afterwards; see below.
+
+## Page-proof changes (2026-12-02, approved by Bruno)
+
+A read-only replay of the 96 held DOU editais that have INLABS text found two causes:
+- **The closing phrase.** The proof required the article's last 12 words to be printed together. In INLABS (and on the article page) those words are usually the signatory's name, sometimes a short annex, and the printed page often sets them apart from the body, after the next act has begun. The phrase is never found, the proof moves to the next page, meets another act and holds the edital.
+- **The page minimum.** The full-edital worker required at least two pages, so a one-page edital was held even when proven.
+
+Changes:
+- `daily_dou_page_scope.printed_scope` also closes the act on a page when the body is printed there up to its last words (unique anchors corroborate at least 90% of the body's words) and the words after the last anchor are printed on the same page as one phrase. Otherwise the old behaviour stays: the proof moves on to the next page.
+- `daily_edition._capture` accepts one page for DOU captures; other sources still need two.
+
+Measured with the same replay: 41 more editais are located (35 on one page, 6 on two), 21 were already located on one page, and 31 stay held (17 "does not establish its place", 9 overlapping pages, 3 ambiguous closures, 1 uncorroborated continuation, 1 fetch error). No edital located before was lost.
 
 ## Verification
 
