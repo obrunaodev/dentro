@@ -133,6 +133,8 @@ class Access(unittest.TestCase):
 class Store(unittest.TestCase):
     def setUp(self):
         self.db = psycopg.connect(os.environ['DENTRO_TEST_INLABS_DSN'], autocommit=True)
+        self.db.execute('DELETE FROM public.dentro_iaia_daily_edition_intake')
+        self.db.execute("DELETE FROM public.dentro_iaia_date_range_checkpoint WHERE root_id='federal-inlabs-listing'")
         for table in ('act', 'section', 'day'):
             self.db.execute(f'DELETE FROM public.dentro_iaia_inlabs_{table}')
         self.folder = TemporaryDirectory()
@@ -151,6 +153,7 @@ class Store(unittest.TestCase):
         result = self.run_with(fake)
         self.assertEqual(result['days'][0], {'day': '2026-11-26', 'state': 'awaiting'})
         self.assertEqual(result['days'][1], {'day': '2026-11-25', 'state': 'complete', 'sections': {'DO3': 'stored'}})
+        self.assertEqual(result['listings'], {'2026-11-25': 2})
         row = self.db.execute('''SELECT state, act_count, zip_digest, jsonb_array_length(unparsed)
             FROM public.dentro_iaia_inlabs_section WHERE publication_day=%s''', (DAY,)).fetchone()
         self.assertEqual(row, ('stored', 2, digest(DO3), 1))

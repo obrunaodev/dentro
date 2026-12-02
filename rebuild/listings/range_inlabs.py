@@ -24,6 +24,7 @@ from psycopg.types.json import Jsonb
 
 from rebuild.core.encoding import digest
 from rebuild.institutions.sync import boundary, connect
+from rebuild.listings import inlabs_listing
 from rebuild.listings.inlabs_link import link_day
 from rebuild.transport.bodies import retain
 from rebuild.transport.http import MIB, SourceFailure, request
@@ -302,12 +303,15 @@ def run_once(connection, account, bodies, window, *, now=None, send=request, pau
         today = now.astimezone(BRASILIA).date()
         read = [read_day(connection, session, bodies, day, today, pause) for day in days]
     # Listing rows can arrive after INLABS's day is complete, so every day in the window is linked again.
-    links = {}
+    links, listed = {}, {}
     for day in window_days:
         counts = link_day(connection, day)
         if counts:
             links[str(day)] = counts
-    return {'state': 'read' if read else 'idle', 'days': read, 'links': links}
+        written = inlabs_listing.record(connection, bodies, day)
+        if written is not None:
+            listed[str(day)] = written
+    return {'state': 'read' if read else 'idle', 'days': read, 'links': links, 'listings': listed}
 
 
 def main(argv=None):

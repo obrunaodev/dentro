@@ -222,6 +222,31 @@ class OfficialWireTests(unittest.TestCase):
             with self.assertRaises(wire.ContractError):
                 official_catalog_wire.validate_envelope({**_envelope(legacy), 'schema_version': version})
 
+    def test_an_inlabs_listed_dou_edital_cites_its_first_printed_page(self):
+        viewer = ('https://pesquisa.in.gov.br/imprensa/servlet/INPDFViewer?captchafield=firstAccess'
+                  '&data={day}&jornal={journal}&pagina={page}')
+        exact = viewer.format(day='11%2F10%2F2024', journal=530, page=38)
+
+        def payload(publication, locator):
+            reference = _multipage_reference()
+            reference['source'].update(publication_id=publication, source_url=locator)
+            for claim in ('opening', 'offering'):
+                reference[claim]['proof']['source_manifest_digest'] = wire.digest(reference['source'])
+            return reference
+
+        accepted = payload('inlabs-23350309', exact)
+        self.assertEqual(official_wire.validate_multipage_payload(accepted), accepted)
+        for publication, locator in (
+            ('inlabs-23350309', viewer.format(day='12%2F10%2F2024', journal=530, page=38)),
+            ('inlabs-23350309', viewer.format(day='11%2F10%2F2024', journal=515, page=38)),
+            ('inlabs-23350309', viewer.format(day='11%2F10%2F2024', journal=530, page=0)),
+            ('inlabs-23350309', exact + '&x=1'),
+            ('23350309', exact),
+            ('inlabs-23350309', 'https://www.in.gov.br/web/dou/-/edital-23350309'),
+        ):
+            with self.subTest(publication=publication, locator=locator), self.assertRaises(wire.ContractError):
+                official_wire.validate_multipage_payload(payload(publication, locator))
+
     def test_multipage_rejects_fabricated_official_locators_even_with_bound_manifest(self):
         for kind, locator in (
             ('diario_oficial_da_uniao', 'https://www.in.gov.br:443/web/dou/-/edital-591277541'),

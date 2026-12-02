@@ -23,7 +23,7 @@ from rebuild.events.transport import EventUnavailable, fetch
 from rebuild.institutions.source import decode
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings import daily_edition_store as store, runner
-from rebuild.listings import date_range, edition_role_lines
+from rebuild.listings import date_range, edition_role_lines, inlabs_listing
 from rebuild.listings.daily_dou_store import selected_checkpoint
 from rebuild.listings.inlabs_link import lookup
 from rebuild.listings.pilot_schedule import PROFILES, ROOTS
@@ -35,13 +35,15 @@ from rebuild.transport.bodies import retain
 _MAX_ARTIFACT = 25 * 1024 * 1024
 _ACQUISITION_TIME = 190
 _BRASILIA = ZoneInfo('America/Sao_Paulo')
+# A portal publication ID, or an INLABS act listed by inlabs_listing (the portal ID is not published there).
+_IDENTITY = re.compile(PUBLICATION_ID.pattern+'|'+re.escape(inlabs_listing.PREFIX)+PUBLICATION_ID.pattern)
 
 
 def _dou_candidates(payload):
     for row in payload['publications']:
         identity, kind = row['publication_id'], normalized(row.get('publication_type',''))
         excerpt = normalized(row.get('excerpt',''))
-        if (not PUBLICATION_ID.fullmatch(identity) or row['date']!=payload['day']
+        if (not _IDENTITY.fullmatch(identity) or row['date']!=payload['day']
                 or not normalized(row['title']).startswith('edital ')
                 or (kind!='edital de concurso publico' and (kind!='edital' or 'concurso publico' not in excerpt))):
             continue
@@ -75,6 +77,25 @@ def _discovery(connection, bodies):
     withheld = {('dou',gap['publication_id']) for gap in payload['gaps']
                 if payload['adapter']=='dou' and isinstance(gap.get('publication_id'),str)}
     return {'read':store.retain(connection,work,candidates,withheld=withheld),
+            'source':work['root'],'day':str(work['day'])}
+
+
+def _inlabs_discovery(connection, inlabs):
+    """Read one INLABS listing day the portal listing did not cover (the DOU site refuses Dentro since 2026-11-26)."""
+    work = store.unread_inlabs(connection)
+    if work is None:
+        return None
+    try:
+        inlabs_listing.replay(work['payload'],inlabs)
+    except (OSError,ValueError) as error:
+        reason = f'{type(error).__name__}: {error}'[:500]
+        return {'read':store.retain_inlabs(connection,work,[],reason),'source':work['root'],
+                'day':str(work['day']),'state':'unresolved','issue':reason}
+    if store.portal_listed(connection,work['day']):
+        # Rows cannot be matched one to one (two editais can share a title), so a covered day is not read again.
+        return {'read':store.retain_inlabs(connection,work,[]),'source':work['root'],'day':str(work['day']),
+                'state':'portal_listed'}
+    return {'read':store.retain_inlabs(connection,work,list(_dou_candidates(work['payload']))),
             'source':work['root'],'day':str(work['day'])}
 
 
@@ -130,8 +151,23 @@ def _verified_dou_listing(work, payload, directories):
     raise ValueError('Retained DOU listing could not be verified in either evidence directory')
 
 
+def _verified_inlabs_listing(work, payload, inlabs):
+    if inlabs is None:
+        raise ValueError('An INLABS-listed edital needs the INLABS bodies folder')
+    candidate = work['candidate']
+    if inlabs_listing.replay(payload,inlabs).get(candidate['publication_id'])!=candidate['publication']:
+        raise ValueError('Retained INLABS listing differs from the candidate')
+
+
 class InlabsPending(Exception):
     """The DOU act's INLABS text may still arrive; the candidate waits without spending an attempt."""
+
+
+def _listed_source(payload, row, inlabs):
+    section, = payload['sections']
+    raw = (inlabs/section['sha256']).read_bytes()
+    return {'raw':raw,'sha256':digest(raw),'section':section['section'],'id_materia':row['id_materia'],
+            'url':section['url'],'retrieved_at':section['retrieved_at']}
 
 
 def _adapter_capture(connection,work,payload,directory,fetcher,inlabs=None):
@@ -142,6 +178,10 @@ def _adapter_capture(connection,work,payload,directory,fetcher,inlabs=None):
             # The public DOU HTML requires explicit content negotiation while its print endpoint serves PDF.
             fetcher = partial(fetch,accept='*/*')
         deadline = time.monotonic()+_ACQUISITION_TIME
+        if payload['adapter']==inlabs_listing.ADAPTER:
+            result,raw = reader.capture_inlabs(candidate['publication'],work['day'],deadline,fetcher,
+                                               _listed_source(payload,candidate['publication'],inlabs))
+            return result['manifest'],raw
         state,found = ('unlinked',None) if inlabs is None else lookup(
             connection,inlabs,work['day'],candidate['publication_id'],today=datetime.now(_BRASILIA).date())
         if state=='pending':
@@ -160,7 +200,10 @@ def _adapter_capture(connection,work,payload,directory,fetcher,inlabs=None):
 def _capture(connection,work,bodies,directory,storage,fetcher,inlabs=None):
     payload = store.checkpoint(connection,work)
     if work['source']=='dou':
-        bodies = _verified_dou_listing(work,payload,(bodies,directory/'legacy-editions'/'bodies'))
+        if payload['adapter']==inlabs_listing.ADAPTER:
+            _verified_inlabs_listing(work,payload,inlabs)
+        else:
+            bodies = _verified_dou_listing(work,payload,(bodies,directory/'legacy-editions'/'bodies'))
         reference = known_reference(connection,work['candidate'])
         if reference is not None:
             recovered = _recover_existing(connection,work,directory,storage,fetcher,reference)
@@ -297,6 +340,8 @@ def _seed_retained_legacy(connection,target,run,root,day,row):
 def run_one(connection,work,directory,storage,*,fetcher=fetch,inlabs=None):
     """Read one settled source-day and process one independently leased full edital."""
     found = _discovery(connection,work/'bodies')
+    if found is None and inlabs is not None:
+        found = _inlabs_discovery(connection,inlabs)
     job = store.claim(connection)
     if not job:
         recovered = seed_legacy_opening(connection,directory/'legacy-editions')

@@ -1,0 +1,104 @@
+# DOU daily listing from INLABS
+
+Status: implemented and tested locally (2026-12-02); not deployed. Approved by Bruno on 2026-12-01.
+
+## Why
+
+Dentro finds DOU publications through the root `federal-publication-discovery` (`rebuild/listings/range_dou.py`). It walks from the gov.br service page to the DOU reader and parses each section's `leiturajornal` page. Every row it stores is a DOU listing row, identified by the portal ID in its article address (`www.in.gov.br/web/dou/-/<slug>-<publication_id>`).
+
+That walk has found nothing since 2026-11-26:
+
+| Days observed | What `in.gov.br/servicos/diario-oficial-da-uniao` answered |
+|---|---|
+| 2026-11-26 to 11-27 | HTTP 502 |
+| 2026-11-28 to 11-29 | HTTP 404 |
+| from 2026-11-30 | the 247-byte "Request Rejected" firewall page, sent with HTTP 200 |
+
+On 2026-12-01 one plain request from iaia to `leiturajornal?data=30-11-2026&secao=do3` also got "Request Rejected" (support ID 572286198714603481). So the whole DOU site now refuses iaia, the listing included. The page viewer at `pesquisa.in.gov.br` still answers.
+
+We will not try to get past the firewall. INLABS is the Imprensa Nacional's channel for automated access, and the reader on iaia (`dentro-inlabs-reader`, since 2026-12-01) already stores every act of every day.
+
+## What INLABS gives, and what it does not
+
+Each act in an INLABS file carries:
+- the section and edition number;
+- the printed page and a link to that page in the page viewer;
+- the act type (`artType`), the issuer chain (`artCategory`) and the heading;
+- the full text;
+- `idMateria`, an 8-digit ID that is the same in every file of a split act.
+
+It does **not** carry the portal ID or the article address. All 1,955 Section 3 XML files of 2026-11-25 were searched for `in.gov.br/web/dou`, and none contains it. So a row built from INLABS cannot pretend to be a portal row.
+
+## Design
+
+A second DOU listing source, kept apart from the first. Nothing that reads `adapter = 'dou'` rows changes.
+
+### L1. The INLABS listing (new)
+
+When the reader marks a day `complete`, it writes one checkpoint for that day into `dentro_iaia_date_range_checkpoint`:
+- root `federal-inlabs-listing`;
+- adapter `dou_inlabs`.
+
+The checkpoint's fields:
+- **`publications`:** one row per Section 3 (`DO3`) act. Each row holds:
+  - `publication_id` = `idMateria`;
+  - `section`, `title` (the heading), `publication_type` (`artType`) and `issuer` (`artCategory`);
+  - `excerpt`, the first words of the text;
+  - `date`;
+  - `locator`, with `edition_number`, `page` and `pages`;
+  - `url`, the page-viewer address of its first printed page, which is the address the catalog contract already uses for DOU pages;
+  - `listing_url`, the INLABS download address of the section file.
+- **`requests`:** one receipt per section file (URL, size and SHA-256). The file itself is already kept in the reader's content-addressed `bodies` folder.
+- **Replay:** re-reading the retained section file has to give back the identical row. This is the same guarantee `range_dou_pages._plan` gives for the portal listing.
+
+Why Section 3 only: a day's rows from every section, with their text openings, would exceed the checkpoint's 10 MB limit. Concursos are published in Section 3. Its extra editions (`DO3E`) are left out because the printed-page proof only handles the regular Section 3 (`range_dou_pages._locator`).
+
+Why a separate adapter instead of filling `adapter = 'dou'`:
+- the portal consumers re-parse the saved `leiturajornal` HTML and require an in.gov.br article address, and INLABS rows have neither;
+- `inlabs_link.listing_rows` reads every `dou` row, so INLABS rows there would link to themselves.
+
+### L2. Full-edital worker reads INLABS rows (changed)
+
+Candidates stay source `dou`, so the proof, review and catalog code that handles DOU editais applies unchanged. They take the ID `inlabs-<idMateria>`, so they can never collide with a portal candidate. In `daily_edition` and `daily_edition_store`:
+- **Candidates:** Section 3 acts (`DO3`, `DO3E`) whose type or heading marks an edital, the same filter as the portal path uses today.
+- **Finding the work:** the scheduled daily check only knows the portal listing, so the worker also reads, when started with `--inlabs-bodies`, the oldest INLABS listing day it has not read. It records each day it reads in a new table, `dentro_iaia_inlabs_listing_read` (migration 0184), together with its candidates, in one transaction.
+- **Identity:** `candidate_id = digest(['dou', 'inlabs-<idMateria>'])`.
+- **No double counting:** a day the portal listing already gave rows for (through 2026-11-25) is marked read with no candidates. Matching INLABS acts to portal rows one by one is not safe here: on 2026-11-19 two editais share the title "EDITAL DE 18 DE NOVEMBRO DE 2026", so their link stays ambiguous and a per-act rule would let them in twice.
+- **Verifying the listing:** re-read the retained section file, as in L1.
+- **Capture:** `capture_inlabs` as built in I3, with a listing check for INLABS rows:
+  - the row's `idMateria`, edition, first page and date must match the act;
+  - there is no article address to check.
+
+  The manifest stays version 2. Its `listing` part holds the INLABS identity, and its `url` is the page-viewer address.
+
+### L3. Catalog contract (changed)
+
+`edition_opening_policy` and `legacy_edition_store.known_reference` use `title`, `date`, `locator.page` and the issuer, all of which INLABS rows have.
+
+The delivery contract (`rebuild/catalog/official_wire.py`) accepted a DOU daily source only with an `in.gov.br` article address that ends in its portal ID. It now also accepts the ID `inlabs-<digits>` with the page-viewer address for the source's publication date, journal 530 (Section 3) and a positive page. Every payload that was valid before stays valid. But the VPS side checks deliveries with this same module, so it must run the new code before an INLABS edital is delivered, or the delivery is refused.
+
+## Not covered (still blocked)
+
+- **The daily notice pipeline** (`daily_qualification`, `daily_dou_store`). It re-parses the portal listing too, and stays without new days.
+- **Authorizations** (`range_dou_authorizations`, DO1). It needs article pages and the portal listing, and stays blocked. It is part of the follow-up work to switch authorizations and legacy recovery to INLABS.
+- **Days before 2026-08-03,** which are outside INLABS's ~120-day window.
+- **The 98 held editais.** They are held by the page-proof rules, not by the listing (dry run of 2026-12-02: 0 captured).
+
+## Verification
+
+1. **Unit and database tests** for L1 and L2: the listing replay, the no-double-count rule, the capture of an INLABS-only edital, and the refusal of a changed or missing section file.
+2. **Full suite;** the outcomes must stay as they are.
+3. **Blind run on iaia** over 2026-11-26 to the last complete day. It starts only from the INLABS files, with no example editais as input. It reports separately:
+   - acts listed per day and section;
+   - edital candidates;
+   - editais captured, held and the hold reasons;
+   - gaps (days not complete, unparsed files).
+4. **Coverage check:** for 2026-11-16 to 11-25, where both listings exist, every portal edital candidate must have an INLABS counterpart, through `inlabs_link`. This measures whether the INLABS filter misses editais the portal path found.
+
+## Rollout
+
+New release tag, then:
+1. migration 0184 adds `dentro_iaia_inlabs_listing_read`;
+2. the reader container is replaced, because L1 runs inside it; its next pass lists every complete day in its window;
+3. the VPS catalog receiver runs the release with the L3 contract change before the first INLABS edital is approved;
+4. the full-edital worker is started with `--inlabs-bodies`, through the swap tool.

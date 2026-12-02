@@ -11,6 +11,7 @@ from rebuild.listings.daily_dou_article import MAX_ARTICLE, article_url, read_ar
 from rebuild.listings.daily_dou_literal import literal_proof as literal_proof
 from rebuild.listings.daily_dou_page_scope import CLOSURE, MAX_TOKENS, check_join, printed_scope, printed_tokens, tokens, unique_anchors, windows
 from rebuild.listings.range_dou_pages import _locator, capture_page
+from rebuild.listings import inlabs_listing
 from rebuild.listings.range_inlabs import parse
 from rebuild.native.adapter import open_document
 
@@ -66,8 +67,15 @@ def _listed(publication, day, deadline, fetcher):
     if (type(day) is not date or not callable(fetcher) or type(deadline) not in (int, float)
             or not math.isfinite(deadline) or deadline <= time.monotonic()):
         raise ValueError('One exact DOU date and bounded transport required')
-    url = article_url(publication)
     edition, first = _locator(publication)
+    # An INLABS-listed act has no article address; its address is the page viewer's for its first printed page.
+    if str(publication.get('publication_id', '')).startswith(inlabs_listing.PREFIX):
+        url = inlabs_listing.viewer_url(day, first)
+        if publication.get('url') != url or publication['publication_id'] != inlabs_listing.PREFIX + str(
+                publication.get('id_materia')):
+            raise ValueError('Exact INLABS listing identity and page address required')
+    else:
+        url = article_url(publication)
     if publication['date'] != day.isoformat() or not isinstance(publication.get('listing_url'), str):
         raise ValueError('An exact dated DOU listing is required')
     return url, edition, first

@@ -5,6 +5,7 @@ from uuid import uuid4
 from psycopg.types.json import Jsonb
 
 from rebuild.core.encoding import canonical, digest
+from rebuild.listings import inlabs_listing
 from rebuild.listings.daily_dou_store import selected_checkpoint
 from rebuild.listings.date_range import run_identity, scheduled_window
 from rebuild.listings.range_store import _current_locked
@@ -94,24 +95,72 @@ def retain(connection, work, candidates, reason=None, *, withheld=()):
             connection.execute('''UPDATE public.dentro_iaia_daily_edition_intake SET
                 conflict_at=clock_timestamp(),issue='conflicting_official_observation'
                 WHERE candidate_id=%s AND conflict_at IS NULL''',(identity,))
-        for identity,candidate in pairs:
-            connection.execute('''INSERT INTO public.dentro_iaia_daily_edition_intake
-                (candidate_id,source_kind,publication_day,run_id,root_id,checkpoint_attempt,receipt_digest,candidate,
-                 conflict_at,issue)
-                SELECT %s,%s,%s,%s,%s,%s,%s,%s,conflict.detected_at,
-                       CASE WHEN conflict.detected_at IS NOT NULL THEN 'conflicting_official_observation' END
-                FROM (VALUES (1)) AS single LEFT JOIN public.dentro_iaia_daily_edition_conflict conflict
-                      ON conflict.candidate_id=%s ON CONFLICT DO NOTHING''',
-                (identity,candidate['source'],work['day'],work['run'],work['root'],work['attempt'],
-                 work['receipt'],Jsonb(candidate),identity))
-            prior, = connection.execute('''SELECT candidate FROM public.dentro_iaia_daily_edition_intake
-                WHERE candidate_id=%s FOR UPDATE''',(identity,)).fetchone()
-            if not _same_candidate(prior,candidate):
-                connection.execute('''UPDATE public.dentro_iaia_daily_edition_intake
-                    SET conflict_at=clock_timestamp(),issue='conflicting_official_observation'
-                    WHERE candidate_id=%s AND conflict_at IS NULL''',(identity,))
+        _insert(connection,work,pairs)
     return len(pairs)
 
+
+def _insert(connection, work, pairs):
+    """Insert each candidate once; a different later observation of the same act fences it as a conflict."""
+    for identity,candidate in pairs:
+        connection.execute('''INSERT INTO public.dentro_iaia_daily_edition_intake
+            (candidate_id,source_kind,publication_day,run_id,root_id,checkpoint_attempt,receipt_digest,candidate,
+             conflict_at,issue)
+            SELECT %s,%s,%s,%s,%s,%s,%s,%s,conflict.detected_at,
+               CASE WHEN conflict.detected_at IS NOT NULL THEN 'conflicting_official_observation' END
+            FROM (VALUES (1)) AS single LEFT JOIN public.dentro_iaia_daily_edition_conflict conflict
+              ON conflict.candidate_id=%s ON CONFLICT DO NOTHING''',
+            (identity,candidate['source'],work['day'],work['run'],work['root'],work['attempt'],
+             work['receipt'],Jsonb(candidate),identity))
+        prior, = connection.execute('''SELECT candidate FROM public.dentro_iaia_daily_edition_intake
+            WHERE candidate_id=%s FOR UPDATE''',(identity,)).fetchone()
+        if not _same_candidate(prior,candidate):
+            connection.execute('''UPDATE public.dentro_iaia_daily_edition_intake
+                SET conflict_at=clock_timestamp(),issue='conflicting_official_observation'
+                WHERE candidate_id=%s AND conflict_at IS NULL''',(identity,))
+
+
+def unread_inlabs(connection):
+    """Select the oldest INLABS listing day the worker has not read, with its receipt re-checked."""
+    boundary(connection)
+    row = connection.execute('''SELECT c.publication_day,c.run_id,c.attempt,c.receipt_digest,c.payload
+        FROM public.dentro_iaia_date_range_checkpoint c
+        WHERE c.root_id=%s AND NOT EXISTS (SELECT 1 FROM public.dentro_iaia_inlabs_listing_read r
+                                           WHERE r.publication_day=c.publication_day)
+        ORDER BY c.publication_day LIMIT 1''',(inlabs_listing.ROOT,)).fetchone()
+    if row is None:
+        return None
+    day, run, attempt, receipt, payload = row
+    if digest(canonical(payload))!=receipt or payload.get('adapter')!=inlabs_listing.ADAPTER:
+        raise RuntimeError('Stored INLABS listing digest differs')
+    return {'day':day,'run':run,'root':inlabs_listing.ROOT,'attempt':attempt,'receipt':receipt,'payload':payload}
+
+
+def portal_listed(connection, day):
+    """Whether the portal listing already gave rows for this day; its editais then entered through it."""
+    boundary(connection)
+    row = connection.execute('''SELECT 1 FROM public.dentro_iaia_date_range_checkpoint
+        WHERE publication_day=%s AND payload->>'adapter'='dou'
+          AND jsonb_array_length(coalesce(payload->'publications','[]'::jsonb))>0 LIMIT 1''',(day,)).fetchone()
+    return row is not None
+
+
+def retain_inlabs(connection, work, candidates, reason=None):
+    """Mark one INLABS listing day read and insert its candidates in the same transaction."""
+    boundary(connection)
+    if not 0<=len(candidates)<=1000:
+        raise ValueError('Edition lead count out of bounds')
+    pairs = [(key(candidate),candidate) for candidate in candidates]
+    with connection.transaction():
+        inserted = connection.execute('''INSERT INTO public.dentro_iaia_inlabs_listing_read
+            (publication_day,receipt_digest,state,candidates,reason) VALUES (%s,%s,%s,%s,%s)
+            ON CONFLICT DO NOTHING''',(work['day'],work['receipt'],'unresolved' if reason else 'read',
+                                       len(pairs),reason)).rowcount
+        if not inserted:
+            return 0
+        for identity,_ in sorted(pairs):
+            connection.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s,1313098))',(identity,))
+        _insert(connection,work,pairs)
+    return len(pairs)
 
 def defer(connection,work,reason):
     """Back off missing retained material without blocking unrelated official source days."""

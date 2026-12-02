@@ -134,11 +134,21 @@ def _dou_daily_locator(url, publication_id):
             and all(part not in ('.', '..') for part in decoded.split('/')))
 
 
+def _dou_inlabs_locator(url, publication_id, published):
+    # Editais listed from INLABS (the DOU site refuses Dentro since 2026-11-26) carry the INLABS act identity and
+    # the page-viewer address of their first printed Section 3 page; INLABS publishes no portal article address.
+    if not re.fullmatch(r'inlabs-[0-9]{1,20}', publication_id):
+        return False
+    viewer = ('https://pesquisa.in.gov.br/imprensa/servlet/INPDFViewer?captchafield=firstAccess'
+              f'&data={published.day:02d}%2F{published.month:02d}%2F{published.year:04d}&jornal=530&pagina=')
+    return re.fullmatch(re.escape(viewer) + r'[1-9][0-9]{0,4}', url) is not None
+
+
 def _daily_source(source, checked_at):
     published = _source_dates(source, checked_at)
     kind, url, publication_id = (source[key] for key in ('kind', 'source_url', 'publication_id'))
     if kind == 'diario_oficial_da_uniao':
-        matches = _dou_daily_locator(url, publication_id)
+        matches = _dou_daily_locator(url, publication_id) or _dou_inlabs_locator(url, publication_id, published)
     elif kind == 'dom_belo_horizonte':
         matches = (re.fullmatch(r'[1-9][0-9]{0,19}', publication_id) is not None
                    and url == f'https://dom-web.pbh.gov.br/visualizacao/ato/{publication_id}')

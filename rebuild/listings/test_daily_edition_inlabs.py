@@ -74,7 +74,8 @@ class Inlabs(unittest.TestCase):
         pages = fixtures.InlabsContinuation('setUp')
         pages.setUp()
         work = {'source': 'dou', 'day': DAY, 'candidate': {'publication': PUBLICATION, 'publication_id': '12345'}}
-        manifest, raw = daily_edition._adapter_capture(self.db, work, None, None, pages.fetch, self.bodies)
+        manifest, raw = daily_edition._adapter_capture(self.db, work, {'adapter': 'dou'}, None, pages.fetch,
+                                                       self.bodies)
         self.assertEqual((manifest['version'], manifest['inlabs']['id_materia']), (2, '777'))
         self.assertEqual(pages.fetched, ['38', '39'])
         self.assertIn(digest(self.raw), raw)
@@ -82,7 +83,7 @@ class Inlabs(unittest.TestCase):
     def test_the_worker_waits_while_inlabs_may_still_publish(self):
         work = {'source': 'dou', 'day': TODAY, 'candidate': {'publication': PUBLICATION, 'publication_id': '12345'}}
         with self.assertRaises(daily_edition.InlabsPending):
-            daily_edition._adapter_capture(self.db, work, None, None, lambda *a, **k: self.fail('no fetch'),
+            daily_edition._adapter_capture(self.db, work, {'adapter': 'dou'}, None, lambda *a, **k: self.fail('no fetch'),
                                            self.bodies)
 
     def test_waiting_keeps_the_attempts(self):
