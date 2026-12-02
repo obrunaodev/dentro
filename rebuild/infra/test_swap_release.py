@@ -55,6 +55,28 @@ class SwapRelease(unittest.TestCase):
         target = replacement(spec(inspected()), self.release, keep=['/opt/dentro/rebuild/a.py'])
         self.assertIn(('bind', '/home/x/patch.py', '/opt/dentro/rebuild/a.py', False), target['mounts'])
 
+    def test_a_new_input_mount_and_arguments_are_added_read_only(self):
+        current = spec(inspected())
+        target = replacement(current, self.release, keep=[], added=[(self.release, '/inlabs')],
+                             args=['--inlabs-bodies', '/inlabs'])
+        self.assertIn(('bind', self.release, '/inlabs', False), target['mounts'])
+        self.assertEqual(target['argv'], current['argv'] + ['--inlabs-bodies', '/inlabs'])
+        self.assertEqual({k for k in current if current[k] != target[k]}, {'mounts', 'labels', 'argv'})
+        for destination in ('/evidence', '/opt/dentro/x', 'relative'):
+            with self.subTest(destination=destination), self.assertRaises(SystemExit):
+                replacement(current, self.release, keep=[], added=[(self.release, destination)])
+        with self.assertRaises(SystemExit):
+            replacement(current, self.release, keep=[], added=[('/no/such/folder', '/inlabs')])
+
+    def test_the_command_line_takes_each_option_as_a_pair(self):
+        with patch.object(swap_release, 'plan') as planned:
+            swap_release.main(['plan', 'w', '/r', '--add-mount', '/a:/b', '--add-arg', '--inlabs-bodies',
+                               '--add-arg', '/b', '--keep-overlay', '/opt/dentro/x'])
+        planned.assert_called_once_with('w', '/r', ['/opt/dentro/x'], [('/a', '/b')], ['--inlabs-bodies', '/b'])
+        for bad in (['--add-arg'], ['--unknown', 'x'], ['--add-mount', 'no-colon']):
+            with self.subTest(bad=bad), self.assertRaises(SystemExit):
+                swap_release.main(['plan', 'w', '/r', *bad])
+
     def test_unsupported_settings_and_bad_releases_are_refused(self):
         for setting in ({'Privileged': True}, {'DeviceRequests': [{'Driver': 'nvidia'}]},
                         {'PortBindings': {'80/tcp': [{}]}}):
