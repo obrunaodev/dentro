@@ -72,7 +72,11 @@ def _displaced_closure(article, native, matches, article_stop):
         return False
     # A tail of CLOSURE words or more printed as one phrase would already carry the literal closing phrase.
     tail = article[article_stop:]
-    return not tail or any(phrase == tail for _, phrase in windows(native, len(tail)))
+    if not tail or any(phrase == tail for _, phrase in windows(native, len(tail))):
+        return True
+    # INLABS reads a table row by row and the page may print it column by column, with the signature set apart,
+    # so every remaining word must still be printed here once the body's corroborated words are taken out.
+    return not Counter(tail) - (Counter(native) - (body & printed))
 
 
 def printed_scope(article, anchor_index, native, positions, first):
@@ -97,7 +101,7 @@ def printed_scope(article, anchor_index, native, positions, first):
     elif _displaced_closure(article, native, matches, article_stop):
         # The INLABS text ends with the signature block or a short annex, which the printed page often sets apart
         # from the body, so the literal closing phrase never appears. The body is printed on this page up to
-        # its last words, and the remaining words are printed as one phrase on this page, so the act ends here.
+        # its last words, and the remaining words are printed on this page too, so the act ends here.
         closed, article_stop = True, len(article)
     elif article_stop == len(article):
         raise ValueError('DOU printed continuation lacks the complete article closure')

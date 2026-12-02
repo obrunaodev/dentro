@@ -162,22 +162,27 @@ def signature_apart(raw=None, displaced=(SIGNATURE,)):
 @unittest.skipUnless(shutil.which('pdftotext') and shutil.which('pdfinfo'), 'Existing Poppler runtime required')
 class SignaturePrintedApart(unittest.TestCase):
     def test_a_signature_printed_on_the_same_page_closes_the_act(self):
-        pages = signature_apart()
-        candidate, bodies = pages.capture()
-        manifest = candidate['manifest']
-        self.assertEqual((pages.fetched, manifest['page_count']), (['38'], 1))
-        scope = manifest['pages'][0]['scope']
-        self.assertTrue(scope['closure'])
-        self.assertEqual(scope['article_stop'], len(tokens(candidate['article_text'])))
-        self.assertEqual(replay(manifest, bodies), candidate)
+        # Printed apart from the body, then out of order as a column-by-column table prints its words.
+        out_of_order = ('PEREIRA Reitora', 'EDITAL Nº 13/2024 Outro edital.', 'MARIA DA SILVA')
+        for displaced in ((SIGNATURE,), out_of_order):
+            pages = signature_apart(displaced=displaced)
+            candidate, bodies = pages.capture()
+            manifest = candidate['manifest']
+            with self.subTest(displaced=displaced):
+                self.assertEqual((pages.fetched, manifest['page_count']), (['38'], 1))
+                scope = manifest['pages'][0]['scope']
+                self.assertTrue(scope['closure'])
+                self.assertEqual(scope['article_stop'], len(tokens(candidate['article_text'])))
+                self.assertEqual(replay(manifest, bodies), candidate)
 
     def test_the_act_continues_when_its_last_words_are_not_on_the_page(self):
-        split = ('MARIA DA SILVA', 'EDITAL Nº 13/2024 Outro edital.', 'PEREIRA Reitora')
-        for displaced in ((), split):
+        missing_a_word = ('MARIA DA SILVA', 'EDITAL Nº 13/2024 Outro edital.', 'Reitora')
+        for displaced in ((), missing_a_word):
             pages = signature_apart(displaced=displaced)
             with self.subTest(displaced=displaced), self.assertRaisesRegex(ValueError, 'exact article'):
                 pages.capture()
             self.assertEqual(pages.fetched, ['38', '39'])
+
 
 if __name__ == '__main__':
     unittest.main()

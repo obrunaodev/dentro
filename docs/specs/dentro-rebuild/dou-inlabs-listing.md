@@ -96,6 +96,21 @@ Changes:
 
 Measured with the same replay: 41 more editais are located (35 on one page, 6 on two), 21 were already located on one page, and 31 stay held (17 "does not establish its place", 9 overlapping pages, 3 ambiguous closures, 1 uncorroborated continuation, 1 fetch error). No edital located before was lost.
 
+## Tables and signatures in print order (2026-12-02, approved by Bruno)
+
+After the requeue, 37 DOU editais stayed held by the page proof. A read-only replay on release-20261202c attributes 22 of them to word order: INLABS reads a results table row by row ("1 Lucas dos Santos Dias 2 Carine…"), while the printed page often reads it column by column, and it sets the signature apart. The body is corroborated on the page, but the words after the last anchor are never printed as one phrase, so the proof moves to the next page, finds none of the act there and holds it.
+
+Change: when the body is corroborated (the 90% rule above) and the remaining words are not printed as one phrase, `_displaced_closure` also closes the act if every remaining word, with its repetitions, is printed on the page after the body's corroborated words are taken out.
+
+Measured with the same replay:
+- 15 of the 22 are located (13 on one page, 2 on two). On 13 of them the next page carries none of the act's unique anchors; on the other 2 its anchors come from a neighbouring edital's opening.
+- The 17 editais already captured on 2 to 10 pages close on the same page as before. The 72 one-page captures cannot change, because the rule only applies where the previous check failed.
+- 7 stay held: 2 where the PDF splits a word ("c lassificacao", "confe f"), 2 with body corroboration just under 90%, and 3 long ranking lists whose following pages have no unique anchors.
+
+Known weakness: neighbouring editais that end with the same words (2663 and 2664 of 2026-11-19, the same signatory on 434 and 440) can satisfy each other's tail check. No guard against this was added.
+
+The other 15 holds stay held for other reasons: 10 near-identical editais printed side by side, 4 whose opening is not established, and 1 one-word overlap between pages (406/2026).
+
 ## Verification
 
 1. **Unit and database tests** for L1 and L2: the listing replay, the no-double-count rule, the capture of an INLABS-only edital, and the refusal of a changed or missing section file.
