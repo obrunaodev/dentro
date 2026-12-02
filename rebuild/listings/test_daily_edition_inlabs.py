@@ -80,6 +80,13 @@ class Inlabs(unittest.TestCase):
         self.assertEqual(pages.fetched, ['38', '39'])
         self.assertIn(digest(self.raw), raw)
 
+    def test_an_act_inlabs_cannot_supply_is_held_without_the_article_page(self):
+        self.link('ambiguous')
+        work = {'source': 'dou', 'day': DAY, 'candidate': {'publication': PUBLICATION, 'publication_id': '12345'}}
+        with self.assertRaisesRegex(ValueError, 'DOU text unavailable: outside the INLABS window'):
+            daily_edition._adapter_capture(self.db, work, {'adapter': 'dou'}, None,
+                                           lambda *a, **k: self.fail('no fetch'), self.bodies)
+
     def test_the_worker_waits_while_inlabs_may_still_publish(self):
         work = {'source': 'dou', 'day': TODAY, 'candidate': {'publication': PUBLICATION, 'publication_id': '12345'}}
         with self.assertRaises(daily_edition.InlabsPending):

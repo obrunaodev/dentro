@@ -188,8 +188,11 @@ def _adapter_capture(connection,work,payload,directory,fetcher,inlabs=None):
             raise InlabsPending(found)
         if state=='linked':
             result,raw = reader.capture_inlabs(candidate['publication'],work['day'],deadline,fetcher,found)
+        elif inlabs is not None:
+            # The DOU site refuses Dentro's article-page requests since 2026-11-25, so an act INLABS cannot
+            # supply (an ambiguous link, or a day outside its window) is held rather than sent there.
+            raise ValueError(f'DOU text unavailable: {found}')
         else:
-            # The DOU article page is refused since 2026-11-25; it stays the source outside INLABS's reach.
             result,raw = reader.capture(candidate['publication'],work['day'],deadline,fetcher)
     else:
         from rebuild.listings import daily_local_openings as reader
