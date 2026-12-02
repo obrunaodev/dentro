@@ -86,7 +86,20 @@ def printed_tokens(words):
     return tuple(lexemes), tuple(positions)
 
 
+def _printed_words(native):
+    # A glyph the PDF sets apart splits a word in two ("v agas", "confe f"); the adjacent pair still prints it.
+    words = Counter(native)
+    words.update(left + right for left, right in zip(native, native[1:])
+                 if left.isalpha() and right.isalpha() and min(len(left), len(right)) <= 2 and len(left + right) >= 4)
+    return words
+
+
 def _displaced_closure(article, native, matches, article_stop):
+    printed_words = _printed_words(native)
+    # A classification table can print outside the anchored run, before or after it. Every article word from the
+    # first anchor to the end is still printed on this page, so the act ends here.
+    if not Counter(article[matches[0][0]:]) - printed_words:
+        return True
     # Columns can print the body out of anchor order, so the whole anchored span must corroborate it instead.
     body = Counter(article[matches[0][0]:article_stop])
     printed = Counter(native[min(offset for _, offset, _ in matches):
@@ -99,7 +112,35 @@ def _displaced_closure(article, native, matches, article_stop):
         return True
     # INLABS reads a table row by row and the page may print it column by column, with the signature set apart,
     # so every remaining word must still be printed here once the body's corroborated words are taken out.
-    return not Counter(tail) - (Counter(native) - (body & printed))
+    return not Counter(tail) - (printed_words - (body & printed))
+
+
+def _shortest_run(words, need):
+    missing, have, best, left = sum(need.values()), Counter(), None, 0
+    for right, word in enumerate(words):
+        have[word] += 1
+        if have[word] <= need[word]:
+            missing -= 1
+        while not missing:
+            if best is None or right + 1 - left < best[1] - best[0]:
+                best = left, right + 1
+            have[words[left]] -= 1
+            if have[words[left]] < need[words[left]]:
+                missing += 1
+            left += 1
+    return best
+
+
+def _unanchored_closure(article, native, positions, resume):
+    # A table can continue on the next page in another word order, so none of its phrases is printed there as
+    # INLABS reads it. The page closes the act when every remaining word is printed on it, and the act owns the
+    # shortest run of the page that holds each remaining word printed whole.
+    rest = Counter(article[resume:])
+    need = rest & Counter(native)
+    if sum(need.values()) < CLOSURE or rest - _printed_words(native):
+        return None
+    start, stop = _shortest_run(native, need)
+    return PrintedScope(resume, len(article), start, stop, positions[start][0], positions[stop - 1][1], True)
 
 
 def _interleaved_opening(article, native, source, offset):
@@ -116,7 +157,7 @@ def _interleaved_opening(article, native, source, offset):
     return None
 
 
-def printed_scope(article, anchor_index, native, positions, first):
+def printed_scope(article, anchor_index, native, positions, first, resume=None):
     """Require unique printed opening and closure anchors, then bound this page's support."""
     endings = [offset for offset, phrase in windows(native, CLOSURE) if phrase == article[-CLOSURE:]]
     closed = bool(endings)
@@ -139,6 +180,10 @@ def printed_scope(article, anchor_index, native, positions, first):
         if opening is not None:
             matches.insert(0, opening)
             counts[0] = 1
+    if len(matches) < 4 and not first and not counts[0] and resume is not None:
+        scope = _unanchored_closure(article, native, positions, resume)
+        if scope is not None:
+            return scope
     if len(matches) < 4 or counts[0] != int(first) or first and matches[0][0] != 0:
         raise ValueError('DOU printed page does not establish its place in the exact article')
     article_start, print_start, _ = matches[0]

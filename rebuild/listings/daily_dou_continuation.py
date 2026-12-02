@@ -50,7 +50,8 @@ def _capture_print(day, edition, first, article, deadline, fetcher, bodies, othe
             raise ValueError('DOU printed pages duplicate a digest or exceed the article byte limit')
         words = _native_page(raw, deadline)
         lexemes, positions = printed_tokens(words)
-        scope = printed_scope(article, index, lexemes, positions, page == first)
+        scope = printed_scope(article, index, lexemes, positions, page == first,
+                              previous[0].article_stop if previous else None)
         if previous:
             check_join(article, previous[0], previous[1], scope, lexemes)
         previous = scope, lexemes

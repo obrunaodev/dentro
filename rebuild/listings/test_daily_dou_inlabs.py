@@ -220,6 +220,80 @@ class NeighbouringActs(unittest.TestCase):
 
 
 
+ROWS = (('1º', 'Ana Beatriz Souza', '9,5'), ('2º', 'Bruno Carvalho Lima', '8,7'), ('3º', 'Carla Mendes Rocha', '8,1'))
+FINAL = 'O resultado final será homologado pela autoridade competente nesta mesma data de publicação.'
+
+
+def table(rows=ROWS):
+    """INLABS reads the table row by row."""
+    return 'Classificação Nome Nota ' + ' '.join(' '.join(row) for row in rows)
+
+
+def columns(rows=ROWS):
+    """The printed page sets the same table column by column, so no phrase of the rows is printed as INLABS reads it."""
+    return [' '.join(('Classificação', *(row[0] for row in rows))), ' '.join(('Nome', *(row[1] for row in rows))),
+            ' '.join(('Nota', *(row[2] for row in rows)))]
+
+
+def table_zip(parts):
+    common = {'edition': '198', 'pub_date': '11/10/2024'}
+    return section_zip({f'530_20241011_{number}.xml': xml_article('777', page, TITLE if number == 1 else '',
+                                                                   text, **common)
+                        for number, (page, text) in enumerate(parts, 1)})
+
+
+def table_pages(raw, pdfs):
+    pages = InlabsContinuation('setUp')
+    pages.setUp()
+    pages.pdfs |= pdfs
+    pages.source |= {'raw': raw, 'sha256': digest(raw)}
+    return pages
+
+
+@unittest.skipUnless(shutil.which('pdftotext') and shutil.which('pdfinfo'), 'Existing Poppler runtime required')
+class TablesInAnotherOrder(unittest.TestCase):
+    def test_a_glyph_printed_apart_still_prints_the_closing_word(self):
+        pages = signature_apart(displaced=('M ARIA DA SILVA PEREIRA Reitora',))
+        candidate, bodies = pages.capture()
+        self.assertEqual((pages.fetched, candidate['manifest']['page_count']), (['38'], 1))
+        self.assertTrue(candidate['manifest']['pages'][0]['scope']['closure'])
+        self.assertEqual(replay(candidate['manifest'], bodies), candidate)
+
+    def test_a_table_printed_apart_from_the_body_closes_the_act(self):
+        raw = table_zip([(38, f'<p class="identifica">{TITLE}</p><p>{SHARED} {FIRST_TEXT}</p><p>{table()}</p>'
+                              f'<p>{FINAL}</p><p>{SIGNATURE}</p>')])
+        body = [TITLE, *wrap(SHARED + ' ' + FIRST_TEXT + ' ' + FINAL, width=95),
+                'EDITAL Nº 12/2024 Gestor de Tecnologia Distrital para outro órgão.']
+        pages = table_pages(raw, {'38': pdf(38, [*body, *columns(), SIGNATURE])})
+        candidate, bodies = pages.capture()
+        self.assertEqual((pages.fetched, candidate['manifest']['page_count']), (['38'], 1))
+        self.assertEqual(replay(candidate['manifest'], bodies), candidate)
+        # A row missing from the page leaves the act open, and the next page does not continue it.
+        pages = table_pages(raw, {'38': pdf(38, [*body, *columns(ROWS[:2]), SIGNATURE])})
+        with self.assertRaisesRegex(ValueError, 'exact article'):
+            pages.capture()
+        self.assertEqual(pages.fetched, ['38', '39'])
+
+    def test_a_table_continued_in_another_order_closes_on_the_next_page(self):
+        raw = table_zip([(38, f'<p class="identifica">{TITLE}</p><p>{SHARED} {FIRST_TEXT}</p>'),
+                         (39, f'<p>{table()}</p><p>{SIGNATURE}</p>')])
+        first = pdf(38, [TITLE, *wrap(SHARED + ' ' + FIRST_TEXT, width=95)])
+        other = 'EDITAL Nº 12/2024 Gestor de Tecnologia Distrital para outro órgão.'
+        pages = table_pages(raw, {'38': first, '39': pdf(39, [*columns(), SIGNATURE, other])})
+        candidate, bodies = pages.capture()
+        manifest = candidate['manifest']
+        self.assertEqual((pages.fetched, manifest['page_count']), (['38', '39'], 2))
+        opening, closing = (page['scope'] for page in manifest['pages'])
+        self.assertEqual(closing['article_start'], opening['article_stop'])
+        self.assertEqual(closing['article_stop'], len(tokens(candidate['article_text'])))
+        self.assertTrue(closing['closure'])
+        self.assertEqual(replay(manifest, bodies), candidate)
+        # Every remaining word must be printed on the page that closes the act.
+        pages = table_pages(raw, {'38': first, '39': pdf(39, [*columns(ROWS[::2]), SIGNATURE, other])})
+        with self.assertRaisesRegex(ValueError, 'exact article'):
+            pages.capture()
+
+
 @unittest.skipUnless(shutil.which('pdftotext') and shutil.which('pdfinfo'), 'Existing Poppler runtime required')
 class AnchorsBeforeTheSection(unittest.TestCase):
     def test_a_manifest_bound_on_act_unique_phrases_still_replays(self):

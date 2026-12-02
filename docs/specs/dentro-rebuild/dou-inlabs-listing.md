@@ -166,6 +166,24 @@ Measured by running `replay` on every captured DOU manifest whose bytes are reta
 
 Not fixed here: `replay` refuses every INLABS-listed manifest (52) before recomputing, because it checks the listing with `article_url` and the stored listing omits `id_materia`. The measurement above bypassed both checks for those 52.
 
+## Tables printed in another order (2026-12-02, approved by Bruno)
+
+Of the 15 DOU editais still held, 12 failed because a table or signature is printed in a different word order from the INLABS text:
+- a word printed in two fragments, such as `v agas`, `c lassificacao`, `av aliacao` or `confe f`, so the closing check missed it;
+- a classification table printed outside the anchored run of the page, so less than 90% of the body fell inside that run;
+- a table continued on the next page column by column, so no 8-word phrase of it matched there.
+
+Changes in `daily_dou_page_scope`:
+- the closing checks count two adjacent fragments as the word they form when both are letters, one has at most 2 letters and together they have at least 4;
+- a page closes the act when every article word from its first anchor to the end is printed on it;
+- a page after the first with fewer than 4 anchors and no opening phrase closes the act when every remaining word (at least 12 printed whole) is printed on it. The act owns the shortest run of the page holding every remaining word printed whole.
+
+Measured with the real capture, read-only, on release-20261202g:
+- 12 of the 15 held editais capture: 2029846, 16/2026 (3 pages), 326/DICS, 223, 20/2026, 141/PROGESP, 54/2026, 2053239, 37, the edital of 27 November, 227 and 1/2026;
+- still held: 437 (overlap), 332/DICS (opening not found) and 14/2026 (a table continued over several pages without anchors; only a closing page is accepted);
+- the 111 captured DOU editais capture with page scopes identical to unpatched release-20261202g;
+- maximum time per capture 4.0 seconds.
+
 ## Verification
 
 1. **Unit and database tests** for L1 and L2: the listing replay, the no-double-count rule, the capture of an INLABS-only edital, and the refusal of a changed or missing section file.
