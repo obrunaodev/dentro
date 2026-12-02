@@ -184,5 +184,39 @@ class SignaturePrintedApart(unittest.TestCase):
             self.assertEqual(pages.fetched, ['38', '39'])
 
 
+SHARED = START.removeprefix(TITLE + ' ')
+NEIGHBOUR = 'EDITAL Nº 13/2024'
+NEIGHBOUR_TEXT = SHARED + ' Outro cargo do quadro administrativo com lotação na sede regional do órgão.'
+OWN = 'O cargo exige formação em estatística aplicada e experiência comprovada de dois anos na área.'
+
+
+def neighbour_zip(neighbour=True):
+    """An act and a near-identical edital of the same issuer, printed at the top of the act's second page."""
+    common = {'edition': '198', 'pub_date': '11/10/2024'}
+    acts = {'530_20241011_1.xml': xml_article('777', 38, TITLE, f'<p class="identifica">{TITLE}</p>'
+                                              f'<p>{SHARED} {OWN}</p><p>{NEXT_TEXT}</p>', **common)}
+    if neighbour:
+        acts['530_20241011_2.xml'] = xml_article('779', 39, NEIGHBOUR, f'<p class="identifica">{NEIGHBOUR}</p>'
+                                                 f'<p>{NEIGHBOUR_TEXT}</p>', **common)
+    return section_zip(acts)
+
+
+@unittest.skipUnless(shutil.which('pdftotext') and shutil.which('pdfinfo'), 'Existing Poppler runtime required')
+class NeighbouringActs(unittest.TestCase):
+    def test_phrases_another_act_of_the_section_shares_anchor_nothing(self):
+        pages = InlabsContinuation('setUp')
+        pages.setUp()
+        pages.pdfs = {'38': pdf(38, [TITLE, *wrap(SHARED + ' ' + OWN, width=95)]),
+                      '39': pdf(39, [NEIGHBOUR, *wrap(NEIGHBOUR_TEXT, width=95), *wrap(NEXT_TEXT, width=92)])}
+        raw = neighbour_zip()
+        candidate, bodies = pages.capture(raw=raw, sha256=digest(raw))
+        self.assertEqual((pages.fetched, candidate['manifest']['page_count']), (['38', '39'], 2))
+        self.assertEqual(replay(candidate['manifest'], bodies), candidate)
+        # Without the neighbour in the section file, its copy of the shared text reads as this act's own.
+        raw = neighbour_zip(neighbour=False)
+        with self.assertRaisesRegex(ValueError, 'overlap'):
+            pages.capture(raw=raw, sha256=digest(raw))
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -140,6 +140,19 @@ Measured with the same replay:
 
 A read-only run of the real capture on 406/2026 gives 23 pages (35 to 57), closed on the literal closing phrase. An act that never closes is still refused once it reaches the limit, which is now 32 pages.
 
+## Near-identical acts on the same pages (2026-12-02, approved by Bruno)
+
+An issuer often prints a run of editais that differ only in a few words, for example 64, 65 and 66 of 2026-11-19 on pages 82 to 88. A unique anchor only had to be unique within the edital's own text, so the neighbour's copy of the shared wording matched it, and the page proof read an overlap or placed the edital on the wrong page.
+
+Change: when the text comes from INLABS, `daily_dou_page_scope.unique_anchors` also receives the text of every other act in the same Section 3 file. A phrase another act contains is not an anchor, and the widened opening must also differ from every other act's text. Replay re-reads the same retained section file, so it recomputes the same index. The portal path (manifest version 1) is unchanged.
+
+Measured with the real capture, read-only, on release-20261202f:
+- 5 of the 11 held editais are located: 64 (pages 82–84), 65 (84–86), 66 (86–88) and 6 (88–89) of 2026-11-19, and 11 of 2026-11-24 (42–47).
+- 5 others now prove their first page and fail on the next one, where the rest of a table prints in another word order: 223 and 227 (IFSP), 54/2026, 326/DICS and 37 (MTE). They belong with the table holds.
+- 437 of 2026-11-24 stays held: its day-unique phrases appear on page 33 (words 0 to 516) and again on page 34 (223 to 442), which the proof cannot place.
+- The 106 captured DOU editais within INLABS's window capture unchanged.
+- Cost: the largest Section 3 file of the last 40 days (2026-11-11, 2,529 acts, 817,000 words) adds about 4 seconds and 58 MB to a capture. The worker's limit is 512 MB and the acquisition deadline 190 seconds.
+
 ## Verification
 
 1. **Unit and database tests** for L1 and L2: the listing replay, the no-double-count rule, the capture of an INLABS-only edital, and the refusal of a changed or missing section file.

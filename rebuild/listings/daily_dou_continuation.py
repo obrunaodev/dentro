@@ -38,8 +38,8 @@ def _native_page(raw, deadline):
     return result['words']
 
 
-def _capture_print(day, edition, first, article, deadline, fetcher, bodies):
-    index = unique_anchors(article)
+def _capture_print(day, edition, first, article, deadline, fetcher, bodies, others):
+    index = unique_anchors(article, others)
     result, native, previous = [], [], None
     total_size = sum(len(raw) for raw in bodies.values())
     for page in range(first, min(10000, first + MAX_PAGES)):
@@ -82,7 +82,7 @@ def _listed(publication, day, deadline, fetcher):
     return url, edition, first
 
 
-def _bind(publication, day, deadline, fetcher, text, bodies, origin):
+def _bind(publication, day, deadline, fetcher, text, bodies, origin, others=()):
     """Bind the act's text to the consecutive printed pages from heading to closure."""
     url, edition, first = _listed(publication, day, deadline, fetcher)
     article = tokens(text)
@@ -90,7 +90,7 @@ def _bind(publication, day, deadline, fetcher, text, bodies, origin):
         raise ValueError('DOU article exceeds its logical word boundary')
     if sum(phrase == article[-CLOSURE:] for _, phrase in windows(article, CLOSURE)) != 1:
         raise ValueError('Unique closing phrase required within the logical DOU article')
-    pages, native = _capture_print(day, edition, first, article, deadline, fetcher, bodies)
+    pages, native = _capture_print(day, edition, first, article, deadline, fetcher, bodies, others)
     listing = {key: publication[key] for key in ('publication_id', 'url', 'date', 'section', 'listing_url',
                                                  'title', 'issuer', 'locator')}
     # Version 1 read the text from the DOU article page; version 2 reads it from the INLABS XML.
@@ -118,7 +118,8 @@ def _inlabs_text(publication, day, inlabs):
     if not isinstance(raw, bytes) or digest(raw) != inlabs.get('sha256') or inlabs.get('section') != 'DO3':
         raise ValueError('An exact retained INLABS Section 3 file is required')
     edition, first = _locator(publication)
-    found = [act for act in parse(raw, day, 'DO3')[0] if act.id_materia == inlabs.get('id_materia')]
+    acts = parse(raw, day, 'DO3')[0]
+    found = [act for act in acts if act.id_materia == inlabs.get('id_materia')]
     if len(found) != 1 or found[0].edition != str(edition) or found[0].pages[0] != first:
         raise ValueError('INLABS act differs from the exact listing')
     text = ' '.join(found[0].text.split())
@@ -126,15 +127,15 @@ def _inlabs_text(publication, day, inlabs):
     heading = normalized(publication['title'])
     if not heading or not normalized(text[:len(publication['title']) + 32]).startswith(heading + ' '):
         raise ValueError('INLABS act does not open with the listed title')
-    return text, found[0]
+    return text, found[0], tuple(tokens(other.text) for other in acts if other.id_materia != found[0].id_materia)
 
 
 def capture_inlabs(publication, day, deadline, fetcher, inlabs):
     """Bind one DOU act, read from its stored INLABS section file, to the consecutive printed pages."""
-    text, act = _inlabs_text(publication, day, inlabs)
+    text, act, others = _inlabs_text(publication, day, inlabs)
     origin = {'inlabs': {'section': 'DO3', 'id_materia': act.id_materia, 'sha256': inlabs['sha256'],
                          'url': inlabs['url'], 'retrieved_at': inlabs['retrieved_at'], 'parts': list(act.parts)}}
-    return _bind(publication, day, deadline, fetcher, text, {inlabs['sha256']: inlabs['raw']}, origin)
+    return _bind(publication, day, deadline, fetcher, text, {inlabs['sha256']: inlabs['raw']}, origin, others)
 
 
 def replay(manifest, bodies, *, deadline=None):

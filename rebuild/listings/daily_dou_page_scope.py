@@ -25,18 +25,28 @@ def windows(words, width):
     return ((index, words[index:index + width]) for index in range(len(words) - width + 1))
 
 
-def unique_anchors(words):
+def unique_anchors(words, others=()):
     """Index article phrases that can anchor independently printed evidence once."""
     index = {}
     for offset, phrase in windows(words, ANCHOR):
         index[phrase] = None if phrase in index else offset
+    # An issuer often prints near-identical acts side by side, so a phrase another act of the same printed
+    # section also contains can sit in that act's text on the page; it anchors nothing.
+    shared = {}
+    for other in others:
+        for offset, phrase in windows(other, ANCHOR):
+            if phrase in index:
+                shared.setdefault(phrase, []).append((other, offset))
+                index[phrase] = None
     prefix = words[:ANCHOR]
     if prefix in index and index[prefix] is None:
-        # Later self-citations can repeat the heading. Only a unique logical prefix may reestablish offset zero.
-        repeats = [offset for offset, phrase in windows(words, ANCHOR) if offset and phrase == prefix]
+        # Later self-citations and other acts' headings can repeat the opening. Only a prefix that no other
+        # text continues the same way may reestablish offset zero.
+        repeats = [(words, offset) for offset, phrase in windows(words, ANCHOR) if offset and phrase == prefix]
+        repeats += shared.get(prefix, [])
         for width in range(ANCHOR + 1, min(MAX_OPENING_ANCHOR, len(words)) + 1):
             prefix = words[:width]
-            if all(words[offset:offset + width] != prefix for offset in repeats):
+            if all(text[offset:offset + width] != prefix for text, offset in repeats):
                 index[prefix] = 0
                 break
     return index
