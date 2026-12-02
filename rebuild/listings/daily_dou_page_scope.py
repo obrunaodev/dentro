@@ -63,9 +63,22 @@ def printed_tokens(words):
     return tuple(lexemes), tuple(positions)
 
 
+def _displaced_closure(article, native, matches, article_stop):
+    # Columns can print the body out of anchor order, so the whole anchored span must corroborate it instead.
+    body = Counter(article[matches[0][0]:article_stop])
+    offsets = [offset for _, offset in matches]
+    printed = Counter(native[min(offsets):max(offsets) + ANCHOR])
+    if sum((body & printed).values()) * 10 < sum(body.values()) * 9:
+        return False
+    # A tail of CLOSURE words or more printed as one phrase would already carry the literal closing phrase.
+    tail = article[article_stop:]
+    return not tail or any(phrase == tail for _, phrase in windows(native, len(tail)))
+
+
 def printed_scope(article, anchor_index, native, positions, first):
     """Require unique printed opening and closure anchors, then bound this page's support."""
     endings = [offset for offset, phrase in windows(native, CLOSURE) if phrase == article[-CLOSURE:]]
+    closed = bool(endings)
     if len(endings) > 1:
         raise ValueError('DOU printed article closure cannot be located unambiguously')
     end = endings[0] + CLOSURE if endings else len(native)
@@ -81,12 +94,17 @@ def printed_scope(article, anchor_index, native, positions, first):
         # The next edital may reproduce much of the article's language on the same page.
         # The complete literal closing phrase, not a shorter shared anchor, ends the act.
         article_stop, print_stop = len(article), end
+    elif _displaced_closure(article, native, matches, article_stop):
+        # The INLABS text ends with the signature block or a short annex, which the printed page often sets apart
+        # from the body, so the literal closing phrase never appears. The body is printed on this page up to
+        # its last words, and the remaining words are printed as one phrase on this page, so the act ends here.
+        closed, article_stop = True, len(article)
     elif article_stop == len(article):
         raise ValueError('DOU printed continuation lacks the complete article closure')
     start = min(offset for _, offset in matches)
     stop = end if endings else max(offset for _, offset in matches) + ANCHOR
     return PrintedScope(article_start, article_stop, print_start, print_stop,
-                        positions[start][0], positions[stop - 1][1], bool(endings))
+                        positions[start][0], positions[stop - 1][1], closed)
 
 
 def check_join(article, left, left_words, right, right_words):

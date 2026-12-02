@@ -14,6 +14,7 @@ from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 from rebuild.core.encoding import digest
 from rebuild.listings.daily_dou_continuation import capture, capture_inlabs, replay
+from rebuild.listings.daily_dou_page_scope import tokens
 from rebuild.listings.test_range_inlabs import article as xml_article, section_zip
 
 DAY = date(2024, 10, 11)
@@ -72,6 +73,16 @@ def inlabs_zip(**changes):
                                           f'<p>{START.removeprefix(TITLE + " ")} {FIRST_TEXT}</p>', **common),
         '530_20241011_9.xml': xml_article('778', 39, 'EDITAL Nº 12/2024', '<p>Outro edital.</p>', **common),
     })
+
+
+SIGNATURE = 'MARIA DA SILVA PEREIRA Reitora'
+
+
+def single_page_zip(signature=SIGNATURE):
+    """A one-page act whose INLABS text ends with its signatory, as INLABS publishes the signature block."""
+    body = f'<p class="identifica">{TITLE}</p><p>{START.removeprefix(TITLE + " ")} {FIRST_TEXT}</p><p>{signature}</p>'
+    return section_zip({'530_20241011_1.xml': xml_article('777', 38, TITLE, body, edition='198',
+                                                          pub_date='11/10/2024')})
 
 
 def receipt(url, raw, medium):
@@ -136,6 +147,37 @@ class InlabsContinuation(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'INLABS Section 3 file'):
             self.capture(sha256='0' * 64)
 
+
+def signature_apart(raw=None, displaced=(SIGNATURE,)):
+    """The printed page sets the signature apart from the body, after the next act has begun."""
+    pages = InlabsContinuation('setUp')
+    pages.setUp()
+    raw = single_page_zip() if raw is None else raw
+    pages.pdfs['38'] = pdf(38, [TITLE, *wrap(START.removeprefix(TITLE + ' ') + ' ' + FIRST_TEXT, width=95),
+                                'EDITAL Nº 12/2024 Gestor de Tecnologia Distrital para outro órgão.', *displaced])
+    pages.source |= {'raw': raw, 'sha256': digest(raw)}
+    return pages
+
+
+@unittest.skipUnless(shutil.which('pdftotext') and shutil.which('pdfinfo'), 'Existing Poppler runtime required')
+class SignaturePrintedApart(unittest.TestCase):
+    def test_a_signature_printed_on_the_same_page_closes_the_act(self):
+        pages = signature_apart()
+        candidate, bodies = pages.capture()
+        manifest = candidate['manifest']
+        self.assertEqual((pages.fetched, manifest['page_count']), (['38'], 1))
+        scope = manifest['pages'][0]['scope']
+        self.assertTrue(scope['closure'])
+        self.assertEqual(scope['article_stop'], len(tokens(candidate['article_text'])))
+        self.assertEqual(replay(manifest, bodies), candidate)
+
+    def test_the_act_continues_when_its_last_words_are_not_on_the_page(self):
+        split = ('MARIA DA SILVA', 'EDITAL Nº 13/2024 Outro edital.', 'PEREIRA Reitora')
+        for displaced in ((), split):
+            pages = signature_apart(displaced=displaced)
+            with self.subTest(displaced=displaced), self.assertRaisesRegex(ValueError, 'exact article'):
+                pages.capture()
+            self.assertEqual(pages.fetched, ['38', '39'])
 
 if __name__ == '__main__':
     unittest.main()
