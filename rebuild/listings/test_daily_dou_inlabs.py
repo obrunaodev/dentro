@@ -64,10 +64,10 @@ def article_page():
             'versão certificada.</div></article>').encode()
 
 
-def inlabs_zip(**changes):
+def inlabs_zip(extra=None, **changes):
     """The same act as INLABS publishes it: two XML parts with one idMateria, pages 38 and 39."""
     common = {'edition': '198', 'pub_date': '11/10/2024'} | changes
-    return section_zip({
+    return section_zip({**(extra or {}),
         '530_20241011_2.xml': xml_article('777', 39, '', f'<p>{NEXT_TEXT}</p>', **common),
         '530_20241011_1.xml': xml_article('777', 38, TITLE, f'<p class="identifica">{TITLE}</p>'
                                           f'<p>{START.removeprefix(TITLE + " ")} {FIRST_TEXT}</p>', **common),
@@ -113,8 +113,9 @@ class InlabsContinuation(unittest.TestCase):
         self.fetched.append(page)
         return receipt(url, self.pdfs[page], 'application/pdf')
 
-    def capture(self, **changes):
-        return capture_inlabs(PUBLICATION, DAY, time.monotonic() + 30, self.fetch, self.source | changes)
+    def capture(self, section_anchors=True, **changes):
+        return capture_inlabs(PUBLICATION, DAY, time.monotonic() + 30, self.fetch, self.source | changes,
+                              section_anchors=section_anchors)
 
     def test_inlabs_text_gives_the_same_printed_proof_as_the_article_page(self):
         from_inlabs, bodies = self.capture()
@@ -216,6 +217,24 @@ class NeighbouringActs(unittest.TestCase):
         raw = neighbour_zip(neighbour=False)
         with self.assertRaisesRegex(ValueError, 'overlap'):
             pages.capture(raw=raw, sha256=digest(raw))
+
+
+
+@unittest.skipUnless(shutil.which('pdftotext') and shutil.which('pdfinfo'), 'Existing Poppler runtime required')
+class AnchorsBeforeTheSection(unittest.TestCase):
+    def test_a_manifest_bound_on_act_unique_phrases_still_replays(self):
+        pages = InlabsContinuation('setUp')
+        pages.setUp()
+        # An act the pages never print shares this act's last sentences on its first page.
+        raw = inlabs_zip({'530_20241011_5.xml': xml_article('780', 50, 'EDITAL Nº 14/2024',
+                                                            f'<p>EDITAL Nº 14/2024 {FIRST_TEXT}</p>',
+                                                            edition='198', pub_date='11/10/2024')})
+        pages.source |= {'raw': raw, 'sha256': digest(raw)}
+        before, bodies = pages.capture(section_anchors=False)
+        after, _ = pages.capture()
+        self.assertNotEqual(before['manifest']['pages'][0]['scope'], after['manifest']['pages'][0]['scope'])
+        self.assertEqual(replay(before['manifest'], bodies), before)
+        self.assertEqual(replay(after['manifest'], bodies), after)
 
 
 if __name__ == '__main__':

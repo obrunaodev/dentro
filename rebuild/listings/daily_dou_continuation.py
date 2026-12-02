@@ -130,9 +130,11 @@ def _inlabs_text(publication, day, inlabs):
     return text, found[0], tuple(tokens(other.text) for other in acts if other.id_materia != found[0].id_materia)
 
 
-def capture_inlabs(publication, day, deadline, fetcher, inlabs):
+def capture_inlabs(publication, day, deadline, fetcher, inlabs, *, section_anchors=True):
     """Bind one DOU act, read from its stored INLABS section file, to the consecutive printed pages."""
     text, act, others = _inlabs_text(publication, day, inlabs)
+    if not section_anchors:
+        others = ()
     origin = {'inlabs': {'section': 'DO3', 'id_materia': act.id_materia, 'sha256': inlabs['sha256'],
                          'url': inlabs['url'], 'retrieved_at': inlabs['retrieved_at'], 'parts': list(act.parts)}}
     return _bind(publication, day, deadline, fetcher, text, {inlabs['sha256']: inlabs['raw']}, origin, others)
@@ -171,7 +173,14 @@ def replay(manifest, bodies, *, deadline=None):
     day = date.fromisoformat(listing['date'])
     if inlabs:
         source = {**inlabs, 'raw': bodies.get(inlabs['sha256'])}
-        candidate, _ = capture_inlabs(listing, day, until, read, source)
+        try:
+            candidate, _ = capture_inlabs(listing, day, until, read, source)
+        except ValueError:
+            candidate = None
+        if candidate is None or candidate['manifest'] != manifest:
+            # Manifests bound before release-20261202g anchored on phrases unique within the act alone, which
+            # can place a page differently or not at all under the section rule.
+            candidate, _ = capture_inlabs(listing, day, until, read, source, section_anchors=False)
     else:
         candidate, _ = capture(listing, day, until, read)
     if candidate['manifest'] != manifest:

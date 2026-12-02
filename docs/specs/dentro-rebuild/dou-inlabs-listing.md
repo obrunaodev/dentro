@@ -150,8 +150,21 @@ Measured with the real capture, read-only, on release-20261202f:
 - 5 of the 11 held editais are located: 64 (pages 82–84), 65 (84–86), 66 (86–88) and 6 (88–89) of 2026-11-19, and 11 of 2026-11-24 (42–47).
 - 5 others now prove their first page and fail on the next one, where the rest of a table prints in another word order: 223 and 227 (IFSP), 54/2026, 326/DICS and 37 (MTE). They belong with the table holds.
 - 437 of 2026-11-24 stays held: its day-unique phrases appear on page 33 (words 0 to 516) and again on page 34 (223 to 442), which the proof cannot place.
-- The 106 captured DOU editais within INLABS's window capture unchanged.
+- The 106 captured DOU editais within INLABS's window capture the same pages. Correction measured after release-20261202g: the page scopes (anchor offsets) of 9 of them changed, so `replay` refused their stored manifests until the fix in "Replay of manifests bound before section anchors" below.
 - Cost: the largest Section 3 file of the last 40 days (2026-11-11, 2,529 acts, 817,000 words) adds about 4 seconds and 58 MB to a capture. The worker's limit is 512 MB and the acquisition deadline 190 seconds.
+
+## Replay of manifests bound before section anchors (2026-12-02)
+
+Release-20261202g anchors on phrases no other act of the section contains. A manifest bound earlier recorded the scopes found with phrases unique within the act alone, and for 9 of the 107 retained manifests those offsets differ, so `daily_dou_continuation.replay` (used by approval and the contest dossier) refused them as changed.
+
+Change: `replay` first recomputes with the section rule; if that refuses a page or gives a different manifest, it recomputes once with the act-only rule (`capture_inlabs(..., section_anchors=False)`). The manifest must still equal one of the two exactly.
+
+Measured by running `replay` on every captured DOU manifest whose bytes are retained in the dry-run cache (107; 4 version-1 manifests lack their cached article page):
+- release-20261202f: all match except the 5 captured under g;
+- release-20261202g: 9 refused as changed (744952004, 745215443, 745712549 and six INLABS-listed);
+- with this change: all 107 replay.
+
+Not fixed here: `replay` refuses every INLABS-listed manifest (52) before recomputing, because it checks the listing with `article_url` and the stored listing omits `id_materia`. The measurement above bypassed both checks for those 52.
 
 ## Verification
 
