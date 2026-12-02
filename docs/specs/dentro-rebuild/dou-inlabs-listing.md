@@ -131,6 +131,15 @@ Measured with the same replay:
 - 332/DICS stays held.
 - The 103 captured DOU editais within INLABS's window replay unchanged. The 4 older ones have no INLABS text to replay.
 
+## Page limit (2026-12-02, approved by Bruno)
+
+`daily_dou_continuation.MAX_PAGES` rises from 16 to 32, so 406/2026 of 2026-11-12, proven on 23 pages, can be captured. The other limits a capture meets still hold it:
+- **Bytes:** the INLABS section file (3.4 MB) and the 23 pages (5.0 MB) total 8.4 MB, under the 28 MiB `MAX_BYTES`.
+- **Time:** captured editais fetched 10 pages in 3.6 to 5.3 seconds, far inside the 190-second acquisition deadline.
+- **Catalog contract:** `official_wire` accepts up to 2,000 pages. The 8-page limit of `catalog.act_assembly` belongs to another path that daily editais do not use.
+
+A read-only run of the real capture on 406/2026 gives 23 pages (35 to 57), closed on the literal closing phrase. An act that never closes is still refused once it reaches the limit, which is now 32 pages.
+
 ## Verification
 
 1. **Unit and database tests** for L1 and L2: the listing replay, the no-double-count rule, the capture of an INLABS-only edital, and the refusal of a changed or missing section file.

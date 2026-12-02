@@ -14,7 +14,7 @@ from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 from rebuild.institutions.source import digest
 from rebuild.listings.daily_dou_article import read_article
-from rebuild.listings.daily_dou_continuation import capture, literal_proof, replay
+from rebuild.listings.daily_dou_continuation import MAX_PAGES, capture, literal_proof, replay
 from rebuild.listings.daily_dou_literal import _locations
 from rebuild.listings.daily_dou_page_scope import PrintedScope, check_join, tokens
 
@@ -185,6 +185,27 @@ class PrintedContinuationTests(unittest.TestCase):
             self.pdfs['38'] = pdf(38, lines)
             with self.subTest(lines=lines[:2]), self.assertRaisesRegex(ValueError, 'exact article'):
                 capture(PUBLICATION, DAY, time.monotonic() + 30, self.fetch)
+
+    def long_act(self, pages):
+        parts = [f'O capítulo {n} trata da etapa {n} com prazo de {n} dias úteis para recurso da fase {n}.'
+                 for n in range(pages)]
+        self.article = article(START + ' ' + ' '.join(parts) + ' ' + CLOSE)
+        self.pdfs = {str(38 + n): pdf(38 + n, wrap(part, width=92)) for n, part in enumerate(parts)}
+        self.pdfs['38'] = pdf(38, wrap(START + ' ' + parts[0], width=92))
+        self.pdfs[str(37 + pages)] = pdf(37 + pages, wrap(parts[-1] + ' ' + CLOSE, width=92))
+
+    def test_a_long_act_is_followed_up_to_its_page_limit(self):
+        # 406/2026 of 2026-11-12 is proven on 23 printed pages.
+        self.long_act(23)
+        candidate, bodies = capture(PUBLICATION, DAY, time.monotonic() + 60, self.fetch)
+        self.assertEqual((candidate['manifest']['page_count'], self.fetched[-1]), (23, '60'))
+        self.assertEqual(replay(candidate['manifest'], bodies), candidate)
+
+        self.long_act(MAX_PAGES + 1)
+        self.fetched = []
+        with self.assertRaisesRegex(ValueError, 'continuation limit'):
+            capture(PUBLICATION, DAY, time.monotonic() + 60, self.fetch)
+        self.assertEqual(len(self.fetched), MAX_PAGES)
 
     def test_replay_refuses_changed_pdf_or_derived_word_scope(self):
         candidate, bodies = capture(PUBLICATION, DAY, time.monotonic() + 30, self.fetch)

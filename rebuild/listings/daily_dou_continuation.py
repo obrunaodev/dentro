@@ -16,7 +16,8 @@ from rebuild.listings.range_inlabs import parse
 from rebuild.native.adapter import open_document
 
 
-MAX_PAGES = 16
+# The longest act measured so far, 406/2026 of 2026-11-12, is printed on 23 pages.
+MAX_PAGES = 32
 MAX_BYTES = 28 * 1024 * 1024
 MAX_NATIVE_WORDS = 12000
 
