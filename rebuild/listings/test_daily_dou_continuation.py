@@ -16,7 +16,7 @@ from rebuild.institutions.source import digest
 from rebuild.listings.daily_dou_article import read_article
 from rebuild.listings.daily_dou_continuation import capture, literal_proof, replay
 from rebuild.listings.daily_dou_literal import _locations
-from rebuild.listings.daily_dou_page_scope import tokens
+from rebuild.listings.daily_dou_page_scope import PrintedScope, check_join, tokens
 
 
 DAY = date(2024, 10, 11)
@@ -153,6 +153,39 @@ class PrintedContinuationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'exact issue'):
             capture(PUBLICATION, DAY, time.monotonic() + 30, self.fetch)
 
+    def test_longer_opening_anchor_distinguishes_self_citations_and_adjacent_edital(self):
+        shared = TITLE + ' A autoridade federal torna'
+        citation = shared + ' expressa uma referência posterior ao original em seu capítulo de prazos.'
+        adjacent = shared + ' definitivo o saldo de outro procedimento de seleção.'
+        continued = FIRST_TEXT + ' ' + citation
+        self.article = article(START + ' ' + continued + ' ' + NEXT_TEXT)
+        self.pdfs['38'] = pdf(38, [adjacent, *wrap(START + ' ' + continued, width=92)])
+        candidate, bodies = capture(PUBLICATION, DAY, time.monotonic() + 30, self.fetch)
+        self.assertEqual(replay(candidate['manifest'], bodies), candidate)
+        with self.assertRaisesRegex(ValueError, 'article-owned'):
+            literal_proof(candidate, 'saldo de outro procedimento')
+
+        for opening_lines in ([adjacent], wrap(START, width=90) * 2):
+            self.pdfs['38'] = pdf(38, [*opening_lines, *wrap(continued, width=92)])
+            with self.subTest(opening_lines=opening_lines), self.assertRaisesRegex(ValueError, 'exact article'):
+                capture(PUBLICATION, DAY, time.monotonic() + 30, self.fetch)
+
+    def test_a_short_heading_opens_the_act_across_an_interleaved_signature(self):
+        body = wrap(START.removeprefix(TITLE + ' ') + ' ' + FIRST_TEXT, width=95)
+        self.pdfs['38'] = pdf(38, ['Outra matéria de autoridade anterior com texto sem relação.', TITLE,
+                                   'MARIA DA SILVA Reitora', *body])
+        candidate, bodies = capture(PUBLICATION, DAY, time.monotonic() + 30, self.fetch)
+        self.assertEqual(candidate['manifest']['page_count'], 2)
+        self.assertEqual(replay(candidate['manifest'], bodies), candidate)
+
+        repeated = [TITLE + ' revogado.', TITLE, 'MARIA DA SILVA Reitora', *body]
+        far = [TITLE, 'MARIA DA SILVA Reitora da autoridade anterior que assina com cargo e lotação '
+                      'descritos por extenso', *body]
+        for lines in (repeated, far):
+            self.pdfs['38'] = pdf(38, lines)
+            with self.subTest(lines=lines[:2]), self.assertRaisesRegex(ValueError, 'exact article'):
+                capture(PUBLICATION, DAY, time.monotonic() + 30, self.fetch)
+
     def test_replay_refuses_changed_pdf_or_derived_word_scope(self):
         candidate, bodies = capture(PUBLICATION, DAY, time.monotonic() + 30, self.fetch)
         manifest = candidate['manifest']
@@ -165,6 +198,16 @@ class PrintedContinuationTests(unittest.TestCase):
             replay(manifest, {key: raw for key, raw in bodies.items() if key != checksum})
         with self.assertRaisesRegex(ValueError, 'direct DOU PDF'):
             replay(manifest, bodies | {checksum: bodies[checksum] + b'changed'})
+
+
+class JoinTests(unittest.TestCase):
+    def test_a_page_foot_word_may_overlap_the_next_page_by_two_words(self):
+        article = tuple(str(index) for index in range(200))
+        left = PrintedScope(0, 100, 0, 100, 0, 100, False)
+        for start in (98, 99, 100):
+            check_join(article, left, article[:100], PrintedScope(start, 200, 0, 100, 0, 100, True), article[start:])
+        with self.assertRaisesRegex(ValueError, 'overlap'):
+            check_join(article, left, article[:100], PrintedScope(97, 200, 0, 103, 0, 103, True), article[97:])
 
 
 if __name__ == '__main__':

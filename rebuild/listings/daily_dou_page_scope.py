@@ -6,6 +6,10 @@ import unicodedata
 
 
 ANCHOR = 8
+MAX_OPENING_ANCHOR = 32
+HEADING_MIN = 4
+HEADING_GAP = 12
+JOIN_OVERLAP = 2
 CLOSURE = 12
 MAX_TOKENS = 60000
 
@@ -26,6 +30,15 @@ def unique_anchors(words):
     index = {}
     for offset, phrase in windows(words, ANCHOR):
         index[phrase] = None if phrase in index else offset
+    prefix = words[:ANCHOR]
+    if prefix in index and index[prefix] is None:
+        # Later self-citations can repeat the heading. Only a unique logical prefix may reestablish offset zero.
+        repeats = [offset for offset, phrase in windows(words, ANCHOR) if offset and phrase == prefix]
+        for width in range(ANCHOR + 1, min(MAX_OPENING_ANCHOR, len(words)) + 1):
+            prefix = words[:width]
+            if all(words[offset:offset + width] != prefix for offset in repeats):
+                index[prefix] = 0
+                break
     return index
 
 
@@ -66,8 +79,8 @@ def printed_tokens(words):
 def _displaced_closure(article, native, matches, article_stop):
     # Columns can print the body out of anchor order, so the whole anchored span must corroborate it instead.
     body = Counter(article[matches[0][0]:article_stop])
-    offsets = [offset for _, offset in matches]
-    printed = Counter(native[min(offsets):max(offsets) + ANCHOR])
+    printed = Counter(native[min(offset for _, offset, _ in matches):
+                             max(offset + width for _, offset, width in matches)])
     if sum((body & printed).values()) * 10 < sum(body.values()) * 9:
         return False
     # A tail of CLOSURE words or more printed as one phrase would already carry the literal closing phrase.
@@ -79,6 +92,20 @@ def _displaced_closure(article, native, matches, article_stop):
     return not Counter(tail) - (Counter(native) - (body & printed))
 
 
+def _interleaved_opening(article, native, source, offset):
+    # The page can print the previous act's signature between a short heading ("EDITAL Nº 321/2026") and the body.
+    # The heading opens the act only when it is printed once, and the article's words from the heading's end
+    # to the first unique anchor are printed in order right before that anchor, a few words after the heading.
+    for heading in range(source, HEADING_MIN - 1, -1):
+        lead = source - heading
+        if offset < lead or native[offset - lead:offset] != article[heading:source]:
+            continue
+        found = [at for at, phrase in windows(native, heading) if phrase == article[:heading]]
+        if len(found) == 1 and 0 < offset - lead - (found[0] + heading) <= HEADING_GAP:
+            return 0, found[0], heading
+    return None
+
+
 def printed_scope(article, anchor_index, native, positions, first):
     """Require unique printed opening and closure anchors, then bound this page's support."""
     endings = [offset for offset, phrase in windows(native, CLOSURE) if phrase == article[-CLOSURE:]]
@@ -86,14 +113,27 @@ def printed_scope(article, anchor_index, native, positions, first):
     if len(endings) > 1:
         raise ValueError('DOU printed article closure cannot be located unambiguously')
     end = endings[0] + CLOSURE if endings else len(native)
-    matches = [(source, offset) for offset, phrase in windows(native[:end], ANCHOR)
+    matches = [(source, offset, ANCHOR) for offset, phrase in windows(native[:end], ANCHOR)
                if (source := anchor_index.get(phrase)) is not None]
-    counts = Counter(source for source, _ in matches)
-    matches = sorted((source, offset) for source, offset in matches if counts[source] == 1)
+    if anchor_index.get(article[:ANCHOR]) is None:
+        for width in range(ANCHOR + 1, min(MAX_OPENING_ANCHOR, len(article)) + 1):
+            prefix = article[:width]
+            if anchor_index.get(prefix) == 0:
+                matches.extend((0, offset, width) for offset, phrase in windows(native[:end], width)
+                               if phrase == prefix)
+                break
+    counts = Counter(source for source, _, _ in matches)
+    matches = sorted(row for row in matches if counts[row[0]] == 1)
+    if first and not counts[0] and matches and matches[0][0] < MAX_OPENING_ANCHOR:
+        opening = _interleaved_opening(article, native[:end], *matches[0][:2])
+        if opening is not None:
+            matches.insert(0, opening)
+            counts[0] = 1
     if len(matches) < 4 or counts[0] != int(first) or first and matches[0][0] != 0:
         raise ValueError('DOU printed page does not establish its place in the exact article')
-    (article_start, print_start), (article_end, print_end) = matches[0], matches[-1]
-    article_stop, print_stop = article_end + ANCHOR, print_end + ANCHOR
+    article_start, print_start, _ = matches[0]
+    article_end, print_end, width = matches[-1]
+    article_stop, print_stop = article_end + width, print_end + width
     if endings:
         # The next edital may reproduce much of the article's language on the same page.
         # The complete literal closing phrase, not a shorter shared anchor, ends the act.
@@ -105,8 +145,8 @@ def printed_scope(article, anchor_index, native, positions, first):
         closed, article_stop = True, len(article)
     elif article_stop == len(article):
         raise ValueError('DOU printed continuation lacks the complete article closure')
-    start = min(offset for _, offset in matches)
-    stop = end if endings else max(offset for _, offset in matches) + ANCHOR
+    start = min(offset for _, offset, _ in matches)
+    stop = end if endings else max(offset + width for _, offset, width in matches)
     return PrintedScope(article_start, article_stop, print_start, print_stop,
                         positions[start][0], positions[stop - 1][1], closed)
 
@@ -114,7 +154,9 @@ def printed_scope(article, anchor_index, native, positions, first):
 def check_join(article, left, left_words, right, right_words):
     """Corroborate gaps between unique anchors against the consecutive printed pages."""
     distance = right.article_start - left.article_stop
-    if distance < 0:
+    # A page-foot token can equal the next page's first word ("etc. 3" above "3.2.2") and stretch the last anchor
+    # by a word or two; a longer overlap means the pages repeat the article.
+    if distance < -JOIN_OVERLAP:
         raise ValueError('DOU printed pages overlap or contradict the logical article order')
     if distance <= 12:
         return

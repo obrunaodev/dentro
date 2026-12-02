@@ -111,6 +111,26 @@ Known weakness: neighbouring editais that end with the same words (2663 and 2664
 
 The other 15 holds stay held for other reasons: 10 near-identical editais printed side by side, 4 whose opening is not established, and 1 one-word overlap between pages (406/2026).
 
+## Openings and page joins (2026-12-02, approved by Bruno)
+
+The 5 holds left from the opening and join causes, as a read-only replay shows them:
+- **53/2026 and 54/2026** (UFC retificações) repeat their own title in the body, so the first 8 words are not a unique anchor. The two copies differ at the twelfth word.
+- **321/2026** (UFPR): the page prints the previous act's signature between the heading "EDITAL Nº 321/2026" and the body. The next 17 words are UFPR wording that other acts on the page share, so the first unique anchor is word 21.
+- **332/DICS** (UNILA): the heading is extracted after the body and is followed by another university's text.
+- **406/2026**: a lone "3" at the foot of page 39 equals the first word of item "3.2.2" at the top of page 40, so the last anchor of page 39 and the first of page 40 overlap by one word.
+
+Changes in `daily_dou_page_scope`:
+- **A longer opening anchor:** when the first 8 words repeat in the article, the opening phrase widens, up to 32 words, until no later copy matches it.
+- **An interleaved heading:** on the first page, a heading of at least 4 words opens the act when it is printed once, at most 12 words before the article's next words, which run in order into the first unique anchor.
+- **The page join** accepts an overlap of up to 2 words between consecutive pages; a longer one is still refused.
+
+Measured with the same replay:
+- 53/2026 and 321/2026 are located on one page.
+- 406/2026 is proven across 23 pages (35 to 57) and closes on its literal phrase. It stays held, because a DOU capture takes at most 16 pages (`daily_dou_continuation.MAX_PAGES`).
+- 54/2026 now passes its first page and fails on page 50, which prints 53/2026's heading; it joins the near-identical editais.
+- 332/DICS stays held.
+- The 103 captured DOU editais within INLABS's window replay unchanged. The 4 older ones have no INLABS text to replay.
+
 ## Verification
 
 1. **Unit and database tests** for L1 and L2: the listing replay, the no-double-count rule, the capture of an INLABS-only edital, and the refusal of a changed or missing section file.
