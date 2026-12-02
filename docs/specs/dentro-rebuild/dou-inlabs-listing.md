@@ -103,9 +103,9 @@ After the requeue, 37 DOU editais stayed held by the page proof. A read-only rep
 Change: when the body is corroborated (the 90% rule above) and the remaining words are not printed as one phrase, `_displaced_closure` also closes the act if every remaining word, with its repetitions, is printed on the page after the body's corroborated words are taken out.
 
 Measured with the same replay:
-- 15 of the 22 are located (13 on one page, 2 on two). On 13 of them the next page carries none of the act's unique anchors; on the other 2 its anchors come from a neighbouring edital's opening.
+- 14 of the 22 are located (12 on one page, 2 on two). On 12 of them the next page carries none of the act's unique anchors; on the other 2 its anchors come from a neighbouring edital's opening.
 - The 17 editais already captured on 2 to 10 pages close on the same page as before. The 72 one-page captures cannot change, because the rule only applies where the previous check failed.
-- 7 stay held: 2 where the PDF splits a word ("c lassificacao", "confe f"), 2 with body corroboration just under 90%, and 3 long ranking lists whose following pages have no unique anchors.
+- 8 stay held: 2 where the PDF splits a word ("c lassificacao", "confe f"), 2 with body corroboration just under 90%, and 4 long tables whose following pages have no unique anchors or meet a neighbouring edital.
 
 Known weakness: neighbouring editais that end with the same words (2663 and 2664 of 2026-11-19, the same signatory on 434 and 440) can satisfy each other's tail check. No guard against this was added.
 
