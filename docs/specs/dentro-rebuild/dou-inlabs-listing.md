@@ -241,6 +241,34 @@ Checked after the change:
 
 Not changed: no INLABS edital is approved yet, so none has been delivered.
 
+## The fourteen rule holds (2026-12-03)
+
+Of the 46 DOU editais held on 2026-12-03, a read-only capture on release-20261203b found:
+- 4 that capture as they are (three page timeouts and Edital 99); they were requeued and captured;
+- 26 from 2024-10-11 and 2025-05-14, older than the INLABS window, which need the open-data reader;
+- 2 ambiguous INLABS links (two UFC editais with the same title on page 49 of 2026-11-19);
+- 14 held by a proof rule, measured from their INLABS text and printed pages:
+
+| Rule | Editais | Cause |
+|---|---|---|
+| Unique closing phrase | 1.263/UFRJ, 9/UFS, 77/MPU, TRF6 of 27/11, 204/UnB | The last 12 words also sit earlier in the act: a signature that repeats the heading, two lists that end with the same row, a table row repeated 27 times. |
+| Place on the page | 44 and 45/UFRGS | Both on page 99 with the same ending; 44's ending, printed above 45's heading, ended 45 before its first word. |
+| Issue, date, section and page | 18/2026 MAPA | It starts on page 1, the section's cover, whose masthead names the issue after the year and city and prints the section as a figure. |
+| Continuation | 10/UFRA, 1/CESCON/UFOPA, 30/INPA, 7/UFGD | Table rows printed in another order than INLABS reads them, inside the run the page's anchors span: 58% to 86% of the gap was in the page tails, 100% on the two pages. |
+| Overlap | 2/PROGEP/UFMT | Page 89 prints again the last 137 words of page 88 (the end of Anexo X and all of Anexo XI), which INLABS holds once. |
+| Word boundary | Específico 13/CNU | 146,041 words on pages 59–116, over the limits of 60,000 words and 32 pages. Left held. |
+
+Changes in `daily_dou_page_scope`, `daily_dou_continuation` and `range_dou_pages`:
+- **Closing phrase:** the act's shortest ending of at least 12 words that the act holds once, up to 64 words (204/UnB needs 43). When another act of the section ends the same way, the ending grows until it differs; when no ending up to 64 words differs, the act's own ending stands, as before. The page finds it by its letters between printed word boundaries, because INLABS can join two printed lines into one word ("RepúblicaPresidente" in 77/MPU).
+- **Cover page:** on page 1 the masthead may read "… IMPRENSA NACIONAL … Ano CLXIV Nº 220 Brasília - DF, terça-feira, 24 de novembro de 2026"; the authenticity code must still name journal 530, the date and the page. The masthead is the first four non-blank lines.
+- **Table rows inside the anchored run:** when the page tails do not print 90% of the gap between two placed pages, the words of both pages that their placed intervals do not need may, at the same 90%.
+- **A block repeated across a page break:** an overlap of at least 8 words is accepted when exactly those words end the left page's placed run and open the right page's, and the right page goes on. Shorter overlaps are still refused. `literal_proof` then finds a literal of that block on two pages and refuses it.
+- **A table closing over held pages:** when held pages, with the last placed page's words after its placed run, print every remaining word, the last held page closes the act; each held page owns the words from the last placed page to the end (18/2026 MAPA, pages 3 and 4).
+
+Measured read-only on iaia with release-20261203b and the changed modules:
+- 13 of the 14 capture and replay their manifests; the CNU act stays held for its size;
+- every captured DOU manifest of the last 120 days replays unchanged from production storage: 75 INLABS-listed and 69 portal-listed, none refused.
+
 ## Verification
 
 1. **Unit and database tests** for L1 and L2: the listing replay, the no-double-count rule, the capture of an INLABS-only edital, and the refusal of a changed or missing section file.

@@ -1,7 +1,9 @@
 """Where an act's words sit on one printed DOU page, from its native word order and boxes."""
 import unittest
 
-from rebuild.listings.daily_dou_page_scope import printed_scope, printed_tokens, tokens, unique_anchors
+from rebuild.listings.daily_dou_page_scope import (CLOSURE, MAX_CLOSURE, PrintedScope, check_join, closing_phrase,
+                                                   held_closure, printed_scope, printed_tokens, tokens,
+                                                   unique_anchors, windows)
 
 HEADING = 'EDITAL Nº 332/DICS/DAP/PROGEPE, DE 26 DE NOVEMBRO DE 2026'
 BODY = ('O PRÓ-REITOR DE GESTÃO DE PESSOAS DA UNIVERSIDADE FEDERAL torna pública a retificação do edital do '
@@ -69,6 +71,112 @@ class LonePhraseBeforeTheHeading(unittest.TestCase):
         found, _ = scope_of(self.text, [line(20, f'EDITAL Nº 434 quadro {run} NIDIA'), line(100, OPENING)])
         later = tokens(self.text)
         self.assertEqual(found.article_stop, len(tokens(OPENING)) + later[len(tokens(OPENING)):].index('tecnico') + 1)
+
+
+PRESIDENT = ('ELIANA PERES TORELLY Subprocuradora-Geral da RepúblicaPresidente da Comissão do Concurso Público '
+             'para Provimento de Cargos de Analista e de Técnico do Ministério Público da União')
+REPEATED_BODY = ('A SECRETÁRIA-GERAL, PRESIDENTE DA COMISSÃO DO CONCURSO PÚBLICO PARA PROVIMENTO DE CARGOS DE ANALISTA '
+                 'E DE TÉCNICO DO MINISTÉRIO PÚBLICO DA UNIÃO, torna pública a inclusão do candidato no resultado final '
+                 'do concurso, conforme a decisão judicial transitada em julgado.')
+
+
+class RepeatedEnding(unittest.TestCase):
+    """The last twelve words of an act can also sit earlier in it, or end a neighbouring act of the section."""
+
+    def test_the_ending_grows_until_the_act_holds_it_once(self):
+        article = tokens(f'EDITAL Nº 77 {REPEATED_BODY} {PRESIDENT}')
+        closing = closing_phrase(article)
+        self.assertGreater(len(closing), CLOSURE)
+        self.assertEqual(sum(phrase == closing for _, phrase in windows(article, len(closing))), 1)
+        self.assertEqual(closing_phrase(tokens(f'EDITAL Nº 77 {BODY} {SIGNATURE}')),
+                         tokens(f'{BODY} {SIGNATURE}')[-CLOSURE:])
+
+    def test_an_ending_the_act_repeats_beyond_the_limit_is_refused(self):
+        row = ' '.join(f'linha {number}' for number in range(MAX_CLOSURE))
+        with self.assertRaisesRegex(ValueError, 'Unique closing phrase'):
+            closing_phrase(tokens(f'EDITAL Nº 5 tabela {row} repetida {row}'))
+
+    def test_another_act_with_the_same_ending_lengthens_it_only_when_a_longer_one_differs(self):
+        article = tokens(f'EDITAL Nº 45 prorrogado o concurso da área de Jornalismo {BODY} {SIGNATURE}')
+        twin = tokens(f'EDITAL Nº 44 prorrogado o concurso da área de Medicina {BODY} {SIGNATURE}')
+        self.assertEqual(closing_phrase(article, [twin]), tokens(f'Jornalismo {BODY} {SIGNATURE}'))
+        # Acts that share more than MAX_CLOSURE final words keep the act's own ending.
+        shared = f'{BODY} {ROWS} {SIGNATURE}'
+        article = tokens(f'EDITAL Nº 45 {shared}')
+        self.assertEqual(closing_phrase(article, [tokens(f'EDITAL Nº 46 {shared}')]), article[-CLOSURE:])
+
+    def test_the_printed_ending_may_split_a_word_inlabs_joins(self):
+        text = f'EDITAL Nº 77 {REPEATED_BODY} {PRESIDENT}'
+        printed = [line(100, 'EDITAL Nº 77'), line(110, REPEATED_BODY), line(130, OTHER),
+                   line(300, PRESIDENT.replace('RepúblicaPresidente', 'República Presidente'))]
+        found, _ = scope_of(text, printed)
+        self.assertTrue(found.closure)
+        self.assertEqual(found.article_stop, len(tokens(text)))
+
+    def test_a_twin_printed_above_does_not_end_the_act(self):
+        mine = f'EDITAL Nº 45 prorrogado o concurso da área de Jornalismo {BODY} {SIGNATURE}'
+        twin = f'EDITAL Nº 44 prorrogado o concurso da área de Medicina {BODY} {SIGNATURE}'
+        printed = [line(20, twin), line(100, mine)]
+        words = [word for printed_line in printed for word in printed_line]
+        article = tokens(mine)
+        lexemes, positions = printed_tokens(words)
+        with self.assertRaisesRegex(ValueError, 'unambiguously'):
+            printed_scope(article, unique_anchors(article, [tokens(twin)]), lexemes, positions, True, None, words)
+        found = printed_scope(article, unique_anchors(article, [tokens(twin)]), lexemes, positions, True, None, words,
+                              closing_phrase(article, [tokens(twin)]))
+        self.assertTrue(found.closure)
+        self.assertGreaterEqual(found.print_start, len(tokens(twin)))
+
+
+ROWS = ' '.join(f'inscrição {number} candidato {name} nota {number % 7}' for number, name in enumerate(
+    ('Ana', 'Bruno', 'Carla', 'Daniel', 'Elisa', 'Fábio', 'Gabriela', 'Henrique', 'Isabel', 'João'), 1))
+
+
+def placed(article_start, article_stop, print_start, print_stop):
+    return PrintedScope(article_start, article_stop, print_start, print_stop, 0, 0, False)
+
+
+class JoinsAcrossAPageBreak(unittest.TestCase):
+    article = tokens(f'{HEADING} {BODY} {ROWS} {SIGNATURE}')
+
+    def test_a_block_repeated_whole_across_the_break_continues_the_act(self):
+        stop, repeat = len(tokens(f'{HEADING} {BODY} {ROWS}')), 20
+        left_words = (*tokens(OTHER), *self.article[:stop])
+        right_words = (*self.article[stop - repeat:], *tokens(OTHER))
+        left = placed(0, stop, len(tokens(OTHER)), len(left_words))
+        right = placed(stop - repeat, len(self.article), 0, len(self.article) - stop + repeat)
+        check_join(self.article, left, left_words, right, right_words)
+        # A repeat that is not printed whole on both sides, or that does not go on, still contradicts the order.
+        broken = (*right_words[:5], 'outra', *right_words[6:])
+        with self.assertRaisesRegex(ValueError, 'overlap'):
+            check_join(self.article, left, left_words, right, broken)
+        with self.assertRaisesRegex(ValueError, 'overlap'):
+            check_join(self.article, left, left_words, placed(stop - repeat, stop, 0, repeat), right_words)
+        short = (*self.article[stop - 7:], *tokens(OTHER))
+        with self.assertRaisesRegex(ValueError, 'overlap'):
+            check_join(self.article, left, left_words, placed(stop - 7, len(self.article), 0, len(short)), short)
+
+    def test_gap_rows_printed_inside_the_anchored_run_corroborate_it(self):
+        body, rows = len(tokens(f'{HEADING} {BODY}')), tokens(ROWS)
+        # The left page prints the rows out of order among its anchored words, and nothing after them.
+        left_words = (*self.article[:body // 2], *rows[::-1], *self.article[body // 2:body])
+        right_words = tokens(SIGNATURE)
+        left = placed(0, body, 0, len(left_words))
+        right = placed(body + len(rows), len(self.article), 0, len(right_words))
+        check_join(self.article, left, left_words, right, right_words)
+        with self.assertRaisesRegex(ValueError, 'corroborate'):
+            check_join(self.article, left, (*self.article[:body // 2], *rows[: len(rows) // 2],
+                                            *self.article[body // 2:body]), right, right_words)
+
+
+class TableClosingOverHeldPages(unittest.TestCase):
+    def test_held_pages_with_the_last_placed_page_tail_print_every_remaining_word(self):
+        article = tokens(f'{HEADING} {BODY} {ROWS} {SIGNATURE}')
+        resume, rows = len(tokens(f'{HEADING} {BODY}')), tokens(ROWS)
+        tail, first, second = rows[:6], rows[6:40][::-1], (*rows[40:][::-1], *tokens(SIGNATURE), *tokens(OTHER))
+        self.assertTrue(held_closure(article, resume, tail, (first, second)))
+        self.assertFalse(held_closure(article, resume, (), (first, second)))
+        self.assertFalse(held_closure(article, resume, tail, (first,)))
 
 
 if __name__ == '__main__':

@@ -86,10 +86,15 @@ def _plan(payload, day, ids, bodies):
 
 def _verify_page(text, day, edition, page):
     stamp = normalized(portuguese_date(day))
-    masthead = normalized('\n'.join(text.splitlines()[:4]))
+    masthead = normalized('\n'.join([line for line in text.splitlines() if line.strip()][:4]))
     issue = re.search(rf'\bn[º°o]\s*{edition}\s*,[^,]{{1,35}},\s*0?{stamp}\b', masthead)
+    # The section's first page is its cover, which prints the section as a figure and the issue after the year
+    # and the city (Ano CLXIV Nº 220 Brasília - DF, terça-feira, 24 de novembro de 2026); the authenticity code
+    # below still names the section's journal, the date and the page.
+    cover = page == 1 and re.search(rf'\bimprensa nacional\b.*\bano [ivxlcdm]+ n[º°o]\s*{edition}\s+brasilia\s*-\s*df'
+                                    rf'\s*,[^,]{{1,35}},\s*0?{stamp}\b', masthead)
     code = f'{JOURNAL:04}{day:%Y%m%d}{page:05}'
-    if (not re.search(r'\bsecao\s+3\b', masthead) or not issue
+    if (not cover and (not re.search(r'\bsecao\s+3\b', masthead) or not issue)
             or not re.search(rf'\bautenticidade\.html,\s+pelo\s+c[oó]digo\s+{code}\b', text, re.I)):
         raise ValueError('DOU PDF does not confirm the exact issue, date, section and page')
 

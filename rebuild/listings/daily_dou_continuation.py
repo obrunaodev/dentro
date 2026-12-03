@@ -9,8 +9,9 @@ from rebuild.core.encoding import digest
 from rebuild.core.text import normalized
 from rebuild.listings.daily_dou_article import MAX_ARTICLE, article_url, listing_identity, read_article
 from rebuild.listings.daily_dou_literal import literal_proof as literal_proof
-from rebuild.listings.daily_dou_page_scope import (CLOSURE, MAX_TOKENS, PrintedScope, check_join, printed_scope,
-                                                   printed_tokens, tokens, unique_anchors, windows)
+from rebuild.listings.daily_dou_page_scope import (CLOSURE, MAX_TOKENS, PrintedScope, check_join, closing_phrase,
+                                                   held_closure, printed_scope, printed_tokens, tokens,
+                                                   unique_anchors)
 from rebuild.listings.range_dou_pages import _locator, capture_page
 from rebuild.listings import inlabs_listing
 from rebuild.listings.range_inlabs import parse
@@ -46,8 +47,17 @@ def _record(number, printed_page, checksum, receipt, scope):
             'scope': asdict(scope)}
 
 
+def _own_held(result, native, unplaced, start, stop, closes):
+    # A held page owns the article words between the placed pages around it, or from the last placed page to the
+    # act's end when the held pages close it; the last of those carries the closure.
+    for position, (number, checksum, receipt, words, lexemes) in enumerate(unplaced, 1):
+        owned = PrintedScope(start, stop, 0, len(lexemes), 0, len(words), closes and position == len(unplaced))
+        result.append(_record(len(result) + 1, number, checksum, receipt, owned))
+        native.append(words)
+
+
 def _capture_print(day, edition, first, article, deadline, fetcher, bodies, others):
-    index = unique_anchors(article, others)
+    index, closing = unique_anchors(article, others), closing_phrase(article, others)
     result, native, previous, unplaced = [], [], None, []
     total_size = sum(len(raw) for raw in bodies.values())
     for page in range(first, min(10000, first + MAX_PAGES)):
@@ -59,21 +69,21 @@ def _capture_print(day, edition, first, article, deadline, fetcher, bodies, othe
         words = _native_page(raw, deadline)
         lexemes, positions = printed_tokens(words)
         scope = printed_scope(article, index, lexemes, positions, page == first,
-                              previous[0].article_stop if previous else None, words)
+                              previous[0].article_stop if previous else None, words, closing)
         if scope is None:
             if len(unplaced) == MAX_UNPLACED:
                 raise ValueError('DOU printed page does not establish its place in the exact article')
             unplaced.append((page, checksum, receipt, words, lexemes))
             bodies[checksum] = raw
+            left, left_lexemes = previous
+            if held_closure(article, left.article_stop, left_lexemes[left.print_stop:],
+                            tuple(item[4] for item in unplaced)):
+                _own_held(result, native, unplaced, left.article_stop, len(article), True)
+                return result, native
             continue
         if previous:
             check_join(article, previous[0], previous[1], scope, lexemes, tuple(item[4] for item in unplaced))
-        for number, sheet_digest, sheet, sheet_words, sheet_lexemes in unplaced:
-            # A page between two placed pages owns the article words between them that no placed page owns.
-            owned = PrintedScope(previous[0].article_stop, scope.article_start, 0, len(sheet_lexemes),
-                                 0, len(sheet_words), False)
-            result.append(_record(len(result) + 1, number, sheet_digest, sheet, owned))
-            native.append(sheet_words)
+            _own_held(result, native, unplaced, previous[0].article_stop, scope.article_start, False)
         result.append(_record(len(result) + 1, page, checksum, receipt, scope))
         native.append(words)
         unplaced = []
@@ -108,8 +118,6 @@ def _bind(publication, day, deadline, fetcher, text, bodies, origin, others=()):
     article = tokens(text)
     if not CLOSURE <= len(article) <= MAX_TOKENS:
         raise ValueError('DOU article exceeds its logical word boundary')
-    if sum(phrase == article[-CLOSURE:] for _, phrase in windows(article, CLOSURE)) != 1:
-        raise ValueError('Unique closing phrase required within the logical DOU article')
     pages, native = _capture_print(day, edition, first, article, deadline, fetcher, bodies, others)
     listing = {key: publication[key] for key in ('publication_id', 'url', 'date', 'section', 'listing_url',
                                                  'title', 'issuer', 'locator')}

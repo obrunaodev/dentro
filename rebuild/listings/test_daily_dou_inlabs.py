@@ -371,6 +371,37 @@ class TablePageBetweenPlacedPages(unittest.TestCase):
 
 
 @unittest.skipUnless(shutil.which('pdftotext') and shutil.which('pdfinfo'), 'Existing Poppler runtime required')
+class TableClosingOverHeldPages(unittest.TestCase):
+    """A closing table can fill two pages column by column, so neither page alone prints the rest of the act."""
+    raw = table_zip([(38, f'<p class="identifica">{TITLE}</p><p>{SHARED} {FIRST_TEXT}</p>'),
+                     (39, f'<p>{table(LONG_ROWS)}</p><p>{SIGNATURE}</p>')])
+    first = pdf(38, [TITLE, *wrap(SHARED + ' ' + FIRST_TEXT, width=95)])
+
+    def pages(self, last_rows):
+        half = [line for column in columns(LONG_ROWS[:5]) for line in wrap(column, width=90)]
+        rest = [line for column in columns(last_rows) for line in wrap(column, width=90)]
+        return table_pages(self.raw, {'38': self.first, '39': pdf(39, half), '40': pdf(40, [
+            *rest, SIGNATURE, 'EDITAL Nº 12/2024 Gestor de Tecnologia Distrital para outro órgão.'])})
+
+    def test_the_last_held_page_closes_the_act(self):
+        pages = self.pages(LONG_ROWS[5:])
+        candidate, bodies = pages.capture()
+        manifest = candidate['manifest']
+        self.assertEqual((pages.fetched, manifest['page_count']), (['38', '39', '40'], 3))
+        opening, middle, closing = (page['scope'] for page in manifest['pages'])
+        end = len(tokens(candidate['article_text']))
+        self.assertEqual([(scope['article_start'], scope['article_stop']) for scope in (middle, closing)],
+                         [(opening['article_stop'], end)] * 2)
+        self.assertEqual((middle['closure'], closing['closure']), (False, True))
+        self.assertEqual(replay(manifest, bodies), candidate)
+
+    def test_a_row_missing_from_the_held_pages_leaves_the_act_open(self):
+        pages = self.pages(LONG_ROWS[5:-1])
+        with self.assertRaisesRegex(ValueError, 'establish its place|exceeds the printed continuation'):
+            pages.capture()
+
+
+@unittest.skipUnless(shutil.which('pdftotext') and shutil.which('pdfinfo'), 'Existing Poppler runtime required')
 class AnchorsBeforeTheSection(unittest.TestCase):
     def test_a_manifest_bound_on_act_unique_phrases_still_replays(self):
         pages = InlabsContinuation('setUp')

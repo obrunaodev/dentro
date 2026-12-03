@@ -11,6 +11,8 @@ HEADING_MIN = 4
 HEADING_GAP = 12
 JOIN_OVERLAP = 2
 CLOSURE = 12
+# The longest repeated ending measured so far, 204/2026 of 2026-12-02, becomes unique at 43 words.
+MAX_CLOSURE = 64
 MAX_TOKENS = 60000
 
 
@@ -23,6 +25,34 @@ def tokens(text):
 def windows(words, width):
     """Yield each bounded lexical window and its position."""
     return ((index, words[index:index + width]) for index in range(len(words) - width + 1))
+
+
+def _distinct_ending(article, repeats):
+    # Each repeat is a text and the offset where it holds the act's last CLOSURE words; the ending grows leftward
+    # until every repeat differs, or None when one still matches at MAX_CLOSURE words.
+    width = CLOSURE
+    while repeats and width < min(MAX_CLOSURE, len(article)):
+        width += 1
+        repeats = [(text, offset) for text, offset in repeats
+                   if offset + CLOSURE - width >= 0 and text[offset + CLOSURE - width] == article[-width]]
+    return None if repeats else article[-width:]
+
+
+def closing_phrase(article, others=()):
+    """Return the act's shortest ending of at least CLOSURE words that neither it nor its section repeats."""
+    # A signature can repeat the heading's words, and a table can end two lists with the same row, so the last
+    # CLOSURE words may also sit earlier in the act.
+    tail = article[-CLOSURE:]
+    repeats = [(article, offset) for offset, phrase in windows(article[:-1], CLOSURE) if phrase == tail]
+    own = _distinct_ending(article, repeats)
+    if own is None:
+        raise ValueError('Unique closing phrase required within the logical DOU article')
+    # One issuer can print near-identical acts with the same signature on one page (44 and 45/2026 of UFRGS on
+    # 2026-12-02), so another act's ending can sit where this act's ending is sought. When no longer ending
+    # sets the act apart, its own ending stands, as before.
+    shared = [(other, offset) for other in others for offset, phrase in windows(other, CLOSURE) if phrase == tail]
+    section = _distinct_ending(article, repeats + shared) if shared else own
+    return own if section is None else section
 
 
 def unique_anchors(words, others=()):
@@ -210,12 +240,28 @@ def _lone_before_heading(matches):
     return [row for row in lone if row[0] > reach]
 
 
-def printed_scope(article, anchor_index, native, positions, first, resume=None, words=None):
+def _printed_closings(native, closing):
+    # INLABS can join two printed lines into one word ("RepúblicaPresidente" in 77-MPU of 2026-11-17), so the
+    # closing phrase is found by its letters, from one printed word boundary to another.
+    target, found = ''.join(closing), []
+    for start, word in enumerate(native):
+        if not target.startswith(word):
+            continue
+        joined, stop = word, start + 1
+        while len(joined) < len(target) and stop < len(native):
+            joined, stop = joined + native[stop], stop + 1
+        if joined == target:
+            found.append((start, stop))
+    return found
+
+
+def printed_scope(article, anchor_index, native, positions, first, resume=None, words=None, closing=None):
     """Require unique printed opening and closure anchors, then bound this page's support."""
-    endings = [offset for offset, phrase in windows(native, CLOSURE) if phrase == article[-CLOSURE:]]
-    if len(endings) > 1:
+    printed = _printed_closings(native, closing_phrase(article) if closing is None else closing)
+    if len(printed) > 1:
         raise ValueError('DOU printed article closure cannot be located unambiguously')
-    end = endings[0] + CLOSURE if endings else len(native)
+    endings = [start for start, _ in printed]
+    end = printed[0][1] if printed else len(native)
     matches = [(source, offset, ANCHOR) for offset, phrase in windows(native[:end], ANCHOR)
                if (source := anchor_index.get(phrase)) is not None]
     if anchor_index.get(article[:ANCHOR]) is None:
@@ -252,13 +298,29 @@ def printed_scope(article, anchor_index, native, positions, first, resume=None, 
     return _bounded(article, native, positions, matches, endings, end)
 
 
+def held_closure(article, resume, left_tail, held):
+    """Whether held pages, with the last placed page's words after its placed run, print every remaining word."""
+    # A closing table can start after the last placed run and fill the next pages in another word order than
+    # INLABS reads it, so no single page prints all of it (18/2026 of MAPA, pages 2 to 4 of 2026-11-24).
+    return not Counter(article[resume:]) - _printed_words(left_tail + sum(held, ()))
+
+
 def check_join(article, left, left_words, right, right_words, between=()):
     """Corroborate gaps between unique anchors against the consecutive printed pages, and any pages between them."""
     distance = right.article_start - left.article_stop
     # A page-foot token can equal the next page's first word ("etc. 3" above "3.2.2") and stretch the last anchor
     # by a word or two; a longer overlap means the pages repeat the article.
     if distance < -JOIN_OVERLAP:
-        raise ValueError('DOU printed pages overlap or contradict the logical article order')
+        # The printer can repeat a block across a page break (the end of Anexo X and all of Anexo XI of
+        # 2/PROGEP/UFMT, on pages 88 and 89 of 2026-11-18). The pages agree only when that block ends the left
+        # page's placed words and opens the right page's, printed whole both times, and the right page goes on.
+        # A shorter repeat than one anchor phrase is no printed block, only pages that contradict each other.
+        repeat = article[right.article_start:left.article_stop]
+        if (not ANCHOR <= len(repeat) <= left.print_stop or right.article_stop <= left.article_stop
+                or not left_words[left.print_stop - len(repeat):left.print_stop] == repeat
+                == right_words[right.print_start:right.print_start + len(repeat)]):
+            raise ValueError('DOU printed pages overlap or contradict the logical article order')
+        return
     gap = Counter(article[left.article_stop:right.article_start])
     # A table can fill a page in another word order than INLABS reads it, so the page places nothing of its own.
     # It continues the act only when most of its words are the act's words between the two placed pages.
@@ -269,5 +331,13 @@ def check_join(article, left, left_words, right, right_words, between=()):
     printed = Counter(left_words[left.print_stop:] + right_words[:right.print_start] + sum(between, ()))
     # Tables can repeat their column labels for hundreds of words. Check those intervening
     # words even when their exact position cannot be determined using a unique phrase.
-    if sum((gap & printed).values()) * 10 < distance * 9:
+    if sum((gap & printed).values()) * 10 >= distance * 9:
+        return
+    # A table can also print its rows in another order than INLABS reads them, inside the run its anchors span
+    # (10/UFRA, 1/CESCON/UFOPA, 30/INPA and 7/UFGD of 2026-11-19 to 12-02). Any word of the two pages that their
+    # placed intervals do not need can then print the gap.
+    spare = ((Counter(left_words) - Counter(article[left.article_start:left.article_stop]))
+             + (Counter(right_words) - Counter(article[right.article_start:right.article_stop]))
+             + Counter(sum(between, ())))
+    if sum((gap & spare).values()) * 10 < distance * 9:
         raise ValueError('DOU consecutive pages do not corroborate the logical continuation')

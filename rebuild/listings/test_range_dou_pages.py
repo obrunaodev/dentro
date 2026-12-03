@@ -75,6 +75,16 @@ class RangeDouPageTests(unittest.TestCase):
             with self.subTest(incorrect=incorrect), self.assertRaisesRegex(ValueError, 'exact issue'):
                 _verify_page(text.replace(original, incorrect), DAY, 77, 4)
 
+    def test_the_section_cover_names_the_issue_after_the_year_and_city(self):
+        text = ('   \n\n\nISSN 1677-7069\nREPÚBLICA FEDERATIVA DO BRASIL • IMPRENSA NACIONAL\n'
+                'Ano CLXIV Nº 77 Brasília - DF, sábado, 14 de março de 2026 3\nSumário\n'
+                'http://www.in.gov.br/autenticidade.html, pelo código 05302026031400001')
+        _verify_page(text, DAY, 77, 1)
+        for edition, page, changed in ((77, 4, text.replace('00001', '00004')), (78, 1, text),
+                                       (77, 1, text.replace('14 de março', '15 de março'))):
+            with self.subTest(edition=edition, page=page), self.assertRaisesRegex(ValueError, 'exact issue'):
+                _verify_page(changed, DAY, edition, page)
+
     def test_title_evidence_preserves_ambiguity_and_missing_titles(self):
         raw, payload = source()
         row = payload['publications'][0]
