@@ -3,7 +3,7 @@
 Run on the host, as the user that runs Docker:
 
     python3 swap_release.py plan CONTAINER RELEASE_DIR [--keep-overlay DEST ...] [--add-mount SRC:DEST ...]
-        [--add-arg VALUE ...]
+        [--add-arg VALUE ...] [--overlay SRC:DEST ...]
     python3 swap_release.py apply CONTAINER RELEASE_DIR [same options]
     python3 swap_release.py rollback CONTAINER
 
@@ -12,7 +12,9 @@ apply renames and stops the current container (kept, not removed), creates the r
 name with only the /opt/dentro mount changed and overlays inside /opt/dentro dropped, checks the result
 against the plan, and rolls back by itself if the start or the check fails. --add-mount adds a read-only bind
 mount and --add-arg appends one argument to the command, for a release that needs a new input; both show in
-the plan. It refuses a container that
+the plan. RELEASE_DIR '-' keeps the container's code as it is, /opt/dentro and its overlays included, for a
+container without /opt/dentro or one that needs only --overlay, which binds one file read-only over a code file, also
+inside /opt/dentro. It refuses a container that
 already matches the plan, so running it twice cannot hide the original from rollback. rollback removes the replacement
 and restarts the kept container under its old name.
 
@@ -87,14 +89,16 @@ def spec(info):
     }
 
 
-def replacement(current, release, keep, added=(), args=()):
-    """The current spec with /opt/dentro pointing at the release, other overlays inside it dropped, and the
-    requested read-only mounts and command arguments added."""
-    if not os.path.isabs(release) or not os.path.isdir(os.path.join(release, 'rebuild')):
+def replacement(current, release, keep, added=(), args=(), overlays=()):
+    """The current spec with /opt/dentro pointing at the release (unless release is None), other overlays inside it
+    dropped, and the requested read-only mounts, file overlays and command arguments added."""
+    if release is not None and (not os.path.isabs(release) or not os.path.isdir(os.path.join(release, 'rebuild'))):
         raise SystemExit('RELEASE_DIR must be an absolute path to a tree that contains rebuild/')
-    mounts, found = [], False
+    mounts, found = [], release is None
     for kind, source, destination, rw in current['mounts']:
-        if destination == '/opt/dentro':
+        if release is None:
+            mounts.append((kind, source, destination, rw))
+        elif destination == '/opt/dentro':
             if kind != 'bind' or rw:
                 raise SystemExit('Refusing: /opt/dentro is not a read-only bind mount')
             mounts.append((kind, release, destination, False))
@@ -113,7 +117,15 @@ def replacement(current, release, keep, added=(), args=()):
                              'and a new absolute destination outside /opt/dentro')
         mounts.append(('bind', source, destination, False))
     labels = dict(current['labels'])
-    labels['dentro.release'] = release
+    for source, destination in overlays:
+        if (not os.path.isabs(source) or not os.path.isfile(source) or not os.path.isabs(destination)
+                or destination in {mount[2] for mount in mounts}):
+            raise SystemExit(f'Refusing --overlay {source}:{destination}: needs an existing absolute file and an '
+                             'absolute destination no mount uses yet')
+        mounts.append(('bind', source, destination, False))
+        labels[f'dentro.overlay:{destination}'] = source
+    if release is not None:
+        labels['dentro.release'] = release
     return dict(current, mounts=sorted(mounts), labels=sorted(labels.items()), argv=current['argv'] + list(args))
 
 
@@ -188,9 +200,9 @@ def write_env(env):
     return path
 
 
-def plan(name, release, keep, added=(), args=()):
+def plan(name, release, keep, added=(), args=(), overlays=()):
     current = spec(inspect(name))
-    target = replacement(current, release, keep, added, args)
+    target = replacement(current, release, keep, added, args, overlays)
     before, after = shown(current), shown(target)
     changed = {}
     for key in current:
@@ -204,14 +216,14 @@ def plan(name, release, keep, added=(), args=()):
     return current, target
 
 
-def apply(name, release, keep, added=(), args=()):
+def apply(name, release, keep, added=(), args=(), overlays=()):
     info = inspect(name)
     if info['State']['Status'] != 'running':
         raise SystemExit(f'Refusing: {name} is not running')
-    current, target = plan(name, release, keep, added, args)
+    current, target = plan(name, release, keep, added, args, overlays)
     if current == target:
         # A second apply would keep the replacement as the newest copy, and rollback restores the newest.
-        raise SystemExit(f'Refusing: {name} already runs {release}; nothing to apply')
+        raise SystemExit(f'Refusing: {name} already runs {release or "these overlays"}; nothing to apply')
     kept = f'{name}{KEPT_SUFFIX}-{time.strftime("%Y%m%dT%H%M%S")}'
     os.makedirs(SAVED, mode=0o700, exist_ok=True)
     saved = os.path.join(SAVED, kept + '.json')
@@ -278,16 +290,19 @@ def main(argv):
         return rollback(argv[1])
     if len(argv) < 3 or argv[0] not in ('plan', 'apply'):
         raise SystemExit(__doc__)
-    options = {'--keep-overlay': [], '--add-mount': [], '--add-arg': []}
+    options = {'--keep-overlay': [], '--add-mount': [], '--add-arg': [], '--overlay': []}
     rest = argv[3:]
     if len(rest) % 2 or any(flag not in options for flag in rest[::2]):
         raise SystemExit(__doc__)
     for flag, value in zip(rest[::2], rest[1::2]):
         options[flag].append(value)
     added = [tuple(value.split(':', 1)) for value in options['--add-mount']]
-    if any(len(pair) != 2 for pair in added):
-        raise SystemExit('--add-mount takes SRC:DEST')
-    (plan if argv[0] == 'plan' else apply)(argv[1], argv[2], options['--keep-overlay'], added, options['--add-arg'])
+    overlays = [tuple(value.split(':', 1)) for value in options['--overlay']]
+    if any(len(pair) != 2 for pair in added + overlays):
+        raise SystemExit('--add-mount and --overlay take SRC:DEST')
+    release = None if argv[2] == '-' else argv[2]
+    (plan if argv[0] == 'plan' else apply)(argv[1], release, options['--keep-overlay'], added, options['--add-arg'],
+                                           overlays)
 
 
 if __name__ == '__main__':

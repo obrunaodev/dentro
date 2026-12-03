@@ -68,12 +68,36 @@ class SwapRelease(unittest.TestCase):
         with self.assertRaises(SystemExit):
             replacement(current, self.release, keep=[], added=[('/no/such/folder', '/inlabs')])
 
+    def test_a_file_overlay_keeps_the_code_tree_and_its_overlays(self):
+        patch_file = Path(self.release, 'official_wire.py')
+        patch_file.write_text('')
+        current = spec(inspected())
+        for destination in ('/opt/dentro/rebuild/catalog/official_wire.py', '/opt/catalog/official_wire.py'):
+            with self.subTest(destination=destination):
+                target = replacement(current, None, keep=[], overlays=[(str(patch_file), destination)])
+                self.assertEqual(sorted(set(target['mounts']) - set(current['mounts'])),
+                                 [('bind', str(patch_file), destination, False)])
+                self.assertIn(('dentro.overlay:' + destination, str(patch_file)), target['labels'])
+                self.assertNotIn('dentro.release', dict(target['labels']))
+                self.assertEqual({k for k in current if current[k] != target[k]}, {'mounts', 'labels'})
+        without_tree = inspected()
+        without_tree['Mounts'] = without_tree['Mounts'][2:]
+        target = replacement(spec(without_tree), None, keep=[], overlays=[(str(patch_file), '/opt/catalog/a.py')])
+        self.assertIn(('bind', str(patch_file), '/opt/catalog/a.py', False), target['mounts'])
+        for source, destination in ((self.release, '/opt/catalog/a.py'), ('/no/such.py', '/opt/catalog/a.py'),
+                                    (str(patch_file), '/opt/dentro/rebuild/a.py'), (str(patch_file), 'relative')):
+            with self.subTest(source=source, destination=destination), self.assertRaises(SystemExit):
+                replacement(current, None, keep=[], overlays=[(source, destination)])
+
     def test_the_command_line_takes_each_option_as_a_pair(self):
         with patch.object(swap_release, 'plan') as planned:
             swap_release.main(['plan', 'w', '/r', '--add-mount', '/a:/b', '--add-arg', '--inlabs-bodies',
                                '--add-arg', '/b', '--keep-overlay', '/opt/dentro/x'])
-        planned.assert_called_once_with('w', '/r', ['/opt/dentro/x'], [('/a', '/b')], ['--inlabs-bodies', '/b'])
-        for bad in (['--add-arg'], ['--unknown', 'x'], ['--add-mount', 'no-colon']):
+        planned.assert_called_once_with('w', '/r', ['/opt/dentro/x'], [('/a', '/b')], ['--inlabs-bodies', '/b'], [])
+        with patch.object(swap_release, 'plan') as planned:
+            swap_release.main(['plan', 'w', '-', '--overlay', '/a.py:/opt/catalog/a.py'])
+        planned.assert_called_once_with('w', None, [], [], [], [('/a.py', '/opt/catalog/a.py')])
+        for bad in (['--add-arg'], ['--unknown', 'x'], ['--add-mount', 'no-colon'], ['--overlay', 'no-colon']):
             with self.subTest(bad=bad), self.assertRaises(SystemExit):
                 swap_release.main(['plan', 'w', '/r', *bad])
 
