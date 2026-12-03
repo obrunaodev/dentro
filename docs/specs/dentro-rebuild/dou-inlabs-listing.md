@@ -198,6 +198,28 @@ Measured by replaying every captured DOU manifest of the last 120 days whose byt
 - with this change: 119 replay, 0 refused;
 - 18 manifests could not be checked because the dry-run cache lacks one or two of their page files.
 
+## Catalog-side deployment (2026-12-03)
+
+Approval and the enqueue to the catalog already run in the full-edital worker, on release-20261203a. Three other parts refused INLABS editais:
+
+| Part | Container | Change |
+|---|---|---|
+| Delivery sender | `dentro-autopreview24-catalog-deliver-1` | overlay `deploy/overlays/official_wire-28ce5ba9-inlabs.py` over `official_wire.py` |
+| Catalog receiver | `dentro-autopreview24-api-1` | the same overlay over `/opt/catalog/official_wire.py` |
+| Contest dossier | `dentro-signed-dossier-dossier-daily-1` | swapped to release-20261203a; its 4 overlays were older committed versions the release contains |
+
+- **Why an overlay for the sender and receiver:** both run `official_wire.py` of 28ce5ba9 (2026-11-18). The overlay is that file plus only the INLABS locator, so every payload they accepted stays accepted. The release's own file imports `rebuild.delivery.contract`, which the receiver's image lacks. The full redeploy (runbook stage 3) replaces the overlay.
+- **Why a swap for the dossier:** its tree lacks `rebuild.core`, `inlabs_listing` and `range_inlabs`, which the new DOU modules import.
+- **How:** `swap_release.py apply NAME - --overlay SRC:DEST` for the overlays and `apply NAME RELEASE` for the dossier. Each kept the old container (`…-pre-release-20261203T1051…` to `…T105334`) and its spec, so `rollback NAME` restores it. The overlay file is `~/dentro-releases/overlays/`, read-only.
+
+Checked after the change:
+- the backport passes the 15 wire tests of 28ce5ba9 and the INLABS case, and imports in the receiver's image;
+- the receiver answers `/api/health` with 200, and the sender polls it (outbox empty, acknowledged through 803);
+- the dossier worker logs `idle`, as before (78 `partial` and 1 `event_resolved` dossiers in its queue). That proves startup, not a dossier build;
+- every captured DOU manifest of the last 120 days replays from production storage on the release, as the dossier reads it: 72 INLABS-listed and 65 portal-listed, none refused.
+
+Not changed: no INLABS edital is approved yet, so none has been delivered.
+
 ## Verification
 
 1. **Unit and database tests** for L1 and L2: the listing replay, the no-double-count rule, the capture of an INLABS-only edital, and the refusal of a changed or missing section file.
