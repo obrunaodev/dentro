@@ -127,14 +127,19 @@ def _section_label(publication):
     raise ValueError('Unsupported DOU edition and section combination')
 
 
-def article_url(publication):
-    """Validate the official article URL against the observed publication identity."""
+def listing_identity(publication):
+    """Validate the fields that identify one listed DOU act, whichever listing supplied it."""
     if (type(publication) is not dict
             or any(not isinstance(publication.get(key), str) or not 1 <= len(publication[key]) <= limit
                    for key, limit in (('publication_id', 20), ('title', 500), ('issuer', 2048), ('date', 10)))
             or not isinstance(publication.get('section'), str) or type(publication.get('locator')) is not dict
             or any(not isinstance(publication['locator'].get(key), str) for key in ('edition_number', 'page'))):
         raise ValueError('Complete exact DOU listing identity is required')
+
+
+def article_url(publication):
+    """Validate the official article URL against the observed publication identity."""
+    listing_identity(publication)
     url = publication.get('url')
     parsed = source_url(url)
     slug = SLUG.fullmatch(parsed.path.removeprefix(_ARTICLE_PREFIX))

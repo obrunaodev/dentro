@@ -15,6 +15,7 @@ from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 from rebuild.core.encoding import digest
 from rebuild.listings.daily_dou_continuation import capture, capture_inlabs, replay
 from rebuild.listings.daily_dou_page_scope import tokens
+from rebuild.listings.inlabs_listing import viewer_url
 from rebuild.listings.test_range_inlabs import article as xml_article, section_zip
 
 DAY = date(2024, 10, 11)
@@ -147,6 +148,44 @@ class InlabsContinuation(unittest.TestCase):
             self.capture(raw=raw, sha256=digest(raw))
         with self.assertRaisesRegex(ValueError, 'INLABS Section 3 file'):
             self.capture(sha256='0' * 64)
+
+
+
+@unittest.skipUnless(shutil.which('pdftotext') and shutil.which('pdfinfo'), 'Existing Poppler runtime required')
+class InlabsListedAct(unittest.TestCase):
+    """An act listed from the INLABS file itself has no portal article, only the viewer of its first page."""
+    setUp, fetch = InlabsContinuation.setUp, InlabsContinuation.fetch
+
+    def capture(self):
+        listed = PUBLICATION | {'publication_id': 'inlabs-777', 'id_materia': '777', 'url': viewer_url(DAY, 38),
+                                'listing_url': self.source['url']}
+        return capture_inlabs(listed, DAY, time.monotonic() + 30, self.fetch, self.source)
+
+    def test_the_stored_manifest_replays_without_the_listing_idmateria(self):
+        candidate, bodies = self.capture()
+        manifest = candidate['manifest']
+        self.assertNotIn('id_materia', manifest['listing'])
+        self.assertEqual(replay(manifest, bodies), candidate)
+
+    def test_the_inlabs_source_must_be_the_listed_act(self):
+        candidate, bodies = self.capture()
+        changed = deepcopy(candidate['manifest'])
+        changed['inlabs']['id_materia'] = '778'
+        with self.assertRaisesRegex(ValueError, 'differs from the exact listing'):
+            replay(changed, bodies)
+        changed = deepcopy(candidate['manifest'])
+        changed['listing']['url'] = viewer_url(DAY, 39)
+        with self.assertRaisesRegex(ValueError, 'INLABS listing identity'):
+            replay(changed, bodies)
+
+    def test_an_inlabs_listed_act_needs_its_version_2_source(self):
+        candidate, bodies = self.capture()
+        changed = deepcopy(candidate['manifest'])
+        changed['version'] = 1
+        del changed['inlabs']
+        changed['article'] = changed['pages'][0]['receipt'] | {'url': PUBLICATION['url']}
+        with self.assertRaisesRegex(ValueError, 'version 2 INLABS source'):
+            replay(changed, bodies)
 
 
 def signature_apart(raw=None, displaced=(SIGNATURE,)):

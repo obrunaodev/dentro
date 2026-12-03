@@ -7,7 +7,7 @@ import time
 from rebuild.events.transport import fetch
 from rebuild.core.encoding import digest
 from rebuild.core.text import normalized
-from rebuild.listings.daily_dou_article import MAX_ARTICLE, article_url, read_article
+from rebuild.listings.daily_dou_article import MAX_ARTICLE, article_url, listing_identity, read_article
 from rebuild.listings.daily_dou_literal import literal_proof as literal_proof
 from rebuild.listings.daily_dou_page_scope import CLOSURE, MAX_TOKENS, check_join, printed_scope, printed_tokens, tokens, unique_anchors, windows
 from rebuild.listings.range_dou_pages import _locator, capture_page
@@ -170,7 +170,15 @@ def replay(manifest, bodies, *, deadline=None):
 
     listing = manifest['listing']
     until = time.monotonic() + 60 if deadline is None else deadline
-    article_url(listing)
+    listing_identity(listing)
+    if listing['publication_id'].startswith(inlabs_listing.PREFIX):
+        if not inlabs:
+            raise ValueError('An INLABS-listed DOU act replays only from its version 2 INLABS source')
+        # The stored listing leaves out idMateria, which the INLABS source names; _listed then checks that it
+        # matches the publication id and that the address is the viewer's for the first printed page.
+        listing = {**listing, 'id_materia': inlabs.get('id_materia')}
+    else:
+        article_url(listing)
     day = date.fromisoformat(listing['date'])
     if inlabs:
         source = {**inlabs, 'raw': bodies.get(inlabs['sha256'])}

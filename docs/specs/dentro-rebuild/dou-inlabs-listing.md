@@ -164,7 +164,7 @@ Measured by running `replay` on every captured DOU manifest whose bytes are reta
 - release-20261202g: 9 refused as changed (744952004, 745215443, 745712549 and six INLABS-listed);
 - with this change: all 107 replay.
 
-Not fixed here: `replay` refuses every INLABS-listed manifest (52) before recomputing, because it checks the listing with `article_url` and the stored listing omits `id_materia`. The measurement above bypassed both checks for those 52.
+Not fixed here (fixed below in "Replay of INLABS-listed manifests"): `replay` refuses every INLABS-listed manifest (52) before recomputing, because it checks the listing with `article_url` and the stored listing omits `id_materia`. The measurement above bypassed both checks for those 52.
 
 ## Tables printed in another order (2026-12-02, approved by Bruno)
 
@@ -183,6 +183,20 @@ Measured with the real capture, read-only, on release-20261202g:
 - still held: 437 (overlap), 332/DICS (opening not found) and 14/2026 (a table continued over several pages without anchors; only a closing page is accepted);
 - the 111 captured DOU editais capture with page scopes identical to unpatched release-20261202g;
 - maximum time per capture 4.0 seconds.
+
+## Replay of INLABS-listed manifests (2026-12-03)
+
+An act listed from the INLABS file (publication id `inlabs-<idMateria>`) has no portal article; its listing address is the page viewer of its first printed page. `daily_dou_continuation.replay` refused all of them: it checked the stored listing with `article_url`, which accepts only a portal article address, and the stored listing leaves out `id_materia`, which the capture checks against the publication id. Approval and the contest dossier both call `replay`, so neither could use these editais.
+
+Change in `replay`:
+- every listing passes the same identity check (`daily_dou_article.listing_identity`, split out of `article_url`);
+- a portal listing still needs its exact article address;
+- an INLABS-listed act needs a version 2 manifest. Its `id_materia` comes from the manifest's INLABS source, and the capture still checks that the publication id and the viewer address match it.
+
+Measured by replaying every captured DOU manifest of the last 120 days whose bytes are in the dry-run cache, read-only on iaia:
+- release-20261202h: 61 replay, 58 refused;
+- with this change: 119 replay, 0 refused;
+- 18 manifests could not be checked because the dry-run cache lacks one or two of their page files.
 
 ## Verification
 
