@@ -58,6 +58,14 @@ def match(row, acts):
     by_excerpt = [act for act in (by_heading or same) if lead and tokens(act['lead'] or '')[:len(lead)] == lead]
     if len(by_excerpt) == 1:
         return 'linked', 'excerpt', by_excerpt[0], len(same)
+    # Acts of one issuer can open with the same twenty words (two addenda of UFC, both titled "EDITAL DE 18 DE
+    # NOVEMBRO DE 2026", on page 49 of 2026-11-19). The whole excerpt then tells them apart, without its last word,
+    # which the portal can cut.
+    whole = tokens(row.get('excerpt') or '')[:-1]
+    by_whole = [act for act in by_excerpt if len(whole) > EXCERPT_WORDS
+                and tokens(act['lead'] or '')[:len(whole)] == whole]
+    if len(by_excerpt) > 1 and len(by_whole) == 1:
+        return 'linked', 'excerpt', by_whole[0], len(same)
     return ('ambiguous' if same else 'unmatched'), None, None, len(same)
 
 

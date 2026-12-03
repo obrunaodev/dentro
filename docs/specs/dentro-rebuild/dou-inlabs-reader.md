@@ -41,6 +41,7 @@ A platform reader, like the others, and free of concurso and fomento terms (laye
 Existing records (listings, the 37 captured and 98 held editais, the catalog) use the portal ID. The daily listing still works and carries the same fields as the XML, from the same editorial system: `pubName`, `editionNumber`, `numberPage`, `artType`, the issuer path (`hierarchyStr`) and the title. So each listing row is linked to the INLABS act with the same **date, section, edition, page, issuer path and normalized heading**.
 
 - A link is recorded only when exactly one act matches; ambiguous or missing matches are recorded as such, never guessed.
+- **Whole excerpt (2026-12-03):** when the excerpt's first 20 words still match several acts, the whole excerpt, without its last word (the portal cuts it mid-word), must match the start of exactly one. Two UFC addenda titled "EDITAL DE 18 DE NOVEMBRO DE 2026" on page 49 of 2026-11-19 first differ at word 25. Decided again read-only over the 16 stored days, the rule links 691 of the ambiguous rows and changes no linked row.
 - New records keep the portal ID when a link exists, so nothing downstream changes its keys. An act with no listing row (for example when the listing fails) gets an INLABS identity (date + `idMateria`) and can be linked later.
 - The link rate is measured on real days before anything depends on it (section 5, check B).
 

@@ -45,6 +45,21 @@ class Matching(unittest.TestCase):
                                                      excerpt='Despacho O Diretor resolve negar o recurso'), acts)
         self.assertEqual((state, method, found['id_materia'], candidates), ('linked', 'excerpt', '2', 2))
 
+    def test_the_whole_excerpt_breaks_a_tie_the_first_twenty_words_leave(self):
+        opening = ('EDITAL DE 18 DE NOVEMBRO DE 2026 CONCURSO PÚBLICO PARA PROVIMENTO DE CARGOS DE PROFESSOR DO '
+                   'MAGISTÉRIO SUPERIOR DA UNIVERSIDADE FEDERAL DO CEARÁ ADITIVO Nº {} AO EDITAL Nº {}/2026/CCV/UFC '
+                   'O REITOR DA UNIVERSIDADE FEDERAL DO CEARÁ torna público o aditivo')
+        title = 'EDITAL DE 18 DE NOVEMBRO DE 2026'
+        acts = [act('6', 49, title, lead=opening.format(6, 48)), act('1', 49, title, lead=opening.format(1, 52))]
+        # The portal cuts its excerpt mid-word ("CEAR"), so its last word is not compared.
+        for number, edital, expected in ((6, 48, '6'), (1, 52, '1')):
+            excerpt = opening.format(number, edital)[:-12]
+            state, method, found, _ = match(row('700', 49, title, excerpt=excerpt), acts)
+            self.assertEqual((state, method, found['id_materia']), ('linked', 'excerpt', expected))
+        # Twenty words or fewer still leave identical openings ambiguous.
+        short = ' '.join(opening.split()[:21])
+        self.assertEqual(match(row('700', 49, title, excerpt=short), acts)[0], 'ambiguous')
+
     def test_identical_heading_and_opening_stay_ambiguous(self):
         acts = [act('1', 123, 'PAUTA DE JULGAMENTO', lead='Pauta da sessão'),
                 act('2', 123, 'PAUTA DE JULGAMENTO', lead='Pauta da sessão')]
