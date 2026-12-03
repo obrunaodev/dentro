@@ -198,6 +198,27 @@ Measured by replaying every captured DOU manifest of the last 120 days whose byt
 - with this change: 119 replay, 0 refused;
 - 18 manifests could not be checked because the dry-run cache lacks one or two of their page files.
 
+## The last three page-proof holds (2026-12-03)
+
+The three DOU editais still held by the page proof each failed for a different reason, measured from their stored INLABS text and printed pages:
+
+| Edital | Pages | Cause |
+|---|---|---|
+| 437 (746226303) | 33–34 | Edital 434, printed above it, sets in its own table eight words of 437's last table ("completo curso tecnico na area de biologia 01"). That lone phrase extended page 33 to word 516 of 519, so page 34, which prints words 223–519, looked like an overlap. INLABS lists 437 on page 33 only, but it continues on page 34. |
+| 332/DICS (inlabs-24673247) | 34 | The PDF stores the heading "EDITAL Nº 332/DICS/DAP/PROGEPE, DE 26 DE NOVEMBRO DE 2026" after the body, its signature and about 200 words of other content, although it is printed 5.9 points above the body, in the same column. The proof found no opening before the closing phrase. |
+| 14/2026 (inlabs-24672219) | 44–53 | The classification table fills page 46 column by column (ranks, then names), while INLABS reads it as "17 rodrigo nunes reis". Page 46 has no 8-word phrase, and only the last page may close an act without one. |
+
+Changes in `daily_dou_page_scope` and `daily_dou_continuation`:
+- **Displaced heading:** on the first page, the heading opens the act when it is printed once, the article's words from its end to the first anchor are printed in order right before that anchor, and its last line sits at most one line above the first of them, over the same column. The page envelope then also covers the heading. `printed_scope` receives the page's native words for this.
+- **Lone phrase before the heading:** on the first page, a phrase printed before the heading, with no anchor of the next or previous phrase, that reaches past every other anchor of the page is ignored when the page does not close the act without it.
+- **A page between placed pages:** a page after the first that neither places nor closes the act, but whose words are at least half the act's remaining words, is held until the next page places the act, at most 2 pages in a row. The join then corroborates the gap with those pages' words too (90%, as before), at least half of each held page's words must be the act's words in the gap, and each held page owns the article words between the two placed pages.
+
+A first attempt dropped every anchor printed before the heading. It changed 14 of the 137 stored manifests, because the PDF often stores body text before its heading (745768821 stores article words 87–391 first), so it was narrowed to the lone-phrase rule above.
+
+Measured read-only on iaia with release-20261203a and the changed modules:
+- the three editais capture: 437 on pages 33–34, 332/DICS on page 34, 14/2026 on pages 44–53 with page 46 between placed pages; each replays its manifest; at most 3.1 seconds per capture;
+- every captured DOU manifest of the last 120 days replays unchanged from production storage: 72 INLABS-listed and 65 portal-listed, none refused.
+
 ## Catalog-side deployment (2026-12-03)
 
 Approval and the enqueue to the catalog already run in the full-edital worker, on release-20261203a. Three other parts refused INLABS editais:

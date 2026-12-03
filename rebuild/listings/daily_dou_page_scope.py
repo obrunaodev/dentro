@@ -157,10 +157,62 @@ def _interleaved_opening(article, native, source, offset):
     return None
 
 
-def printed_scope(article, anchor_index, native, positions, first, resume=None):
+def _displaced_heading(article, native, positions, words, source, offset):
+    # The PDF can store a heading after the body printed below it ("EDITAL Nº 332/DICS..." after the signature).
+    # The heading opens the act when it is printed once on the page, the article's words from the heading's end to
+    # the first unique anchor are printed in order right before that anchor, and the heading's last line sits at
+    # most one line above the first of those words, over the same column.
+    for heading in range(source, HEADING_MIN - 1, -1):
+        lead = source - heading
+        if offset < lead or native[offset - lead:offset] != article[heading:source]:
+            continue
+        found = [at for at, phrase in windows(native, heading) if phrase == article[:heading]]
+        if len(found) != 1:
+            continue
+        left = words[positions[found[0]][0]]['bbox']
+        last = words[positions[found[0] + heading - 1][1] - 1]['bbox']
+        body = words[positions[offset - lead][0]]['bbox']
+        if 0 <= body[1] - last[3] <= last[3] - last[1] and left[0] < body[2] and body[0] < last[2]:
+            return 0, found[0], heading
+    return None
+
+
+def _bounded(article, native, positions, matches, endings, end):
+    article_start, print_start, _ = matches[0]
+    article_end, print_end, width = matches[-1]
+    article_stop, print_stop = article_end + width, print_end + width
+    closed = bool(endings)
+    if endings:
+        # The next edital may reproduce much of the article's language on the same page.
+        # The complete literal closing phrase, not a shorter shared anchor, ends the act.
+        article_stop, print_stop = len(article), end
+    elif _displaced_closure(article, native, matches, article_stop):
+        # The INLABS text ends with the signature block or a short annex, which the printed page often sets apart
+        # from the body, so the literal closing phrase never appears. The body is printed on this page up to
+        # its last words, and the remaining words are printed on this page too, so the act ends here.
+        closed, article_stop = True, len(article)
+    elif article_stop == len(article):
+        raise ValueError('DOU printed continuation lacks the complete article closure')
+    start = min(offset for _, offset, _ in matches)
+    # A displaced heading can be stored after the closing phrase; the act still owns it.
+    stop = max(end if endings else 0, max(offset + width for _, offset, width in matches))
+    return PrintedScope(article_start, article_stop, print_start, print_stop,
+                        positions[start][0], positions[stop - 1][1], closed)
+
+
+def _lone_before_heading(matches):
+    # An earlier act on the first page can print, in its own table, eight words of this act's later text
+    # ("completo curso tecnico na area de biologia 01" above EDITAL Nº 437). Printed text gives runs of overlapping
+    # phrases; a lone phrase printed before the heading that alone reaches past every other anchor is suspect.
+    heading, placed = matches[0][1], {source for source, _, _ in matches}
+    lone = [row for row in matches if row[1] < heading and not {row[0] - 1, row[0] + 1} & placed]
+    reach = max((row[0] for row in matches if row not in lone), default=0)
+    return [row for row in lone if row[0] > reach]
+
+
+def printed_scope(article, anchor_index, native, positions, first, resume=None, words=None):
     """Require unique printed opening and closure anchors, then bound this page's support."""
     endings = [offset for offset, phrase in windows(native, CLOSURE) if phrase == article[-CLOSURE:]]
-    closed = bool(endings)
     if len(endings) > 1:
         raise ValueError('DOU printed article closure cannot be located unambiguously')
     end = endings[0] + CLOSURE if endings else len(native)
@@ -175,48 +227,46 @@ def printed_scope(article, anchor_index, native, positions, first, resume=None):
                 break
     counts = Counter(source for source, _, _ in matches)
     matches = sorted(row for row in matches if counts[row[0]] == 1)
+    displaced = None
     if first and not counts[0] and matches and matches[0][0] < MAX_OPENING_ANCHOR:
         opening = _interleaved_opening(article, native[:end], *matches[0][:2])
+        if opening is None and words is not None:
+            opening = displaced = _displaced_heading(article, native, positions, words, *matches[0][:2])
         if opening is not None:
             matches.insert(0, opening)
             counts[0] = 1
     if len(matches) < 4 and not first and not counts[0] and resume is not None:
-        scope = _unanchored_closure(article, native, positions, resume)
-        if scope is not None:
-            return scope
+        closing = _unanchored_closure(article, native, positions, resume)
+        # None: the page neither places nor closes the act, but most of its words are the act's remaining words,
+        # so it can sit between two pages that do. check_join decides once the next placed page is known.
+        if closing is not None or sum((Counter(native) & Counter(article[resume:])).values()) * 2 >= len(native):
+            return closing
     if len(matches) < 4 or counts[0] != int(first) or first and matches[0][0] != 0:
         raise ValueError('DOU printed page does not establish its place in the exact article')
-    article_start, print_start, _ = matches[0]
-    article_end, print_end, width = matches[-1]
-    article_stop, print_stop = article_end + width, print_end + width
-    if endings:
-        # The next edital may reproduce much of the article's language on the same page.
-        # The complete literal closing phrase, not a shorter shared anchor, ends the act.
-        article_stop, print_stop = len(article), end
-    elif _displaced_closure(article, native, matches, article_stop):
-        # The INLABS text ends with the signature block or a short annex, which the printed page often sets apart
-        # from the body, so the literal closing phrase never appears. The body is printed on this page up to
-        # its last words, and the remaining words are printed on this page too, so the act ends here.
-        closed, article_stop = True, len(article)
-    elif article_stop == len(article):
-        raise ValueError('DOU printed continuation lacks the complete article closure')
-    start = min(offset for _, offset, _ in matches)
-    stop = end if endings else max(offset + width for _, offset, width in matches)
-    return PrintedScope(article_start, article_stop, print_start, print_stop,
-                        positions[start][0], positions[stop - 1][1], closed)
+    lone = _lone_before_heading(matches) if first and displaced is None else []
+    if lone and len(matches) - len(lone) >= 4:
+        # The page that does not close the act without the lone phrase leaves its words to the next page.
+        trimmed = _bounded(article, native, positions, [row for row in matches if row not in lone], endings, end)
+        if not trimmed.closure:
+            return trimmed
+    return _bounded(article, native, positions, matches, endings, end)
 
 
-def check_join(article, left, left_words, right, right_words):
-    """Corroborate gaps between unique anchors against the consecutive printed pages."""
+def check_join(article, left, left_words, right, right_words, between=()):
+    """Corroborate gaps between unique anchors against the consecutive printed pages, and any pages between them."""
     distance = right.article_start - left.article_stop
     # A page-foot token can equal the next page's first word ("etc. 3" above "3.2.2") and stretch the last anchor
     # by a word or two; a longer overlap means the pages repeat the article.
     if distance < -JOIN_OVERLAP:
         raise ValueError('DOU printed pages overlap or contradict the logical article order')
+    gap = Counter(article[left.article_stop:right.article_start])
+    # A table can fill a page in another word order than INLABS reads it, so the page places nothing of its own.
+    # It continues the act only when most of its words are the act's words between the two placed pages.
+    if any(sum((Counter(page) & gap).values()) * 2 < len(page) for page in between):
+        raise ValueError('DOU printed page does not establish its place in the exact article')
     if distance <= 12:
         return
-    gap = Counter(article[left.article_stop:right.article_start])
-    printed = Counter(left_words[left.print_stop:] + right_words[:right.print_start])
+    printed = Counter(left_words[left.print_stop:] + right_words[:right.print_start] + sum(between, ()))
     # Tables can repeat their column labels for hundreds of words. Check those intervening
     # words even when their exact position cannot be determined using a unique phrase.
     if sum((gap & printed).values()) * 10 < distance * 9:

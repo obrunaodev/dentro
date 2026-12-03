@@ -9,7 +9,8 @@ from rebuild.core.encoding import digest
 from rebuild.core.text import normalized
 from rebuild.listings.daily_dou_article import MAX_ARTICLE, article_url, listing_identity, read_article
 from rebuild.listings.daily_dou_literal import literal_proof as literal_proof
-from rebuild.listings.daily_dou_page_scope import CLOSURE, MAX_TOKENS, check_join, printed_scope, printed_tokens, tokens, unique_anchors, windows
+from rebuild.listings.daily_dou_page_scope import (CLOSURE, MAX_TOKENS, PrintedScope, check_join, printed_scope,
+                                                   printed_tokens, tokens, unique_anchors, windows)
 from rebuild.listings.range_dou_pages import _locator, capture_page
 from rebuild.listings import inlabs_listing
 from rebuild.listings.range_inlabs import parse
@@ -18,6 +19,8 @@ from rebuild.native.adapter import open_document
 
 # The longest act measured so far, 406/2026 of 2026-11-12, is printed on 23 pages.
 MAX_PAGES = 32
+# Consecutive pages a table can fill without a phrase INLABS reads in the same order (14/2026 of 2026-11-27: one).
+MAX_UNPLACED = 2
 MAX_BYTES = 28 * 1024 * 1024
 MAX_NATIVE_WORDS = 12000
 
@@ -38,9 +41,14 @@ def _native_page(raw, deadline):
     return result['words']
 
 
+def _record(number, printed_page, checksum, receipt, scope):
+    return {'page': number, 'printed_page': printed_page, 'sha256': checksum, 'receipt': _receipt(receipt),
+            'scope': asdict(scope)}
+
+
 def _capture_print(day, edition, first, article, deadline, fetcher, bodies, others):
     index = unique_anchors(article, others)
-    result, native, previous = [], [], None
+    result, native, previous, unplaced = [], [], None, []
     total_size = sum(len(raw) for raw in bodies.values())
     for page in range(first, min(10000, first + MAX_PAGES)):
         receipt, _ = capture_page(day, edition, page, deadline, fetcher)
@@ -51,14 +59,25 @@ def _capture_print(day, edition, first, article, deadline, fetcher, bodies, othe
         words = _native_page(raw, deadline)
         lexemes, positions = printed_tokens(words)
         scope = printed_scope(article, index, lexemes, positions, page == first,
-                              previous[0].article_stop if previous else None)
+                              previous[0].article_stop if previous else None, words)
+        if scope is None:
+            if len(unplaced) == MAX_UNPLACED:
+                raise ValueError('DOU printed page does not establish its place in the exact article')
+            unplaced.append((page, checksum, receipt, words, lexemes))
+            bodies[checksum] = raw
+            continue
         if previous:
-            check_join(article, previous[0], previous[1], scope, lexemes)
-        previous = scope, lexemes
-        record = {'page': len(result) + 1, 'printed_page': page, 'sha256': checksum,
-                  'receipt': _receipt(receipt), 'scope': asdict(scope)}
-        result.append(record)
+            check_join(article, previous[0], previous[1], scope, lexemes, tuple(item[4] for item in unplaced))
+        for number, sheet_digest, sheet, sheet_words, sheet_lexemes in unplaced:
+            # A page between two placed pages owns the article words between them that no placed page owns.
+            owned = PrintedScope(previous[0].article_stop, scope.article_start, 0, len(sheet_lexemes),
+                                 0, len(sheet_words), False)
+            result.append(_record(len(result) + 1, number, sheet_digest, sheet, owned))
+            native.append(sheet_words)
+        result.append(_record(len(result) + 1, page, checksum, receipt, scope))
         native.append(words)
+        unplaced = []
+        previous = scope, lexemes
         bodies[checksum] = raw
         if scope.closure:
             return result, native

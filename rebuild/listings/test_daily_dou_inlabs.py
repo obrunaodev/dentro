@@ -332,6 +332,43 @@ class TablesInAnotherOrder(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'exact article'):
             pages.capture()
 
+NAMES = ('Ana Beatriz Souza', 'Bruno Carvalho Lima', 'Carla Mendes Rocha', 'Daniel Alves Pinto', 'Elisa Moura Teles',
+         'Fábio Nunes Prado', 'Gabriela Reis Costa', 'Henrique Dias Matos', 'Isabel Rocha Freire', 'João Pedro Farias')
+LONG_ROWS = tuple((f'{rank}º', name, f'{9 - rank / 4:.2f}'.replace('.', ',')) for rank, name in enumerate(NAMES, 1))
+
+
+@unittest.skipUnless(shutil.which('pdftotext') and shutil.which('pdfinfo'), 'Existing Poppler runtime required')
+class TablePageBetweenPlacedPages(unittest.TestCase):
+    """A table can fill a whole page column by column, so no phrase of it is printed as INLABS reads it."""
+    raw = table_zip([(38, f'<p class="identifica">{TITLE}</p><p>{SHARED} {FIRST_TEXT}</p>'),
+                     (39, f'<p>{table(LONG_ROWS)}</p>'), (40, f'<p>{FINAL}</p><p>{SIGNATURE}</p>')])
+    first = pdf(38, [TITLE, *wrap(SHARED + ' ' + FIRST_TEXT, width=95)])
+    last = pdf(40, [*wrap(FINAL, width=95), SIGNATURE, 'EDITAL Nº 12/2024 Gestor de Tecnologia Distrital.'])
+
+    def pages(self, middle):
+        return table_pages(self.raw, {'38': self.first, '39': pdf(39, middle), '40': self.last})
+
+    def test_the_page_between_owns_the_words_the_placed_pages_leave_between_them(self):
+        pages = self.pages([line for column in columns(LONG_ROWS) for line in wrap(column, width=90)])
+        candidate, bodies = pages.capture()
+        manifest = candidate['manifest']
+        self.assertEqual((pages.fetched, manifest['page_count']), (['38', '39', '40'], 3))
+        opening, between, closing = (page['scope'] for page in manifest['pages'])
+        self.assertEqual((between['article_start'], between['article_stop']),
+                         (opening['article_stop'], closing['article_start']))
+        self.assertFalse(between['closure'])
+        self.assertTrue(closing['closure'])
+        self.assertEqual(replay(manifest, bodies), candidate)
+
+    def test_the_page_between_must_print_the_words_between_them(self):
+        unrelated = wrap('Outro órgão publica o extrato do contrato de manutenção predial com vigência de doze '
+                         'meses e valor global estimado conforme o processo administrativo em curso.', width=90)
+        missing = [line for column in columns(LONG_ROWS[:3]) for line in wrap(column, width=90)]
+        for middle in (unrelated, missing):
+            pages = self.pages(middle)
+            with self.subTest(middle=middle[0]), self.assertRaisesRegex(ValueError, 'establish its place|corroborate'):
+                pages.capture()
+
 
 @unittest.skipUnless(shutil.which('pdftotext') and shutil.which('pdfinfo'), 'Existing Poppler runtime required')
 class AnchorsBeforeTheSection(unittest.TestCase):
