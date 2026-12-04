@@ -47,6 +47,12 @@ class DisplacedHeading(unittest.TestCase):
                     self.assertRaisesRegex(ValueError, 'establish its place'):
                 scope_of(self.text, [line(20, OTHER), line(100, BODY), line(110, SIGNATURE), *heading_lines])
 
+    def test_a_centred_heading_may_start_right_of_the_body_first_word(self):
+        found, _ = scope_of(self.text, [line(20, OTHER), line(100, BODY), line(110, SIGNATURE),
+                                        line(300, OTHER.replace('CITAÇÃO', 'NOTIFICAÇÃO')), line(89, HEADING, x=80)])
+        self.assertTrue(found.closure)
+        self.assertEqual((found.article_start, found.article_stop), (0, len(tokens(self.text))))
+
 
 TABLE = 'tecnico de laboratorio area biologia ensino superior completo curso tecnico na area de biologia 01'
 OPENING = ('EDITAL Nº 437 DE 24 DE NOVEMBRO DE 2026 retificação do edital de abertura do concurso público '
@@ -71,6 +77,59 @@ class LonePhraseBeforeTheHeading(unittest.TestCase):
         found, _ = scope_of(self.text, [line(20, f'EDITAL Nº 434 quadro {run} NIDIA'), line(100, OPENING)])
         later = tokens(self.text)
         self.assertEqual(found.article_stop, len(tokens(OPENING)) + later[len(tokens(OPENING)):].index('tecnico') + 1)
+
+
+def distinct(count, prefix):
+    """Words no other text in these tests holds."""
+    letters = 'abcdefghijklmnopqrstuvwxyz'
+    return ' '.join(prefix + letters[i // 26 % 26] + letters[i % 26] for i in range(count))
+
+
+class AnchorsBeyondOnePage(unittest.TestCase):
+    """A summary table can print a later clause's list of cities in the same order."""
+    opening = f'EDITAL DE ABERTURA Nº 2 DE 2 DE DEZEMBRO DE 2026 {distinct(60, "corpo")}'
+    cities = 'aguas lindas de goias anapolis aparecida de goiania cidade de goias formosa'
+    text = f'{opening} {distinct(400, "meio")} {cities} {distinct(40, "fim")}'
+
+    def test_a_phrase_further_into_the_act_than_two_pages_hold_does_not_extend_the_page(self):
+        body = self.opening.split()
+        found, _ = scope_of(self.text, [line(100, ' '.join(body[:40])), line(110, self.cities),
+                                        line(120, ' '.join(body[40:]))])
+        self.assertFalse(found.closure)
+        self.assertEqual((found.article_start, found.article_stop), (0, len(tokens(self.opening))))
+
+
+SHARED = ('homologação do resultado do concurso público para professor do magistério superior o pró-reitor de '
+          'gestão de pessoas resolve homologar o resultado final conforme especificado a seguir unidade setor')
+SIBLING_ROWS = {
+    61: 'centro de ciencias engenharia de software doutorado 40h 01 ac rodrigo lima legenda ampla concorrencia',
+    62: 'centro de ciencias sistemas de informacao doutorado 40h 01 ac paula souza legenda ampla concorrencia'}
+
+
+def sibling(number, rows=None):
+    return f'EDITAL Nº {number} DE 2 DE DEZEMBRO DE 2026 {SHARED} {rows or SIBLING_ROWS[number]} MARIO PACHECO'
+
+
+class ShortActWithASibling(unittest.TestCase):
+    """Two short acts can share every phrase but the heading, each printing its table in another order."""
+
+    def scope(self, printed):
+        article, other = tokens(sibling(61)), tokens(sibling(62))
+        words = [word for row in printed for word in row]
+        lexemes, positions = printed_tokens(words)
+        return printed_scope(article, unique_anchors(article, (other,)), lexemes, positions, True, None, words)
+
+    def test_the_words_from_the_heading_on_are_exactly_the_act(self):
+        reordered = ' '.join(reversed(SIBLING_ROWS[61].split()))
+        found = self.scope([line(20, OTHER), line(100, sibling(61, reordered)), line(110, sibling(62))])
+        self.assertTrue(found.closure)
+        self.assertEqual((found.article_start, found.article_stop), (0, len(tokens(sibling(61)))))
+        self.assertEqual(found.print_stop - found.print_start, len(tokens(sibling(61))))
+
+    def test_a_word_the_act_lacks_in_the_span_does_not_close_it(self):
+        reordered = ' '.join(reversed(SIBLING_ROWS[61].replace('rodrigo', 'roberto').split()))
+        with self.assertRaisesRegex(ValueError, 'establish its place'):
+            self.scope([line(20, OTHER), line(100, sibling(61, reordered)), line(110, sibling(62))])
 
 
 PRESIDENT = ('ELIANA PERES TORELLY Subprocuradora-Geral da RepúblicaPresidente da Comissão do Concurso Público '

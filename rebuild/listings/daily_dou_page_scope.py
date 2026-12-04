@@ -203,7 +203,12 @@ def _displaced_heading(article, native, positions, words, source, offset):
         left = words[positions[found[0]][0]]['bbox']
         last = words[positions[found[0] + heading - 1][1] - 1]['bbox']
         body = words[positions[offset - lead][0]]['bbox']
-        if 0 <= body[1] - last[3] <= last[3] - last[1] and left[0] < body[2] and body[0] < last[2]:
+        # A centred heading can start right of the body's first word (175/PROGEP-UFMS of 2026-12-03), so the column
+        # is the body's first line through the first anchor phrase.
+        through = positions[min(offset + ANCHOR, len(positions)) - 1][1]
+        reach = max(word['bbox'][2] for word in words[positions[offset - lead][0]:through]
+                    if word['bbox'][1] < body[3] and body[1] < word['bbox'][3])
+        if 0 <= body[1] - last[3] <= last[3] - last[1] and left[0] < reach and body[0] < last[2]:
             return 0, found[0], heading
     return None
 
@@ -241,6 +246,30 @@ def _lone_before_heading(matches):
     return [row for row in lone if row[0] > reach]
 
 
+def _within_page(matches, words):
+    # A summary table can list cities in the order a much later clause names them (2/2026-IFG of 2026-12-03, 18,946
+    # article words apart on a page of 1,364). A page prints roughly its own words of the act, but a stored
+    # manifest already places 1,904 article words on a page of 1,603 (223/2026 of 2026-11-17), so only anchors more
+    # than twice the page's words apart are taken as coincidence: keep the most anchors that fit in that span.
+    best, left = (0, 0), 0
+    for right, (source, _, width) in enumerate(matches):
+        while source + width - matches[left][0] > 2 * words:
+            left += 1
+        if right + 1 - left > best[1] - best[0]:
+            best = left, right + 1
+    return matches[best[0]:best[1]]
+
+
+def _whole_act(article, native, positions, offset):
+    # A short act can share every phrase but its heading with a sibling act of the same section, and print its
+    # table in another word order (61 and 62/2026-UFCA of 2026-12-03). The page closes the act when the words
+    # printed from its unique heading on are exactly the article's words.
+    stop = offset + len(article)
+    if stop > len(native) or Counter(native[offset:stop]) != Counter(article):
+        return None
+    return PrintedScope(0, len(article), offset, stop, positions[offset][0], positions[stop - 1][1], True)
+
+
 def _printed_closings(native, closing):
     # INLABS can join two printed lines into one word ("RepúblicaPresidente" in 77-MPU of 2026-11-17), so the
     # closing phrase is found by its letters, from one printed word boundary to another.
@@ -274,6 +303,7 @@ def printed_scope(article, anchor_index, native, positions, first, resume=None, 
                 break
     counts = Counter(source for source, _, _ in matches)
     matches = sorted(row for row in matches if counts[row[0]] == 1)
+    matches = _within_page(matches, len(native))
     displaced = None
     if first and not counts[0] and matches and matches[0][0] < MAX_OPENING_ANCHOR:
         opening = _interleaved_opening(article, native[:end], *matches[0][:2])
@@ -288,6 +318,10 @@ def printed_scope(article, anchor_index, native, positions, first, resume=None, 
         # so it can sit between two pages that do. check_join decides once the next placed page is known.
         if closing is not None or sum((Counter(native) & Counter(article[resume:])).values()) * 2 >= len(native):
             return closing
+    if first and len(matches) < 4 and counts[0] == 1 and matches[0][0] == 0:
+        whole = _whole_act(article, native, positions, matches[0][1])
+        if whole is not None:
+            return whole
     if len(matches) < 4 or counts[0] != int(first) or first and matches[0][0] != 0:
         raise ValueError('DOU printed page does not establish its place in the exact article')
     lone = _lone_before_heading(matches) if first and displaced is None else []

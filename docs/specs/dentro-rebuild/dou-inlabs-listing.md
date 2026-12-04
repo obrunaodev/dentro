@@ -284,6 +284,25 @@ Edital Específico 13/CNU of 2026-11-26, a results list, has 146,041 words on 58
 
 The act's text and native words stay in memory for the review and are not stored. Every captured DOU manifest of the last 120 days still replays with the raised limits.
 
+## The four holds of 2026-12-03
+
+Four editais published on 2026-12-03 were held on their first page:
+
+| Edital | Pages | Cause |
+|---|---|---|
+| 175/PROGEP/UFMS | 120 | The PDF stores the centred heading after the closing phrase. Its first word starts right of the body's first word, so the column check for a heading stored after the body refused it. |
+| 61 and 62/UFCA | 91 | Two 150-word acts that differ only in heading and table row. Every shared phrase anchors nothing, and the page prints the table in another word order, so only the heading anchored and the closing phrase is not printed. |
+| Abertura 2/IFG | 50–74 | A summary table on page 50 lists the exam cities in the order clause 16.1 names them, 18,935 words later. Those 11 words placed page 50 up to word 18,946, and page 51 then ran backwards. |
+
+Changes in `daily_dou_page_scope`:
+- **Heading stored after the body:** the heading must still overlap the body's column. The column is now the body's first line through its first anchor phrase, not only its first word.
+- **A short act with a sibling:** on the first page, when only the heading anchors, the page closes the act if the words printed from the heading on, as many as the act has, are exactly the act's words in any order.
+- **Anchors beyond one page:** a page keeps the most anchors that fit within twice its printed words of the article; the others are taken as coincidence. Twice, not once: 223/2026 of 2026-11-17 already places 1,904 article words on a page of 1,603, and its stored manifest must still replay.
+
+Measured read-only on iaia with release-20261203e and the changed module:
+- all four capture and replay their manifests (1, 1, 1 and 25 pages); Abertura 2/IFG also under the worker's 512 MiB limit;
+- every captured DOU manifest of the last 120 days replays unchanged from production storage: 95 INLABS-listed and 76 portal-listed.
+
 ## Verification
 
 1. **Unit and database tests** for L1 and L2: the listing replay, the no-double-count rule, the capture of an INLABS-only edital, and the refusal of a changed or missing section file.
