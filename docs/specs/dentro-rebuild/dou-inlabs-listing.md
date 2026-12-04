@@ -256,7 +256,7 @@ Of the 46 DOU editais held on 2026-12-03, a read-only capture on release-2026120
 | Issue, date, section and page | 18/2026 MAPA | It starts on page 1, the section's cover, whose masthead names the issue after the year and city and prints the section as a figure. |
 | Continuation | 10/UFRA, 1/CESCON/UFOPA, 30/INPA, 7/UFGD | Table rows printed in another order than INLABS reads them, inside the run the page's anchors span: 58% to 86% of the gap was in the page tails, 100% on the two pages. |
 | Overlap | 2/PROGEP/UFMT | Page 89 prints again the last 137 words of page 88 (the end of Anexo X and all of Anexo XI), which INLABS holds once. |
-| Word boundary | Específico 13/CNU | 146,041 words on pages 59–116, over the limits of 60,000 words and 32 pages. Left held. |
+| Word boundary | Específico 13/CNU | 146,041 words on pages 59–116, over the limits of 60,000 words and 32 pages. Left held, then the limits were raised (below). |
 
 Changes in `daily_dou_page_scope`, `daily_dou_continuation` and `range_dou_pages`:
 - **Closing phrase:** the act's shortest ending of at least 12 words that the act holds once, up to 64 words (204/UnB needs 43). When another act of the section ends the same way, the ending grows until it differs; when no ending up to 64 words differs, the act's own ending stands, as before. The page finds it by its letters between printed word boundaries, because INLABS can join two printed lines into one word ("RepúblicaPresidente" in 77/MPU).
@@ -268,6 +268,21 @@ Changes in `daily_dou_page_scope`, `daily_dou_continuation` and `range_dou_pages
 Measured read-only on iaia with release-20261203b and the changed modules:
 - 13 of the 14 capture and replay their manifests; the CNU act stays held for its size;
 - every captured DOU manifest of the last 120 days replays unchanged from production storage: 75 INLABS-listed and 69 portal-listed, none refused.
+
+## Limits for the longest act (2026-12-03)
+
+Edital Específico 13/CNU of 2026-11-26, a results list, has 146,041 words on 58 printed pages (59–116). The act limit rises from 60,000 to 160,000 words and the page limit from 32 to 64. The other limits already fit it, measured read-only on iaia:
+
+| Limit | Value | The act |
+|---|---|---|
+| PDF bytes of one act | 28 MiB | 10.6 MiB |
+| Native words per page | 12,000 | at most 4,046 |
+| Stored artifacts | 100 bodies, 80 MiB | 59 bodies, 13.3 MiB |
+| Stored manifest | 128 KiB | about 63 KB |
+| Capture deadline | 190 s | 7.5 s of processing plus the page fetches (about 34 s measured) |
+| Worker memory | 512 MiB | peak 340 MiB for capture and replay, run under a 512 MiB limit |
+
+The act's text and native words stay in memory for the review and are not stored. Every captured DOU manifest of the last 120 days still replays with the raised limits.
 
 ## Verification
 

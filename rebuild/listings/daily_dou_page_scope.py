@@ -13,7 +13,8 @@ JOIN_OVERLAP = 2
 CLOSURE = 12
 # The longest repeated ending measured so far, 204/2026 of 2026-12-02, becomes unique at 43 words.
 MAX_CLOSURE = 64
-MAX_TOKENS = 60000
+# Edital Específico 13/CNU of 2026-11-26, the longest act measured so far, has 146,041 words.
+MAX_TOKENS = 160000
 
 
 def tokens(text):

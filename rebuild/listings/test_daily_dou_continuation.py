@@ -16,7 +16,7 @@ from rebuild.institutions.source import digest
 from rebuild.listings.daily_dou_article import read_article
 from rebuild.listings.daily_dou_continuation import MAX_PAGES, capture, literal_proof, replay
 from rebuild.listings.daily_dou_literal import _locations
-from rebuild.listings.daily_dou_page_scope import PrintedScope, check_join, tokens
+from rebuild.listings.daily_dou_page_scope import MAX_TOKENS, PrintedScope, check_join, tokens
 
 
 DAY = date(2024, 10, 11)
@@ -206,6 +206,17 @@ class PrintedContinuationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'continuation limit'):
             capture(PUBLICATION, DAY, time.monotonic() + 60, self.fetch)
         self.assertEqual(len(self.fetched), MAX_PAGES)
+
+    def test_an_act_is_read_up_to_its_word_limit(self):
+        # Edital Específico 13/CNU of 2026-11-26 has 146,041 words; its pages are then read, not the act refused.
+        for words, refused in ((146_041, False), (MAX_TOKENS + 1, True)):
+            filler = ' '.join(['ab'] * (words - len(tokens(START + ' ' + CLOSE))))
+            self.article = article(START + ' ' + filler + ' ' + CLOSE)
+            self.fetched = []
+            with self.subTest(words=words), self.assertRaises(ValueError) as caught:
+                capture(PUBLICATION, DAY, time.monotonic() + 60, self.fetch)
+            self.assertEqual('word boundary' in str(caught.exception), refused)
+            self.assertEqual(bool(self.fetched), not refused)
 
     def test_replay_refuses_changed_pdf_or_derived_word_scope(self):
         candidate, bodies = capture(PUBLICATION, DAY, time.monotonic() + 30, self.fetch)

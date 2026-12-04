@@ -18,8 +18,9 @@ from rebuild.listings.range_inlabs import parse
 from rebuild.native.adapter import open_document
 
 
-# The longest act measured so far, 406/2026 of 2026-11-12, is printed on 23 pages.
-MAX_PAGES = 32
+# The longest act measured so far, Edital Específico 13/CNU of 2026-11-26 (a results list), is printed on 58 pages
+# holding 10.6 MiB of PDF.
+MAX_PAGES = 64
 # Consecutive pages a table can fill without a phrase INLABS reads in the same order (14/2026 of 2026-11-27: one).
 MAX_UNPLACED = 2
 MAX_BYTES = 28 * 1024 * 1024
