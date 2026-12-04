@@ -1,10 +1,11 @@
 """Verify that organizer links resolve exactly one signed opening."""
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase, skipUnless
 from uuid import uuid4
+from zoneinfo import ZoneInfo
 
 import psycopg
 
@@ -117,7 +118,8 @@ class ScoutBancaIntakeTests(TestCase):
         root = 'https://issuer.example.gov.br/concursos'
         edital = root + '/original'
         organizer = 'https://organizer.example.org/' + uuid4().hex
-        today = date.today()
+        # advance() admits against the Brasília day; the container's UTC date runs a day ahead after 21:00 there.
+        today = datetime.now(ZoneInfo('America/Sao_Paulo')).date()
         stamped = today.strftime('%d/%m/%Y')
         start = (today + timedelta(days=1)).strftime('%d/%m/%Y')
         end = (today + timedelta(days=20)).strftime('%d/%m/%Y')
