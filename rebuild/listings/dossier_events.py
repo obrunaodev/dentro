@@ -15,6 +15,7 @@ from rebuild.institutions.source import decode
 from rebuild.core.encoding import canonical, digest
 from rebuild.listings import dossier_event_authority as authority, dossier_queue
 from rebuild.listings.dossier_event_discovery import EventFetch, resolve
+from rebuild.listings.dossier_event_directory import SELF_RUN
 from rebuild.transport.http import SourceFailure
 
 
@@ -33,7 +34,7 @@ def read_directories(path):
     for item in entries:
         if (not isinstance(item, dict) or not {'issuer', 'root', 'scope'} <= item.keys()
                 or item.keys() - {'issuer', 'root', 'scope', 'reader', 'browser_exact'}
-                or item.get('reader') not in (None, 'pbh')
+                or item.get('reader') not in (None, 'pbh', *SELF_RUN)
                 or not isinstance(item['issuer'], str) or not 0 < len(item['issuer']) <= 160
                 or any(canonical_url(item[key]) != item[key] or '?' in item[key] for key in ('root', 'scope'))):
             raise ValueError('Invalid institution directory entry')

@@ -1,0 +1,16 @@
+{
+  "directories": [
+    {
+      "issuer": "Universidade Estadual de Montes Claros",
+      "root": "https://concurso.unimontes.br/",
+      "scope": "https://concurso.unimontes.br/",
+      "reader": "unimontes"
+    },
+    {
+      "issuer": "Instituto Federal de Educação, Ciência e Tecnologia de Minas Gerais",
+      "root": "https://portal.concursos.ifmg.edu.br/edital",
+      "scope": "https://portal.concursos.ifmg.edu.br/",
+      "reader": "ifmg"
+    }
+  ]
+}

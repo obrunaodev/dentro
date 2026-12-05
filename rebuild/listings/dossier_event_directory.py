@@ -15,6 +15,9 @@ from rebuild.transport.http import Response, SourceFailure
 from rebuild.transport.bodies import retain
 
 
+SELF_RUN = ('unimontes', 'ifmg')
+
+
 def _links(response):
     media = response.headers.get('content-type', '').partition(';')[0].lower()
     if media != 'text/html':
@@ -80,6 +83,9 @@ def _pbh(fetch, expected, root, scope, parent):
 def _institution_edges(fetch, expected, entry, links, parent):
     from rebuild.listings.dossier_event_discovery import _in_scope, _link, organizer_route
 
+    if entry.get('reader') in SELF_RUN:
+        # A self-run portal links no banca, so only its own reader may name the event (dossier-self-run-events.md).
+        raise SourceFailure('institution_reader_pending')
     root, scope = entry['root'], entry['scope']
     preferred = {edge['url'] for edge in links if _in_scope(edge['url'], scope) and not urlsplit(edge['url']).query
                  and not urlsplit(edge['url']).path.endswith(('.pdf', '.docx', '.zip'))}
