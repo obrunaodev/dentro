@@ -8,6 +8,7 @@ from rebuild.core.text import normalized
 from rebuild.core.urls import canonical_url
 from rebuild.institutions.source import decode
 from rebuild.core.encoding import digest
+from rebuild.listings import dossier_unimontes as unimontes
 from rebuild.listings import range_ibgp_status as ibgp, range_trt10_organizer as cebraspe
 from rebuild.listings.dossier_event_discovery import EventFetch
 from rebuild.listings.dossier_event_identity import Opening, _career, _issuer, CEBRASPE_OPENING
@@ -20,6 +21,7 @@ IBGP_TABS = {'editais': ('Editais', True), 'comunicados': ('Comunicados', True),
              'resultados': ('Resultados', True), 'avisos': ('Avisos', False),
              'titulos': ('Titulos', False)}
 CDN_TABS = ('arquivosEdital', 'arquivosGabarito')
+INSTITUTION_TABS = {'unimontes': ('documents',)}
 PARENTS = 'parent_references'
 PAGE_LIMIT = 12
 ROW_LIMIT = 500
@@ -160,6 +162,9 @@ def manifest(proof, route, directory, deadline, network):
                 apps = current['aplicativos']
                 if isinstance(apps, list) and len(apps) <= 30:
                     result['unsupported_routes'] = _application_routes(apps)
+        elif event['organizer'] == 'institution':
+            result['request_url'] = event['url']
+            result['parent'], result['entries'] = unimontes.inventory(fetch, event['url'], Opening(**proof['opening']))
         else:
             base = f'{ibgp.CURRENT}rest/concurso/{tab}/{event["id"]}'
             url = route.get('url', base)
@@ -219,7 +224,8 @@ def _rows(rows, fields, target, date_format):
 
 def initial_routes(event):
     """Return the reviewed document tabs for the verified organizer."""
-    tabs = {'cebraspe': CDN_TABS, 'ibgp': IBGP_TABS}.get(event['organizer'])
+    tabs = (INSTITUTION_TABS.get(event.get('reader')) if event['organizer'] == 'institution'
+            else {'cebraspe': CDN_TABS, 'ibgp': IBGP_TABS}.get(event['organizer']))
     if tabs is None:
         raise SourceFailure('inventory_organizer_protocol_unsupported')
     return [{'tab': tab, 'page': 1} for tab in (PARENTS, *tabs)]

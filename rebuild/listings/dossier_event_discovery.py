@@ -8,7 +8,7 @@ from rebuild.core.text import normalized
 from rebuild.core.urls import canonical_url
 from rebuild.listings import dossier_event_identity as identity
 from rebuild.listings import range_ibgp_status as ibgp
-from rebuild.listings.dossier_event_directory import directory_referrals
+from rebuild.listings.dossier_event_directory import directory_referrals, self_run_event
 from rebuild.listings.range_http import OfficialFetch
 from rebuild.transport.http import SourceFailure
 from rebuild.listings.range_trt10_organizer import API, EVENT, EVENT_HOST
@@ -165,6 +165,9 @@ def resolve(expected, source, fetch, *, directories=(), appointment=None):
                 raise SourceFailure('organizer_appointment_referral_unverified')
         if not candidates:
             entries = [item for item in directories if normalized(item['issuer']) == normalized(expected.issuer)]
+            portal = self_run_event(fetch, source, expected, entries)
+            if portal is not None:
+                return {**proof, 'state': 'resolved', 'event': portal}
             directory_edges = directory_referrals(fetch, source, expected, entries, links)
             proof['referrals'].extend(directory_edges)
             candidates = _candidates(directory_edges, delegates)

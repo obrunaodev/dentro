@@ -133,7 +133,9 @@ def record_dossier_event(connection, snapshot, event, generation, attempt, proof
     contest = snapshot['contest_id']
     proof = {'contest_id':contest, 'generation':generation, 'attempt':attempt, 'proof_digest':proof_digest}
     key = contest+':'+digest(canonical([event['organizer'],event['id']]))
-    _record(connection,[scope],'banca',key,day,event['url'],proof)
+    # A self-run event lives on the issuer's own portal, which record_event also files as orgao.
+    kind = 'orgao' if event['organizer'] == 'institution' else 'banca'
+    _record(connection,[scope],kind,key,day,event['url'],proof)
 
 
 def current(connection, scope, *, as_of=None):

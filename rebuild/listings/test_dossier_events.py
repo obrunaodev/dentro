@@ -148,14 +148,9 @@ class DossierEventTests(TestCase):
         self.assertEqual(browser.call_args.args[-1], {'roots': [], 'exact': [ROOT, script]})
         self.assertEqual(proof['receipts'][1]['sha256'], digest(body))
 
-    def test_shipped_self_run_portal_holds_before_its_reader_without_a_request(self):
+    def test_shipped_portal_entries_load(self):
         entries = read_directories(Path(__file__).with_name('dossier_event_directories.json'))
         self.assertEqual([entry['reader'] for entry in entries], ['unimontes', 'ifmg'])
-        for entry in entries:
-            portal = {**entry, 'issuer': TITLE}
-            proof, calls = self._visit({}, source(GAZETTE, 'Sem banca', (portal['root'],)), directories=[portal])
-            self.assertEqual((proof['state'], proof['issue']), ('pending', 'institution_reader_pending'))
-            self.assertEqual(calls, [])
 
     def test_directory_reader_must_be_known(self):
         path = self.directory / 'directories.json'

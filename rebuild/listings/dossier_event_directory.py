@@ -8,7 +8,7 @@ from rebuild.blind.handoff import _StaticHandoffHTML
 from rebuild.core.text import normalized
 from rebuild.core.urls import canonical_url
 from rebuild.core.encoding import digest
-from rebuild.listings import range_pbh_recruitment as pbh
+from rebuild.listings import dossier_unimontes as unimontes, range_pbh_recruitment as pbh
 from rebuild.listings.range_active_index import _notice_identity
 from rebuild.listings.range_archive import _nav_target
 from rebuild.transport.http import Response, SourceFailure
@@ -83,9 +83,6 @@ def _pbh(fetch, expected, root, scope, parent):
 def _institution_edges(fetch, expected, entry, links, parent):
     from rebuild.listings.dossier_event_discovery import _in_scope, _link, organizer_route
 
-    if entry.get('reader') in SELF_RUN:
-        # A self-run portal links no banca, so only its own reader may name the event (dossier-self-run-events.md).
-        raise SourceFailure('institution_reader_pending')
     root, scope = entry['root'], entry['scope']
     preferred = {edge['url'] for edge in links if _in_scope(edge['url'], scope) and not urlsplit(edge['url']).query
                  and not urlsplit(edge['url']).path.endswith(('.pdf', '.docx', '.zip'))}
@@ -112,6 +109,18 @@ def _institution_edges(fetch, expected, entry, links, parent):
                                                    normalized(context)):
                 yield _link(url, page.url, literal, 'institution_href', sha256,
                             context=context, gazette_backlink=expected.gazette)
+
+
+def self_run_event(fetch, source, expected, entries):
+    """Return the event a reviewed self-run portal lists for the opening, or None without such a portal."""
+    portals = [entry for entry in entries if entry.get('reader') in SELF_RUN]
+    if not portals:
+        return None
+    if len(portals) > 1:
+        raise SourceFailure('institution_directory_scope_ambiguous')
+    if portals[0]['reader'] != 'unimontes':
+        raise SourceFailure('institution_reader_pending')
+    return unimontes.event(fetch, source, expected, portals[0])
 
 
 def directory_referrals(fetch, source, expected, entries, links):
