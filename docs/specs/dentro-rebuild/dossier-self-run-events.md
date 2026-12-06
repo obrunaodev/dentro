@@ -1,6 +1,6 @@
 # Dossier events for self-run concursos — plan
 
-**Status:** design approved by Bruno, 2026-12-04 (decisions below). Nothing here is implemented.
+**Status:** design approved by Bruno, 2026-12-04 (decisions below). Steps 1–2 deployed (release-20261204a); step 3, the Unimontes reader, implemented and tested, not deployed.
 
 ## Why
 
@@ -56,6 +56,18 @@ A new organizer kind, `institution`, resolved only through a **reviewed institut
 - **Instituto Federal de Educação, Ciência e Tecnologia de Minas Gerais → `https://portal.concursos.ifmg.edu.br/`**, root `/edital` (reader `ifmg`). The institute's own `https://www.ifmg.edu.br/portal/concursos` links `https://portal.concursos.ifmg.edu.br/`, and the stored resolution proof of edital 374/2025 has a printed referral to that host.
 
 Until steps 3–4 add the readers, a contest whose issuer has a self-run entry stops at `institution_reader_pending`, without requesting anything from the portal, instead of `organizer_destination_missing`.
+
+## The Unimontes reader (step 3)
+
+`rebuild/listings/dossier_unimontes.py`, called from `self_run_event` in `dossier_event_directory` when the opening's issuer has the `unimontes` entry. It makes two requests: the portal home (`root`) and one department page.
+
+- **Which department page.** The approved editais print only `https://concurso.unimontes.br/`, so the reader takes the department from the edital's own heading ("… DA UNIVERSIDADE ESTADUAL DE MONTES CLAROS DEPARTAMENTO DE EDUCAÇÃO O Reitor …"). The heading, up to "O Reitor", is compared without spaces against the home page's body links whose text starts "Departamento de": PDF extraction splits words ("COLETIV A"), and two home links point outside the `/departamento-…/` pattern (Saúde Mental's link is a commission page; Clínica Médica is `/departamento-de-clinica-cirurgica-2/`). When one name contains another (Educação, Educação Física e do Desporto), the longer one wins. Anything but exactly one department is `institution_department_unidentified`, before any department page is requested. The page URL always gets its trailing slash: the home links Educação Física without it and the portal answers 301.
+- **What proves the event.** The department page must link the opening's exact approved PDF (`expected.gazette`) exactly once (`institution_opening_backlink_missing` / `_ambiguous`), and that row's text must name the opening's own edital number and year (`institution_opening_label_mismatch`). Choosing the department by name is only the route; the backlink is the proof.
+- **Which rows belong to the edital.** The page's list items that link an upload (`/wp-content/uploads/`), in page order, across all lists: the run that ends at the opening row, extended upward until a row names another edital. Pages list newest first, and one list can hold two concursos: Ciências Agrárias lists edital 07/2026, then the results of an earlier concurso (documents dated 2025 with no edital number, then "Edital 03/2014"), all below the 07 opening. Clínica Médica splits edital 24 over two lists. Rows without an edital number above the opening (a commission portaria) stay with it.
+- **The event.** `{organizer: 'institution', reader: 'unimontes', id: '{number}/{year}', url: department page, title: department name, receipts: [home, department page]}`. The source registry records it as an `orgao` route, as `record_event` already does for institution-hosted events, not as `banca`.
+- **Inventory.** `initial_routes` gives `parent_references` and one `documents` tab. The tab re-reads the department page, applies the same proof and row rule, and lists each row with its text as title and its single printed date as `listed_on` ("Publicada em 06 de novembro de 2026", "em 22/12/2025"; none when the row prints no date). PDF links on `concurso.unimontes.br` or `unimontes.br` are downloaded; any other host is a gap (`unqualified_attachment_host`), as is a non-PDF link.
+
+All 27 department pages, saved 2026-12-06, link their approved edital; the tests use verbatim list fixtures of the home page and four department pages (`rebuild/listings/fixtures/unimontes/`).
 
 ## Steps
 
