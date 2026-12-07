@@ -126,6 +126,31 @@ class AttachmentTests(TestCase):
             self.assertEqual((state, receipt['issue']), ('gap','inventory_attachment_media_unverified'))
             self.assertFalse(objects.objects)
 
+    def test_ifmg_file_link_follows_only_its_signed_bucket_object(self):
+        # The redirect IFMG's arquivo.php answered on 2026-12-07, with the signature shortened.
+        source = 'https://concursos.ifmg.edu.br/arquivo.php?file=edital/1/47/9447d057f63c9b2a80567f909490307c.pdf'
+        signed = ('https://s3.sa-east-1.amazonaws.com/cdn.concursos.ifmg.edu.br/edital/1/47/'
+                  '9447d057f63c9b2a80567f909490307c.pdf?X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Algorithm='
+                  'AWS4-HMAC-SHA256&X-Amz-Credential=AKIAEXAMPLE%2F20261207%2Fsa-east-1%2Fs3%2Faws4_request&X-Amz-Date='
+                  '20261207T002648Z&X-Amz-SignedHeaders=host&X-Amz-Expires=600&X-Amz-Signature=91eff9bc')
+        other = signed.replace('9447d057f63c9b2a80567f909490307c', '538a2e7e5b91430d0a8e8b72df65a755')
+        parent = {'url': 'https://portal.concursos.ifmg.edu.br/edital/ver/47'}
+        item = ('documents', 1, 1, {'url': source, 'format': 'pdf'}, 0, parent)
+        with TemporaryDirectory() as artifacts:
+            rewritten = (other, signed + '&response-content-type=text/html', signed.replace('sa-east-1.', 'us-east-1.'))
+            for target in rewritten:
+                network = Network({source: Response(source, b'', 302, {'location': target})})
+                state, receipt = dossier_inventory._download(item, artifacts, time.monotonic()+2, _FixtureObjects(),
+                                                             network)
+                self.assertEqual((state, receipt['issue'], network.calls),
+                                 ('gap', 'inventory_attachment_redirect_unverified', [source]))
+            objects = _FixtureObjects()
+            network = Network({source: Response(source, b'', 302, {'location': signed}),
+                               signed: Response(signed, PDF, 200, {'content-type': 'application/pdf'})})
+            state, receipt = dossier_inventory._download(item, artifacts, time.monotonic()+2, objects, network)
+            self.assertEqual((state, receipt['sha256'], network.calls), ('acquired', digest(PDF), [source, signed]))
+            self.assertEqual(list(objects.objects.values()), [PDF])
+
 
 class _InterruptingNetwork(Network):
     def __call__(self, url, method, body, headers, allowance, deadline):

@@ -8,14 +8,14 @@ from rebuild.blind.handoff import _StaticHandoffHTML
 from rebuild.core.text import normalized
 from rebuild.core.urls import canonical_url
 from rebuild.core.encoding import digest
-from rebuild.listings import dossier_unimontes as unimontes, range_pbh_recruitment as pbh
+from rebuild.listings import dossier_ifmg as ifmg, dossier_unimontes as unimontes, range_pbh_recruitment as pbh
 from rebuild.listings.range_active_index import _notice_identity
 from rebuild.listings.range_archive import _nav_target
 from rebuild.transport.http import Response, SourceFailure
 from rebuild.transport.bodies import retain
 
 
-SELF_RUN = ('unimontes', 'ifmg')
+SELF_RUN = {'unimontes': unimontes, 'ifmg': ifmg}
 
 
 def _links(response):
@@ -118,9 +118,7 @@ def self_run_event(fetch, source, expected, entries):
         return None
     if len(portals) > 1:
         raise SourceFailure('institution_directory_scope_ambiguous')
-    if portals[0]['reader'] != 'unimontes':
-        raise SourceFailure('institution_reader_pending')
-    return unimontes.event(fetch, source, expected, portals[0])
+    return SELF_RUN[portals[0]['reader']].event(fetch, source, expected, portals[0])
 
 
 def directory_referrals(fetch, source, expected, entries, links):

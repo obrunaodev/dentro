@@ -106,15 +106,6 @@ class UnimontesEventTests(TestCase):
                                        '-e-coletiva/')
         self.assertEqual(title, 'Departamento de Saúde Mental e Saúde Coletiva')
 
-    def test_ifmg_portal_still_holds_without_a_request(self):
-        expected = opening('Instituto Federal de Educação, Ciência e Tecnologia de Minas Gerais', '374/2025',
-                           '2025-05-14', 'https://www.in.gov.br/web/dou/-/edital-n-374/2025-629473839')
-        source = {'url': expected.gazette, 'sha256': digest(b'x'), 'text': 'Sem banca', 'hrefs': ()}
-        network = Network({})
-        fetch = EventFetch(expected.gazette, self.directory, time.monotonic() + 10, network=network)
-        proof = resolve(expected, source, fetch, directories=self.entries)
-        self.assertEqual((proof['issue'], network.calls), ('institution_reader_pending', []))
-
 
 class UnimontesInventoryTests(TestCase):
     def setUp(self):

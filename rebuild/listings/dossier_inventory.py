@@ -4,7 +4,7 @@ import argparse
 import json
 from pathlib import Path
 import time
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlsplit
 
 from psycopg.errors import LockNotAvailable
 
@@ -17,6 +17,10 @@ from rebuild.transport.http import SourceFailure
 
 
 BATCH = 5
+IFMG_FILES = 'https://concursos.ifmg.edu.br/arquivo.php?file='
+IFMG_BUCKET = 'https://s3.sa-east-1.amazonaws.com/cdn.concursos.ifmg.edu.br/'
+SIGNATURE = ('X-Amz-Algorithm', 'X-Amz-Content-Sha256', 'X-Amz-Credential', 'X-Amz-Date', 'X-Amz-Expires',
+             'X-Amz-Signature', 'X-Amz-SignedHeaders')
 
 
 def _ibgp_redirect(source):
@@ -28,18 +32,30 @@ def _ibgp_redirect(source):
     return None
 
 
+def _ifmg_signed(source, url):
+    """IFMG answers a file link with a short-lived signed URL for the same object in its S3 bucket."""
+    # The unsigned bucket URL answers 403, so the object path is pinned and only the signature may vary.
+    route = urlsplit(url)
+    return (source.startswith(IFMG_FILES) and url.startswith(IFMG_BUCKET)
+            and route.path == urlsplit(IFMG_BUCKET).path + source.removeprefix(IFMG_FILES)
+            and tuple(sorted(key for key, _ in parse_qsl(route.query, keep_blank_values=True))) == SIGNATURE)
+
+
 class AttachmentFetch(OfficialFetch):
-    """Authorize a single recorded row and its equivalent IBGP static URL, if present."""
+    """Authorize a single recorded row and its equivalent IBGP static or IFMG signed URL, if present."""
 
     def __init__(self, url, parent, directory, deadline, network):
         self.alternate = _ibgp_redirect(url)
         hosts = {urlsplit(item).hostname for item in (url,parent,self.alternate) if item}
+        if url.startswith(IFMG_FILES):
+            hosts.add(urlsplit(IFMG_BUCKET).hostname)
         super().__init__(parent, {'hosts': hosts}, directory, deadline, network=network)
         self.source = url
         self.seen.add(self.root)
 
     def _authorization(self, url, parent, method, body, headers):
-        if (url,parent) not in ((self.source,self.root),(self.alternate,self.source)):
+        if ((url,parent) not in ((self.source,self.root),(self.alternate,self.source))
+                and not (parent == self.source and _ifmg_signed(self.source, url))):
             raise SourceFailure('inventory_attachment_redirect_unverified')
         return super()._authorization(url, parent, method, body, headers)
 
