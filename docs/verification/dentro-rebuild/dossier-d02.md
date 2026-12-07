@@ -30,3 +30,21 @@ HOB's act records the exact DOM-to-employer relationship. The worker scanned the
 The isolated run returned `PASS: iaia migrations applied=2 total=139` and `PASS: iaia migrations applied=0 total=139`. The focused suites returned `Ran 49 tests` and `OK (skipped=1)`. The skipped organizer outage test required an existing Poppler runtime. Wrong issuer, career and edital, competing event IDs, relative hrefs, same-event and cross-scope redirects, exact browser grants, an explicitly linked later appointment, and stale-worker fencing were exercised by tests. The later appointment and browser handoff used fixtures. The two official cases used supported public HTTP readers.
 
 A host-only referral match would admit a different opening from the same organizer. The event adapters check the stable ID and exact approved opening, and directory links must share the same document row with the exact gazette backlink. Unsupported representations or ambiguous relationships keep an explicit pending reason.
+
+## Retained approved act originals (2026-12-07)
+
+An act-only contest used to re-download its approved source on every attempt and stop at `approved_act_body_changed` unless the live bytes still matched the accepted SHA-256. On iaia that held 9 contests: five PBH concurso pages, three DOE-SP editais and one Diário Municipal (SIGPUB) article. Their stored originals and fresh fetches differed only in the page shells: new stylesheet cache tags and renamed PBH menu items, and a stylesheet version and New Relic token in Maceió. None of the edital text had changed. DOE-SP could never match: the accepted original is the API record (`do-api-web-search.doe.sp.gov.br/v2/publications/{id}`), while the recorded public page is a script shell.
+
+`act_source` now reads the original retained in public storage under the accepted digest, which the store verifies on read, and no longer requests the act. The retained URL is granted and marked as seen, so links printed in an appointment can still be followed with it as their parent. PDFs and DOU articles are read as before. `dossier_act_pages` reads three page originals: a DOE-SP API record only for the public page its `slug` names; a PBH concurso page only through its single concurso item in the `view_noticia_pbh` block, since the portal menus alone carry hundreds of unrelated links; and a SIGPUB article through the existing `source_sigpub.original_text`. Any other page stays `approved_act_referral_representation_unsupported`; a missing original is `approved_act_original_unavailable`. A read-only check beforehand found the original retained for every act-only opening (72) and appointment (5) in the queue.
+
+A read-only run on iaia resolved all 84 queued contests with release-20261207a and with the change (`act-source-retained-base-20261207.jsonl`, `act-source-retained-new-20261207.jsonl`, probe `act_source_retained_probe.py`):
+
+| Contests | release-20261207a | With retained originals |
+| --- | --- | --- |
+| PBH ×5, DOE-SP ×3, Maceió | `approved_act_body_changed`, or a timeout | `organizer_destination_missing` |
+| HOB 01/2026 | `transport_TimeoutError` | resolved, IBGP `708` |
+| UFMG 1631/2026, PBH SME 01/2026 | certificate error, timeout | `organizer_destination_missing` |
+| 12 SC câmara editais on `diariomunicipal.sc.gov.br` | `event_route_outside_qualified_scope` | `approved_act_referral_representation_unsupported` |
+| The other 60 | unchanged | unchanged |
+
+None of the nine changed originals names a supported organizer: the PBH items link only DOM acts and portal PDFs, SP-Águas names FGV, Maceió names FUNDEPES and UFAL, and the two CETESB editais carry their text in a PDF attachment that the API record names but does not contain. The SC câmara pages need a reader for that publisher's article markup before their referrals can be read.
