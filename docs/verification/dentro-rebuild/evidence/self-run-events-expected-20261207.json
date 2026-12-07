@@ -1,0 +1,218 @@
+{
+ "purpose": "Expected self-run dossier events for the blind measurement of step 5 of docs/specs/dentro-rebuild/dossier-self-run-events.md. Kept outside the discovery inputs.",
+ "written": "2026-12-07, before the blind run results were read",
+ "sources": {
+  "unimontes": "The 27 department pages of concurso.unimontes.br saved 2026-12-06; each expected page is the one saved page that links the approved edital PDF.",
+  "ifmg": "portal.concursos.ifmg.edu.br/edital and /edital/ver/47 saved 2026-12-06 (heading names 374/2025).",
+  "ufu": "Decision 3 of the plan: left pending; the portal was not checked with a browser."
+ },
+ "expected": {
+  "unimontes": [
+   {
+    "issuer": "Universidade Estadual de Montes Claros",
+    "organizer": "institution",
+    "gazette": "https://concurso.unimontes.br/wp-content/uploads/2026/06/Edital-01_2026-do-Departamento-de-Ciencias-da-Computacao.pdf",
+    "id": "1/2026",
+    "url": "https://concurso.unimontes.br/departamento-de-ciencias-da-computacao/"
+   },
+   {
+    "issuer": "Universidade Estadual de Montes Claros",
+    "organizer": "institution",
+    "gazette": "https://concurso.unimontes.br/wp-content/uploads/2026/06/Edital-02_2026-do-Departamentos-de-Ciencias-Economicas.pdf",
+    "id": "2/2026",
+    "url": "https://concurso.unimontes.br/departamento-de-ciencias-economica/"
+   },
+   {
+    "issuer": "Universidade Estadual de Montes Claros",
+    "organizer": "institution",
+    "gazette": "https://concurso.unimontes.br/wp-content/uploads/2026/08/Edital-03_2026-do-Departamentode-de-Historia.pdf",
+    "id": "3/2026",
+    "url": "https://concurso.unimontes.br/departamento-de-historia/"
+   },
+   {
+    "issuer": "Universidade Estadual de Montes Claros",
+    "organizer": "institution",
+    "gazette": "https://concurso.unimontes.br/wp-content/uploads/2026/06/Edital-04_2026-do-Departamento-de-Saude-da-Mulher-e-da-Crianca.pdf",
+    "id": "4/2026",
+    "url": "https://concurso.unimontes.br/departamento-de-saude-da-mulher-da-crianca/"
+   },
+   {
+    "issuer": "Universidade Estadual de Montes Claros",
+    "organizer": "institution",
+    "gazette": "https://concurso.unimontes.br/wp-content/uploads/2026/06/Edital-05-Geociencias.pdf",
+    "id": "5/2026",
+    "url": "https://concurso.unimontes.br/departamento-de-geociencias/"
+   },
+   {
+    "issuer": "Universidade Estadual de Montes Claros",
+    "organizer": "institution",
+    "gazette": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital-06-Metodos-e-Tecnicas.doc.pdf",
+    "id": "6/2026",
+    "url": "https://concurso.unimontes.br/departamento-de-metodos-e-tecnicas-educacionais/"
+   },
+   {
+    "issuer": "Universidade Estadual de Montes Claros",
+    "organizer": "institution",
+    "gazette": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital-07-Agrarias.pdf",
+    "id": "7/2026",
+    "url": "https://concurso.unimontes.br/departamento-de-ciencias-agrarias/"
+   },
+   {
+    "issuer": "Universidade Estadual de Montes Claros",
+    "organizer": "institution",
+    "gazette": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital-08-Estagios-e-Praticas.pdf",
+    "id": "8/2026",
+    "url": "https://concurso.unimontes.br/departamento-de-estagios-e-praticas-escolares/"
+   },
+   {
+    "issuer": "Universidade Estadual de Montes Claros",
+    "organizer": "institution",
+    "gazette": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital-09-Ciencias-Sociais.pdf",
+    "id": "9/2026",
+    "url": "https://concurso.unimontes.br/departamento-politica-ciencias-sociais/"
+   },
+   {
+    "issuer": "Universidade Estadual de Montes Claros",
+    "organizer": "institution",
+    "gazette": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital-10-Clinica-Cirurgica.pdf",
+    "id": "10/2026",
+    "url": "https://concurso.unimontes.br/departamento-de-clinica-cirurgica/"
+   },
+   {
+    "issuer": "Universidade Estadual de Montes Claros",
+    "organizer": "institution",
+    "gazette": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital-11-Contabeis.pdf",
+    "id": "11/2026",
+    "url": "https://concurso.unimontes.br/departamento-de-ciencias-contabeis/"
+   },
+   {
+    "issuer": "Universidade Estadual de Montes Claros",
+    "organizer": "institution",
+    "gazette": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital-12-Filosofia.pdf",
+    "id": "12/2026",
+    "url": "https://concurso.unimontes.br/departamento-de-filosofia/"
+   },
+   {
+    "issuer": "Universidade Estadual de Montes Claros",
+    "organizer": "institution",
+    "gazette": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital-13-Odontologia.pdf",
+    "id": "13/2026",
+    "url": "https://concurso.unimontes.br/departamento-de-odontologia/"
+   },
+   {
+    "issuer": "Universidade Estadual de Montes Claros",
+    "organizer": "institution",
+    "gazette": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital-14-Exatas.pdf",
+    "id": "14/2026",
+    "url": "https://concurso.unimontes.br/departamento-de-ciencias-exatas/"
+   },
+   {
+    "issuer": "Universidade Estadual de Montes Claros",
+    "organizer": "institution",
+    "gazette": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital-15-Biologia.pdf",
+    "id": "15/2026",
+    "url": "https://concurso.unimontes.br/departamento-de-biologia-geral/"
+   },
+   {
+    "issuer": "Universidade Estadual de Montes Claros",
+    "organizer": "institution",
+    "gazette": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital-16-Educacao.pdf",
+    "id": "16/2026",
+    "url": "https://concurso.unimontes.br/departamento-de-educacao/"
+   },
+   {
+    "issuer": "Universidade Estadual de Montes Claros",
+    "organizer": "institution",
+    "gazette": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital-17-Comunicacao-e-Letras.pdf",
+    "id": "17/2026",
+    "url": "https://concurso.unimontes.br/departamento-de-comunicacao-e-letras/"
+   },
+   {
+    "issuer": "Universidade Estadual de Montes Claros",
+    "organizer": "institution",
+    "gazette": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital-18-Direito-Publico-Substantivo.pdf",
+    "id": "18/2026",
+    "url": "https://concurso.unimontes.br/departamento-de-direito-publico-substantivo/"
+   },
+   {
+    "issuer": "Universidade Estadual de Montes Claros",
+    "organizer": "institution",
+    "gazette": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital-19-Direito-Privado.pdf",
+    "id": "19/2026",
+    "url": "https://concurso.unimontes.br/departamento-de-direito-privado/"
+   },
+   {
+    "issuer": "Universidade Estadual de Montes Claros",
+    "organizer": "institution",
+    "gazette": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital-20-Administracao.pdf",
+    "id": "20/2026",
+    "url": "https://concurso.unimontes.br/departamento-de-ciencias-da-administracao/"
+   },
+   {
+    "issuer": "Universidade Estadual de Montes Claros",
+    "organizer": "institution",
+    "gazette": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital-21-Direito-Publico-Adjetivo.pdf",
+    "id": "21/2026",
+    "url": "https://concurso.unimontes.br/departamento-de-direito-publico-adjetivo/"
+   },
+   {
+    "issuer": "Universidade Estadual de Montes Claros",
+    "organizer": "institution",
+    "gazette": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital_22_Departamento_de_Saude_Mental_e_Saude_Coletiva1.pdf",
+    "id": "22/2026",
+    "url": "https://concurso.unimontes.br/constituicao-de-comissao-de-concurso-publico-do-departamento-de-saude-mental-e-coletiva/"
+   },
+   {
+    "issuer": "Universidade Estadual de Montes Claros",
+    "organizer": "institution",
+    "gazette": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital_23_Departamento_de_Fisiopatologia.pdf",
+    "id": "23/2026",
+    "url": "https://concurso.unimontes.br/departamento-de-fisiopatologia/"
+   },
+   {
+    "issuer": "Universidade Estadual de Montes Claros",
+    "organizer": "institution",
+    "gazette": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital_24_Departamento_de_Clinica_Medica.pdf",
+    "id": "24/2026",
+    "url": "https://concurso.unimontes.br/departamento-de-clinica-cirurgica-2/"
+   },
+   {
+    "issuer": "Universidade Estadual de Montes Claros",
+    "organizer": "institution",
+    "gazette": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital_25_Departamento_de_Enfermagem.pdf",
+    "id": "25/2026",
+    "url": "https://concurso.unimontes.br/departamento-de-enfermagem/"
+   },
+   {
+    "issuer": "Universidade Estadual de Montes Claros",
+    "organizer": "institution",
+    "gazette": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital-26-Educacao-Fisica-e-do-Desporto.pdf",
+    "id": "26/2026",
+    "url": "https://concurso.unimontes.br/departamento-de-educacao-fisica-e-do-desporto/"
+   },
+   {
+    "issuer": "Universidade Estadual de Montes Claros",
+    "organizer": "institution",
+    "gazette": "https://concurso.unimontes.br/wp-content/uploads/2026/08/Edital-27-Departamento-de-Artes.pdf",
+    "id": "27/2026",
+    "url": "https://concurso.unimontes.br/departamento-de-artes/"
+   }
+  ],
+  "ifmg": [
+   {
+    "issuer": "Instituto Federal de Educação, Ciência e Tecnologia de Minas Gerais",
+    "gazette": "https://www.in.gov.br/web/dou/-/edital-n-374/2025-629473839",
+    "organizer": "institution",
+    "id": 47,
+    "url": "https://portal.concursos.ifmg.edu.br/edital/ver/47",
+    "documents_at_least": 39
+   }
+  ],
+  "ufu": [
+   {
+    "issuer_prefix": "Universidade Federal de Uberl",
+    "state": "pending"
+   }
+  ]
+ }
+}

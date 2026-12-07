@@ -1,6 +1,6 @@
 # Dossier events for self-run concursos — plan
 
-**Status:** design approved by Bruno, 2026-12-04 (decisions below). Steps 1–3 deployed (release-20261204a, release-20261206a); step 4, the IFMG reader, implemented and tested, not deployed.
+**Status:** design approved by Bruno, 2026-12-04 (decisions below). Steps 1–4 deployed (release-20261204a, release-20261206a, release-20261207a); step 5 measured 2026-12-07 (below). Step 6, the requeue, not started.
 
 ## Why
 
@@ -81,6 +81,21 @@ All 27 department pages, saved 2026-12-06, link their approved edital; the tests
 - **Downloads.** `arquivo.php` answers each file with a 302 to a ten-minute signed URL for the same object in the institute's S3 bucket (`https://s3.sa-east-1.amazonaws.com/cdn.concursos.ifmg.edu.br/edital/…?X-Amz-…`); the unsigned bucket URL answers 403. The inventory downloader follows that one redirect only when the object path is exactly the `file=` path and the query holds exactly the seven `X-Amz-*` signature parameters; any other redirect stays `inventory_attachment_redirect_unverified`. The stored `final_url` keeps the signed URL, which expires ten minutes after it is issued.
 
 The tests use a verbatim listing excerpt (the tab structure and six cards, including both 01/2026 selections and 101/2026) and the concurso page's heading, files tab and vagas tab, saved 2026-12-06 (`rebuild/listings/fixtures/ifmg/`).
+
+## Blind measurement (step 5, 2026-12-07)
+
+Release-20261207a resolved every contest of the dossier queue from its stored approved opening and the release's reviewed directories, read-only on iaia (a read-only container whose database transaction is rolled back; documents tabs listed, nothing downloaded). The expected answers were written before the results were read and are kept outside the discovery inputs: for each Unimontes edital, the one department page saved on 2026-12-06 that links its approved PDF; for IFMG, `/edital/ver/47`; for UFU, pending (decision 3).
+
+| Contests | Result |
+|---|---|
+| 27 Unimontes | resolved to the expected department page and edital id; every documents tab lists the approved PDF, 5–11 rows, no gaps |
+| 1 IFMG 374/2025 | resolved to `/edital/ver/47`; 39 rows, no gaps |
+| 1 UFU 123/2026 | pending, `organizer_destination_missing` (no portal entry) |
+| Wrong matches | none; no contest outside the 29 resolved to an institution event |
+
+The other 55 contests are unchanged from the step-4 measurement except two that moved between `transport_TimeoutError` and `approved_act_body_changed`, the same source-fetch noise seen since the step-1 baseline. The 28 resolved contests are still `partial` in the queue: the workers only act on them after the step-6 requeue.
+
+Evidence: `docs/verification/dentro-rebuild/evidence/self-run-events-expected-20261207.json` (expected), `self-run-events-blind-20261207.jsonl` (one line per contest), `self_run_events_blind_probe.py` (the probe) and `score_self_run_events.py` (the scoring).
 
 ## Steps
 
