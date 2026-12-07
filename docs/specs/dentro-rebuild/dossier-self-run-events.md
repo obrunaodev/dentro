@@ -1,6 +1,6 @@
 # Dossier events for self-run concursos — plan
 
-**Status:** design approved by Bruno, 2026-12-04 (decisions below). Steps 1–2 deployed (release-20261204a); step 3, the Unimontes reader, implemented and tested, not deployed.
+**Status:** design approved by Bruno, 2026-12-04 (decisions below). Steps 1–3 deployed (release-20261204a, release-20261206a); step 4, the IFMG reader, implemented and tested, not deployed.
 
 ## Why
 
@@ -55,7 +55,7 @@ A new organizer kind, `institution`, resolved only through a **reviewed institut
 - **Universidade Estadual de Montes Claros → `https://concurso.unimontes.br/`** (reader `unimontes`). The university's own `https://unimontes.br/editais/` links `https://concurso.unimontes.br/`, and the approved source of all 27 contests is a PDF under `concurso.unimontes.br/wp-content/uploads/`.
 - **Instituto Federal de Educação, Ciência e Tecnologia de Minas Gerais → `https://portal.concursos.ifmg.edu.br/`**, root `/edital` (reader `ifmg`). The institute's own `https://www.ifmg.edu.br/portal/concursos` links `https://portal.concursos.ifmg.edu.br/`, and the stored resolution proof of edital 374/2025 has a printed referral to that host.
 
-Until steps 3–4 add the readers, a contest whose issuer has a self-run entry stops at `institution_reader_pending`, without requesting anything from the portal, instead of `organizer_destination_missing`.
+Until steps 3–4 added the readers, a contest whose issuer has a self-run entry stopped at `institution_reader_pending`, without requesting anything from the portal, instead of `organizer_destination_missing`.
 
 ## The Unimontes reader (step 3)
 
@@ -68,6 +68,19 @@ Until steps 3–4 add the readers, a contest whose issuer has a self-run entry s
 - **Inventory.** `initial_routes` gives `parent_references` and one `documents` tab. The tab re-reads the department page, applies the same proof and row rule, and lists each row with its text as title and its single printed date as `listed_on` ("Publicada em 06 de novembro de 2026", "em 22/12/2025"; none when the row prints no date). PDF links on `concurso.unimontes.br` or `unimontes.br` are downloaded; any other host is a gap (`unqualified_attachment_host`), as is a non-PDF link.
 
 All 27 department pages, saved 2026-12-06, link their approved edital; the tests use verbatim list fixtures of the home page and four department pages (`rebuild/listings/fixtures/unimontes/`).
+
+## The IFMG reader (step 4)
+
+`rebuild/listings/dossier_ifmg.py`, called from `self_run_event` when the opening's issuer has the `ifmg` entry. It makes two requests: the listing (`root`, `/edital`) and one concurso page.
+
+- **Printed referral first.** The approved source is the DOU article, which links nothing, so the edital text itself must print the portal host (`https://portal.concursos.ifmg.edu.br`). Edital 374/2025 prints it 35 times ("disponíveis no portal do IFMG, no endereço https://portal.concursos.ifmg.edu.br/"). Without it the contest is `institution_portal_referral_missing` and nothing is requested.
+- **Which concurso.** The listing holds every concurso and selection of all campuses in one page (186 on 2026-12-06, from 2024 to 2026, in five tabs: futuros, abertos, andamento, encerrados, suspensos). Each card prints a label ("Concurso Público - TAEs - 374/2025"), the entity ("INSTITUTO FEDERAL DE MINAS GERAIS", or a campus) and a link to `/edital/ver/{id}`. The card must name exactly the opening's number and year; numbers are compared as integers, and a longer number is never read as a shorter one (101/2026 is not 01/2026). Numbers repeat across campuses (two selections are 01/2026), so a number on more than one card is `institution_opening_ambiguous`; none is `institution_opening_unlisted`. The entity is not compared: the portal entry is the reviewed proof that every card belongs to the institute, and the DOU issuer string ("Instituto Federal de Educação, Ciência e Tecnologia de Minas Gerais") never appears on the cards.
+- **The concurso page.** Its single heading must name the same number and year ("VER Concurso Público - TAEs 374/2025 INSTITUTO FEDERAL DE MINAS GERAIS"), else `institution_opening_label_mismatch`.
+- **The event.** `{organizer: 'institution', reader: 'ifmg', id: <portal id, 47>, url: concurso page, title: its heading, receipts: [listing, concurso page]}`, recorded in the source registry as an `orgao` route like Unimontes.
+- **Inventory.** One `documents` tab re-reads the concurso page, checks the heading again, and lists the rows of the "ARQUIVOS DISPONÍVEIS" tab (`#arquivos`) in page order, newest first: the title from the row text and `listed_on` from its date badge (31/10/2025). The "vagas" tab uses the same row markup and is excluded. A row is downloadable only when it links `https://concursos.ifmg.edu.br/arquivo.php?file=edital/{entity}/{this concurso's id}/{32-hex}.pdf`; another concurso's file or another host is `unqualified_attachment_host`, a non-PDF file `unsupported_attachment_format`. Edital 374/2025 lists 39 rows, all PDFs, from the edital (13/05/2025) to the consolidated DOU version (31/10/2025).
+- **Downloads.** `arquivo.php` answers each file with a 302 to a ten-minute signed URL for the same object in the institute's S3 bucket (`https://s3.sa-east-1.amazonaws.com/cdn.concursos.ifmg.edu.br/edital/…?X-Amz-…`); the unsigned bucket URL answers 403. The inventory downloader follows that one redirect only when the object path is exactly the `file=` path and the query holds exactly the seven `X-Amz-*` signature parameters; any other redirect stays `inventory_attachment_redirect_unverified`. The stored `final_url` keeps the signed URL, which expires ten minutes after it is issued.
+
+The tests use a verbatim listing excerpt (the tab structure and six cards, including both 01/2026 selections and 101/2026) and the concurso page's heading, files tab and vagas tab, saved 2026-12-06 (`rebuild/listings/fixtures/ifmg/`).
 
 ## Steps
 
