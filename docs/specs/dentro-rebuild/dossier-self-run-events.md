@@ -1,6 +1,6 @@
 # Dossier events for self-run concursos — plan
 
-**Status:** design approved by Bruno, 2026-12-04 (decisions below). Steps 1–4 deployed (release-20261204a, release-20261206a, release-20261207a); step 5 measured 2026-12-07 (below). Step 6, the requeue, not started.
+**Status:** design approved by Bruno, 2026-12-04 (decisions below). Steps 1–4 deployed (release-20261204a, release-20261206a, release-20261207a); step 5 measured and step 6 requeued on 2026-12-07 (below). All six steps done.
 
 ## Why
 
@@ -96,6 +96,19 @@ Release-20261207a resolved every contest of the dossier queue from its stored ap
 The other 55 contests are unchanged from the step-4 measurement except two that moved between `transport_TimeoutError` and `approved_act_body_changed`, the same source-fetch noise seen since the step-1 baseline. The 28 resolved contests are still `partial` in the queue: the workers only act on them after the step-6 requeue.
 
 Evidence: `docs/verification/dentro-rebuild/evidence/self-run-events-expected-20261207.json` (expected), `self-run-events-blind-20261207.jsonl` (one line per contest), `self_run_events_blind_probe.py` (the probe) and `score_self_run_events.py` (the scoring).
+
+## Requeue and downloads (step 6, 2026-12-07)
+
+The 28 contests that the blind run resolved were `partial` at `organizer_destination_missing` with their three attempts spent. `requeue_self_run_20261207.sh` (in the evidence folder) first wrote each queue row and its generation records to `~/dentro-requeue/dossier-selfrun-20261207T192355.jsonl` on iaia, then, in one transaction, applied the reset that `dossier_queue` uses when it enrolls new authority: a new generation, recorded in `dentro_iaia_dossier_evidence_generation`, with attempts at 0 and state `pending`. The new generation is required, not cosmetic: event receipts are keyed by contest, generation and attempt, so reusing the old generation would collide with its attempt-1 receipts. Earlier generations and their signed daily rows are untouched.
+
+| Stage | Result |
+|---|---|
+| Events worker | all 28 `event_resolved` on the first attempt, 19:24–19:52 UTC |
+| Inventory worker | 24 `complete`, 4 `partial`; 224 files downloaded (185 from `concurso.unimontes.br`, 39 IFMG through the signed S3 redirect), 4 gaps, no listing gaps |
+| Approved edital | for all 27 Unimontes contests, the downloaded approved edital has the same SHA-256 as the approved source the contest was opened from |
+| Sample re-read | IFMG 374/2025 and Unimontes 06, 07, 22 and 24/2026: all 64 downloaded files re-read from object storage, digest, size and PDF framing verified (`self-run-downloads-sample-20261207.jsonl`, `self_run_downloads_sample.py`) |
+
+**The 4 gaps** are commission portarias that four department pages (editais 01, 06, 17 and 24/2026) link on the university's main site, `unimontes.br`, not on `concurso.unimontes.br`. That server sends only its own certificate, without the intermediate (RNP "ICPEdu GR46 OV TLS CA 2025") that links it to a trusted root; browsers fetch the missing intermediate themselves, Python does not, so each download failed three times with `transport_SSLCertVerificationError`. The downloader keeps certificate verification on; the rows stay gaps until the site serves its full chain or a reviewed intermediate is added to the trust store.
 
 ## Steps
 
