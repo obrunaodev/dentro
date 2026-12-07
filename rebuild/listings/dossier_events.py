@@ -111,7 +111,7 @@ def run_one(connection, artifacts, storage, directories, *, contest_id=None, net
             fetch.seen.add(source['url'])
         appointment_source = None
         if appointment:
-            appointment_source = authority.act_source(appointment, fetch, parent=source['url'])
+            appointment_source = authority.act_source(appointment, storage, fetch)
             appointment_source['act_key'] = act_key(appointment['identity'])
         proof = resolve(expected, source, fetch, directories=directories, appointment=appointment_source)
     except LockNotAvailable:

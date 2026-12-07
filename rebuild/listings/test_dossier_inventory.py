@@ -99,7 +99,8 @@ class ManifestTests(TestCase):
 
 class _FixtureObjects:
     def __init__(self):
-        self.objects = {}
+        # Approved act originals retained at acceptance, kept apart from the attachments inventory stores.
+        self.objects, self.retained = {}, {}
 
     def ensure_spooled(self, spool, *, deadline):
         self.objects.setdefault(spool.content_digest, b''.join(spool.chunks(deadline)))
@@ -108,6 +109,9 @@ class _FixtureObjects:
         checksum = digest(body)
         self.objects.setdefault(checksum, body)
         return checksum
+
+    def read(self, checksum):
+        return self.retained.get(checksum)
 
 
 class AttachmentTests(TestCase):
@@ -176,6 +180,7 @@ class InventoryPersistenceTests(TestCase):
 
     def _resolve(self, connection, artifacts, objects):
         contest, article = self._publish(connection)
+        objects.retained[digest(article.raw)] = article.raw
         responses = event_rows(issuer='Instituto Exemplo')
         data_url = API + '/IE_EVENT'
         payload = json.loads(responses[data_url].raw)
@@ -184,7 +189,7 @@ class InventoryPersistenceTests(TestCase):
         payload['arquivosGabarito'] = [
             {'descricaoArquivo': 'Outro vínculo', 'nomeArquivo': 'duplicate.pdf', 'isGuid': False},
             {'descricaoArquivo': 'Vedado', 'nomeArquivo': 'denied.pdf', 'isGuid': False}]
-        network = _InterruptingNetwork({**responses, GAZETTE: article, data_url: _json(data_url, payload),
+        network = _InterruptingNetwork({**responses, data_url: _json(data_url, payload),
                                         ALIAS+'original.pdf': None,
                                         ALIAS+'duplicate.pdf': Response(ALIAS+'duplicate.pdf', PDF, 200,
                                                                          {'content-type': 'application/pdf'}),
@@ -256,10 +261,11 @@ class InventoryPersistenceTests(TestCase):
                                              notice='Concurso público organizado pelo IBGP.')
             responses = _ibgp_responses('CONCURSO PÚBLICO DO INSTITUTO EXEMPLO - EDITAL Nº 17/2026')
             next_page = TAB + '?page=2'
-            network = Network({**responses, GAZETTE: article,
+            network = Network({**responses,
                                TAB: _json(TAB, [], link='<?page=2>; rel="next"'),
                                next_page: _json(next_page, [{'id': 3, 'nome': 'Anexo', 'nomeReal': 'anexo.pdf'}])})
             objects = _FixtureObjects()
+            objects.retained[digest(article.raw)] = article.raw
             outcome = dossier_events.run_one(db, artifacts, objects, [], contest_id=contest, network=network)
             self.assertEqual(outcome['state'], 'event_resolved', outcome)
             for _ in range(3):

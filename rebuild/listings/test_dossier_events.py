@@ -187,10 +187,17 @@ class DossierEventPersistenceTests(TestCase):
             act['source'].update(url=GAZETTE, document_digest=digest(body.raw))
             result = publish_act(connection, act)
             contest_id = result['contest_id']
-            network = Network({GAZETTE: body, **event_rows(issuer='Instituto Exemplo')})
+
+            class Retained:
+                def read(self, checksum):
+                    return body.raw if checksum == digest(body.raw) else None
+
+            # The approved act is read from its retained original, never requested again.
+            network = Network(event_rows(issuer='Instituto Exemplo'))
             with TemporaryDirectory() as artifacts:
-                outcome = run_one(connection, artifacts, None, [], contest_id=contest_id, network=network)
+                outcome = run_one(connection, artifacts, Retained(), [], contest_id=contest_id, network=network)
                 self.assertEqual(outcome['state'], 'event_resolved')
+                self.assertNotIn(GAZETTE, network.calls)
                 self.assertEqual(run_one(connection, artifacts, None, [], contest_id=contest_id), {'state': 'idle'})
             proof, checksum = connection.execute('''SELECT proof,proof_digest
                 FROM public.dentro_iaia_dossier_event_resolution WHERE contest_id=%s AND generation=1 AND attempt=1''',

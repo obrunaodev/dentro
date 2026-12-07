@@ -6,11 +6,10 @@ from pypdf import PdfReader
 from rebuild.catalog import legacy_edition_store, lifecycle_wire
 from rebuild.delivery.contract import digest as envelope_digest
 from rebuild.events.act_snapshots_evidence import act_key
-from rebuild.core.encoding import digest
-from rebuild.listings import daily_dou_article, daily_edition
+from rebuild.listings import daily_dou_article, daily_edition, dossier_act_pages as act_pages
 from rebuild.listings.contest_dossier import _article, _current_edition
 from rebuild.listings.dossier_event_identity import opening
-from rebuild.transport.http import MIB, SourceFailure
+from rebuild.transport.http import SourceFailure
 
 
 def current(connection, job):
@@ -125,28 +124,30 @@ def _act_pdf(raw):
     return '\n'.join(page.extract_text() for page in sampled), [1, len(sampled), len(document.pages)]
 
 
-def act_source(act, fetch, *, parent=None):
-    """Verify an approved act's exact public bytes before reading referral evidence."""
+def act_source(act, storage, fetch):
+    """Read an approved act's retained original, verified by its accepted digest, for referral evidence."""
     source = act['source']
+    # Live pages drift with their templates, and some are script shells over the accepted API record.
+    raw = storage.read(source['document_digest'])
+    if raw is None:
+        raise SourceFailure('approved_act_original_unavailable')
+    # Links read from the original are requested with it as their parent.
     fetch.grant(source['url'])
-    response = fetch(source['url'], parent=parent, limit=8 * MIB)
-    if response.url != source['url'] or digest(response.raw) != source['document_digest']:
-        raise SourceFailure('approved_act_body_changed')
-    if response.raw.startswith(b'%PDF-'):
-        text, scanned = _act_pdf(response.raw)
-        return {'url': response.url, 'sha256': source['document_digest'],
-                'text': text, 'hrefs': [], 'scanned_pages': scanned}
-    elif response.url.startswith('https://www.in.gov.br/web/dou/-/'):
-        article = daily_dou_article._Article(response.raw)
+    fetch.seen.add(source['url'])
+    found = {'url': source['url'], 'sha256': source['document_digest']}
+    if raw.startswith(b'%PDF-'):
+        text, scanned = _act_pdf(raw)
+        return {**found, 'text': text, 'hrefs': [], 'scanned_pages': scanned}
+    if source['url'].startswith('https://www.in.gov.br/web/dou/-/'):
+        article = daily_dou_article._Article(raw)
         _, text, _ = article.read()
-        hrefs = article.hrefs
-    else:
-        raise SourceFailure('approved_act_referral_representation_unsupported')
-    return {'url': response.url, 'sha256': source['document_digest'], 'text': text, 'hrefs': hrefs}
+        return {**found, 'text': text, 'hrefs': article.hrefs}
+    text, hrefs = act_pages.read(source['url'], raw)
+    return {**found, 'text': text, 'hrefs': hrefs}
 
 
 def source_for(work, act, artifacts, storage, fetch):
     """Recover the approved referral text and only its original HTML hrefs."""
     if work is not None:
         return _edition_source(work, artifacts, storage)
-    return act_source(act, fetch)
+    return act_source(act, storage, fetch)
